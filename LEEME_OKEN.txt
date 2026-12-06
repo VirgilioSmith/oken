@@ -1,21 +1,37 @@
-Oket | ERP EMPRESARIAL 11.0
+Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 12.0
 
 APERTURA
-Extrae el ZIP y abre index.html o oken_Business_Ecosistema_11_0.html. La edición oken_Business_Ecosistema_11_0_DEMO.html (DEMO) es independiente y contiene ejemplos ficticios. No la uses para operaciones reales.
+Abre index.html (o la dirección publicada). Funciona sin internet una vez cargado: la información vive en este dispositivo (IndexedDB).
+Edición de demostración: index.html?edicion=demo. Usa una base separada con ejemplos ficticios y permite generar 90 días de datos de prueba desde Öken Intelligence. No la uses para operaciones reales.
+Los enlaces históricos (aeterna_… y oken_Business_Ecosistema_11_0…) redirigen a index.html; la versión DEMO redirige a la edición de demostración.
 
-ESTRUCTURA
-Oket es el núcleo estratégico. La pestaña Grupo reúne visión, empresas, arquitectura de mercado, experiencia y validación, recursos compartidos y filosofía. La pestaña Empresa conserva los módulos operativos de Oket (POS, caja, agenda, CRM, compras, inventario y Kardex, catálogo, marketing, finanzas, metas, analítica y ajustes).
+MÓDULOS
+Dirección: Visión global, Analítica avanzada, Visuales y Metas.
+Inteligencia: Öken Intelligence (hallazgos), Öken Estratega (estrategias con seguimiento) e Integridad y respaldos.
+Operación: POS, Caja (turnos con apertura, retiros/ingresos y arqueo), Agenda y logística, CRM.
+Mercancía: Compras, Proveedores, Inventario y Kardex, Catálogo.
+Crecimiento: Marketing y ROI, Gastos y finanzas. Configuración: datos, preferencias y bitácora.
+La pestaña Grupo reúne la visión estratégica del ecosistema de empresas; cada empresa tiene su propia base.
 
-La arquitectura usa tres maestros relacionados por identificadores: macrocategoría -> nicho -> subnicho. Los productos planificados se asocian a un subnicho y a una empresa. El catálogo operativo de cada empresa conserva sus registros previos, con precio y stock por lotes reales. Precio y stock objetivo de los productos planificados no generan ventas ni movimientos de inventario.
+ATAJOS DE TECLADO
+Ctrl/⌘+K buscar · F2 buscar en el POS · F6 guardar ticket · Alt+1 inicio · Alt+2 POS · Alt+3 inventario · Alt+4 caja · Alt+5 Intelligence · Alt+6 Estratega · Alt+7 proveedores · Alt+8 integridad · ? ayuda.
 
-Cada unidad tiene una base IndexedDB independiente. El perfil inicial conserva el identificador histórico y la base previa si está en el mismo origen y navegador. Antes de cambiar archivos, exporta un respaldo desde la versión que utilizas. El modo local file:// puede tratar archivos de forma distinta según navegador. Si cambia el origen, puedes importar el respaldo de cada empresa desde su área de Datos, después de elegir la empresa correcta.
+DATOS REALES, ESTIMACIONES E HIPÓTESIS
+Cada indicador de Öken Intelligence y Öken Estratega se etiqueta como Dato real (calculado de tus registros), Estimación (proyección estadística) o Hipótesis (escenario supuesto que debes validar). Öken no inventa cifras: sin historial suficiente, lo indica.
 
-El portafolio estratégico se almacena localmente de forma separada de los respaldos de cada empresa. Puedes exportar sus tablas en formato JSON desde la visión del grupo. El flujo consolidado suma cobros y egresos del período de las bases que se pudieron leer; no es contabilidad consolidada, no elimina operaciones entre empresas ni incluye saldos iniciales. Las empresas sin operaciones no se presentan como negocios con cifras inventadas. Los recursos compartidos son iniciativas, no transacciones financieras automáticas.
+PRECISIÓN Y CONFIANZA
+Los importes se verifican en céntimos. Integridad y respaldos comprueba que cada total coincide con sus líneas, que cada cobro está respaldado por pagos, que los costos FIFO coinciden con los lotes consumidos y que ningún lote queda negativo.
+Las devoluciones reponen las unidades en sus lotes originales y registran el reembolso como pago negativo. El ITBIS puede desglosarse como incluido en el precio; no modifica los totales cobrados. Consulta a tu contador para declaraciones oficiales.
 
-La DEMO utiliza ejemplos ficticios de mercados, empresas e iniciativas; las cifras reales deben provenir de tus registros. No hay nube ni sincronización multiusuario habilitada.
-
-VALIDACIÓN
-Se revisan sintaxis y estructura del archivo y empaquetado. Antes de utilizar con datos reales, comprueba en tu navegador la creación y cambio de empresa, las tablas maestras y la exportación/importación de respaldos.
+COPIAS DE SEGURIDAD
+Öken guarda automáticamente una copia local por día (se conservan 14) y permite revisarla y restaurarla. Además, descarga periódicamente un respaldo JSON y guárdalo fuera del dispositivo: las copias locales no protegen contra la pérdida o el borrado del navegador. Puedes pedir al navegador que proteja el almacenamiento contra limpieza automática desde Integridad y respaldos.
 
 COMPATIBILIDAD
-Las claves de almacenamiento y los identificadores de respaldo anteriores se conservan deliberadamente para no perder acceso a registros, empresas, preferencias ni borradores. Los nombres de archivo anteriores se sustituyen por los de Oket; actualiza cualquier marcador de esas versiones históricas. El nombre comercial de una empresa ya registrada se mantiene como dato editable.
+Las claves de almacenamiento y los identificadores de respaldo anteriores se conservan deliberadamente (elBienERP, elBienERP_DEMO_60 y otras) para no perder registros, empresas, preferencias ni borradores. El nombre comercial «Oket» u «Oken» de la empresa inicial se actualiza a «Öken»; cualquier otro nombre que hayas escrito se respeta.
+
+LÍMITES ACTUALES
+No hay nube, acceso remoto ni sincronización multiusuario: requieren un servidor que esta instalación no tiene. Tampoco hay usuarios, contraseñas ni permisos por rol con validez de seguridad. Consulta docs/AUDITORIA_OKEN_12.md.
+
+DESARROLLO
+El núcleo 12 se edita en src/oken-core.js y src/oken-core.css y se incrusta en index.html con: node tools/build.cjs
+Pruebas: npm install --no-save playwright axe-core; node tests/enterprise-ui.cjs; node tests/oken-core.cjs

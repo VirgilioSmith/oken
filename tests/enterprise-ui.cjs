@@ -35,12 +35,12 @@ async function run(){
    const check=async(name,fn)=>{try{await fn();results.push({device:label,test:name,pass:true});}catch(e){results.push({device:label,test:name,pass:false,error:String(e.message).slice(0,500)});}};
    try{
     await page.goto(base+'/index.html');await page.waitForFunction(()=>document.querySelector('#mobile-nav .ae-dock-item')&&document.querySelector('.section.active')?.textContent.trim(),{},{timeout:15000});
-    await check('Oket branding and theme persistence',async()=>{
-     assert.equal(await page.title(),'Oket');
-     assert.equal(await page.locator('#sidebar .brand h1').textContent(),'Oket');
+    await check('Öken branding and theme persistence',async()=>{
+     assert.equal(await page.title(),'Öken');
+     assert.equal(await page.locator('#sidebar .brand h1').textContent(),'Öken');
      const manifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
-     assert.equal(manifest.name,'Oket');
-     assert.equal(manifest.short_name,'Oket');
+     assert.equal(manifest.name,'Öken');
+     assert.equal(manifest.short_name,'Öken');
      const control=page.locator('#sidebar .oken-appearance select');
      for(const mode of ['dark','black','light']){
       await control.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},mode);
@@ -50,7 +50,7 @@ async function run(){
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','empresas','mercado','experiencia','sinergias','filosofia','dashboard','analitica','metas','ventas','caja','agenda','crm','compras','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','mercado','experiencia','sinergias','filosofia','dashboard','intelligence','estratega','integridad','analitica','metas','ventas','caja','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
