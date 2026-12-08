@@ -1,5 +1,5 @@
-/* Oket 11.14.1 — scope-aware, network-first app shell; business data remains in IndexedDB. */
-const CACHE='oken-shell-v11.14.1';
+/* Oket 11.15.0 — scope-aware, network-first app shell; business data remains in IndexedDB. */
+const CACHE='oken-shell-v11.15.0';
 const PREFIXES=['chora-shell-','aeterna-shell-','oken-shell-'];
 const INDEX=new URL('./index.html',self.registration.scope);
 const HOME=new URL('./',self.registration.scope);
