@@ -6,7 +6,7 @@
    una operación explícita del usuario, y distingue siempre dato real, estimación e hipótesis. */
 (function(){
 'use strict';
-const OK_VERSION='13.0.0';
+const OK_VERSION='14.0.0';
 const esc=x=>safe(x);
 
 /* ───────────────────────── 1 · Dinero en céntimos ───────────────────────── */
@@ -486,10 +486,10 @@ const svgIcon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 const previousNav=renderNav;
 renderNav=function(){const r=previousNav.apply(this,arguments);for(const btn of document.querySelectorAll('#sidebar [data-view], #sidetray [data-view]')){const k=btn.dataset.view;if(ICONS[k]){const box=btn.querySelector('.eb7-nav-icon,.navico');if(box&&!box.dataset.ok){box.innerHTML=svgIcon(k);box.dataset.ok='1'}}}return r};
 /* Nombre accesible = texto visible + contexto (WCAG 2.5.3). */
-function a11yNames(){const cf=document.getElementById('ch-company-filter');if(cf&&!cf.getAttribute('aria-label')&&!cf.labels?.length)cf.setAttribute('aria-label','Filtrar empresas');for(const el of document.querySelectorAll('#command-trigger,#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
+function a11yNames(){const ct=document.getElementById('command-trigger');if(ct){const kb=ct.querySelector('kbd');if(kb&&!(kb.previousSibling?.nodeType===3&&kb.previousSibling.nodeValue===' '))kb.before(' ');if(ct.getAttribute('aria-label')!=='Buscar en Öken Ctrl K')ct.setAttribute('aria-label','Buscar en Öken Ctrl K')}const cf=document.getElementById('ch-company-filter');if(cf&&!cf.getAttribute('aria-label')&&!cf.labels?.length)cf.setAttribute('aria-label','Filtrar empresas');for(const el of document.querySelectorAll('#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
 OK.a11yNames=a11yNames;
 /* Las vistas heredadas se dibujan de forma diferida: reaplica nombres accesibles y la ruta tras cada cambio del DOM (agrupado por fotograma). */
-let a11yFrame=0;new MutationObserver(()=>{if(a11yFrame)return;a11yFrame=requestAnimationFrame(()=>{a11yFrame=0;try{a11yNames();crumb()}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
+let a11yFrame=0;new MutationObserver(()=>{if(a11yFrame)return;a11yFrame=requestAnimationFrame(()=>{a11yFrame=0;try{a11yNames();crumb();sentenceCase()}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
 const previousGo=go;go=function(){const r=previousGo.apply(this,arguments);try{a11yNames()}catch(_){}return r};
 const previousRender=render;
 render=function(){
@@ -510,6 +510,24 @@ render=function(){
 /* Ruta en la barra superior: sección del menú › página (Öken 13). */
 function crumb(){const eb=document.querySelector('.topbar .topbrand .eyebrow');if(!eb)return;const item=document.querySelector('#sidebar :is(.eb7-navitem,.ch-navitem).active');const head=item?.closest('.eb7-navgroup')?.querySelector('.eb7-navgroup-head span')?.textContent?.trim();const group=head?head.charAt(0)+head.slice(1).toLowerCase():(['chora','empresas','mercado','experiencia','sinergias','filosofia'].includes(view)?'Grupo':'Öken');if(eb.textContent!==group)eb.textContent=group}
 OK.crumb=crumb;
+/* Rótulos escritos en MAYÚSCULAS en las vistas heredadas → minúscula normal, conservando siglas (Öken 14). */
+const KEEP_UPPER=new Set(['FIFO','SKU','POS','B2B','RD$','ITBIS','CSV','JSON','ROI','CRM','KPI','PVP','NCF','ID','IVA','USD','DOP','OPEX','CAPEX','PDF','IA','UX','BI','DEMO','ABC','IDB','URL','API','RNC','EOQ','MOM','YOY','YTD','PIB']);
+const LABEL_SEL='.overline,.eb5-tiny-label,.ok-kicker,.eb8-eyebrow,.exec-panel-title,.exec-overline,.exec-inverted-overline,.eb9-stat-kicker,.eb-overline,.field,.ok-area,[class*="-label"],[class*="kicker"],[class*="eyebrow"],.pos-status span,.pos-manual-caption,.ticket-subhead,.eb6-card-top span,.eb5-card-head span,th,small,.eb6-ticket-badge,label>span:first-child';
+function sentenceCase(root=document){
+ for(const el of root.querySelectorAll(`:is(.section,#modal-content) :is(${LABEL_SEL},span,div,p,b,strong,h4,h5,label)`)){
+  if(el.children.length&&!el.matches(LABEL_SEL))continue;
+  if(el.dataset.okCase)continue;const t=el.textContent;
+  if(!t||t.length<4||/\d{3}/.test(t)||t!==t.toUpperCase()||!/[A-ZÁÉÍÓÚÑ]{3}/.test(t)){continue}
+  let first=true;
+  for(const node of [...el.childNodes].filter(n=>n.nodeType===3)){
+   let v=node.nodeValue.replace(/^\s*\d{2}\s*\/\s*/,'');
+   v=v.replace(/[A-Za-zÁÉÍÓÚÜÑÖáéíóúüñö$][A-Za-zÁÉÍÓÚÜÑÖáéíóúüñö$0-9]*/g,w=>{if(KEEP_UPPER.has(w))return w;if(w==='ÖKEN')return 'Öken';const lw=w.toLocaleLowerCase('es');if(first){first=false;return lw.charAt(0).toLocaleUpperCase('es')+lw.slice(1)}return lw});
+   if(v!==node.nodeValue)node.nodeValue=v;
+  }
+  el.dataset.okCase='1';
+ }
+}
+OK.sentenceCase=sentenceCase;
 let homeTimer=0;
 function scheduleHomeIntel(tries=0){clearTimeout(homeTimer);homeTimer=setTimeout(()=>{if(view!=='dashboard')return;const home=document.querySelector('#view-dashboard .oken-home');if(!home){if(tries<20)scheduleHomeIntel(tries+1);return}if($('ok-home-intel'))return;const F=findings(analyze()).filter(f=>f.sev!=='info').slice(0,3);if(!F.length)return;const html=`<section class="ok-panel ok-home-intel" id="ok-home-intel" aria-label="Prioridades de Öken Intelligence"><header class="ok-panel-head"><div><span class="ok-kicker">ÖKEN INTELLIGENCE</span><h2>Lo que requiere tu atención</h2></div><button type="button" class="btn soft" data-view="estratega">Ver estrategias</button></header><ul class="ok-home-list">${F.map(f=>`<li class="sev-${f.sev}"><span class="ok-area">${esc(f.area)}</span><b>${esc(f.title)}</b>${natureTag(f.nature)}<button type="button" class="act" data-view="${esc(f.route)}">Abrir</button></li>`).join('')}</ul></section>`;const details=home.querySelector(':scope > .oken-home-details');if(details)details.insertAdjacentHTML('beforebegin',html);else home.insertAdjacentHTML('beforeend',html)},60)}
 function labelTables(root){for(const t of root?.querySelectorAll('.ok-table')||[]){const heads=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());for(const tr of t.querySelectorAll('tbody tr'))[...tr.children].forEach((td,i)=>{if(heads[i]&&i>0)td.dataset.label=heads[i]})}}

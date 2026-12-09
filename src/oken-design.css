@@ -8,13 +8,13 @@
 :root{
  --d-font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
  --d-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
- --d-canvas:#f6f7f9;--d-surface:#ffffff;--d-subtle:#f2f4f6;--d-hover:#eceff2;
- --d-border:#e2e5e9;--d-border-strong:#cdd2d8;
- --d-text:#12161c;--d-text-2:#3f4753;--d-muted:#5d6672;
+ --d-canvas:#f3f4f1;--d-surface:#ffffff;--d-subtle:#f3f5f2;--d-hover:#ebeee9;
+ --d-border:#e3e6e0;--d-border-strong:#cbd0c8;
+ --d-text:#111a15;--d-text-2:#3c4740;--d-muted:#5b665f;
  --d-accent:#0f6a47;--d-accent-hover:#0b5739;--d-accent-soft:#e7f2ec;--d-accent-text:#0c5c3d;--d-on-accent:#ffffff;
  --d-danger:#b42318;--d-danger-soft:#fdecea;--d-warn:#8a5100;--d-warn-soft:#fdf3e1;--d-info:#1f56c3;--d-info-soft:#eaf0fc;
- --d-radius:10px;--d-radius-sm:7px;--d-shadow:0 1px 2px rgba(16,24,40,.05);--d-shadow-pop:0 12px 32px -8px rgba(16,24,40,.22),0 2px 6px rgba(16,24,40,.08);
- --d-side:240px;--d-top:56px;--d-pad:24px;
+ --d-radius:14px;--d-radius-sm:9px;--d-shadow:0 1px 2px rgba(17,26,21,.04),0 6px 16px -6px rgba(17,26,21,.08);--d-shadow-pop:0 12px 32px -8px rgba(16,24,40,.22),0 2px 6px rgba(16,24,40,.08);
+ --d-side:248px;--d-nav:#0d1a14;--d-nav-2:#14251c;--d-nav-text:#c9d6ce;--d-nav-muted:#8fa398;--d-nav-line:#21362b;--d-mint:#b7f0cf;--d-top:56px;--d-pad:24px;
  /* Puente hacia los tokens heredados */
  --oken-canvas:var(--d-canvas);--oken-surface:var(--d-surface);--oken-raised:var(--d-subtle);--oken-text:var(--d-text);--oken-muted:var(--d-muted);--oken-border:var(--d-border);--oken-accent:var(--d-accent);
  --ok-surface:var(--d-surface);--ok-raised:var(--d-subtle);--ok-text:var(--d-text);--ok-muted:var(--d-muted);--ok-border:var(--d-border);--ok-accent:var(--d-accent);--ok-radius:var(--d-radius);
@@ -345,3 +345,123 @@
 § .eb5-bartrack{background:var(--d-subtle)!important;background-image:none!important}
 § .eb5-bartrack>i{background:var(--d-accent)!important;background-image:none!important}
 § .ch-hierarchy>div :is(span,small){color:var(--d-muted)!important}§ .ch-hierarchy>div :is(strong,b){color:var(--d-text)!important}
+
+/* ═════════ Öken 14 · Identidad ═════════
+   Menú en tinta verde profunda, contenido claro con relieve suave, titulares con jerarquía
+   y rótulos en minúscula normal (se convierten en src/oken-core.js). */
+:root[data-oken-theme="dark"]{--d-nav:#0b120e;--d-nav-2:#132019;--d-nav-line:#1d2c24}
+:root[data-oken-theme="black"]{--d-nav:#000;--d-nav-2:#0f1712;--d-nav-line:#1a221d}
+
+/* Menú lateral oscuro */
+§ #sidebar.sidebar{background:var(--d-nav)!important;border-right:1px solid var(--d-nav-line)!important;color:var(--d-nav-text)!important}
+§ #sidebar .brand h1{color:#fff!important;font-size:21px!important}
+§ #sidebar .brand h1 *{color:var(--d-mint)!important}
+§ #sidebar .eb7-collapse{color:var(--d-nav-muted)!important}
+§ #sidebar .eb7-collapse:hover{background:var(--d-nav-2)!important;color:#fff!important}
+§ #sidebar .ch-switch{background:var(--d-nav-2)!important;border-color:var(--d-nav-line)!important}
+§ #sidebar .ch-switch button{color:var(--d-nav-muted)!important}
+§ #sidebar .ch-switch button.on{background:#fff!important;color:var(--d-nav)!important;box-shadow:none!important}
+§ #sidebar .ch-active-company{border-color:var(--d-nav-line)!important;background:var(--d-nav-2)!important}
+§ #sidebar .ch-active-company strong{color:#fff!important}
+§ #sidebar .ch-active-company i{background:var(--d-mint)!important}
+§ #sidebar .ch-active-company button{color:var(--d-nav-muted)!important}
+§ #sidebar :is(.eb7-navgroup-head,.eb7-navgroup-head span,.ch-navcap){color:var(--d-nav-muted)!important;letter-spacing:.06em!important;font-size:10.5px!important}
+§ #sidebar :is(.eb7-navitem,.ch-navitem){color:var(--d-nav-text)!important;height:36px!important;min-height:36px!important;border-radius:9px!important}
+§ #sidebar :is(.eb7-navitem,.ch-navitem):hover{background:var(--d-nav-2)!important;color:#fff!important}
+§ #sidebar :is(.eb7-navitem,.ch-navitem).active{background:linear-gradient(0deg,rgba(183,240,207,.14),rgba(183,240,207,.14)),var(--d-nav-2)!important;color:#fff!important}
+§ #sidebar :is(.eb7-navitem,.ch-navitem).active::before{background:var(--d-mint)!important}
+§ #sidebar :is(.eb7-navitem,.ch-navitem).active svg{color:var(--d-mint)!important;opacity:1!important}
+§ #sidebar .ch-side-note{border-top-color:var(--d-nav-line)!important}
+§ #sidebar .ch-side-note :is(strong,b,h3,h4,p){color:#fff!important}
+§ #sidebar .ch-side-note :is(span,small){color:var(--d-nav-muted)!important}
+§ #sidebar .ch-side-note>button{color:var(--d-mint)!important}
+§ #sidebar .oken-appearance{border-top-color:var(--d-nav-line)!important}
+§ #sidebar .oken-appearance span{color:var(--d-nav-muted)!important}
+§ #sidebar .oken-appearance select{background-color:var(--d-nav-2)!important;border-color:var(--d-nav-line)!important;color:#fff!important}
+§ #sidebar .navscroll{scrollbar-color:var(--d-nav-line) transparent}
+
+/* Barra superior */
+§ .topbar #quick-register{border-radius:10px!important}
+§ .topbar .eb6-profile{background:var(--d-nav)!important;color:var(--d-mint)!important;border-color:var(--d-nav)!important}
+
+/* Cabeceras con jerarquía */
+@media (min-width:1021px){
+ § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head){margin:8px 0 24px!important}
+ § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head) :is(h1,h2){font-size:28px!important;font-weight:700!important;letter-spacing:-.03em!important;margin-bottom:6px!important}
+}
+
+/* Tarjetas con relieve y aire */
+§ :is(.panel,.card,.eb5-card,.eb5-pane,.eb6-card,.eb7-card,.eb9-lux-panel,.eb9-data-card,.ok-panel,.ok-kpi,.ok-finding,.ok-strategy,.kpi,.eb5-kpi,.ch-card,.ch-company,.ch-kpi,.exec-focus-card,.exec-smallstat,.exec-panel,.os-records,.pos-catalog,.pos-ticket,.eb8-reorder,.eb8-campaign-center,.eb6-radar,.eb6-cash-home,.oken-home-summary,.oken-home-quick,.oken-home-details,.oken-home-intel,.eb5-filter-panel,.eb5-inv-tablecard,.eb5-chart-card,.eb6-viz-card,.ch-section,.exec-side,.eb9-panel,.eb9-setting-card,.cash-hero,.ch-hero,.exec-hero,.eb6-market-hero,.exec-result,.exec-lead,.eb8-mission,.eb5-dark-card,.purchase-intro,.eb5-inv-lead,.pos-status>div){border-color:var(--d-border)!important;box-shadow:var(--d-shadow)!important}
+§ :is(.panel,.eb5-card,.eb6-card,.eb9-lux-panel,.ok-panel,.ch-card,.exec-focus-card,.os-records,.oken-home-summary,.oken-home-quick,.oken-home-intel,.eb5-inv-tablecard,.eb5-filter-panel) :is(h2,h3){font-size:16px!important;font-weight:650!important}
+
+/* Rótulos: minúscula normal, sin tracking agresivo */
+§ :is(.overline,.eb5-tiny-label,.ok-kicker,.eb8-eyebrow,.exec-panel-title,.ch-kicker,.eb9-stat-kicker,.eb-overline,.eb6-market-eyebrow,.field,.exec-inverted-overline,.exec-overline,.eb5-kpi-label,.ok-area,[class*="-label"]:not(.oken-dock-label):not(.eb7-nav-label):not(.oken-register-label)){text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;font-weight:550!important}
+§ table th{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important}
+
+/* Indicadores protagonistas */
+§ :is(.kpi-value,.eb5-kpi-value,.ch-kpi>strong,.exec-smallstat strong,.ok-kpi strong,.kpi strong,.pos-status>div>strong){font-size:26px!important;font-weight:700!important;letter-spacing:-.03em!important}
+§ .oken-home-summary article{background:var(--d-subtle)!important;border-radius:12px!important;padding:16px!important}
+§ .oken-home-summary article strong{font-size:24px!important;font-weight:700!important;letter-spacing:-.03em!important}
+§ .oken-home-summary article:last-child{background:var(--d-nav)!important}
+§ .oken-home-summary article:last-child:not(#ok-q) :is(span,strong){color:#fff!important}
+§ .oken-home-summary article:last-child:not(#ok-q) strong{color:var(--d-mint)!important}
+/* El inicio ya resume: el bloque heredado no repite su titular */
+§ #view-dashboard .oken-home-details .exec-heading,§ #view-chora .oken-home-details .ch-heading{display:none!important}
+
+/* Botón principal con presencia */
+§ :is(.btn.primary,.eb5-btn.primary,.ch-button.primary,.ok-btn.primary){box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 2px 6px -2px color-mix(in srgb,var(--d-accent) 60%,transparent)!important}
+§ .pos-finish{height:48px!important;min-height:48px!important;width:100%!important;font-size:15px!important;border-radius:12px!important}
+
+/* POS: catálogo compacto y legible */
+§ .pos-products{gap:10px!important}
+§ .eb8-product-shell{border-radius:12px!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;box-shadow:none!important;transition-property:transform!important;transition-duration:.12s!important}
+§ .eb8-product-shell:not(.is-empty):hover{border-color:var(--d-accent)!important;transform:translateY(-1px)}
+§ .eb8-product-shell.is-empty{opacity:.55}
+§ .eb8-p-icon{width:40px!important;height:40px!important;min-width:40px!important;border-radius:10px!important;background:var(--d-accent-soft)!important;color:var(--d-accent-text)!important}
+§ .eb8-p-identity strong{font-size:14.5px!important;font-weight:650!important}
+§ .eb8-p-identity small,§ .eb8-p-numbers small{font-size:12px!important;color:var(--d-muted)!important}
+§ .eb8-p-numbers strong{font-size:16px!important;font-weight:700!important;color:var(--d-text)!important;letter-spacing:-.01em}
+§ .eb8-p-add:not(#ok-q){width:30px!important;height:30px!important;border-radius:9px!important;background:var(--d-accent)!important;color:var(--d-on-accent)!important;font-weight:700!important}
+§ .eb8-product-shell.is-empty .eb8-p-add:not(#ok-q){background:var(--d-subtle)!important;color:var(--d-muted)!important}
+@media (min-width:1021px){
+ § #view-ventas .eb8-pos-toolbar>span,§ #view-ventas .pos-quiet,§ #view-ventas .pos-workspace-heading p{display:none!important}
+ § #view-ventas .pos-scan-row{padding:8px 10px!important}
+ § #view-ventas .pos-scan-row .field{display:none!important}
+}
+
+/* Móvil */
+@media (max-width:1020px){
+ § .topbar{display:flex!important;flex-wrap:wrap!important;row-gap:8px!important;column-gap:8px!important}
+ § .topbar .topbrand{flex:1 1 calc(100% - 112px)!important;order:0;min-width:0!important}
+ § .topbar .topactions{display:contents!important}
+ § .topbar .eb6-notification{order:1}
+ § .topbar #quick-register{order:2;border-radius:12px!important}
+ § .topbar .search-command{order:3;flex:1 1 calc(100% - 176px)!important;width:auto!important;min-width:0!important;height:40px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:0 12px!important;gap:8px!important;overflow:hidden}
+ § .topbar .search-command>*{margin:0!important}
+ § .topbar .search-command .hide-tablet{display:inline!important;font-size:14px!important}
+ § .topbar .search-command kbd{display:none!important}
+ § .topbar .period-picker{order:4;flex:0 0 168px;display:flex!important}
+ § .topbar #period-select{width:100%!important}
+ § .topbar #top-title{font-size:22px!important;font-weight:700!important;letter-spacing:-.02em!important}
+ § #view-ventas .oken-pos-overview-toggle,§ #view-ventas .pos-workspace-heading{display:none!important}
+ § #view-ventas .os-page-head{margin:0 0 10px!important}
+ § #view-ventas .ok-session-chip{height:32px!important;min-height:32px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:999px!important}
+ § .eb8-product-shell{padding:0!important}
+ § .eb8-product-hit{padding:10px 12px!important;gap:12px!important;min-height:0!important}
+ § :is(.oken-mobile-ticket,.oken-mobile-checkout){background:var(--d-nav)!important}
+ § .oken-mobile-ticket strong{color:var(--d-mint)!important}
+ § #mobile-nav .ae-dock-item[aria-current="page"] .oken-dock-icon{background:var(--d-nav)!important;color:var(--d-mint)!important}
+ § #sidetray.open .sidebar{background:var(--d-nav)!important}
+}
+
+§ :where(.section,.modal) :where(span,small,label,p,div,b,th,button,summary,li){letter-spacing:0!important}
+/* Bloque protagonista en tinta de marca (uno por pantalla) */
+§ :is(.cash-hero,.exec-lead):not(#ok-q){background:var(--d-nav)!important;border-color:var(--d-nav)!important;color:#fff!important}
+§ :is(.cash-hero,.exec-lead):not(#ok-q) :is(h1,h2,h3,h4,strong,b,div,span,em,label){color:#fff!important}
+§ :is(.cash-hero,.exec-lead):not(#ok-q) :is(p,small,[class*="overline"],[class*="label"],[class*="note"]){color:var(--d-nav-text)!important}
+§ :is(.cash-hero,.exec-lead):not(#ok-q) :is(.cash-total,.exec-big,strong:first-of-type){color:var(--d-mint)!important}
+§ :is(.cash-hero,.exec-lead):not(#ok-q) .exec-orb{background:var(--d-nav-2)!important;border-color:var(--d-nav-line)!important}
+§ :is(.cash-hero,.exec-lead):not(#ok-q) :is(.cash-hero-aside,[class*="aside"]){border-color:var(--d-nav-line)!important}
+§ :is(.cash-hero,.exec-lead):not(#ok-q):not(#ok-r) :is(p,small,[class*="overline"],[class*="label"],[class*="note"],.exec-change small){color:var(--d-nav-text)!important}
+§ :is(.oken-mobile-ticket,.oken-mobile-checkout):not(#ok-q):not(#ok-r),§ :is(.oken-mobile-ticket,.oken-mobile-checkout):not(#ok-q):not(#ok-r) :is(span,small,b,.oken-ticket-count){color:#fff!important}
+§ .oken-mobile-ticket:not(#ok-q):not(#ok-r) strong{color:var(--d-mint)!important}

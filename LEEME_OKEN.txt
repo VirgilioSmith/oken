@@ -1,4 +1,4 @@
-Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 13.0
+Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 14.0
 
 APERTURA
 Abre index.html (o la dirección publicada). Funciona sin internet una vez cargado: la información vive en este dispositivo (IndexedDB).
@@ -17,7 +17,7 @@ ATAJOS DE TECLADO
 Ctrl/⌘+K buscar · F2 buscar en el POS · F6 guardar ticket · Alt+1 inicio · Alt+2 POS · Alt+3 inventario · Alt+4 caja · Alt+5 Intelligence · Alt+6 Estratega · Alt+7 proveedores · Alt+8 integridad · ? ayuda.
 
 DISEÑO
-Öken 13 unifica la interfaz en un solo sistema visual: menú lateral fijo, barra superior con la ruta (sección › página), una sola cabecera por pantalla, superficies planas y un único color de marca. Temas claro, oscuro y negro con contraste WCAG 2.2 AA.
+Öken 14 unifica la interfaz en un solo sistema visual: menú lateral fijo en tinta verde de marca, barra superior con la ruta (sección › página), una sola cabecera por pantalla, superficies planas y un único color de marca. Temas claro, oscuro y negro con contraste WCAG 2.2 AA.
 
 DATOS REALES, ESTIMACIONES E HIPÓTESIS
 Cada indicador de Öken Intelligence y Öken Estratega se etiqueta como Dato real (calculado de tus registros), Estimación (proyección estadística) o Hipótesis (escenario supuesto que debes validar). Öken no inventa cifras: sin historial suficiente, lo indica.

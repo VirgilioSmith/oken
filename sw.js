@@ -1,5 +1,5 @@
-/* Öken 13.0.0 — scope-aware, network-first app shell; business data remains in IndexedDB. */
-const CACHE='oken-shell-v13.0.0';
+/* Öken 14.0.0 — scope-aware, network-first app shell; business data remains in IndexedDB. */
+const CACHE='oken-shell-v14.0.0';
 const PREFIXES=['chora-shell-','aeterna-shell-','oken-shell-'];
 const INDEX=new URL('./index.html',self.registration.scope);
 const HOME=new URL('./',self.registration.scope);

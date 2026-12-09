@@ -123,3 +123,16 @@ Detalle de `oken-core.cjs`:
 **Técnica.** Las reglas se emiten con un prefijo de alta especificidad para prevalecer sobre las 24 capas heredadas sin modificar la lógica. Un observador del DOM reaplica nombres accesibles y la ruta cuando las vistas heredadas se dibujan de forma diferida.
 
 **Verificación.** `enterprise-ui.cjs` 529/529 (23 rutas × 16 tamaños), `oken-core.cjs` 38/38, incluida la auditoría axe en tres temas sin infracciones.
+
+## 8. Öken 14 — Identidad visual (9 de diciembre de 2026)
+
+Öken 13 resolvió el desorden, pero el resultado era neutro y sin carácter. Öken 14 añade identidad sobre el mismo sistema:
+- **Menú lateral en tinta verde de marca** (`#0d1a14`) con selección en verde menta; la marca y la empresa activa destacan sobre fondo oscuro.
+- **Un bloque protagonista por pantalla** en la misma tinta: el «Neto» del inicio, el total de Caja y el resultado del negocio.
+- **Lienzo cálido** (`#f3f4f1`), tarjetas con radio de 14 px y relieve suave en lugar de solo bordes.
+- **Titulares con jerarquía**: 28 px en escritorio y cifras clave de 24–26 px con interletrado ajustado.
+- **Rótulos en minúscula normal**: los textos escritos en mayúsculas en las vistas heredadas se convierten (`sentenceCase` en `src/oken-core.js`) conservando siglas como FIFO, SKU, POS, ITBIS o RD$, y se eliminan prefijos de numeración («01 /»).
+- **POS**: tarjetas de producto más limpias con botón de añadir en acento, sin ayudas repetidas en escritorio; en móvil, cabecera en dos filas (título y acciones; búsqueda y período) y catálogo directo.
+- El nombre accesible del buscador coincide con su texto visible.
+
+Verificación: `enterprise-ui.cjs` 529/529 y `oken-core.cjs` 38/38, con axe sin infracciones en tres temas y dos tamaños.
