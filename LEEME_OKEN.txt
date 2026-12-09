@@ -1,4 +1,4 @@
-Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 12.0
+Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 13.0
 
 APERTURA
 Abre index.html (o la dirección publicada). Funciona sin internet una vez cargado: la información vive en este dispositivo (IndexedDB).
@@ -16,6 +16,9 @@ La pestaña Grupo reúne la visión estratégica del ecosistema de empresas; cad
 ATAJOS DE TECLADO
 Ctrl/⌘+K buscar · F2 buscar en el POS · F6 guardar ticket · Alt+1 inicio · Alt+2 POS · Alt+3 inventario · Alt+4 caja · Alt+5 Intelligence · Alt+6 Estratega · Alt+7 proveedores · Alt+8 integridad · ? ayuda.
 
+DISEÑO
+Öken 13 unifica la interfaz en un solo sistema visual: menú lateral fijo, barra superior con la ruta (sección › página), una sola cabecera por pantalla, superficies planas y un único color de marca. Temas claro, oscuro y negro con contraste WCAG 2.2 AA.
+
 DATOS REALES, ESTIMACIONES E HIPÓTESIS
 Cada indicador de Öken Intelligence y Öken Estratega se etiqueta como Dato real (calculado de tus registros), Estimación (proyección estadística) o Hipótesis (escenario supuesto que debes validar). Öken no inventa cifras: sin historial suficiente, lo indica.
 
@@ -27,11 +30,11 @@ COPIAS DE SEGURIDAD
 Öken guarda automáticamente una copia local por día (se conservan 14) y permite revisarla y restaurarla. Además, descarga periódicamente un respaldo JSON y guárdalo fuera del dispositivo: las copias locales no protegen contra la pérdida o el borrado del navegador. Puedes pedir al navegador que proteja el almacenamiento contra limpieza automática desde Integridad y respaldos.
 
 COMPATIBILIDAD
-Las claves de almacenamiento y los identificadores de respaldo anteriores se conservan deliberadamente (elBienERP, elBienERP_DEMO_60 y otras) para no perder registros, empresas, preferencias ni borradores. El nombre comercial «Oket» u «Oken» de la empresa inicial se actualiza a «Öken»; cualquier otro nombre que hayas escrito se respeta.
+Las claves de almacenamiento y los identificadores de respaldo anteriores se conservan deliberadamente (elBienERP, elBienERP_DEMO_60 y otras) para no perder registros, empresas, preferencias ni borradores. El nombre comercial anterior de la empresa inicial se actualiza a «Öken»; cualquier otro nombre que hayas escrito se respeta.
 
 LÍMITES ACTUALES
 No hay nube, acceso remoto ni sincronización multiusuario: requieren un servidor que esta instalación no tiene. Tampoco hay usuarios, contraseñas ni permisos por rol con validez de seguridad. Consulta docs/AUDITORIA_OKEN_12.md.
 
 DESARROLLO
-El núcleo 12 se edita en src/oken-core.js y src/oken-core.css y se incrusta en index.html con: node tools/build.cjs
+El núcleo se edita en src/oken-core.js y src/oken-core.css, y el sistema de diseño en src/oken-design.css; todo se incrusta en index.html con: node tools/build.cjs
 Pruebas: npm install --no-save playwright axe-core; node tests/enterprise-ui.cjs; node tests/oken-core.cjs

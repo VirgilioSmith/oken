@@ -82,7 +82,7 @@ Convierte los hallazgos en estrategias con los nueve campos pedidos: situación,
 | Suite | Alcance | Resultado |
 |---|---|---|
 | `tests/enterprise-ui.cjs` | 23 rutas × 16 tamaños, temas, POS, redimensionado, menú móvil, persistencia | **529 / 529** |
-| `tests/oken-core.cjs` | Ver detalle | **32 / 32** |
+| `tests/oken-core.cjs` | Ver detalle (ampliada en Öken 13) | **38 / 38** |
 
 Detalle de `oken-core.cjs`:
 - **Financieras**: venta de 7 unidades a RD$ 199.99 sobre dos lotes (100.10 y 120.33): total 1,399.93 y costo FIFO 741.16 exactos. Devolución de 3: valor 599.97, costo devuelto 340.76 y reposición en el lote correcto. Esperado en caja: 1000 + 1399.93 − 599.97 − 200 = 1,599.96. Contado 1,599.90: se exige justificación; contado 1,599.96: cuadrada. 3 × 0.10 = 0.30 exacto. ITBIS 18 % sobre 118: base 100 y ITBIS 18.
@@ -91,7 +91,8 @@ Detalle de `oken-core.cjs`:
 - **Migración**: una base histórica (empresa «Oket», venta sin hora ni pagos) se abre sin pérdidas, la marca pasa a «Öken» y una devolución sobre esa venta deja la integridad en verde.
 - **Inteligencia**: 7 áreas obligatorias presentes, todos los hallazgos con naturaleza y evidencia, filtros por área, nueve campos por estrategia, adopción, seguimiento y simulador, en escritorio y móvil.
 - **Sin conexión**: abrir, crear y recargar sin internet con el service worker real.
-- **Accesibilidad**: cero infracciones WCAG 2.2 AA en 14 módulos × 2 tamaños.
+- **Accesibilidad**: cero infracciones WCAG 2.2 AA en las 23 rutas × 2 tamaños × 3 temas (claro, oscuro y negro).
+- **Diseño**: barra de contexto oculta, ruta «sección / página» correcta, ningún bloque con degradado y menú lateral fijo a toda altura en escritorio.
 - **Regresión**: atajos de teclado, sin desbordes, sin errores de JavaScript.
 
 ## 6. Limitaciones y requisitos no completados (por qué)
@@ -100,8 +101,25 @@ Detalle de `oken-core.cjs`:
 2. **Empleados, roles y permisos**: no se implementaron. Sin servidor, cualquier control en el navegador puede saltarse y daría una falsa sensación de seguridad. El turno de caja registra al responsable como dato operativo, no como control de acceso.
 3. **Sucursales**: siguen modeladas como empresas con bases separadas (pestaña Grupo). No se implementó la redistribución de inventario entre ellas porque requiere leer y escribir varias bases a la vez de forma transaccional.
 4. **Firefox, WebKit y Edge**: no están instalados en este contenedor. El workflow de CI ya ejecuta ambas suites en los cuatro navegadores al publicar en `main` o abrir un pull request.
-5. **Accesibilidad en temas oscuro y negro**: se corrigieron visualmente, pero la auditoría axe estricta se ejecutó en tema claro.
-6. **Consolidación del CSS heredado**: las 24 capas de estilo se corrigieron con reglas de mayor prioridad, no se refactorizaron. Unificarlas en un solo sistema de diseño es el siguiente paso técnico recomendado.
+5. **Accesibilidad en temas oscuro y negro**: resuelto en Öken 13; la auditoría axe estricta cubre los tres temas.
+6. **Consolidación del CSS heredado**: Öken 13 impone un único sistema de diseño (`src/oken-design.css`) por encima de las 24 capas heredadas, que siguen en `index.html`. Eliminarlas físicamente (≈320 KB) es el siguiente paso técnico; no se hizo para no arriesgar comportamientos que dependen de ellas (paneles móviles, etapas del POS, bandeja de menú).
 7. **Impuestos**: el desglose de ITBIS es informativo, con precios con impuesto incluido. No genera e-CF/NCF ni sustituye la contabilidad fiscal.
 8. **Devoluciones**: ajustan la venta original, por lo que el ingreso se descuenta en el período de esa venta (coherente con el comportamiento de anulación existente). La factura y la fecha de la devolución quedan registradas para auditoría.
 9. **Horarios comerciales**: el análisis por hora solo usa ventas registradas desde esta versión o con hora deducible de la bitácora, y lo indica en pantalla.
+
+## 7. Öken 13 — Nuevo diseño (9 de diciembre de 2026)
+
+**Diagnóstico.** Cada pantalla apilaba tres cabeceras (barra superior, barra «WORKSPACE» que repetía los mismos cuatro indicadores en todas las vistas y un titular gigante con punto decorativo), con más de 300 px de cromo antes del contenido. Convivían estilos de diez generaciones (V3 a 12): tarjetas flotantes, degradados verdes, círculos decorativos, tipografías y radios distintos por módulo, y textos con colores fijos que perdían contraste en el tema oscuro.
+
+**Sistema aplicado** (`src/oken-design.css`, incrustado por `tools/build.cjs`):
+- **Tokens únicos** de color, tipografía, radio y sombra para claro, oscuro y negro; los tokens heredados (`--oken-*`, `--ok-*`, `--ink`, `--ch-*`…) apuntan a ellos.
+- **Armazón**: menú lateral fijo de 240 px, plano y a toda altura, con selección por acento suave; barra superior de 56 px con la ruta «sección / página», buscador, período, alertas y «Registrar».
+- **Una sola cabecera por pantalla**: título de 22 px, descripción y acciones a la derecha; se eliminan rótulos repetidos y la barra de contexto duplicada.
+- **Superficies planas**: tarjetas blancas con borde fino; los bloques con degradado (resultado del negocio, caja, ecosistema, analítica, compras, inventario) pasan a superficies neutras.
+- **Componentes**: botones de 34 px (uno principal por zona), campos de 36 px con foco visible, tablas densas con encabezado fijo en gris, pestañas segmentadas, chips y estados semánticos (positivo, alerta, negativo, información).
+- **Móvil**: una cabecera (la barra superior ya muestra la página), POS que empieza en el catálogo, sin duplicar estado de caja ni lector de códigos, y barra inferior plana.
+- **Movimiento**: solo transform y opacidad; los colores cambian al instante y se respeta «reducir movimiento».
+
+**Técnica.** Las reglas se emiten con un prefijo de alta especificidad para prevalecer sobre las 24 capas heredadas sin modificar la lógica. Un observador del DOM reaplica nombres accesibles y la ruta cuando las vistas heredadas se dibujan de forma diferida.
+
+**Verificación.** `enterprise-ui.cjs` 529/529 (23 rutas × 16 tamaños), `oken-core.cjs` 38/38, incluida la auditoría axe en tres temas sin infracciones.

@@ -6,7 +6,7 @@
    una operación explícita del usuario, y distingue siempre dato real, estimación e hipótesis. */
 (function(){
 'use strict';
-const OK_VERSION='12.0.0';
+const OK_VERSION='13.0.0';
 const esc=x=>safe(x);
 
 /* ───────────────────────── 1 · Dinero en céntimos ───────────────────────── */
@@ -486,8 +486,10 @@ const svgIcon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" st
 const previousNav=renderNav;
 renderNav=function(){const r=previousNav.apply(this,arguments);for(const btn of document.querySelectorAll('#sidebar [data-view], #sidetray [data-view]')){const k=btn.dataset.view;if(ICONS[k]){const box=btn.querySelector('.eb7-nav-icon,.navico');if(box&&!box.dataset.ok){box.innerHTML=svgIcon(k);box.dataset.ok='1'}}}return r};
 /* Nombre accesible = texto visible + contexto (WCAG 2.5.3). */
-function a11yNames(){for(const el of document.querySelectorAll('#command-trigger,#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
+function a11yNames(){const cf=document.getElementById('ch-company-filter');if(cf&&!cf.getAttribute('aria-label')&&!cf.labels?.length)cf.setAttribute('aria-label','Filtrar empresas');for(const el of document.querySelectorAll('#command-trigger,#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
 OK.a11yNames=a11yNames;
+/* Las vistas heredadas se dibujan de forma diferida: reaplica nombres accesibles y la ruta tras cada cambio del DOM (agrupado por fotograma). */
+let a11yFrame=0;new MutationObserver(()=>{if(a11yFrame)return;a11yFrame=requestAnimationFrame(()=>{a11yFrame=0;try{a11yNames();crumb()}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
 const previousGo=go;go=function(){const r=previousGo.apply(this,arguments);try{a11yNames()}catch(_){}return r};
 const previousRender=render;
 render=function(){
@@ -502,8 +504,12 @@ render=function(){
   if(view==='ventas'){const root=$('view-ventas');if(root&&!$('ok-pos-session')){const s=openSession();const html=`<div class="ok-pos-session ${s?'open':''}" id="ok-pos-session" role="status"><span class="ok-dot ${s?'':'off'}"></span><span>${s?`Caja abierta · ${esc(s.operador||'')} · esperado ${money(D(sessionSummary(s).expected))}`:'Caja cerrada · las ventas no entrarán en un arqueo'}</span><button type="button" class="act" data-ok="${s?'go-caja':'open-session'}">${s?'Ver turno':'Abrir caja'}</button></div>`;const anchor=root.querySelector('.pos-workspace');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else root.insertAdjacentHTML('afterbegin',html)}}
  }catch(e){console.error('Öken 12 render',view,e);const el=$('view-'+view);if(el&&VIEWS[view])el.innerHTML=`<div class="panel glass"><h3>Error de visualización</h3><p>La vista no se pudo dibujar. La base permanece intacta.</p><code>${esc(e.message)}</code></div>`}
  try{a11yNames()}catch(_){}
+ try{crumb()}catch(_){}
  return r;
 };
+/* Ruta en la barra superior: sección del menú › página (Öken 13). */
+function crumb(){const eb=document.querySelector('.topbar .topbrand .eyebrow');if(!eb)return;const item=document.querySelector('#sidebar :is(.eb7-navitem,.ch-navitem).active');const head=item?.closest('.eb7-navgroup')?.querySelector('.eb7-navgroup-head span')?.textContent?.trim();const group=head?head.charAt(0)+head.slice(1).toLowerCase():(['chora','empresas','mercado','experiencia','sinergias','filosofia'].includes(view)?'Grupo':'Öken');if(eb.textContent!==group)eb.textContent=group}
+OK.crumb=crumb;
 let homeTimer=0;
 function scheduleHomeIntel(tries=0){clearTimeout(homeTimer);homeTimer=setTimeout(()=>{if(view!=='dashboard')return;const home=document.querySelector('#view-dashboard .oken-home');if(!home){if(tries<20)scheduleHomeIntel(tries+1);return}if($('ok-home-intel'))return;const F=findings(analyze()).filter(f=>f.sev!=='info').slice(0,3);if(!F.length)return;const html=`<section class="ok-panel ok-home-intel" id="ok-home-intel" aria-label="Prioridades de Öken Intelligence"><header class="ok-panel-head"><div><span class="ok-kicker">ÖKEN INTELLIGENCE</span><h2>Lo que requiere tu atención</h2></div><button type="button" class="btn soft" data-view="estratega">Ver estrategias</button></header><ul class="ok-home-list">${F.map(f=>`<li class="sev-${f.sev}"><span class="ok-area">${esc(f.area)}</span><b>${esc(f.title)}</b>${natureTag(f.nature)}<button type="button" class="act" data-view="${esc(f.route)}">Abrir</button></li>`).join('')}</ul></section>`;const details=home.querySelector(':scope > .oken-home-details');if(details)details.insertAdjacentHTML('beforebegin',html);else home.insertAdjacentHTML('beforeend',html)},60)}
 function labelTables(root){for(const t of root?.querySelectorAll('.ok-table')||[]){const heads=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());for(const tr of t.querySelectorAll('tbody tr'))[...tr.children].forEach((td,i)=>{if(heads[i]&&i>0)td.dataset.label=heads[i]})}}

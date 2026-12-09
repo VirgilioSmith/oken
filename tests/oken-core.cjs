@@ -223,14 +223,31 @@ async function run() {
           assert.ok(m.sw <= m.cw + 2 && !m.err, r + ' ' + JSON.stringify(m));
         }
       });
-      await check(`accesibilidad WCAG 2.2 AA ${w}: cero infracciones`, async () => {
+      await check(`diseño Öken 13 ${w}: una cabecera, ruta y superficies planas`, async () => {
+        await p2.evaluate(() => go('inventario')); await p2.waitForTimeout(250);
+        const d = await p2.evaluate(() => ({
+          context: getComputedStyle(document.getElementById('eb-contextbar') || document.body).display,
+          hasContext: !!document.getElementById('eb-contextbar'),
+          crumb: document.querySelector('.topbar .topbrand .eyebrow')?.textContent,
+          title: document.getElementById('top-title')?.textContent,
+          gradients: [...document.querySelectorAll('.section.active *')].filter(e => e.getClientRects().length && /gradient/.test(getComputedStyle(e).backgroundImage) && e.getBoundingClientRect().width > 120).length,
+          side: document.getElementById('sidebar').getBoundingClientRect().toJSON()
+        }));
+        if (d.hasContext) assert.equal(d.context, 'none', 'La barra de contexto duplicada debe ocultarse');
+        assert.equal(d.crumb, 'Mercancía'); assert.equal(d.title, 'Inventario y Kardex');
+        assert.equal(d.gradients, 0, 'Sin bloques con degradado');
+        if (w > 1020) assert.ok(d.side.x === 0 && d.side.y === 0 && Math.abs(d.side.height - h) < 2, 'Menú lateral fijo a toda altura');
+      });
+      for (const theme of ['light', 'dark', 'black']) await check(`accesibilidad WCAG 2.2 AA ${w} · tema ${theme}: cero infracciones`, async () => {
         await p2.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+        await p2.evaluate(t => { const s = document.querySelector('.oken-appearance select'); s.value = t; s.dispatchEvent(new Event('change', { bubbles: true })); }, theme);
         const found = [];
-        for (const r of ['dashboard', 'intelligence', 'estratega', 'integridad', 'proveedores', 'caja', 'ventas', 'inventario', 'catalogo', 'compras', 'crm', 'analitica', 'finanzas', 'configuracion']) {
+        for (const r of ['chora', 'empresas', 'mercado', 'experiencia', 'sinergias', 'filosofia', 'dashboard', 'intelligence', 'estratega', 'integridad', 'proveedores', 'caja', 'ventas', 'agenda', 'inventario', 'catalogo', 'compras', 'crm', 'analitica', 'metas', 'campanas', 'finanzas', 'configuracion']) {
           await p2.evaluate(r => go(r), r); await p2.waitForTimeout(300);
           const v = await p2.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ':' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')));
           for (const x of v) found.push(r + ' → ' + x);
         }
+        await p2.evaluate(() => { const s = document.querySelector('.oken-appearance select'); s.value = 'light'; s.dispatchEvent(new Event('change', { bubbles: true })); });
         assert.deepEqual(found, []);
       });
       await check(`atajos ${w}`, async () => {
