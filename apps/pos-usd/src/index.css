@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #F7F7F8;
+  --color-card: #FFFFFF;
+  --color-line: #E5E7EB;
+  --color-ink: #111827;
+  --color-muted: #4B5563;
+  --color-brand: #006AFF;
+  --color-brand-ink: #0053C7;
+  --color-brand-soft: #E8F1FF;
+  --color-paid: #15803D;
+  --color-paid-soft: #DCFCE7;
+  --color-pending: #92400E;
+  --color-pending-soft: #FEF3C7;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEE2E2;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.anim-up { animation: sheet-up .18s ease-out; }
+@keyframes pulse-ring { 0% { transform: scale(.9); opacity: .7 } 100% { transform: scale(1.6); opacity: 0 } }
+.ring-pulse::before, .ring-pulse::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; border: 3px solid var(--color-brand); animation: pulse-ring 1.6s ease-out infinite; }
+.ring-pulse::after { animation-delay: .8s; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
