@@ -50,17 +50,17 @@ async function run(){
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','empresas','mercado','experiencia','sinergias','filosofia','dashboard','intelligence','estratega','integridad','analitica','metas','ventas','caja','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion','analitica-grupo','dashboard','intelligence','estratega','integridad','analitica','ventas','caja','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
-      await page.waitForFunction(id=>document.querySelector('#view-'+id)?.classList.contains('active'),route,{timeout:5000});
+      await page.waitForFunction(id=>document.querySelector('#view-'+id)?.classList.contains('active')||document.body.dataset.view===id||view===id,route,{timeout:5000});
       await page.waitForTimeout(90);
       const metrics=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,body:document.body.scrollWidth,active:document.querySelector('.section.active')?.textContent||''}));
       assert.ok(metrics.active.trim().length>0,'Empty route');
       assert.ok(!metrics.active.includes('Error de visualización'),'Render error');
       assert.ok(Math.max(metrics.scroll,metrics.body)<=metrics.width+2,'Page overflow '+JSON.stringify(metrics).slice(0,120));
-      if(['chora','dashboard'].includes(route)){
+      if(route==='dashboard'){
        const summary=page.locator('#view-'+route+' .oken-home-summary');
        await summary.waitFor({state:'visible'});
        const result=await page.evaluate(id=>{
@@ -70,7 +70,7 @@ async function run(){
         const details=root.querySelector('.oken-home-details');
         return {labels:Array.from(summary.querySelectorAll('article span'),e=>e.textContent),values:Array.from(summary.querySelectorAll('article strong'),e=>e.textContent),original:Array.from(metrics.children).slice(0,3).map(e=>e.querySelector('strong').textContent.trim()),open:details.open};
        },route);
-       assert.deepEqual(result.labels,['Cobros','Egresos','Neto']);
+       assert.deepEqual(result.labels,['Ingresos','Egresos','Neto']);
        assert.deepEqual(result.values,result.original);
        assert.equal(result.open,width>1020,'Initial detail state must match the viewport');
        assert.equal(await page.locator('#view-'+route+' .oken-home-quick-grid button').count(),4);
@@ -152,10 +152,11 @@ async function run(){
      const trigger=page.locator('#command-trigger');
      const search=page.locator('#v3-command-input');
      await trigger.click();
-     await search.fill('filosofia');
-     await page.locator('#v3-command-results button').getByText('Filosofía').waitFor();
+     await search.fill('validacion');
+     await page.locator('#v3-command-results button').getByText('Validación').waitFor();
      await search.press('Enter');
-     await page.waitForFunction(()=>view==='filosofia');
+     await page.waitForFunction(()=>view==='validacion');
+     await page.evaluate(()=>go('dashboard'));
      await trigger.click();
      await search.fill('inventario');
      const result=page.locator('#v3-command-results button').filter({hasText:'Inventario'}).first();

@@ -6,7 +6,7 @@
    una operación explícita del usuario, y distingue siempre dato real, estimación e hipótesis. */
 (function(){
 'use strict';
-const OK_VERSION='14.0.0';
+const OK_VERSION='14.1.0';
 const esc=x=>safe(x);
 
 /* ───────────────────────── 1 · Dinero en céntimos ───────────────────────── */

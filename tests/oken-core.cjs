@@ -242,7 +242,7 @@ async function run() {
         await p2.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
         await p2.evaluate(t => { const s = document.querySelector('.oken-appearance select'); s.value = t; s.dispatchEvent(new Event('change', { bubbles: true })); }, theme);
         const found = [];
-        for (const r of ['chora', 'empresas', 'mercado', 'experiencia', 'sinergias', 'filosofia', 'dashboard', 'intelligence', 'estratega', 'integridad', 'proveedores', 'caja', 'ventas', 'agenda', 'inventario', 'catalogo', 'compras', 'crm', 'analitica', 'metas', 'campanas', 'finanzas', 'configuracion']) {
+        for (const r of ['chora', 'empresas', 'arquitectura', 'mercado', 'macronicho', 'nicho', 'producto', 'experiencia', 'validacion', 'analitica-grupo', 'dashboard', 'intelligence', 'estratega', 'integridad', 'proveedores', 'caja', 'ventas', 'agenda', 'inventario', 'catalogo', 'compras', 'crm', 'analitica', 'campanas', 'finanzas', 'configuracion']) {
           await p2.evaluate(r => go(r), r); await p2.waitForTimeout(300);
           const v = await p2.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ':' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')));
           for (const x of v) found.push(r + ' → ' + x);

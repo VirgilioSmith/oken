@@ -1,4 +1,4 @@
-Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 14.0
+Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 14.1
 
 APERTURA
 Abre index.html (o la dirección publicada). Funciona sin internet una vez cargado: la información vive en este dispositivo (IndexedDB).
