@@ -1,4 +1,4 @@
-# Caja · POS móvil (USD)
+# Öken · POS móvil (USD)
 
 Frontend de punto de venta para un negocio en EE. UU.
 Está pensado para cobrar rápido con una mano en el teléfono (390×844) y en modo dividido en tablet (1024×768).

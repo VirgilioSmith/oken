@@ -37,7 +37,7 @@ export function App() {
     <div className="flex h-dvh flex-col lg:flex-row">
       {/* Riel lateral en tablet */}
       <nav aria-label="Principal" className="hidden w-24 shrink-0 flex-col items-center gap-1 border-r border-line bg-card py-3 lg:flex">
-        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-lg font-black text-white" aria-label="Caja">C</span>
+        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-lg font-black text-white" aria-label="Öken">Ö</span>
         {TABS.map(t => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}
             className={cx('flex min-h-16 w-20 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold', tab === t.id ? 'bg-brand-soft text-brand-ink' : 'text-muted hover:bg-canvas')}>
