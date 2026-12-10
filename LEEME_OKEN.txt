@@ -1,20 +1,19 @@
-Öken | GESTIÓN EMPRESARIAL INTELIGENTE · 15.0
+Öken | DIRECCIÓN E INTELIGENCIA EMPRESARIAL · 16.0
 
 APERTURA
 Abre index.html (o la dirección publicada). Funciona sin internet una vez cargado: la información vive en este dispositivo (IndexedDB).
 Edición de demostración: index.html?edicion=demo. Usa una base separada con ejemplos ficticios y permite generar 90 días de datos de prueba desde Öken Intelligence. No la uses para operaciones reales.
 Los enlaces históricos (aeterna_… y oken_Business_Ecosistema_11_0…) redirigen a index.html; la versión DEMO redirige a la edición de demostración.
 
-MÓDULOS
-Dirección: Visión global, Analítica avanzada, Visuales y Metas.
-Inteligencia: Öken Intelligence (hallazgos), Öken Estratega (estrategias con seguimiento) e Integridad y respaldos.
-Operación: POS, Caja (turnos con apertura, retiros/ingresos y arqueo), Agenda y logística, CRM.
-Mercancía: Compras, Proveedores, Inventario y Kardex, Catálogo.
-Crecimiento: Marketing y ROI, Gastos y finanzas. Configuración: datos, preferencias y bitácora.
-La pestaña Grupo reúne la visión estratégica del ecosistema de empresas; cada empresa tiene su propia base.
+ARQUITECTURA
+Grupo: Dirección empresarial (Visión global con Ingresos, Egresos y Neto; Empresas; Arquitectura empresarial), Estrategia (Mercado, Macronicho, Nicho), Desarrollo de negocio (Producto, Experiencia, Validación) e Inteligencia (Analítica avanzada).
+Cada empresa tiene su propio contexto y su propia base: Resumen; Finanzas (Ventas y cobros, Gastos y finanzas); Operación (Catálogo, Inventario, Compras, Proveedores, Clientes, Agenda, Marketing); Inteligencia (Analítica avanzada con Análisis detallado, Öken Intelligence y Öken Estratega). Ajustes e Integridad y respaldos completan la empresa.
+Analítica avanzada se organiza en 8 dimensiones (financiera, empresarial, comercial, mercado, productos, experiencia, predictiva y ejecutiva) para el grupo o para una empresa.
+En el móvil hay cuatro pestañas: Inicio, Empresas, Estrategia y Analítica. Los módulos de cada una aparecen en el submenú bajo la cabecera, y la cuenta y las preferencias se abren desde el avatar.
+Öken 16 retiró el punto de venta y la caja. Las ventas se registran con «Registrar venta» (Ventas y cobros) y conservan el costo FIFO, los cobros y el ITBIS. Los turnos de caja anteriores se conservan como historial. Detalle en docs/ENTERPRISE_OKEN_16.md.
 
 ATAJOS DE TECLADO
-Ctrl/⌘+K buscar · F2 buscar en el POS · F6 guardar ticket · Alt+1 inicio · Alt+2 POS · Alt+3 inventario · Alt+4 caja · Alt+5 Intelligence · Alt+6 Estratega · Alt+7 proveedores · Alt+8 integridad · ? ayuda.
+Ctrl/⌘+K buscar (contextual) · Alt+1 resumen de la empresa · Alt+2 ventas y cobros · Alt+3 inventario · Alt+4 finanzas · Alt+5 Intelligence · Alt+6 Estratega · Alt+7 proveedores · Alt+8 integridad · ? ayuda.
 
 DISEÑO
 Öken 14 unifica la interfaz en un solo sistema visual: menú lateral fijo en tinta verde de marca, barra superior con la ruta (sección › página), una sola cabecera por pantalla, superficies planas y un único color de marca. Temas claro, oscuro y negro con contraste WCAG 2.2 AA.
@@ -37,4 +36,5 @@ No hay nube, acceso remoto ni sincronización multiusuario: requieren un servido
 
 DESARROLLO
 El núcleo se edita en src/oken-core.js y src/oken-core.css, y el sistema de diseño en src/oken-design.css; todo se incrusta en index.html con: node tools/build.cjs
-Pruebas: npm install --no-save playwright axe-core; node tests/enterprise-ui.cjs; node tests/oken-core.cjs
+Analítica y ventas empresariales: src/oken-enterprise.js y src/oken-enterprise.css. Navegación: src/oken-nav.js.
+Pruebas: npm install --no-save playwright axe-core; node tests/navigation.cjs; node tests/oken-core.cjs; node tests/enterprise-ui.cjs; node tests/enterprise-intel.cjs

@@ -6,7 +6,7 @@
    una operación explícita del usuario, y distingue siempre dato real, estimación e hipótesis. */
 (function(){
 'use strict';
-const OK_VERSION='15.0.0';
+const OK_VERSION='16.0.0';
 const esc=x=>safe(x);
 
 /* ───────────────────────── 1 · Dinero en céntimos ───────────────────────── */
@@ -25,7 +25,6 @@ function ensure(){
  if(!state.settings.okenLeadDays)state.settings.okenLeadDays=7;
 }
 OK.ensure=ensure;
-function openSession(){ensure();return state?.cajaSesiones?.find(s=>s.estado==='Abierta')||null}
 function taxFor(v){
  const cfg=state.settings.itbis;if(!cfg?.activo)return null;
  const rate=Math.max(0,n(cfg.tasa)),goods=C(v.total)-C(v.costoEnvio);
@@ -38,14 +37,14 @@ change=function(action,kind,id,modifier){
   ensure();
   const known=new Set();for(const v of state.ventas)for(const p of v.pagos||[])known.add(p.id);
   const result=modifier.apply(this,arguments);
-  const now=new Date().toISOString(),session=openSession();
+  const now=new Date().toISOString();
   for(const v of state.ventas){
    if(kind==='venta'&&v.id===id&&String(action).startsWith('Venta confirmada')&&!v.ts){
-    v.ts=now;if(session)v.cajaSesionId=session.id;
+    v.ts=now;
     const tax=taxFor(v);if(tax)v.impuestos=tax;
     for(const d of v.detalle||[]){const p=product(d.productoId);if(p&&n(d.precio)<round(n(p.precio)*(1-n(p.descuentoMax)/100))-.009)d.alertaDescuento=true;if(p&&!('precioLista' in d))d.precioLista=n(p.precio);}
    }
-   for(const p of v.pagos||[])if(!known.has(p.id)&&!p.ts){p.ts=now;if(session&&!p.cajaSesionId)p.cajaSesionId=session.id;}
+   for(const p of v.pagos||[])if(!known.has(p.id)&&!p.ts)p.ts=now;
   }
   return result;
  });
@@ -69,7 +68,7 @@ async function saveSnapshot(){
 }
 OK.saveSnapshot=saveSnapshot;OK.listSnapshots=listSnapshots;
 const previousPersist=persist;
-persist=async function(){const r=await previousPersist.apply(this,arguments);clearTimeout(snapTimer);snapTimer=setTimeout(()=>saveSnapshot().catch(e=>console.warn('Öken copia automática:',e)),1500);return r};
+persist=async function(){const r=await previousPersist.apply(this,arguments);clearTimeout(snapTimer);snapTimer=setTimeout(()=>saveSnapshot().then(()=>{if(view==='integridad')refreshTrustAsync()}).catch(e=>console.warn('Öken copia automática:',e)),1500);return r};
 
 /* ───────────────────────── 4 · Integridad de datos ───────────────────────── */
 function integrity(){
@@ -108,7 +107,7 @@ function integrity(){
 }
 OK.integrity=integrity;
 
-/* ───────────────────────── 5 · Caja: apertura, movimientos y cierre ───────────────────────── */
+/* ───────────────────────── 5 · Sesiones de caja históricas (solo lectura; la interfaz de caja se retiró en Öken 16) ───────────────────────────────────────────────── */
 function sessionSummary(s){
  const pays=[];for(const v of state.ventas)for(const p of v.pagos||[])if(p.cajaSesionId===s.id)pays.push({...p,ventaId:v.id});
  const byMethod={};for(const p of pays){const m=p.metodo||'Otro';byMethod[m]=(byMethod[m]||0)+C(p.monto)}
@@ -120,39 +119,6 @@ function sessionSummary(s){
  return {pays,byMethod,cashSales,cashRefunds,ins,outs,expected,tickets,total:pays.reduce((a,p)=>a+C(p.monto),0)};
 }
 OK.sessionSummary=sessionSummary;
-function formOpenSession(){
- if(openSession()){toast('Ya hay una caja abierta',true);return}
- const last=state.cajaSesiones.filter(s=>s.estado==='Cerrada').sort((a,b)=>String(b.cierre).localeCompare(String(a.cierre)))[0];
- modal('Abrir caja',`<form data-ok-form="open-session"><p class="subnote">El fondo inicial es el efectivo disponible al empezar. Las ventas en efectivo se suman automáticamente a esta sesión.</p><div class="formgrid">${input('Fondo inicial RD$','ok-fund','number',last?D(C(last.contado)-C(last.retiroCierre||0)):0,{min:0,step:.01,required:true})}${input('Responsable','ok-operator','text',last?.operador||'',{required:true,placeholder:'Nombre de quien opera'})}</div>${textArea('Nota de apertura','ok-note','')}${footButtons('Abrir caja')}</form>`);
- setTimeout(()=>$('ok-fund')?.select(),40);
-}
-function formCashMove(){
- const s=openSession();if(!s){toast('Abre la caja primero',true);return}
- modal('Movimiento de efectivo',`<form data-ok-form="cash-move"><div class="formgrid">${select('Tipo','ok-move-type',['Retiro','Ingreso'],'Retiro','')}${input('Importe RD$','ok-move-amount','number','',{min:.01,step:.01,required:true})}</div>${input('Motivo','ok-move-reason','text','',{required:true,placeholder:'Ej.: depósito bancario, cambio, pago menor'})}${footButtons('Registrar movimiento')}</form>`);
-}
-function formCloseSession(){
- const s=openSession();if(!s){toast('No hay caja abierta',true);return}
- const sum0=sessionSummary(s);
- modal('Cerrar caja · arqueo',`<form data-ok-form="close-session"><div class="ok-close-grid"><div><p class="subnote">Cuenta el efectivo físico. Puedes usar el contador por denominación o escribir el total.</p><div class="ok-denoms">${DOP_DENOMINATIONS.map(d=>`<label><span>RD$ ${d.toLocaleString('es-DO')}</span><input class="input" type="number" min="0" step="1" inputmode="numeric" data-ok-denom="${d}" aria-label="Cantidad de ${d}"></label>`).join('')}</div></div><div class="ok-close-summary"><div class="ok-line"><span>Fondo inicial</span><b>${money(s.fondo)}</b></div><div class="ok-line"><span>Ventas en efectivo</span><b>${money(D(sum0.cashSales))}</b></div><div class="ok-line"><span>Reembolsos en efectivo</span><b>${money(D(sum0.cashRefunds))}</b></div><div class="ok-line"><span>Ingresos manuales</span><b>${money(D(sum0.ins))}</b></div><div class="ok-line"><span>Retiros</span><b>−${money(D(sum0.outs))}</b></div><div class="ok-line ok-strong"><span>Efectivo esperado</span><b id="ok-expected" data-cents="${sum0.expected}">${money(D(sum0.expected))}</b></div>${input('Efectivo contado RD$','ok-counted','number','',{min:0,step:.01,required:true})}<div class="ok-line ok-strong"><span>Diferencia</span><b id="ok-diff">—</b></div>${input('Retiro al cierre RD$ · opcional','ok-close-withdraw','number',0,{min:0,step:.01})}${textArea('Observaciones (obligatorio si hay diferencia)','ok-close-note','')}</div></div>${footButtons('Cerrar caja')}</form>`);
-}
-function updateCloseDiff(){
- const box=$('ok-diff');if(!box)return;
- const denoms=[...document.querySelectorAll('[data-ok-denom]')];const any=denoms.some(i=>i.value!=='');
- if(any&&document.activeElement?.dataset?.okDenom){$('ok-counted').value=D(denoms.reduce((a,i)=>a+Math.max(0,Math.floor(n(i.value)))*Number(i.dataset.okDenom)*100,0)).toFixed(2)}
- if($('ok-counted').value===''){box.textContent='—';box.className='';return}
- const diff=C(val('ok-counted'))-Number($('ok-expected').dataset.cents);
- box.textContent=(diff>0?'+':'')+money(D(diff))+(diff===0?' · cuadrada':diff>0?' · sobrante':' · faltante');box.className=diff===0?'ok-good':'ok-bad';
-}
-function cashPanel(){
- ensure();const s=openSession();
- const closed=state.cajaSesiones.filter(x=>x.estado==='Cerrada').sort((a,b)=>String(b.cierre).localeCompare(String(a.cierre)));
- let main;
- if(s){const m=sessionSummary(s);
-  main=`<div class="ok-cash-state open"><div><span class="ok-dot"></span><div><small>CAJA ABIERTA</small><strong>${esc(s.operador||'Sin responsable')}</strong><span>Desde ${new Date(s.apertura).toLocaleString('es-DO',{dateStyle:'medium',timeStyle:'short'})}</span></div></div><div class="ok-cash-figures"><div><small>Fondo</small><b>${money(s.fondo)}</b></div><div><small>Cobros de la sesión</small><b>${money(D(m.total))}</b></div><div><small>Tickets</small><b>${m.tickets}</b></div><div><small>Efectivo esperado</small><b>${money(D(m.expected))}</b></div></div><div class="ok-cash-actions"><button type="button" class="btn soft" data-ok="cash-move">Retiro / ingreso</button><button type="button" class="btn primary" data-ok="close-session">Cerrar caja</button></div></div>${Object.keys(m.byMethod).length?`<div class="ok-method-row">${Object.entries(m.byMethod).map(([k,c])=>`<span><small>${esc(k)}</small><b>${money(D(c))}</b></span>`).join('')}</div>`:''}`;
- }else main=`<div class="ok-cash-state"><div><span class="ok-dot off"></span><div><small>CAJA CERRADA</small><strong>Abre la caja para iniciar el turno</strong><span>Las ventas siguen permitidas, pero sin sesión no entran en un arqueo.</span></div></div><div class="ok-cash-actions"><button type="button" class="btn primary" data-ok="open-session">Abrir caja</button></div></div>`;
- const hist=closed.slice(0,6).map(x=>`<tr><td>${new Date(x.apertura).toLocaleDateString('es-DO')}</td><td>${esc(x.operador||'—')}</td><td class="num">${money(x.esperado)}</td><td class="num">${money(x.contado)}</td><td class="num ${C(x.diferencia)===0?'ok-good':'ok-bad'}">${C(x.diferencia)>0?'+':''}${money(x.diferencia)}</td></tr>`).join('');
- return `<section class="ok-panel ok-cash" id="ok-cash-panel" aria-label="Sesión de caja"><header class="ok-panel-head"><div><span class="ok-kicker">TURNO DE CAJA</span><h3>Apertura, movimientos y arqueo</h3></div></header>${main}${hist?`<details class="ok-details"><summary>Últimos cierres (${closed.length})</summary><div class="tablewrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Responsable</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead><tbody>${hist}</tbody></table></div></details>`:''}</section>`;
-}
 
 /* ───────────────────────── 6 · Devoluciones parciales ───────────────────────── */
 function returnable(v){return (v.detalle||[]).map((d,i)=>({i,d,max:n(d.cantidad),traceable:Array.isArray(d.asignaciones)&&d.asignaciones.length>0}))}
@@ -206,7 +172,7 @@ async function submitReturn(form){
   const due=C(v.total)-C(v.cobrado);v.estado=C(v.total)===0?'Devuelta':due<=0?'Pagada':C(v.cobrado)>0?'Parcialmente pagada':'Pendiente de cobro';
   if(v.impuestos){const rate=n(v.impuestos.tasa),goods=C(v.total)-C(v.costoEnvio),tax=Math.round(goods*rate/(100+rate));v.impuestos={...v.impuestos,base:D(goods-tax),itbis:D(tax)}}
   if(!Array.isArray(v.devoluciones))v.devoluciones=[];
-  v.devoluciones.push({id:rid,fecha:date,ts:new Date().toISOString(),lineas:detail,valor:D(plan.value),costo:D(costTotal),reembolso:D(plan.refund),metodo:method,motivo:reason,cajaSesionId:openSession()?.id||''});
+  v.devoluciones.push({id:rid,fecha:date,ts:new Date().toISOString(),lineas:detail,valor:D(plan.value),costo:D(costTotal),reembolso:D(plan.refund),metodo:method,motivo:reason,cajaSesionId:''});
  });
  if(ok)closeModal();
 }
@@ -353,7 +319,7 @@ function strategies(A,F){
  if(byKey['customers-concentration'])push({key:'diversify:'+byKey['customers-concentration'].data.id,type:'Expansión',title:'Reducir la dependencia de un solo cliente',priority:'Baja',situation:byKey['customers-concentration'].title,opportunity:'Diversificar la base comercial reduce el riesgo de caída brusca de ingresos.',evidence:byKey['customers-concentration'].evidence,action:'Fijar una meta de captación de 3 cuentas nuevas en el segmento del cliente principal.',impact:'Riesgo comercial menor; impacto monetario no cuantificable con los datos actuales.',impactValue:0,impactNature:'hypothesis',timing:'Este trimestre.',alternatives:['Contrato o acuerdo de volumen con el cliente principal'],tracking:{metric:'concentration',label:'Participación del cliente principal',target:'< 35 %'},route:'crm'});
  if(byKey['peak-hours']||byKey['peak-days']){const h=byKey['peak-hours']?.data?.hour,dd=byKey['peak-days']?.data;push({key:'hours',type:'Horarios comerciales',title:'Ajustar personal y promociones al ritmo real',priority:'Baja',situation:[byKey['peak-hours']?.title,byKey['peak-days']?.title].filter(Boolean).join('. '),opportunity:'Atender mejor los picos y estimular las horas valle.',evidence:[byKey['peak-hours']?.evidence[0],byKey['peak-days']?.text].filter(Boolean),action:`${h!==undefined?`Reforzar caja entre ${String(h).padStart(2,'0')}:00 y ${String((h+2)%24).padStart(2,'0')}:00. `:''}${dd?`Lanzar una promoción exclusiva los ${wd[dd.worst]}.`:''}`,impact:'Mayor conversión en picos y tráfico adicional en valles (por validar).',impactValue:0,impactNature:'hypothesis',timing:'Próximas 4 semanas.',alternatives:['Ampliar horario en el día más fuerte','Cerrar antes en la franja con menos ventas'],tracking:{metric:'weekday:'+(dd?.worst??0),label:'Venta del día más débil (90 d)',target:'+15 %'},route:'intelligence'})}
  if(byKey.receivables){const amount=A.unpaid.filter(x=>x.age>30).reduce((a,x)=>a+x.due,0);push({key:'collect',type:'Conciliación y cobranza',title:'Recuperar cuentas por cobrar vencidas',priority:'Alta',situation:byKey.receivables.title,opportunity:'Convertir saldos vencidos en liquidez.',evidence:A.unpaid.filter(x=>x.age>30).slice(0,4).map(x=>`${x.v.cliente||x.v.id.slice(0,12)}: ${money(D(x.due))}, ${x.age} días`),action:'Contactar a cada cliente con su estado de cuenta y acordar fecha de pago; suspender crédito nuevo a saldos de más de 60 días.',impact:`${money(D(amount))} de liquidez recuperable.`,impactValue:amount,impactNature:'real',timing:'Esta semana.',alternatives:['Ofrecer descuento por pronto pago','Acuerdo de pagos parciales'],tracking:{metric:'receivables',label:'Cuentas por cobrar > 30 días',target:'Reducir a cero'},route:'caja'})}
- if(byKey['growth-cat']){const cats=byKey['growth-cat'].data.cats;push({key:'expand:'+cats.join(','),type:'Expansión',title:`Ampliar surtido en ${cats[0]}`,priority:'Media',situation:byKey['growth-cat'].title,opportunity:'Capitalizar una categoría con demanda creciente y buen margen.',evidence:byKey['growth-cat'].text.split(' · '),action:`Incorporar 2–3 referencias complementarias en ${cats[0]} y asegurar existencias de los productos líderes.`,impact:'Crecimiento adicional de la categoría (por medir tras 30 días).',impactValue:0,impactNature:'hypothesis',timing:'Mientras la tendencia se mantenga.',alternatives:['Aumentar visibilidad de la categoría en el POS y campañas'],tracking:{metric:'category:'+cats[0],label:'Ventas 30 d · '+cats[0],target:'+20 %'},route:'catalogo'})}
+ if(byKey['growth-cat']){const cats=byKey['growth-cat'].data.cats;push({key:'expand:'+cats.join(','),type:'Expansión',title:`Ampliar surtido en ${cats[0]}`,priority:'Media',situation:byKey['growth-cat'].title,opportunity:'Capitalizar una categoría con demanda creciente y buen margen.',evidence:byKey['growth-cat'].text.split(' · '),action:`Incorporar 2–3 referencias complementarias en ${cats[0]} y asegurar existencias de los productos líderes.`,impact:'Crecimiento adicional de la categoría (por medir tras 30 días).',impactValue:0,impactNature:'hypothesis',timing:'Mientras la tendencia se mantenga.',alternatives:['Aumentar visibilidad de la categoría en catálogo y campañas'],tracking:{metric:'category:'+cats[0],label:'Ventas 30 d · '+cats[0],target:'+20 %'},route:'catalogo'})}
  if(byKey.integrity)push({key:'integrity',type:'Control interno',title:'Resolver inconsistencias de datos',priority:'Alta',situation:byKey.integrity.title,opportunity:'Decidir sobre cifras exactas.',evidence:byKey.integrity.text.split(' · '),action:'Revisar cada hallazgo en Integridad y corregirlo con un ajuste documentado.',impact:'Cero diferencias monetarias injustificadas.',impactValue:0,impactNature:'real',timing:'Inmediato.',alternatives:['Restaurar una copia automática anterior al error'],tracking:{metric:'integrity',label:'Inconsistencias abiertas',target:'0'},route:'integridad'});
  return S.sort((a,b)=>b.score-a.score);
 }
@@ -383,7 +349,7 @@ const AREAS=['Todas','Rentabilidad','Márgenes','Tendencias','Horarios','Cliente
 const sevLabel={alta:'Prioridad alta',media:'Prioridad media',baja:'Prioridad baja',info:'Informativo'};
 function bars(values,labels,fmt,highlight=-1){const max=Math.max(1,...values);return `<div class="ok-bars" role="img" aria-label="${esc(labels.map((l,i)=>l+': '+fmt(values[i])).join(', '))}">${values.map((v,i)=>`<div class="ok-bar ${i===highlight?'hi':''}" title="${esc(labels[i]+': '+fmt(v))}"><i style="height:${Math.max(v>0?4:0,Math.round(100*v/max))}%"></i><span>${esc(labels[i])}</span></div>`).join('')}</div>`}
 function spark(values){const w=280,h=60,max=Math.max(1,...values),step=w/Math.max(1,values.length-1);const pts=values.map((v,i)=>`${(i*step).toFixed(1)},${(h-4-(h-8)*v/max).toFixed(1)}`).join(' ');return `<svg class="ok-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
-function emptyIntel(){return `<section class="ok-panel ok-empty"><h3>Todavía no hay suficiente historial</h3><p>Öken Intelligence analiza ventas, compras, inventario, clientes y caja. Registra ventas durante algunos días para obtener hallazgos confiables. Nada se inventa: cada indicador muestra su fuente.</p><div class="ok-head-actions"><button type="button" class="btn primary" data-view="ventas">Ir al POS</button><button type="button" class="btn soft" data-action="open-purchase">Recibir mercancía</button>${CHORA_DEMO?'<button type="button" class="btn soft" data-ok="demo-seed">Generar datos de demostración</button>':''}</div></section>`}
+function emptyIntel(){return `<section class="ok-panel ok-empty"><h3>Todavía no hay suficiente historial</h3><p>Öken Intelligence analiza ventas, compras, inventario, clientes y caja. Registra ventas durante algunos días para obtener hallazgos confiables. Nada se inventa: cada indicador muestra su fuente.</p><div class="ok-head-actions"><button type="button" class="btn primary" data-view="ventas">Ver ventas</button><button type="button" class="btn soft" data-action="open-purchase">Recibir mercancía</button>${CHORA_DEMO?'<button type="button" class="btn soft" data-ok="demo-seed">Generar datos de demostración</button>':''}</div></section>`}
 function renderIntelligence(){
  const A=analyze(),F=findings(A);
  const root=$('view-intelligence');
@@ -480,7 +446,7 @@ navGroups.splice(1,0,{title:'INTELIGENCIA',items:[['intelligence','✦','Öken I
 const supplyGroup=navGroups.find(g=>g.items.some(i=>i[0]==='compras'));supplyGroup?.items.splice(supplyGroup.items.findIndex(i=>i[0]==='compras')+1,0,['proveedores','⇄','Proveedores']);
 Object.assign(navTitle,{intelligence:'Öken Intelligence',estratega:'Öken Estratega',proveedores:'Proveedores',integridad:'Integridad y respaldos'});
 try{Object.assign(ebViewLabels,{intelligence:'Inteligencia del negocio',estratega:'Estrategia accionable',proveedores:'Abastecimiento',integridad:'Confianza de datos'});Object.assign(ebViewHints,{intelligence:'Hallazgos verificables a partir de tus registros.',estratega:'Qué decidir, cuándo y cómo medirlo.',proveedores:'Gasto, plazos y costos por proveedor.',integridad:'Controles, copias y continuidad offline.'})}catch(_){}
-commands.push({label:'Öken Intelligence',desc:'Inteligencia',route:'intelligence',icon:'✦'},{label:'Öken Estratega',desc:'Inteligencia',route:'estratega',icon:'◆'},{label:'Proveedores',desc:'Mercancía',route:'proveedores',icon:'⇄'},{label:'Integridad y respaldos',desc:'Inteligencia',route:'integridad',icon:'✓'},{label:'Abrir o cerrar caja',desc:'Caja',route:'caja',icon:'▣'},{label:'Atajos de teclado',desc:'Ayuda',action:'oken-shortcuts',icon:'⌨'});
+commands.push({label:'Öken Intelligence',desc:'Inteligencia',route:'intelligence',icon:'✦'},{label:'Öken Estratega',desc:'Inteligencia',route:'estratega',icon:'◆'},{label:'Proveedores',desc:'Mercancía',route:'proveedores',icon:'⇄'},{label:'Integridad y respaldos',desc:'Inteligencia',route:'integridad',icon:'✓'},{label:'Atajos de teclado',desc:'Ayuda',action:'oken-shortcuts',icon:'⌨'});
 /* Nombre accesible = texto visible + contexto (WCAG 2.5.3). */
 function a11yNames(){const cf=document.getElementById('ch-company-filter');if(cf&&!cf.getAttribute('aria-label')&&!cf.labels?.length)cf.setAttribute('aria-label','Filtrar empresas');for(const el of document.querySelectorAll('#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
 OK.a11yNames=a11yNames;
@@ -494,10 +460,6 @@ render=function(){
  try{
   ensure();
   if(VIEWS[view]){VIEWS[view]();labelTables($('view-'+view))}
-  else if(view==='caja'){const root=$('view-caja');const head=root?.querySelector('.os-page-head,.eb6-page-head,header');if(root&&!$('ok-cash-panel')){if(head)head.insertAdjacentHTML('afterend',cashPanel());else root.insertAdjacentHTML('afterbegin',cashPanel())}}
-  else if(view==='ventas'){const chip=document.querySelector('#view-ventas .os-head-actions .live-chip');if(chip){const s=openSession();chip.outerHTML=`<button type="button" class="live-chip ok-session-chip ${s?'open':'closed'}" data-ok="${s?'go-caja':'open-session'}" title="${s?'Ver turno de caja':'Abrir caja'}"><span class="ok-dot ${s?'':'off'}"></span> ${s?'Caja abierta · '+esc(s.operador||''):'Caja cerrada · Abrir'}</button>`}}
-  if(view==='dashboard')scheduleHomeIntel();
-  if(view==='ventas'){const root=$('view-ventas');if(root&&!$('ok-pos-session')){const s=openSession();const html=`<div class="ok-pos-session ${s?'open':''}" id="ok-pos-session" role="status"><span class="ok-dot ${s?'':'off'}"></span><span>${s?`Caja abierta · ${esc(s.operador||'')} · esperado ${money(D(sessionSummary(s).expected))}`:'Caja cerrada · las ventas no entrarán en un arqueo'}</span><button type="button" class="act" data-ok="${s?'go-caja':'open-session'}">${s?'Ver turno':'Abrir caja'}</button></div>`;const anchor=root.querySelector('.pos-workspace');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else root.insertAdjacentHTML('afterbegin',html)}}
  }catch(e){console.error('Öken 12 render',view,e);const el=$('view-'+view);if(el&&VIEWS[view])el.innerHTML=`<div class="panel glass"><h3>Error de visualización</h3><p>La vista no se pudo dibujar. La base permanece intacta.</p><code>${esc(e.message)}</code></div>`}
  try{a11yNames()}catch(_){}
  return r;
@@ -520,8 +482,6 @@ function sentenceCase(root=document){
  }
 }
 OK.sentenceCase=sentenceCase;
-let homeTimer=0;
-function scheduleHomeIntel(tries=0){clearTimeout(homeTimer);homeTimer=setTimeout(()=>{if(view!=='dashboard')return;const home=document.querySelector('#view-dashboard .oken-home');if(!home){if(tries<20)scheduleHomeIntel(tries+1);return}if($('ok-home-intel'))return;const F=findings(analyze()).filter(f=>f.sev!=='info').slice(0,3);if(!F.length)return;const html=`<section class="ok-panel ok-home-intel" id="ok-home-intel" aria-label="Prioridades de Öken Intelligence"><header class="ok-panel-head"><div><span class="ok-kicker">ÖKEN INTELLIGENCE</span><h2>Lo que requiere tu atención</h2></div><button type="button" class="btn soft" data-view="estratega">Ver estrategias</button></header><ul class="ok-home-list">${F.map(f=>`<li class="sev-${f.sev}"><span class="ok-area">${esc(f.area)}</span><b>${esc(f.title)}</b>${natureTag(f.nature)}<button type="button" class="act" data-view="${esc(f.route)}">Abrir</button></li>`).join('')}</ul></section>`;const details=home.querySelector(':scope > .oken-home-details');if(details)details.insertAdjacentHTML('beforebegin',html);else home.insertAdjacentHTML('beforeend',html)},60)}
 function labelTables(root){for(const t of root?.querySelectorAll('.ok-table')||[]){const heads=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());for(const tr of t.querySelectorAll('tbody tr'))[...tr.children].forEach((td,i)=>{if(heads[i]&&i>0)td.dataset.label=heads[i]})}}
 const previousViewSale=viewSale;
 viewSale=function(id){
@@ -535,7 +495,7 @@ viewSale=function(id){
 };
 if(typeof formPurchase==='function'){const previousPurchase=formPurchase;formPurchase=function(){previousPurchase.apply(this,arguments);const input=$('buy-provider');if(input){ensure();const list=document.createElement('datalist');list.id='ok-supplier-list';list.innerHTML=suppliers().map(s=>`<option value="${esc(s.name)}">`).join('');input.setAttribute('list','ok-supplier-list');input.after(list)}}}
 
-function shortcuts(){modal('Atajos de teclado',`<div class="ok-keys">${[['Ctrl / ⌘ + K','Buscar en Öken'],['F2','Buscar o escanear en el POS'],['F6','Guardar ticket en espera'],['Alt + 1','Visión global'],['Alt + 2','Terminal POS'],['Alt + 3','Inventario'],['Alt + 4','Caja'],['Alt + 5','Öken Intelligence'],['Alt + 6','Öken Estratega'],['Alt + 7','Proveedores'],['Alt + 8','Integridad y respaldos'],['?','Mostrar esta ayuda'],['Esc','Cerrar ventana o panel']].map(([k,d])=>`<div><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join('')}</div><div class="formfoot"><button type="button" class="btn primary" data-close="1">Entendido</button></div>`)}
+function shortcuts(){modal('Atajos de teclado',`<div class="ok-keys">${[['Ctrl / ⌘ + K','Buscar en Öken'],['Alt + 1','Resumen de la empresa'],['Alt + 2','Ventas y cobros'],['Alt + 3','Inventario'],['Alt + 4','Finanzas'],['Alt + 5','Öken Intelligence'],['Alt + 6','Öken Estratega'],['Alt + 7','Proveedores'],['Alt + 8','Integridad y respaldos'],['?','Mostrar esta ayuda'],['Esc','Cerrar ventana o panel']].map(([k,d])=>`<div><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`).join('')}</div><div class="formfoot"><button type="button" class="btn primary" data-close="1">Entendido</button></div>`)}
 OK.shortcuts=shortcuts;
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.repeat)return;
@@ -549,10 +509,6 @@ document.addEventListener('click',async e=>{
  e.preventDefault();
  try{
   switch(b.dataset.ok){
-   case 'open-session':formOpenSession();break;
-   case 'close-session':formCloseSession();break;
-   case 'cash-move':formCashMove();break;
-   case 'go-caja':go('caja');break;
    case 'return':formReturn(b.dataset.id);break;
    case 'supplier-edit':formSupplier(b.dataset.key);break;
    case 'supplier-view':viewSupplier(b.dataset.key);break;
@@ -572,9 +528,6 @@ document.addEventListener('submit',async e=>{
  const form=e.target.closest('[data-ok-form]');if(!form)return;e.preventDefault();e.stopImmediatePropagation();
  try{
   switch(form.dataset.okForm){
-   case 'open-session':{const fondo=validateFinitePositive(val('ok-fund'),'Fondo inicial',true),op=val('ok-operator').trim();if(!op)throw Error('Indica el responsable');const id=uid('CAJ');if(await change('Caja abierta','caja',id,()=>{ensure();if(openSession())throw Error('Ya hay una caja abierta');state.cajaSesiones.push({id,estado:'Abierta',apertura:new Date().toISOString(),fondo:D(C(fondo)),operador:op,notaApertura:val('ok-note').trim(),movimientos:[]})}))closeModal();break}
-   case 'cash-move':{const amount=validateFinitePositive(val('ok-move-amount'),'Importe'),reason=val('ok-move-reason').trim(),type=val('ok-move-type');if(!reason)throw Error('Indica el motivo');const s=openSession();if(!s)throw Error('No hay caja abierta');if(type==='Retiro'&&C(amount)>sessionSummary(s).expected)throw Error('El retiro supera el efectivo esperado en caja');if(await change('Movimiento de efectivo','caja',s.id,()=>{const x=state.cajaSesiones.find(y=>y.id===s.id);x.movimientos=x.movimientos||[];x.movimientos.push({id:uid('MCJ'),tipo:type,monto:D(C(amount)),motivo:reason,ts:new Date().toISOString()})}))closeModal();break}
-   case 'close-session':{const s=openSession();if(!s)throw Error('No hay caja abierta');const counted=validateFinitePositive(val('ok-counted'),'Efectivo contado',true),withdraw=validateFinitePositive(val('ok-close-withdraw')||0,'Retiro',true),note=val('ok-close-note').trim();const m=sessionSummary(s),diff=C(counted)-m.expected;if(diff!==0&&!note)throw Error('Explica la diferencia en observaciones');if(C(withdraw)>C(counted))throw Error('El retiro no puede superar lo contado');const denoms={};document.querySelectorAll('[data-ok-denom]').forEach(i=>{if(n(i.value)>0)denoms[i.dataset.okDenom]=Math.floor(n(i.value))});if(await change('Caja cerrada','caja',s.id,()=>{const x=state.cajaSesiones.find(y=>y.id===s.id);Object.assign(x,{estado:'Cerrada',cierre:new Date().toISOString(),esperado:D(m.expected),contado:D(C(counted)),diferencia:D(diff),retiroCierre:D(C(withdraw)),notaCierre:note,denominaciones:denoms,resumen:{porMetodo:Object.fromEntries(Object.entries(m.byMethod).map(([k,c])=>[k,D(c)])),tickets:m.tickets,ventasEfectivo:D(m.cashSales),reembolsosEfectivo:D(m.cashRefunds)}})})){closeModal();toast(diff===0?'Caja cerrada y cuadrada':'Caja cerrada con diferencia de '+money(D(diff)),diff!==0)}break}
    case 'return':await submitReturn(form);break;
    case 'supplier':{const name=val('ok-sup-name').trim();if(!name)throw Error('Indica el nombre');const lead=validateFinitePositive(val('ok-sup-lead')||0,'Plazo',true);const id=form.dataset.id||uid('PRV');const dup=state.proveedores.find(p=>p.id!==id&&normKey(p.nombre)===normKey(name));if(dup)throw Error('Ya existe un proveedor con ese nombre');const obj={id,nombre:name,rnc:val('ok-sup-rnc').trim(),contacto:val('ok-sup-contact').trim(),telefono:val('ok-sup-phone').trim(),email:val('ok-sup-mail').trim(),plazo:Math.round(lead),condiciones:val('ok-sup-terms').trim(),notas:val('ok-sup-notes').trim()};if(await change('Proveedor guardado','proveedor',id,()=>{ensure();const i=state.proveedores.findIndex(p=>p.id===id);if(i>=0)state.proveedores[i]={...state.proveedores[i],...obj};else state.proveedores.push(obj)}))closeModal();break}
    case 'tax':{const rate=validateFinitePositive(val('ok-tax-rate'),'Tasa',true);if(rate>100)throw Error('Tasa no válida');await change('Configuración fiscal guardada','config','itbis',()=>{ensure();state.settings.itbis={activo:$('ok-tax-on').checked,tasa:rate}});break}
@@ -582,7 +535,6 @@ document.addEventListener('submit',async e=>{
  }catch(err){console.error(err);toast(err.message||'Revisa los campos',true)}
 },true);
 document.addEventListener('input',e=>{
- if(e.target.matches?.('[data-ok-denom],#ok-counted'))updateCloseDiff();
  if(e.target.matches?.('[data-ok-ret]'))updateReturnPreview();
  if(e.target.matches?.('#ok-sim-price,#ok-sim-units,#ok-sim-cost'))updateSim();
  if(e.target.matches?.('[data-ok-filter]')){const q=normalizeSearch(e.target.value);document.querySelectorAll(e.target.dataset.okFilter+' tbody tr').forEach(tr=>{tr.hidden=!!q&&!normalizeSearch(tr.textContent).includes(q)})}

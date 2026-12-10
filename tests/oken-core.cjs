@@ -71,28 +71,23 @@ async function run() {
       await receive(yesterday, 5, 100.10); await receive(await page.evaluate(() => today()), 5, 120.33);
       assert.equal(await page.evaluate(() => stock(state.catalogo[0].id)), 10);
     });
-    await check('apertura de caja', async () => {
-      await page.evaluate(() => go('caja'));
-      await page.click('#ok-cash-panel [data-ok="open-session"]');
-      await fill(page, { 'ok-fund': '1000', 'ok-operator': 'Cajera de prueba' });
-      await submit(page, '[data-ok-form="open-session"]'); await idle(page);
-      const s = await page.evaluate(() => state.cajaSesiones);
-      assert.equal(s.length, 1); assert.equal(s[0].estado, 'Abierta'); assert.equal(s[0].fondo, 1000);
-      await page.click('#ok-cash-panel [data-ok="open-session"]').catch(() => {});
-    });
+    const saleLine = async (qty, price) => {
+      if (!(await page.locator('[data-form="sale"]').count())) { await page.evaluate(() => go('ventas')); await page.click('#view-ventas [data-ent="new-sale"]'); }
+      await page.selectOption('#s-product', await page.evaluate(() => state.catalogo[0].id));
+      await page.fill('#s-qty', String(qty)); if (price !== undefined) await page.fill('#s-price', String(price));
+      await page.click('[data-action="add-sale-item"]');
+    };
     let saleId;
-    await check('venta POS con FIFO exacto, hora y sesión', async () => {
-      await page.evaluate(() => go('ventas'));
-      await page.locator('.ok-session-chip.open').waitFor();
-      await page.evaluate(() => { posAppend(state.catalogo[0].id, 7); });
-      if (!(await page.locator('[data-form="sale"]').count())) await page.evaluate(() => formSale());
+    await check('venta desde «Registrar venta» con FIFO exacto y hora, sin sesión de caja', async () => {
+      await saleLine(7);
+      assert.equal(await page.locator('.modal h2, .modal h3, #modal-title').first().textContent(), 'Registrar venta');
       await fill(page, { 's-paymethod': 'Efectivo' });
       await submit(page, '[data-form="sale"]'); await page.waitForFunction(() => state.ventas.length === 1 && !commitBusy);
       const v = await page.evaluate(() => state.ventas[0]); saleId = v.id;
       assert.equal(v.total, 1399.93); assert.equal(v.costo_fifo, 741.16); assert.equal(v.cobrado, 1399.93);
-      assert.ok(v.ts && v.cajaSesionId, 'La venta debe guardar hora y sesión');
-      assert.equal(v.pagos[0].cajaSesionId, v.cajaSesionId);
+      assert.ok(v.ts, 'La venta debe guardar la hora'); assert.ok(!v.cajaSesionId, 'Sin sesión de caja');
       assert.equal(await page.evaluate(() => stock(state.catalogo[0].id)), 3);
+      assert.equal(await page.locator('#view-ventas .ent-table--sales tbody tr').count(), 1, 'La venta aparece en el registro');
     });
     await check('devolución parcial repone lotes originales y reembolsa', async () => {
       await page.evaluate(id => viewSale(id), saleId);
@@ -109,27 +104,13 @@ async function run() {
       const lots = await page.evaluate(() => state.compras.sort(byDate).map(c => c.cantidad_restante));
       assert.deepEqual(lots, [1, 5], 'Debe reponerse primero el último lote consumido');
     });
-    await check('movimiento de efectivo y cierre cuadrado', async () => {
-      await page.evaluate(() => go('caja'));
-      await page.click('#ok-cash-panel [data-ok="cash-move"]');
-      await fill(page, { 'ok-move-type': 'Retiro', 'ok-move-amount': '200', 'ok-move-reason': 'Depósito bancario' });
-      await submit(page, '[data-ok-form="cash-move"]'); await idle(page);
-      const expected = await page.evaluate(() => OkenCore.sessionSummary(state.cajaSesiones[0]).expected);
-      assert.equal(expected, 159996, 'Esperado = 1000 + 1399.93 − 599.97 − 200');
-      await page.click('#ok-cash-panel [data-ok="close-session"]');
-      await fill(page, { 'ok-counted': '1599.90' });
-      assert.match(await page.locator('#ok-diff').textContent(), /faltante/);
-      await submit(page, '[data-ok-form="close-session"]');
-      assert.match(await toastText(page), /Explica la diferencia/);
-      await fill(page, { 'ok-counted': '1599.96' });
-      assert.match(await page.locator('#ok-diff').textContent(), /cuadrada/);
-      await submit(page, '[data-ok-form="close-session"]'); await idle(page);
-      const s = await page.evaluate(() => state.cajaSesiones[0]);
-      assert.equal(s.estado, 'Cerrada'); assert.equal(s.diferencia, 0); assert.equal(s.esperado, 1599.96);
+    await check('sesiones de caja históricas: se conservan y se resumen sin interfaz de caja', async () => {
+      const r = await page.evaluate(() => { const s = { id: 'CAJ-hist', estado: 'Cerrada', apertura: '2026-01-02T08:00:00Z', cierre: '2026-01-02T18:00:00Z', fondo: 1000, movimientos: [{ tipo: 'Retiro', monto: 200 }], esperado: 800, contado: 800, diferencia: 0 }; state.cajaSesiones.push(s); const m = OkenCore.sessionSummary(s); state.cajaSesiones.pop(); return { expected: m.expected, panel: !!document.getElementById('ok-cash-panel'), caja: !!document.getElementById('view-caja') }; });
+      assert.equal(r.expected, 80000); assert.equal(r.panel, false); assert.equal(r.caja, false);
     });
     await check('precisión monetaria con decimales binarios', async () => {
-      await page.evaluate(() => { state.catalogo[0].precio = 0.1; go('ventas'); posAppend(state.catalogo[0].id, 3); });
-      if (!(await page.locator('[data-form="sale"]').count())) await page.evaluate(() => formSale());
+      await page.evaluate(() => { state.catalogo[0].precio = 0.1; });
+      await saleLine(3, 0.1);
       await submit(page, '[data-form="sale"]'); await page.waitForFunction(() => state.ventas.length === 2 && !commitBusy);
       const v = await page.evaluate(() => state.ventas[1]);
       assert.equal(v.total, 0.3, '3 × 0.10 debe ser exactamente 0.30'); assert.equal(v.detalle[0].neto, 0.3);
@@ -141,8 +122,7 @@ async function run() {
       await fill(page, { 'ok-tax-rate': '18' });
       await submit(page, '[data-ok-form="tax"]'); await idle(page);
       await page.evaluate(() => { state.catalogo[0].precio = 118; });
-      await page.evaluate(() => { go('ventas'); posAppend(state.catalogo[0].id, 1, 118); });
-      if (!(await page.locator('[data-form="sale"]').count())) await page.evaluate(() => formSale());
+      await saleLine(1, 118);
       const before = await page.evaluate(() => state.ventas.length);
       await submit(page, '[data-form="sale"]'); await page.waitForFunction(n => state.ventas.length === n + 1 && !commitBusy, before);
       const v = await page.evaluate(() => state.ventas.at(-1));
@@ -217,7 +197,7 @@ async function run() {
         await p2.screenshot({ path: path.join(out, `oken12-${kind}-${w}-estratega.png`) });
       });
       await check(`proveedores e integridad ${w}: sin desbordes`, async () => {
-        for (const r of ['proveedores', 'integridad', 'caja', 'ventas']) {
+        for (const r of ['proveedores', 'integridad', 'ventas', 'inteligencia']) {
           await p2.evaluate(r => go(r), r); await p2.waitForTimeout(250);
           const m = await p2.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, err: document.querySelector('.section.active').textContent.includes('Error de visualización') }));
           assert.ok(m.sw <= m.cw + 2 && !m.err, r + ' ' + JSON.stringify(m));
@@ -229,12 +209,13 @@ async function run() {
           context: getComputedStyle(document.getElementById('eb-contextbar') || document.body).display,
           hasContext: !!document.getElementById('eb-contextbar'),
           crumb: document.getElementById('on-crumb')?.textContent,
+          company: document.querySelector('#sidebar [data-on="workspace"]')?.textContent || '',
           title: document.getElementById('top-title')?.textContent,
           gradients: [...document.querySelectorAll('.section.active *')].filter(e => e.getClientRects().length && /gradient/.test(getComputedStyle(e).backgroundImage) && e.getBoundingClientRect().width > 120).length,
           side: document.getElementById('sidebar').getBoundingClientRect().toJSON()
         }));
         if (d.hasContext) assert.equal(d.context, 'none', 'La barra de contexto duplicada debe ocultarse');
-        assert.equal(d.crumb, 'Productos'); assert.equal(d.title, 'Inventario y Kardex');
+        assert.ok(d.crumb && d.company.includes(d.crumb), 'La ruta muestra la empresa activa: ' + d.crumb); assert.equal(d.title, 'Inventario y Kardex');
         assert.equal(d.gradients, 0, 'Sin bloques con degradado');
         if (w > 1020) assert.ok(d.side.x === 0 && d.side.y === 0 && Math.abs(d.side.height - h) < 2, 'Menú lateral fijo a toda altura');
       });

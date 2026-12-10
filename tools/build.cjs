@@ -12,8 +12,11 @@ const design=expand('src/oken-design.css');
 // Navegación unificada (Öken 15): configuración y renderizador únicos para escritorio, móvil y PWA.
 const navCss=expand('src/oken-nav.css');
 const navJs=fs.readFileSync(path.join(root,'src/oken-nav.js'),'utf8').trim();
-if(/<\/script/i.test(js+navJs)||/<\/style/i.test(css+design+navCss))throw new Error('Source must not contain closing script/style tags');
-const block=`<!-- oken-core:start · generado por tools/build.cjs desde src/ -->\n<style id="oken-core-css">\n${css}\n</style>\n<style id="oken-design-css">\n${design}\n</style>\n<style id="oken-nav-css">\n${navCss}\n</style>\n<script id="oken-core-js">\n${js}\n</script>\n<script id="oken-nav-js">\n${navJs}\n</script>\n<!-- oken-core:end -->`;
+// Öken Enterprise Intelligence (16): ventas y cobros, resumen de empresa y Analítica avanzada.
+const entCss=expand('src/oken-enterprise.css');
+const entJs=fs.readFileSync(path.join(root,'src/oken-enterprise.js'),'utf8').trim();
+if(/<\/script/i.test(js+navJs+entJs)||/<\/style/i.test(css+design+navCss+entCss))throw new Error('Source must not contain closing script/style tags');
+const block=`<!-- oken-core:start · generado por tools/build.cjs desde src/ -->\n<style id="oken-core-css">\n${css}\n</style>\n<style id="oken-design-css">\n${design}\n</style>\n<style id="oken-nav-css">\n${navCss}\n</style>\n<style id="oken-enterprise-css">\n${entCss}\n</style>\n<script id="oken-core-js">\n${js}\n</script>\n<script id="oken-enterprise-js">\n${entJs}\n</script>\n<script id="oken-nav-js">\n${navJs}\n</script>\n<!-- oken-core:end -->`;
 const html=fs.readFileSync(file,'utf8');
 const re=/<!-- oken-core:start[\s\S]*?<!-- oken-core:end -->/;
 const next=re.test(html)?html.replace(re,()=>block):html.replace(/<\/body>/i,()=>block+'\n</body>');

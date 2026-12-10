@@ -1,0 +1,172 @@
+/* Öken 16 · Enterprise Intelligence — vistas de Resumen, Ventas y cobros y Analítica avanzada.
+   Minimalismo funcional: la información manda; sin sombras, sin tarjetas decorativas, sin degradados.
+   Usa los tokens de diseño (--d-*), por lo que hereda claro, oscuro, negro real y el color de acento. */
+§ .ent-page{display:flex;flex-direction:column;gap:28px;max-width:1280px;margin:0 auto;padding:8px 0 40px;color:var(--d-text);font-family:var(--d-font)}
+§ .ent-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+§ .ent-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+§ .ent-head h1{margin:0;font:650 28px/1.15 var(--d-font);letter-spacing:-.022em;color:var(--d-text)}
+§ .ent-kicker{display:block;margin-bottom:6px;font:600 12px/1 var(--d-font);color:var(--d-muted)}
+§ .ent-sub{margin:8px 0 0;font:400 14px/1.4 var(--d-font);color:var(--d-muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+§ .ent-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+§ .ent-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--d-border);background:transparent;color:var(--d-text);font:550 14px/1 var(--d-font);cursor:pointer;transition:background-color .15s,border-color .15s}
+§ .ent-btn:hover{background:var(--d-hover)}
+§ .ent-btn.is-primary{background:var(--d-accent);border-color:var(--d-accent);color:var(--d-on-accent)}
+§ .ent-btn.is-primary:hover{background:var(--d-accent-hover)}
+§ .ent-btn:focus-visible,§ .ent-link:focus-visible,§ .ent-chip:focus-visible,§ .ent-row:focus-visible,§ .ent-tabs [role=tab]:focus-visible,§ .ent-scope button:focus-visible,§ .ent-crumb:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+§ .ent-stage{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:var(--d-subtle);color:var(--d-text-2);font:550 12px/1 var(--d-font)}
+§ .ent-crumb{background:none;border:0;padding:2px 0;color:var(--d-muted);font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--d-border-strong);text-underline-offset:3px}
+§ .ent-crumb:hover{color:var(--d-text)}
+
+/* Cifras */
+§ .ent-figures{display:grid;gap:0;border-top:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
+§ .ent-figures-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+§ .ent-figures-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+§ .ent-figures-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+§ .ent-figure{display:flex;flex-direction:column;gap:6px;padding:20px 20px 20px 0;min-width:0}
+§ .ent-figure+.ent-figure{padding-left:20px;border-left:1px solid var(--d-border)}
+§ .ent-figure-label{font:550 13px/1.2 var(--d-font);color:var(--d-muted)}
+§ .ent-figure strong{font:650 30px/1.1 var(--d-font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--d-text);overflow-wrap:anywhere}
+§ .ent-figures.is-secondary .ent-figure strong{font-size:20px}
+§ .ent-figure.is-negative strong{color:var(--d-danger)}
+§ .ent-delta{font:500 12px/1.3 var(--d-font);color:var(--d-muted)}
+§ .ent-delta.is-good{color:var(--d-accent-text)}
+§ .ent-delta.is-bad{color:var(--d-danger)}
+§ .ent-delta-ref{color:var(--d-muted);font-weight:400}
+
+/* Secciones, tablas y listas */
+§ .ent-section{display:flex;flex-direction:column;gap:12px;min-width:0}
+§ .ent-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+§ .ent-section-head h2{margin:0;font:620 16px/1.3 var(--d-font);letter-spacing:-.01em;color:var(--d-text)}
+§ .ent-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+§ .ent-table-wrap{overflow-x:auto;border-top:1px solid var(--d-border)}
+§ .ent-table-wrap:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+§ .ent-table{width:100%;border-collapse:collapse;font:400 14px/1.35 var(--d-font);color:var(--d-text)}
+§ .ent-table th{padding:10px 12px 10px 0;text-align:left;font:550 12px/1.2 var(--d-font);color:var(--d-muted);border-bottom:1px solid var(--d-border);white-space:nowrap;background:none}
+§ .ent-table td{padding:12px 12px 12px 0;border-bottom:1px solid var(--d-border);vertical-align:middle}
+§ .ent-table .is-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+§ .ent-table tbody tr:hover td{background:var(--d-subtle)}
+§ .ent-indent{padding-left:18px;color:var(--d-text-2)}
+§ .ent-bar{display:inline-block;vertical-align:middle;width:72px;height:6px;margin-left:8px;border-radius:3px;background:var(--d-subtle);overflow:hidden}
+§ .ent-bar i{display:block;height:100%;background:var(--d-accent);border-radius:3px}
+§ .ent-rank{display:flex;flex-direction:column;gap:10px}
+§ .ent-rank>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;font:400 14px/1.3 var(--d-font)}
+§ .ent-rank strong{font-variant-numeric:tabular-nums;font-weight:600}
+§ .ent-link{background:none;border:0;padding:4px 0;min-height:24px;color:var(--d-accent-text);font:550 14px/1.2 var(--d-font);cursor:pointer;text-align:left}
+§ .ent-link:hover{text-decoration:underline;text-underline-offset:3px}
+§ .ent-status{font:550 12px/1 var(--d-font);color:var(--d-text-2)}
+§ .ent-status[data-s="Anulada"]{color:var(--d-muted);text-decoration:line-through}
+§ .ent-status[data-s="Pendiente de cobro"],§ .ent-status[data-s="Parcialmente pagada"]{color:var(--d-warn)}
+§ .ent-flag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--d-danger-soft);color:var(--d-danger);font:600 11px/1.3 var(--d-font)}
+§ .ent-count{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--d-subtle);color:var(--d-text-2);font:600 11px/1 var(--d-font)}
+§ .ent-muted{color:var(--d-muted)}
+§ .ent-note{margin:0;font:400 13px/1.5 var(--d-font);color:var(--d-muted);max-width:78ch}
+§ .ent-empty{margin:0;padding:24px 0;font:400 14px/1.5 var(--d-font);color:var(--d-muted)}
+§ .ent-loading{margin:0;padding:24px 0;color:var(--d-muted)}
+§ .ent-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:0}
+§ .ent-dl dt{font:550 12px/1.2 var(--d-font);color:var(--d-muted);margin-bottom:4px}
+§ .ent-dl dd{margin:0;font:400 14px/1.45 var(--d-font);color:var(--d-text)}
+§ .ent-rows{display:flex;flex-direction:column;border-top:1px solid var(--d-border)}
+§ .ent-row{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:12px;min-height:52px;padding:0;border:0;border-bottom:1px solid var(--d-border);background:none;color:var(--d-text);font:550 14px/1.3 var(--d-font);text-align:left;cursor:pointer}
+§ .ent-row small{font:400 13px/1.3 var(--d-font);color:var(--d-muted);text-align:right}
+§ .ent-row svg{color:var(--d-muted)}
+§ .ent-row:hover span{color:var(--d-accent-text)}
+§ .ent-chips{display:flex;flex-wrap:wrap;gap:8px}
+§ .ent-chip{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--d-border);background:transparent;color:var(--d-text-2);font:550 13px/1 var(--d-font);cursor:pointer}
+§ .ent-chip:hover{background:var(--d-hover)}
+§ .ent-search{display:flex;align-items:center;gap:8px;max-width:420px;min-height:40px;padding:0 12px;margin-bottom:12px;border:1px solid var(--d-border);border-radius:10px;color:var(--d-muted)}
+§ .ent-search:focus-within{border-color:var(--d-accent);outline:2px solid var(--d-accent-soft)}
+§ .ent-search input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--d-text);font:400 14px/1 var(--d-font);padding:0!important;height:38px}
+
+/* Pestañas y alcance */
+§ .ent-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--d-border);margin-bottom:-8px}
+§ .ent-tabs::-webkit-scrollbar{display:none}
+§ .ent-tabs [role=tab]{flex:none;position:relative;min-height:44px;padding:0 14px;border:0;background:none;color:var(--d-muted);font:550 14px/1 var(--d-font);cursor:pointer;white-space:nowrap}
+§ .ent-tabs [role=tab]:hover{color:var(--d-text)}
+§ .ent-tabs [role=tab][aria-selected=true]{color:var(--d-text)}
+§ .ent-tabs [role=tab][aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--d-accent)}
+§ .ent-scope{display:inline-flex;padding:3px;border-radius:10px;background:var(--d-subtle)}
+§ .ent-scope button{min-height:36px;padding:0 14px;border:0;border-radius:8px;background:none;color:var(--d-muted);font:550 13px/1 var(--d-font);cursor:pointer;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+§ .ent-scope button[aria-pressed=true]{background:var(--d-surface);color:var(--d-text)}
+
+/* Lectura ejecutiva */
+§ .ent-findings{list-style:none;margin:0;padding:0;border-top:1px solid var(--d-border)}
+§ .ent-finding{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:16px;align-items:start;padding:16px 0;border-bottom:1px solid var(--d-border)}
+§ .ent-finding::before{content:"";align-self:stretch;border-radius:2px;background:var(--d-border-strong)}
+§ .ent-finding[data-sev="alta"]::before{background:var(--d-danger)}
+§ .ent-finding[data-sev="media"]::before{background:var(--d-warn)}
+§ .ent-finding[data-sev="info"]::before{background:var(--d-accent)}
+§ .ent-finding strong{display:block;font:600 15px/1.35 var(--d-font);color:var(--d-text);margin-bottom:4px}
+§ .ent-finding p{margin:2px 0 0;font:400 14px/1.45 var(--d-font);color:var(--d-text-2)}
+§ .ent-why{color:var(--d-muted);font-weight:550}
+
+/* Gráfico */
+§ .ent-chart{margin:0}
+§ .ent-chart svg{display:block;width:100%;height:auto;max-height:240px}
+§ .ent-c-axis{stroke:var(--d-border);stroke-width:1}
+§ .ent-c-in{fill:var(--d-accent)}
+§ .ent-c-out{fill:var(--d-border-strong)}
+§ .ent-c-net{fill:none;stroke:var(--d-text);stroke-width:1.6;stroke-linejoin:round}
+§ .ent-c-lbl{fill:var(--d-muted);font:400 10px var(--d-font);text-anchor:middle}
+§ .ent-chart figcaption{display:flex;gap:16px;margin-top:8px;font:400 12px/1 var(--d-font);color:var(--d-muted)}
+§ .ent-key::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+§ .ent-key-in::before{background:var(--d-accent)}
+§ .ent-key-out::before{background:var(--d-border-strong)}
+§ .ent-key-net::before{height:2px;vertical-align:3px;background:var(--d-text)}
+§ .ent-data{margin-top:10px}
+§ .ent-data summary{cursor:pointer;color:var(--d-accent-text);font:550 13px/1 var(--d-font);min-height:32px;display:inline-flex;align-items:center}
+
+/* Responsive */
+@media (max-width:1020px){
+ § .ent-page{gap:22px;padding:4px 0 24px}
+ § .ent-head h1{font-size:24px}
+ § .ent-split{grid-template-columns:1fr;gap:24px}
+ § .ent-figures-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ § .ent-figures-4 .ent-figure:nth-child(3){padding-left:0;border-left:0}
+ § .ent-figures-4 .ent-figure:nth-child(n+3){border-top:1px solid var(--d-border)}
+}
+@media (max-width:640px){
+ § .ent-btn{min-height:44px}
+ § .ent-table-wrap{overflow:visible}
+ § .ent-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ § .ent-table,§ .ent-table tbody,§ .ent-table tr,§ .ent-table td{display:block;width:auto}
+ § .ent-table tr{padding:10px 0;border-bottom:1px solid var(--d-border)}
+ § .ent-table tbody tr:hover td{background:none}
+ § .ent-table td,§ .ent-table td.is-num{display:flex;justify-content:space-between;align-items:baseline;gap:16px;height:auto;padding:3px 0!important;border:0!important;text-align:right;white-space:normal}
+ § .ent-table td::before{content:attr(data-label);flex:none;color:var(--d-muted);font:450 13px/1.35 var(--d-font);text-align:left}
+ § .ent-table td[data-label=""]::before{content:none}
+ § .ent-table td[data-label=""]{justify-content:flex-end}
+ /* Registro de ventas: dos líneas por venta (cliente · total / documento · estado / fecha · cobrado). */
+ § .ent-table--sales tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"c t" "d s" "f k" "a a";column-gap:12px;row-gap:1px}
+ § .ent-table--sales td::before{content:none}
+ § .ent-table--sales td{justify-content:flex-start;text-align:left}
+ § .ent-table--sales td:nth-child(1){grid-area:f;color:var(--d-muted);font-size:13px}
+ § .ent-table--sales td:nth-child(2){grid-area:d;color:var(--d-muted);font-size:13px}
+ § .ent-table--sales td:nth-child(3){grid-area:c;font-weight:560}
+ § .ent-table--sales td:nth-child(4){grid-area:t;justify-content:flex-end;font-weight:620}
+ § .ent-table--sales td:nth-child(5){grid-area:k;justify-content:flex-end;color:var(--d-muted);font-size:13px}
+ § .ent-table--sales td:nth-child(5)::before{content:"Cobrado";margin-right:6px}
+ § .ent-table--sales td:nth-child(6){grid-area:s;justify-content:flex-end;font-size:13px}
+ § .ent-table--sales td:nth-child(7){grid-area:a;justify-content:flex-end;gap:16px}
+ § .ent-table--sales td:nth-child(7):empty{display:none}
+ § .ent-figures-3{grid-template-columns:1fr}
+ § .ent-figures-3 .ent-figure{padding:14px 0;border-left:0!important;padding-left:0!important;flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+ § .ent-figures-3 .ent-figure+.ent-figure{border-top:1px solid var(--d-border)}
+ § .ent-figures-3 .ent-delta{flex-basis:100%;text-align:right}
+ § .ent-figure strong{font-size:24px}
+ § .ent-figures-2 .ent-figure strong,§ .ent-figures-4 .ent-figure strong{font-size:20px}
+ § .ent-dl{grid-template-columns:1fr}
+ § .ent-head{align-items:flex-start}
+ § .ent-actions{width:100%}
+ § .ent-actions .ent-btn.is-primary{flex:1;justify-content:center}
+ § .ent-finding{grid-template-columns:4px minmax(0,1fr)}
+ § .ent-finding .ent-link{grid-column:2}
+ § .ent-bar{width:40px}
+}
+@media (prefers-reduced-motion:reduce){§ .ent-btn,§ .ent-chip{transition:none}}
+
+/* Formulario «Registrar venta»: líneas del carrito legibles. */
+§ #sale-cart .cartline{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--d-border)}
+§ #sale-cart .cart-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+§ #sale-cart .cart-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+§ #sale-cart .cart-info small{color:var(--d-muted)}
+§ #sale-cart .cartline>strong{font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -50,7 +50,7 @@ async function run(){
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion','analitica-grupo','dashboard','intelligence','estratega','integridad','analitica','ventas','caja','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
@@ -60,52 +60,21 @@ async function run(){
       assert.ok(metrics.active.trim().length>0,'Empty route');
       assert.ok(!metrics.active.includes('Error de visualización'),'Render error');
       assert.ok(Math.max(metrics.scroll,metrics.body)<=metrics.width+2,'Page overflow '+JSON.stringify(metrics).slice(0,120));
-      if(route==='dashboard'){
-       const summary=page.locator('#view-'+route+' .oken-home-summary');
-       await summary.waitFor({state:'visible'});
-       const result=await page.evaluate(id=>{
-        const root=document.getElementById('view-'+id);
-        const summary=root.querySelector('.oken-home-summary');
-        const metrics=root.querySelector(id==='chora'?'.ch-flow-values':'.eb6-cash-metrics');
-        const details=root.querySelector('.oken-home-details');
-        return {labels:Array.from(summary.querySelectorAll('article span'),e=>e.textContent),values:Array.from(summary.querySelectorAll('article strong'),e=>e.textContent),original:Array.from(metrics.children).slice(0,3).map(e=>e.querySelector('strong').textContent.trim()),open:details.open};
-       },route);
-       assert.deepEqual(result.labels,['Ingresos','Egresos','Neto']);
-       assert.deepEqual(result.values,result.original);
-       assert.equal(result.open,width>1020,'Initial detail state must match the viewport');
-       assert.equal(await page.locator('#view-'+route+' .oken-home-quick-grid button').count(),4);
-       const detail=page.locator('#view-'+route+' .oken-home-details');
-       await detail.locator('summary').click();
-       await page.waitForFunction(([id,open])=>document.querySelector('#view-'+id+' .oken-home-details')?.open===open,[route,!result.open]);
-       await detail.locator('summary').click();
-       await page.waitForFunction(([id,open])=>document.querySelector('#view-'+id+' .oken-home-details')?.open===open,[route,result.open]);
+      if(route==='chora'||route==='dashboard'){
+       const sel=route==='chora'?'#view-chora .oken-group-metrics .ch-kpi':'#view-dashboard .ent-figure';
+       await page.locator(sel).first().waitFor({state:'visible'});
+       const labels=await page.locator(route==='chora'?sel+' > span':sel+' .ent-figure-label').allTextContents();
+       assert.deepEqual(labels.map(x=>x.trim()),['Ingresos','Egresos','Neto'],'Solo Ingresos, Egresos y Neto');
       }
       if([390,1440].includes(width))await page.screenshot({path:path.join(out,label+'-'+route+'.png'),animations:'disabled'});
      });
     }
-    await check('responsive POS geometry and breakpoint behavior',async()=>{
+    await check('sales register fits the viewport without POS structures',async()=>{
      await page.evaluate(()=>go('ventas'));
-     await page.locator('.pos-workspace').waitFor({state:'visible'});
-     if(width<=1020){
-      await page.locator('.oken-pos-stages').waitFor({state:'visible'});
-      await page.locator('.pos-catalog').waitFor({state:'visible'});
-      await page.locator('.pos-ticket').waitFor({state:'hidden'});
-      await page.locator('.oken-pos-stages [data-oken-pos-stage="ticket"]').click();
-      await page.locator('.pos-ticket').waitFor({state:'visible'});
-      assert.ok(await page.locator('.pos-catalog').isHidden());
-      const b=await page.locator('.pos-ticket').boundingBox();assert.ok(b&&b.x>=-2&&b.x+b.width<=width+2,'Mobile ticket clipped');
-      await page.locator('.oken-pos-back').click();
-      await page.locator('.pos-catalog').waitFor({state:'visible'});
-      return;
-     }
-     const geometry=await page.evaluate(()=>{
-      const area=document.querySelector('.pos-workspace'),catalog=document.querySelector('.pos-catalog'),ticket=document.querySelector('.pos-ticket');
-      const a=catalog.getBoundingClientRect(),b=ticket.getBoundingClientRect(),w=area.getBoundingClientRect();
-      return {width:document.documentElement.clientWidth,area:w.width,catalog:{x:a.x,right:a.right,y:a.y},ticket:{x:b.x,right:b.right,y:b.y},columns:getComputedStyle(area).gridTemplateColumns};
-     });
-     assert.ok(geometry.catalog.x>=-2&&geometry.ticket.x>=-2&&geometry.catalog.right<=width+2&&geometry.ticket.right<=width+2,'POS columns clipped: '+JSON.stringify(geometry));
-     if(width>=1280)assert.ok(geometry.ticket.x>=geometry.catalog.right-2,'Desktop ticket must sit beside catalog');
-     else assert.ok(geometry.ticket.y>geometry.catalog.y,'Narrow POS ticket must sit below catalog');
+     await page.locator('#view-ventas [data-ent="new-sale"]').waitFor({state:'visible'});
+     assert.equal(await page.locator('#view-ventas .pos-workspace, #view-ventas .pos-ticket, .oken-mobile-ticket, #ok-cash-panel').count(),0,'Sin restos del POS');
+     const box=await page.locator('#view-ventas [data-ent="new-sale"]').boundingBox();
+     assert.ok(box&&box.x>=0&&box.x+box.width<=width+1&&box.height>=40,'Registrar venta visible y táctil '+JSON.stringify(box));
     });
     if([390,1440].includes(width))await check('live resize keeps navigation and business state',async()=>{
      await page.evaluate(()=>go('ventas'));
@@ -225,37 +194,26 @@ async function run(){
      assert.equal(await search.inputValue(),'');
      if(width===390){
       await page.evaluate(()=>go('ventas'));
-      await page.locator('#pos-search').fill('cafe qa '+width);
-      await page.locator('#pos-products [data-action="pos-quick-add"]').first().click();
-      const before=await page.evaluate(()=>JSON.stringify(cart));
-      await page.locator('.oken-mobile-ticket').click();
+      await page.locator('#view-ventas [data-ent="new-sale"]').click();
+      await page.locator('#s-product').waitFor({state:'visible'});
+      await page.selectOption('#s-product',await page.evaluate(name=>state.catalogo.find(p=>p.nombre===name).id,fixture));
+      await page.locator('#s-qty').fill('1');
+      await page.locator('[data-action="add-sale-item"]').click();
+      await page.locator('#sale-cart .cartline').waitFor({state:'visible'});
       await page.locator('#s-paid').fill('50');
-      await page.locator('.oken-pos-back').click();
-      await page.locator('.oken-pos-stages [data-oken-pos-stage="ticket"]').click();
-      assert.equal(await page.locator('#s-paid').inputValue(),'50');
-      assert.equal(await page.evaluate(()=>JSON.stringify(cart)),before);
-      await page.locator('.oken-pos-back').click();
-      await page.locator('.oken-mobile-ticket').click();
-      const checkout=page.locator('.oken-mobile-checkout');await checkout.waitFor({state:'visible'});
-      assert.ok(await checkout.isEnabled());
-      const box=await checkout.boundingBox();assert.ok(box&&box.y+box.height<=height&&box.x>=0&&box.x+box.width<=width+1,'Checkout outside viewport');
+      const submit=page.locator('#modal-content form[data-form="sale"] button[type=submit]');
+      const sb=await submit.boundingBox();assert.ok(sb&&sb.x>=0&&sb.x+sb.width<=width+1,'Confirmación dentro de la pantalla');
       const countBefore=await page.evaluate(()=>state.ventas.length);
-      await checkout.click();
-      await page.waitForFunction(count=>state.ventas.length===count+1&&cart.length===0,countBefore,{timeout:10000});
+      await submit.click();
+      await page.waitForFunction(count=>state.ventas.length===count+1&&cart.length===0&&!document.querySelector('#modal-back').classList.contains('open'),countBefore,{timeout:10000});
       const sale=await page.evaluate(name=>({total:state.ventas.at(-1).total,paid:state.ventas.at(-1).cobrado,stock:stock(state.catalogo.find(p=>p.nombre===name).id)}),fixture);
       assert.deepEqual(sale,{total:125,paid:50,stock:4});
-      await page.waitForFunction(()=>document.querySelector('.oken-mobile-checkout')?.disabled===true);
-      const receipt=page.locator('.oken-sale-result');await receipt.waitFor({state:'visible'});
-      assert.ok((await receipt.innerText()).includes('Venta registrada'));
-      assert.ok((await receipt.innerText()).includes('Pendiente'));
-      await receipt.getByRole('button',{name:'Ver comprobante'}).click();
+      await page.locator('#view-ventas [data-ent-sales-tab="cobros"]').click();
+      await page.locator('#view-ventas [data-action="open-payment"]').first().waitFor({state:'visible'});
+      await page.locator('#view-ventas [data-ent-sales-tab="registro"]').click();
+      await page.locator('#view-ventas [data-action="sale-detail"]').first().click();
       await page.locator('#modal-back.open').waitFor({state:'visible'});
       await page.evaluate(()=>closeModal());
-      await receipt.getByRole('button',{name:'Nueva venta'}).click();
-      await page.locator('.pos-catalog').waitFor({state:'visible'});
-      assert.equal(await page.evaluate(()=>cart.length),0);
-
-
      }
      await page.evaluate(()=>go('inventario'));
     });
@@ -264,42 +222,26 @@ async function run(){
      const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,help:v.help})),passes:r.passes.length};});
      fs.writeFileSync(path.join(out,label+'-accessibility.json'),JSON.stringify(audit,null,2));
     });
-    if(width<=1020)await check('mobile menu and POS ticket shortcut',async()=>{
+    if(width<=1020)await check('mobile company submenu keeps the company context',async()=>{
      await page.evaluate(()=>go('ventas'));
-     const shortcut=page.locator('.oken-mobile-ticket');await shortcut.waitFor({state:'visible'});
-     assert.ok((await shortcut.innerText()).includes('Ticket actual'));
-     await shortcut.click();assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('pos-ticket')),true);
-     await page.locator('.oken-pos-back').click();await shortcut.waitFor({state:'visible'});
-     await page.locator('.oken-pos-stages [data-oken-pos-stage="history"]').click();await page.locator('#view-ventas .os-records').waitFor({state:'visible'});
-     await page.locator('.oken-pos-stages [data-oken-pos-stage="catalog"]').click();await page.locator('.pos-catalog').waitFor({state:'visible'});
-     await page.locator('#mobile-nav [data-on="more"]').click();
-     await page.locator('#on-more').waitFor({state:'visible'});
-     await shortcut.waitFor({state:'hidden'});
-     await page.locator('#on-more [data-on="close-more"]').click();
-     await page.locator('#on-more').waitFor({state:'hidden'});
-     await page.evaluate(()=>go('inventario'));await shortcut.waitFor({state:'hidden'});
-    });
-    if(width<=1020)await check('mobile quick actions and menu search',async()=>{
+     const sub=page.locator('#on-subnav');await sub.waitFor({state:'visible'});
+     assert.equal(await sub.locator('[data-on-route="ventas"][aria-current="page"]').count(),1);
+     await sub.locator('[data-on-route="finanzas"]').click();await page.waitForFunction(()=>view==='finanzas');
+     assert.equal(await page.locator('#mobile-nav [data-on-tab="empresas"][aria-current="page"]').count(),1);
      await page.evaluate(()=>go('dashboard'));
-     const quick=page.locator('#view-dashboard.active .oken-home-quick');await quick.waitFor({state:'visible'});
-     assert.equal(await quick.locator('button').count(),4);
-     await quick.locator('[data-view="caja"]').click();
-     await page.waitForFunction(()=>view==='caja');
-     await page.locator('#mobile-nav [data-on="more"]').click();
+     await page.locator('#view-dashboard .ent-row[data-view="compras"]').click();await page.waitForFunction(()=>view==='compras');
+     await page.locator('#on-prefs').click();
+     await page.locator('#on-more').waitFor({state:'visible'});
      await page.locator('#on-more [data-on="search"]').click();
      await page.locator('#v3-command-input').waitFor({state:'visible'});
      await page.locator('#on-more').waitFor({state:'hidden'});
      await page.keyboard.press('Escape');
-     await page.locator('#mobile-nav [data-on="more"]').click();
-     const tile=page.locator('#on-more .on-tile[data-view="compras"]');await tile.waitFor({state:'visible'});
-     await tile.click();await page.waitForFunction(()=>view==='compras');
-     await page.locator('#on-more').waitFor({state:'hidden'});
-     assert.equal(await page.locator('#mobile-nav [data-on="more"]').getAttribute('aria-current'),'page','«Más» marks routes outside the dock');
+     await page.evaluate(()=>go('inventario'));
     });
     if(width<=1020)await check('mobile dock stays within viewport',async()=>{
      const b=await page.locator('#mobile-nav').boundingBox();assert.ok(b&&b.y+b.height<=height+1&&b.x>=0&&b.x+b.width<=width+1,'Dock outside viewport');
      await page.evaluate(()=>go('dashboard'));
-     const buttons=await page.locator('#mobile-nav button').all();assert.equal(buttons.length,5);
+     const buttons=await page.locator('#mobile-nav button').all();assert.equal(buttons.length,4);
      for(const btn of buttons){const box=await btn.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,'Small dock target');}
      assert.ok(b.width<=width+1&&b.height<=58,'Dock should be compact');
      const items=await page.locator('#mobile-nav .on-dock-item').evaluateAll(n=>n.map(e=>e.getBoundingClientRect().width));assert.ok(Math.max(...items)<=124,'Dock items stay thumb-sized and centred');
@@ -310,7 +252,7 @@ async function run(){
      await page.locator('#mobile-nav').waitFor({state:'hidden'});
      await page.evaluate(()=>document.body.classList.remove('ae-keyboard'));
      await page.locator('#mobile-nav').waitFor({state:'visible'});
-     await page.locator('#mobile-nav [data-on="more"]').click();
+     await page.locator('#on-prefs').click();
      const sheet=page.locator('#on-more');await sheet.waitFor({state:'visible'});
      assert.equal(await sheet.locator('.on-sheet').getAttribute('aria-modal'),'true');
      const sb=await sheet.boundingBox();assert.ok(sb.y+sb.height<=height+1,'Sheet outside viewport');

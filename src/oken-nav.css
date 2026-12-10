@@ -135,7 +135,7 @@
  § .on-top .period-picker[hidden]{display:none!important}
  § .on-top #period-select{height:40px!important;min-height:40px!important;width:auto!important}
  /* Barra inferior: 5 accesos, una mano, áreas seguras */
- § #mobile-nav.on-dock{position:fixed!important;inset:auto 0 0 0!important;max-width:none!important;transform:none!important;z-index:48!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;gap:0!important;width:auto!important;height:calc(var(--on-dock-h) + env(safe-area-inset-bottom))!important;margin:0!important;padding:0 max(4px,env(safe-area-inset-right),calc((100% - 600px) / 2)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left),calc((100% - 600px) / 2))!important;border:0!important;border-top:1px solid var(--d-border)!important;border-radius:0!important;background:color-mix(in srgb,var(--d-surface) 94%,transparent)!important;backdrop-filter:saturate(1.4) blur(14px)!important;-webkit-backdrop-filter:saturate(1.4) blur(14px)!important;box-shadow:none!important;transform:none!important}
+ § #mobile-nav.on-dock{position:fixed!important;inset:auto 0 0 0!important;max-width:none!important;transform:none!important;z-index:48!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:stretch!important;gap:0!important;width:auto!important;height:calc(var(--on-dock-h) + env(safe-area-inset-bottom))!important;margin:0!important;padding:0 max(4px,env(safe-area-inset-right),calc((100% - 600px) / 2)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left),calc((100% - 600px) / 2))!important;border:0!important;border-top:1px solid var(--d-border)!important;border-radius:0!important;background:color-mix(in srgb,var(--d-surface) 94%,transparent)!important;backdrop-filter:saturate(1.4) blur(14px)!important;-webkit-backdrop-filter:saturate(1.4) blur(14px)!important;box-shadow:none!important;transform:none!important}
  § #mobile-nav .on-dock-item{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;min-height:48px!important;height:var(--on-dock-h)!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--d-muted)!important;box-shadow:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
  § #mobile-nav .on-dock-ico{display:grid;place-items:center;width:52px;height:28px;border-radius:14px;transition:background-color .15s}
  § #mobile-nav .on-dock-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/1.1 var(--d-font)!important;color:inherit!important;letter-spacing:0!important}
@@ -192,10 +192,38 @@
 }
 
 /* Hoja «Más» abierta: los atajos flotantes del POS no compiten con ella. */
-:root:root body.on-locked:not(#ok-x) :is(.oken-mobile-ticket,.oken-mobile-checkout){display:none!important}
+
 
 /* La hoja recibe foco programático al abrirse: sin anillo (el foco visible lo marcan sus controles). */
 § .on-sheet:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
 
 /* Búsqueda global: la lista se desplaza dentro del panel y nunca invade el pie. */
 § #v3-command-results{overflow-y:auto!important;overscroll-behavior:contain}
+
+/* ───────── Öken 16 · Contexto de empresa, submenú contextual y cuenta ───────── */
+§ .on-back{color:var(--d-muted)!important;margin:2px 0 6px}
+§ .on-prefs{display:none!important}
+§ .on-prefs .on-avatar{width:28px;height:28px;font-size:12px}
+§ .on-subnav{display:none}
+@media (max-width:1020px){
+ § .on-prefs{display:inline-grid!important;width:44px!important;height:44px!important;min-width:44px!important}
+ § .on-subnav:not([hidden]){display:block;position:sticky;top:var(--oken-header-height,0px);z-index:30;background:var(--d-canvas);border-bottom:1px solid var(--d-border)}
+ § .on-subnav-track{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px max(12px,env(safe-area-inset-left)) 8px max(12px,env(safe-area-inset-left));scroll-padding-inline:12px}
+ § .on-subnav-track::-webkit-scrollbar{display:none}
+ § .on-subnav-co{flex:none;font:600 12px/1 var(--d-font);color:var(--d-muted);padding-right:4px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ § .on-subnav-item{flex:none;display:inline-flex!important;align-items:center;min-height:40px!important;height:40px;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--d-border)!important;background:transparent!important;color:var(--d-text-2)!important;font:500 13px/1 var(--d-font)!important;box-shadow:none!important;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s}
+ § .on-subnav-item.active{background:var(--d-accent-soft)!important;border-color:transparent!important;color:var(--d-accent-text)!important;font-weight:600!important}
+ § .on-subnav-item:focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:2px}
+}
+@media (prefers-reduced-motion:reduce){§ .on-subnav-item{transition:none}}
+/* Öken 16 · ajustes del submenú y del dock */
+§ .on-subnav-co{line-height:1.35!important;padding-block:2px}
+@media (max-width:1020px){
+ html{scroll-padding-top:calc(var(--oken-header-height,0px) + 64px);scroll-padding-bottom:calc(var(--on-dock-h,58px) + 16px + env(safe-area-inset-bottom,0px))}
+ § #mobile-nav.on-dock{grid-template-columns:repeat(4,minmax(0,124px))!important;justify-content:center!important}
+}
+/* Teléfono en horizontal: solo la cabecera queda fija; el submenú se desplaza con el contenido. */
+@media (max-width:1020px) and (max-height:500px){
+ § .on-subnav:not([hidden]){position:static}
+ html{scroll-padding-top:calc(var(--oken-header-height,0px) + 8px)}
+}

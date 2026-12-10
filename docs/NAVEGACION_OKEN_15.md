@@ -1,5 +1,7 @@
 # Öken 15 · Sistema de navegación unificado
 
+> **Nota (Öken 16):** este documento describe la navegación de Öken 15. La arquitectura vigente (Grupo → Empresa, cuatro pestañas móviles y Caja retirada) está en [ENTERPRISE_OKEN_16.md](ENTERPRISE_OKEN_16.md).
+
 Se rediseñó la navegación de Öken para web en PC, web móvil y PWA. Square POS fue la referencia principal. También se tomaron patrones de Shopify POS, Linear, Stripe Dashboard, Apple HIG y Material 3.
 Lo que guió cada decisión: **menos navegación, menos fricción, mayor productividad.**
 
