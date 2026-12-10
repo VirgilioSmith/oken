@@ -71,8 +71,8 @@ const ROUTES={
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
- catalogo:{label:'Catálogo',title:'Productos y catálogo',icon:'tag',keys:'productos precios sku'},
- inventario:{label:'Inventario',title:'Inventario y Kardex',icon:'box',keys:'stock kardex existencias'},
+ inventario:{label:'Inventario',title:'Inventario y Kardex',icon:'box',keys:'stock kardex existencias catálogo catalogo productos'},
+ catalogo:{label:'Productos',title:'Productos',icon:'tag',keys:'catálogo catalogo productos precios sku',parent:'inventario'},
  compras:{label:'Compras',title:'Compras y recepción',icon:'truck',keys:'recepción pedidos'},
  proveedores:{label:'Proveedores',title:'Proveedores',icon:'factory',keys:'suplidores'},
  crm:{label:'Clientes',title:'Clientes',icon:'users',keys:'crm cliente contactos'},
@@ -97,7 +97,7 @@ const CONTEXTS={
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
    {id:'finanzas',label:'Finanzas',items:['ventas','finanzas']},
-   {id:'operacion',label:'Operación',items:['catalogo','inventario','compras','proveedores','crm','agenda','campanas']},
+   {id:'operacion',label:'Operación',items:['inventario','compras','proveedores','crm','agenda','campanas']},
    {id:'inteligencia',label:'Inteligencia',items:['inteligencia']}
   ],
   children:{inteligencia:['analitica','intelligence','estratega']}}
@@ -105,7 +105,7 @@ const CONTEXTS={
 /* Móvil: cuatro accesos. Cada uno agrupa los módulos de su contexto (submenú contextual bajo la cabecera). */
 const TABS=[
  {id:'inicio',label:'Inicio',icon:'home',route:'chora',group:['chora'],company:[]},
- {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas','arquitectura'],company:['dashboard','ventas','finanzas','catalogo','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
+ {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas','arquitectura'],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
  {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado','macronicho','nicho','producto','experiencia'],company:[]},
  {id:'analitica',label:'Analítica',icon:'trend',route:'inteligencia',group:['inteligencia'],company:['inteligencia','analitica','intelligence','estratega']}
 ];
@@ -117,7 +117,7 @@ const can=id=>!!ROUTES[id]&&!!doc.getElementById('view-'+id);
 
 const currentView=()=>{try{return view}catch(_){return 'dashboard'}};
 const contextOf=id=>id==='inteligencia'?(window.OkenEnterprise?.scope?.()==='company'?'company':'group'):GROUP_ROUTES.has(id)?'group':'company';
-const tabOf=(id,ctx=contextOf(id))=>TABS.find(t=>t[ctx].includes(id))||TABS.find(t=>t.group.includes(id)||t.company.includes(id))||TABS[0];
+const tabOf=(id,ctx=contextOf(id))=>TABS.find(t=>t[ctx].includes(id))||TABS.find(t=>t[ctx].includes(ROUTES[id]?.parent))||TABS.find(t=>t.group.includes(id)||t.company.includes(id))||TABS[0];
 const sectionOf=id=>{const r=ROUTES[id];const key=r?.parent||id;const ctx=CONTEXTS[contextOf(id)];const s=ctx.sections.find(x=>x.items.includes(key));return s&&s.label?s.label:ctx.name;};
 const companies=()=>{try{return choraRead().companies||[]}catch(_){return []}};
 const activeCompany=()=>{try{return choraActive||companies()[0]||{name:'Öken',id:'base'}}catch(_){return {name:'Öken',id:'base'}}};
@@ -317,6 +317,17 @@ renderNav=function(){render()};
 function markAlerts(){const c=document.getElementById('eb6-alert-count');if(c)c.toggleAttribute('data-zero',c.textContent.trim()==='0');}
 if(typeof eb6UpdateTop==='function'){const baseTop=eb6UpdateTop;eb6UpdateTop=function(){const r=baseTop.apply(this,arguments);markAlerts();return r};}
 
+
+/* Inventario único: «Existencias» (stock, Kardex) y «Productos» (maestro del catálogo) son dos pestañas de la misma sección. */
+const INV_TABS=[['inventario','Existencias'],['catalogo','Productos']];
+function invTabs(id){
+ const root=doc.getElementById('view-'+id);if(!root)return;
+ root.querySelector(':scope>.on-invtabs')?.remove();
+ const bar=doc.createElement('div');bar.className='on-invtabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Inventario');
+ bar.innerHTML=INV_TABS.map(([k,l])=>`<button type="button" role="tab" class="on-invtab${k===id?' active':''}" aria-selected="${k===id}" data-view="${k}">${l}</button>`).join('');
+ root.prepend(bar);
+}
+for(const [k] of INV_TABS){const fn='render'+(k==='inventario'?'Inventario':'Catalogo');if(typeof window[fn]==='function'){const base=window[fn];window[fn]=function(){const r=base.apply(this,arguments);try{invTabs(k)}catch(_){}return r};}}
 
 /* Navegación: «more» abre la hoja; cualquier destino cierra menús y hojas. */
 const baseGo=go;

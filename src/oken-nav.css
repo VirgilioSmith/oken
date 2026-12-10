@@ -228,3 +228,7 @@
  html{scroll-padding-top:calc(var(--oken-header-height,0px) + 8px)}
 }
 § a.on-demo{text-decoration:none;color:inherit}
+§ .on-invtabs{display:flex;gap:4px;margin:0 0 16px;padding:4px;border:1px solid var(--d-border);border-radius:12px;width:max-content;max-width:100%;background:var(--d-surface,transparent)}
+§ .on-invtab{min-height:44px;padding:0 18px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--d-text-2)!important;font-size:14px!important;font-weight:500!important;cursor:pointer}
+§ .on-invtab.active{background:var(--d-accent-soft)!important;color:var(--d-accent-text)!important;font-weight:600!important}
+§ .on-invtab:focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:2px}
