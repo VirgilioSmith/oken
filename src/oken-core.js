@@ -6,7 +6,7 @@
    una operación explícita del usuario, y distingue siempre dato real, estimación e hipótesis. */
 (function(){
 'use strict';
-const OK_VERSION='14.1.0';
+const OK_VERSION='15.0.0';
 const esc=x=>safe(x);
 
 /* ───────────────────────── 1 · Dinero en céntimos ───────────────────────── */
@@ -481,15 +481,11 @@ const supplyGroup=navGroups.find(g=>g.items.some(i=>i[0]==='compras'));supplyGro
 Object.assign(navTitle,{intelligence:'Öken Intelligence',estratega:'Öken Estratega',proveedores:'Proveedores',integridad:'Integridad y respaldos'});
 try{Object.assign(ebViewLabels,{intelligence:'Inteligencia del negocio',estratega:'Estrategia accionable',proveedores:'Abastecimiento',integridad:'Confianza de datos'});Object.assign(ebViewHints,{intelligence:'Hallazgos verificables a partir de tus registros.',estratega:'Qué decidir, cuándo y cómo medirlo.',proveedores:'Gasto, plazos y costos por proveedor.',integridad:'Controles, copias y continuidad offline.'})}catch(_){}
 commands.push({label:'Öken Intelligence',desc:'Inteligencia',route:'intelligence',icon:'✦'},{label:'Öken Estratega',desc:'Inteligencia',route:'estratega',icon:'◆'},{label:'Proveedores',desc:'Mercancía',route:'proveedores',icon:'⇄'},{label:'Integridad y respaldos',desc:'Inteligencia',route:'integridad',icon:'✓'},{label:'Abrir o cerrar caja',desc:'Caja',route:'caja',icon:'▣'},{label:'Atajos de teclado',desc:'Ayuda',action:'oken-shortcuts',icon:'⌨'});
-const ICONS={intelligence:'<path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2Z"/>',estratega:'<path d="M4 20 10 4l4 9 6-5"/><circle cx="20" cy="8" r="1.5"/>',proveedores:'<path d="M3 7h13l-3-3M21 17H8l3 3"/>',integridad:'<path d="m12 22 8-4V6l-8-4-8 4v12l8 4Z"/><path d="m9 12 2 2 4-4"/>'};
-const svgIcon=k=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
-const previousNav=renderNav;
-renderNav=function(){const r=previousNav.apply(this,arguments);for(const btn of document.querySelectorAll('#sidebar [data-view], #sidetray [data-view]')){const k=btn.dataset.view;if(ICONS[k]){const box=btn.querySelector('.eb7-nav-icon,.navico');if(box&&!box.dataset.ok){box.innerHTML=svgIcon(k);box.dataset.ok='1'}}}return r};
 /* Nombre accesible = texto visible + contexto (WCAG 2.5.3). */
-function a11yNames(){const ct=document.getElementById('command-trigger');if(ct){const kb=ct.querySelector('kbd');if(kb&&!(kb.previousSibling?.nodeType===3&&kb.previousSibling.nodeValue===' '))kb.before(' ');if(ct.getAttribute('aria-label')!=='Buscar en Öken Ctrl K')ct.setAttribute('aria-label','Buscar en Öken Ctrl K')}const cf=document.getElementById('ch-company-filter');if(cf&&!cf.getAttribute('aria-label')&&!cf.labels?.length)cf.setAttribute('aria-label','Filtrar empresas');for(const el of document.querySelectorAll('#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
+function a11yNames(){const cf=document.getElementById('ch-company-filter');if(cf&&!cf.getAttribute('aria-label')&&!cf.labels?.length)cf.setAttribute('aria-label','Filtrar empresas');for(const el of document.querySelectorAll('#eb6-notify,.eb-density-button,.eb8-product-hit,.pos-product[aria-label]')){const visible=(el.textContent||'').replace(/\s+/g,' ').trim();const label=el.getAttribute('aria-label')||'';if(visible&&!normalizeSearch(label).includes(normalizeSearch(visible))){const extra=label&&!normalizeSearch(visible).includes(normalizeSearch(label))?' · '+label:'';el.setAttribute('aria-label',visible+extra)}}}
 OK.a11yNames=a11yNames;
 /* Las vistas heredadas se dibujan de forma diferida: reaplica nombres accesibles y la ruta tras cada cambio del DOM (agrupado por fotograma). */
-let a11yFrame=0;new MutationObserver(()=>{if(a11yFrame)return;a11yFrame=requestAnimationFrame(()=>{a11yFrame=0;try{a11yNames();crumb();sentenceCase()}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
+let a11yFrame=0;new MutationObserver(()=>{if(a11yFrame)return;a11yFrame=requestAnimationFrame(()=>{a11yFrame=0;try{a11yNames();sentenceCase()}catch(_){}})}).observe(document.body,{childList:true,subtree:true});
 const previousGo=go;go=function(){const r=previousGo.apply(this,arguments);try{a11yNames()}catch(_){}return r};
 const previousRender=render;
 render=function(){
@@ -504,12 +500,8 @@ render=function(){
   if(view==='ventas'){const root=$('view-ventas');if(root&&!$('ok-pos-session')){const s=openSession();const html=`<div class="ok-pos-session ${s?'open':''}" id="ok-pos-session" role="status"><span class="ok-dot ${s?'':'off'}"></span><span>${s?`Caja abierta · ${esc(s.operador||'')} · esperado ${money(D(sessionSummary(s).expected))}`:'Caja cerrada · las ventas no entrarán en un arqueo'}</span><button type="button" class="act" data-ok="${s?'go-caja':'open-session'}">${s?'Ver turno':'Abrir caja'}</button></div>`;const anchor=root.querySelector('.pos-workspace');if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else root.insertAdjacentHTML('afterbegin',html)}}
  }catch(e){console.error('Öken 12 render',view,e);const el=$('view-'+view);if(el&&VIEWS[view])el.innerHTML=`<div class="panel glass"><h3>Error de visualización</h3><p>La vista no se pudo dibujar. La base permanece intacta.</p><code>${esc(e.message)}</code></div>`}
  try{a11yNames()}catch(_){}
- try{crumb()}catch(_){}
  return r;
 };
-/* Ruta en la barra superior: sección del menú › página (Öken 13). */
-function crumb(){const eb=document.querySelector('.topbar .topbrand .eyebrow');if(!eb)return;const item=document.querySelector('#sidebar :is(.eb7-navitem,.ch-navitem).active');const head=item?.closest('.eb7-navgroup')?.querySelector('.eb7-navgroup-head span')?.textContent?.trim();const group=head?head.charAt(0)+head.slice(1).toLowerCase():(['chora','empresas','mercado','experiencia','sinergias','filosofia'].includes(view)?'Grupo':'Öken');if(eb.textContent!==group)eb.textContent=group}
-OK.crumb=crumb;
 /* Rótulos escritos en MAYÚSCULAS en las vistas heredadas → minúscula normal, conservando siglas (Öken 14). */
 const KEEP_UPPER=new Set(['FIFO','SKU','POS','B2B','RD$','ITBIS','CSV','JSON','ROI','CRM','KPI','PVP','NCF','ID','IVA','USD','DOP','OPEX','CAPEX','PDF','IA','UX','BI','DEMO','ABC','IDB','URL','API','RNC','EOQ','MOM','YOY','YTD','PIB']);
 const LABEL_SEL='.overline,.eb5-tiny-label,.ok-kicker,.eb8-eyebrow,.exec-panel-title,.exec-overline,.exec-inverted-overline,.eb9-stat-kicker,.eb-overline,.field,.ok-area,[class*="-label"],[class*="kicker"],[class*="eyebrow"],.pos-status span,.pos-manual-caption,.ticket-subhead,.eb6-card-top span,.eb5-card-head span,th,small,.eb6-ticket-badge,label>span:first-child';

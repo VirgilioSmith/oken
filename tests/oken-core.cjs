@@ -228,13 +228,13 @@ async function run() {
         const d = await p2.evaluate(() => ({
           context: getComputedStyle(document.getElementById('eb-contextbar') || document.body).display,
           hasContext: !!document.getElementById('eb-contextbar'),
-          crumb: document.querySelector('.topbar .topbrand .eyebrow')?.textContent,
+          crumb: document.getElementById('on-crumb')?.textContent,
           title: document.getElementById('top-title')?.textContent,
           gradients: [...document.querySelectorAll('.section.active *')].filter(e => e.getClientRects().length && /gradient/.test(getComputedStyle(e).backgroundImage) && e.getBoundingClientRect().width > 120).length,
           side: document.getElementById('sidebar').getBoundingClientRect().toJSON()
         }));
         if (d.hasContext) assert.equal(d.context, 'none', 'La barra de contexto duplicada debe ocultarse');
-        assert.equal(d.crumb, 'Mercancía'); assert.equal(d.title, 'Inventario y Kardex');
+        assert.equal(d.crumb, 'Productos'); assert.equal(d.title, 'Inventario y Kardex');
         assert.equal(d.gradients, 0, 'Sin bloques con degradado');
         if (w > 1020) assert.ok(d.side.x === 0 && d.side.y === 0 && Math.abs(d.side.height - h) < 2, 'Menú lateral fijo a toda altura');
       });

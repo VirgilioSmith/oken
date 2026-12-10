@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
 });
 const kind=process.env.BROWSER||'chromium';
 const engine=({chromium,firefox,webkit,edge:chromium})[kind];
-const sizes=[[320,568],[360,800],[375,812],[390,844],[430,932],[568,320],[768,1024],[820,1180],[1020,768],[1021,768],[1024,768],[1279,800],[1280,800],[1440,900],[1920,1080],[2560,1440]];
+const sizes=(process.env.SIZES?JSON.parse(process.env.SIZES):null)||[[320,568],[360,800],[375,812],[390,844],[430,932],[568,320],[768,1024],[820,1180],[1020,768],[1021,768],[1024,768],[1279,800],[1280,800],[1440,900],[1920,1080],[2560,1440]];
 const results=[];
 async function run(){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -34,7 +34,7 @@ async function run(){
    const label=kind+'-'+width+'x'+height;
    const check=async(name,fn)=>{try{await fn();results.push({device:label,test:name,pass:true});}catch(e){results.push({device:label,test:name,pass:false,error:String(e.message).slice(0,500)});}};
    try{
-    await page.goto(base+'/index.html');await page.waitForFunction(()=>document.querySelector('#mobile-nav .ae-dock-item')&&document.querySelector('.section.active')?.textContent.trim(),{},{timeout:15000});
+    await page.goto(base+'/index.html');await page.waitForFunction(()=>document.querySelector('#mobile-nav .on-dock-item')&&window.OkenNav&&document.querySelector('.section.active')?.textContent.trim(),{},{timeout:15000});
     await check('Öken branding and theme persistence',async()=>{
      assert.equal(await page.title(),'Öken');
      assert.equal(await page.locator('#sidebar .brand h1').textContent(),'Öken');
@@ -121,6 +121,7 @@ async function run(){
      }
     });
     await check('header fits the entire period label',async()=>{
+     await page.evaluate(()=>go('dashboard'));
      const period=page.locator('#period-select');
      await period.selectOption('all');
      const geometry=await period.evaluate(select=>{
@@ -271,9 +272,11 @@ async function run(){
      await page.locator('.oken-pos-back').click();await shortcut.waitFor({state:'visible'});
      await page.locator('.oken-pos-stages [data-oken-pos-stage="history"]').click();await page.locator('#view-ventas .os-records').waitFor({state:'visible'});
      await page.locator('.oken-pos-stages [data-oken-pos-stage="catalog"]').click();await page.locator('.pos-catalog').waitFor({state:'visible'});
-     await page.locator('#mobile-nav [data-view="more"]').click();
-     await page.locator('#sidetray .oken-menu-close').click();
-     assert.equal(await page.locator('#sidetray').evaluate(el=>el.classList.contains('open')),false);
+     await page.locator('#mobile-nav [data-on="more"]').click();
+     await page.locator('#on-more').waitFor({state:'visible'});
+     await shortcut.waitFor({state:'hidden'});
+     await page.locator('#on-more [data-on="close-more"]').click();
+     await page.locator('#on-more').waitFor({state:'hidden'});
      await page.evaluate(()=>go('inventario'));await shortcut.waitFor({state:'hidden'});
     });
     if(width<=1020)await check('mobile quick actions and menu search',async()=>{
@@ -282,29 +285,36 @@ async function run(){
      assert.equal(await quick.locator('button').count(),4);
      await quick.locator('[data-view="caja"]').click();
      await page.waitForFunction(()=>view==='caja');
-     await page.locator('#mobile-nav [data-view="more"]').click();
-     const search=page.locator('.oken-menu-search input');await search.fill('zz-no-module');
-     await page.locator('.oken-menu-empty').waitFor({state:'visible'});
-     await search.fill('inventario');
-     await page.locator('.oken-menu-empty').waitFor({state:'hidden'});
-     const matches=page.locator('#sidetray .navscroll button[data-view="inventario"]:visible');assert.ok(await matches.count()>0);
-     await matches.first().click();await page.waitForFunction(()=>view==='inventario');
+     await page.locator('#mobile-nav [data-on="more"]').click();
+     await page.locator('#on-more [data-on="search"]').click();
+     await page.locator('#v3-command-input').waitFor({state:'visible'});
+     await page.locator('#on-more').waitFor({state:'hidden'});
+     await page.keyboard.press('Escape');
+     await page.locator('#mobile-nav [data-on="more"]').click();
+     const tile=page.locator('#on-more .on-tile[data-view="compras"]');await tile.waitFor({state:'visible'});
+     await tile.click();await page.waitForFunction(()=>view==='compras');
+     await page.locator('#on-more').waitFor({state:'hidden'});
+     assert.equal(await page.locator('#mobile-nav [data-on="more"]').getAttribute('aria-current'),'page','«Más» marks routes outside the dock');
     });
     if(width<=1020)await check('mobile dock stays within viewport',async()=>{
      const b=await page.locator('#mobile-nav').boundingBox();assert.ok(b&&b.y+b.height<=height+1&&b.x>=0&&b.x+b.width<=width+1,'Dock outside viewport');
+     await page.evaluate(()=>go('dashboard'));
      const buttons=await page.locator('#mobile-nav button').all();assert.equal(buttons.length,5);
      for(const btn of buttons){const box=await btn.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,'Small dock target');}
-     assert.ok(b.width<=390&&b.height<=58,'Dock should be compact');
+     assert.ok(b.width<=width+1&&b.height<=58,'Dock should be compact');
+     const items=await page.locator('#mobile-nav .on-dock-item').evaluateAll(n=>n.map(e=>e.getBoundingClientRect().width));assert.ok(Math.max(...items)<=124,'Dock items stay thumb-sized and centred');
      assert.equal(await page.locator('#mobile-nav [aria-current="page"]').count(),1);
-     const active=page.locator('#mobile-nav [aria-current="page"] .oken-dock-icon');
+     const active=page.locator('#mobile-nav [aria-current="page"] .on-dock-ico');
      assert.equal(await active.count(),1);
      await page.evaluate(()=>document.body.classList.add('ae-keyboard'));
      await page.locator('#mobile-nav').waitFor({state:'hidden'});
      await page.evaluate(()=>document.body.classList.remove('ae-keyboard'));
      await page.locator('#mobile-nav').waitFor({state:'visible'});
-     await page.locator('#mobile-nav [data-view="more"]').click();
-     await page.locator('#mobile-nav').waitFor({state:'hidden'});
-     await page.locator('#sidetray .oken-menu-close').click();
+     await page.locator('#mobile-nav [data-on="more"]').click();
+     const sheet=page.locator('#on-more');await sheet.waitFor({state:'visible'});
+     assert.equal(await sheet.locator('.on-sheet').getAttribute('aria-modal'),'true');
+     const sb=await sheet.boundingBox();assert.ok(sb.y+sb.height<=height+1,'Sheet outside viewport');
+     await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
      await page.locator('#mobile-nav').waitFor({state:'visible'});
 
     });

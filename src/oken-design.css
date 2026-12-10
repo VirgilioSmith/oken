@@ -48,77 +48,13 @@
 § :focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:2px!important}
 § .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
-/* ───────── 3 · Armazón de escritorio ───────── */
+/* ───────── 3 · Armazón: ver src/oken-nav.css (Öken 15) ───────── */
 @media (min-width:1021px){
- § .app{display:block!important;padding:0!important;margin:0!important;max-width:none!important;gap:0!important;min-height:100vh}
- § #sidebar.sidebar{position:fixed!important;inset:0 auto 0 0!important;width:var(--d-side)!important;height:100vh!important;max-height:none!important;margin:0!important;padding:14px 12px 12px!important;border-radius:0!important;border:0!important;border-right:1px solid var(--d-border)!important;background:var(--d-surface)!important;background-image:none!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;gap:10px!important;z-index:30;top:0!important}
- § .app.eb7-collapsed #sidebar.sidebar{width:68px!important;padding-inline:10px!important}
- § .workspace{margin-left:var(--d-side)!important;padding:0 var(--d-pad) 48px!important;min-height:100vh;max-width:none!important;width:auto!important}
- § .app.eb7-collapsed .workspace{margin-left:68px!important}
  § .workspace>.section{max-width:1480px;margin-inline:auto!important}
- § .topbar{position:sticky!important;top:0!important;z-index:25!important;height:var(--d-top)!important;min-height:var(--d-top)!important;margin:0 calc(var(--d-pad)*-1) 20px!important;padding:0 var(--d-pad)!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--d-border)!important;background:color-mix(in srgb,var(--d-canvas) 88%,transparent)!important;backdrop-filter:saturate(1.4) blur(10px)!important;-webkit-backdrop-filter:saturate(1.4) blur(10px)!important;box-shadow:none!important}
 }
 
-/* Barra lateral */
-§ #sidebar .eb7-sidebar-head{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:4px 6px 2px!important;min-height:36px!important;margin:0!important;border:0!important}
-§ #sidebar .brand h1{font-size:20px!important;font-weight:700!important;letter-spacing:-.03em!important;color:var(--d-text)!important;margin:0!important;line-height:1!important}
-§ #sidebar .brand h1 *{color:var(--d-muted)!important;font-size:10px!important;letter-spacing:.08em!important;font-weight:600!important;margin-left:6px;vertical-align:middle}
-§ #sidebar .brand :is(small,span,em,b):not(h1 *){color:var(--d-muted)!important}
-§ #sidebar :is(.eb7-collapse){width:30px!important;height:30px!important;border-radius:var(--d-radius-sm)!important;border:1px solid transparent!important;background:transparent!important;color:var(--d-muted)!important;box-shadow:none!important}
-§ #sidebar .eb7-collapse:hover{background:var(--d-hover)!important;color:var(--d-text)!important}
-§ #sidebar .ch-switch{display:grid!important;grid-template-columns:1fr 1fr!important;gap:2px!important;padding:2px!important;margin:0!important;border-radius:8px!important;background:var(--d-subtle)!important;border:1px solid var(--d-border)!important;box-shadow:none!important;min-height:0!important}
-§ #sidebar .ch-switch button{min-height:28px!important;height:28px!important;padding:0 8px!important;border-radius:6px!important;font-size:12.5px!important;font-weight:550!important;color:var(--d-muted)!important;background:transparent!important;box-shadow:none!important;border:0!important;gap:6px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
-§ #sidebar .ch-switch button.on{background:var(--d-surface)!important;color:var(--d-text)!important;box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px var(--d-border)!important}
-§ #sidebar .ch-switch svg{width:14px!important;height:14px!important}
-§ #sidebar .navscroll{padding:0!important;margin:0 -4px!important;gap:0!important;flex:1 1 auto!important;overflow-y:auto!important;scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
-§ #sidebar .ch-active-company{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 4px 6px!important;padding:6px 6px 6px 10px!important;border-radius:var(--d-radius-sm)!important;background:transparent!important;border:1px solid var(--d-border)!important;box-shadow:none!important;min-height:0!important}
-§ #sidebar .ch-active-company strong{font-size:13px!important;font-weight:600!important;color:var(--d-text)!important}
-§ #sidebar .ch-active-company i{background:var(--d-accent)!important;width:7px!important;height:7px!important;border-radius:50%!important;box-shadow:none!important}
-§ #sidebar .ch-active-company button{width:26px!important;height:26px!important;min-height:0!important;border-radius:6px!important;background:transparent!important;border:0!important;color:var(--d-muted)!important;box-shadow:none!important}
-§ #sidebar .eb7-navgroup{margin:0 0 6px!important;padding:0 4px!important;border:0!important;background:transparent!important}
-§ #sidebar .eb7-navgroup-head{height:26px!important;min-height:26px!important;padding:0 8px!important;margin:6px 0 2px!important;font-size:11px!important;font-weight:600!important;letter-spacing:.04em!important;color:var(--d-muted)!important;background:transparent!important;border:0!important;box-shadow:none!important;text-transform:uppercase}
-§ #sidebar .eb7-navgroup-head span{color:var(--d-muted)!important;font-size:11px!important;font-weight:600!important}
-§ #sidebar .eb7-navgroup-head svg{width:12px!important;height:12px!important;opacity:.7}
-§ #sidebar .eb7-navitems{gap:1px!important;display:flex!important;flex-direction:column!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem){position:relative;display:flex!important;align-items:center!important;gap:10px!important;height:34px!important;min-height:34px!important;padding:0 8px!important;margin:0!important;border-radius:var(--d-radius-sm)!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:var(--d-text-2)!important;font-size:13.5px!important;font-weight:500!important;text-align:left!important;transform:none!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem):hover{background:var(--d-hover)!important;color:var(--d-text)!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem).active{background:var(--d-accent-soft)!important;color:var(--d-accent-text)!important;font-weight:600!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem).active::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--d-accent)}
-§ #sidebar :is(.eb7-nav-icon,.ch-navitem>span:first-child,.ch-navitem>i){width:18px!important;height:18px!important;min-width:18px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:inherit!important}
-§ #sidebar :is(.eb7-nav-icon,.ch-navitem) svg{width:17px!important;height:17px!important;stroke-width:1.75;color:inherit!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem):not(.active) svg{opacity:.78}
-§ #sidebar .eb7-nav-label{color:inherit!important;font:inherit!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-§ #sidebar .eb7-nav-arrow{display:none!important}
-§ #sidebar .ch-side-note{margin:12px 4px 0!important;padding:12px 10px 0!important;border:0!important;border-top:1px solid var(--d-border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-§ #sidebar .ch-navcap{font-size:11px!important;font-weight:600!important;letter-spacing:.04em!important;color:var(--d-muted)!important;padding:6px 8px 4px!important;margin:0!important}
-§ #sidebar .oken-appearance{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0!important;padding:8px 6px 0!important;border:0!important;border-top:1px solid var(--d-border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important}
-§ #sidebar .oken-appearance span{font-size:12.5px!important;font-weight:500!important;color:var(--d-muted)!important}
-§ #sidebar .oken-appearance select{height:30px!important;min-height:30px!important;width:auto!important;padding:0 26px 0 10px!important;font-size:12.5px!important}
-§ .app.eb7-collapsed #sidebar :is(.eb7-nav-label,.eb7-navgroup-head span,.ch-switch span,.oken-appearance span,.ch-active-company strong){display:none!important}
 
 /* Barra superior */
-§ .topbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px!important}
-§ .topbar .topbrand{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
-§ .topbar .topbrand .eyebrow{font-size:13px!important;font-weight:500!important;color:var(--d-muted)!important;letter-spacing:0!important;text-transform:none!important;margin:0!important;line-height:1.2!important}
-§ .topbar #top-title{font-size:15px!important;font-weight:600!important;letter-spacing:-.01em!important;color:var(--d-text)!important;margin:0!important;line-height:1.2!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:1021px){
- § .topbar .topbrand>div{display:flex!important;align-items:center!important;gap:8px!important}
- § .topbar .topbrand .eyebrow::after{content:"/";margin-left:8px;color:var(--d-border-strong)}
-}
-§ .topbar .topactions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}
-§ .topbar .search-command{height:34px!important;min-height:34px!important;min-width:220px;padding:0 8px 0 10px!important;gap:8px!important;border-radius:8px!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;color:var(--d-muted)!important;font-size:13px!important;font-weight:450!important;box-shadow:none!important;justify-content:flex-start!important}
-§ .topbar .search-command:hover{border-color:var(--d-border-strong)!important}
-§ .topbar .search-command kbd{margin-left:auto!important;font:500 11px var(--d-font)!important;padding:2px 6px!important;border-radius:5px!important;border:1px solid var(--d-border)!important;background:var(--d-subtle)!important;color:var(--d-muted)!important;box-shadow:none!important}
-§ .topbar .search-command svg{width:15px!important;height:15px!important}
-§ .topbar .date-pill{display:none!important}
-§ .topbar .period-picker{margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important}
-§ .topbar #period-select{height:34px!important;min-height:34px!important;padding:0 30px 0 10px!important;font-size:13px!important;font-weight:500!important;width:auto!important}
-§ .topbar .eb6-notification{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;border-radius:8px!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;color:var(--d-text-2)!important;box-shadow:none!important;position:relative}
-§ .topbar .eb6-notification svg{width:16px!important;height:16px!important}
-§ .topbar .eb6-notification i{position:absolute!important;top:-5px!important;right:-5px!important;min-width:17px!important;height:17px!important;padding:0 4px!important;border-radius:9px!important;background:var(--d-danger)!important;color:#fff!important;font:600 10px/17px var(--d-font)!important;border:2px solid var(--d-canvas)!important;box-shadow:none!important}
-§ .topbar #quick-register{height:34px!important;min-height:34px!important;padding:0 12px!important;border-radius:8px!important;background:var(--d-accent)!important;color:var(--d-on-accent)!important;border:0!important;font-size:13px!important;font-weight:600!important;box-shadow:none!important;gap:6px!important}
-§ .topbar #quick-register:hover{background:var(--d-accent-hover)!important}
-§ .topbar .eb6-profile{width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%!important;border:1px solid var(--d-border)!important;background:var(--d-subtle)!important;color:var(--d-text)!important;font-size:12px!important;font-weight:600!important;box-shadow:none!important}
 
 /* La barra de contexto repetía los indicadores de cada pantalla */
 § #eb-contextbar{display:none!important}
@@ -212,29 +148,13 @@
 § .oken-home-quick-grid button>span,§ .oken-home-quick-grid button:not(:first-child)>span{color:inherit!important}
 § .oken-home-details>summary{font-size:14px!important;font-weight:600!important;color:var(--d-text)!important}
 
-/* ───────── 12 · Navegación móvil ───────── */
+/* ───────── 12 · Móvil (la barra inferior vive en src/oken-nav.css) ───────── */
 @media (max-width:1020px){
- § .workspace{padding:0 12px 96px!important}
- § .app{padding:0!important;gap:0!important}
- § .topbar{position:sticky!important;top:0!important;z-index:25!important;margin:0 -12px 14px!important;padding:max(8px,env(safe-area-inset-top)) 12px 8px!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--d-border)!important;background:color-mix(in srgb,var(--d-canvas) 90%,transparent)!important;backdrop-filter:blur(10px)!important;box-shadow:none!important}
- § .topbar .topbrand .eyebrow{display:none!important}
- § .topbar #top-title{font-size:17px!important}
- § .topbar .search-command{min-width:0!important;width:40px!important;height:40px!important;padding:0!important;justify-content:center!important}
- § .topbar :is(.eb6-notification){width:40px!important;height:40px!important}
- § .topbar #period-select{height:40px!important}
- § .topbar #quick-register{width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;justify-content:center!important;font-size:20px!important}
  § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head){margin:0 0 14px!important;align-items:flex-start!important}
  § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head) :is(h1,h2){font-size:20px!important}
  § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head)>div:first-child>p{display:none!important}
  § :is(.ch-kicker,.exec-overline,.eb5-eyebrow,.eb9-overline,.hero .overline,.os-page-head .overline,.ok-head .ok-kicker){display:none!important}
  § :is(.panel,.eb5-card,.eb6-card,.eb9-lux-panel,.ok-panel,.ch-card,.exec-focus-card,.os-records,.eb5-filter-panel,.eb5-inv-tablecard,.oken-home-summary,.oken-home-quick,.oken-home-intel){padding:14px!important}
- § #mobile-nav{background:color-mix(in srgb,var(--d-surface) 94%,transparent)!important;backdrop-filter:blur(12px)!important;border:0!important;border-top:1px solid var(--d-border)!important;border-radius:0!important;box-shadow:none!important}
- § #mobile-nav .ae-dock-item{color:var(--d-muted)!important;background:transparent!important;box-shadow:none!important}
- § #mobile-nav .ae-dock-item .oken-dock-label{font-size:10.5px!important;font-weight:550!important;color:inherit!important}
- § #mobile-nav .ae-dock-item.active,§ #mobile-nav .ae-dock-item[aria-current="page"]{color:var(--d-accent-text)!important}
- § #mobile-nav .ae-dock-item .oken-dock-icon{background:transparent!important;box-shadow:none!important;color:inherit!important}
- § #mobile-nav .ae-dock-item[aria-current="page"] .oken-dock-icon{background:var(--d-accent-soft)!important}
- § #sidetray.open .sidebar{background:var(--d-surface)!important;border:0!important;border-right:1px solid var(--d-border)!important;border-radius:0!important;box-shadow:var(--d-shadow-pop)!important}
  § :is(.oken-mobile-ticket,.oken-mobile-checkout){background:var(--d-text)!important;color:var(--d-surface)!important;border:0!important;border-radius:12px!important;box-shadow:var(--d-shadow-pop)!important}
  § :is(.oken-mobile-ticket,.oken-mobile-checkout) *{color:inherit!important}
 }
@@ -320,11 +240,6 @@
 § .eb5-day-number{opacity:1!important}
 
 /* Pantallas muy estrechas: la cabecera conserva el período completo */
-@media (max-width:380px){
- § .topbar .topactions{gap:6px!important}
- § .topbar :is(.search-command,.eb6-notification){width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
- § .topbar #period-select{font-size:13px!important;padding:0 24px 0 8px!important}
-}
 § :is(.ok-two,.ok-stack,.ok-grid)>*{min-width:0!important}
 § .ok-panel{min-width:0!important;max-width:100%}
 
@@ -353,36 +268,8 @@
 :root[data-oken-theme="black"]{--d-nav:#000;--d-nav-2:#0f1712;--d-nav-line:#1a221d}
 
 /* Menú lateral oscuro */
-§ #sidebar.sidebar{background:var(--d-nav)!important;border-right:1px solid var(--d-nav-line)!important;color:var(--d-nav-text)!important}
-§ #sidebar .brand h1{color:#fff!important;font-size:21px!important}
-§ #sidebar .brand h1 *{color:var(--d-mint)!important}
-§ #sidebar .eb7-collapse{color:var(--d-nav-muted)!important}
-§ #sidebar .eb7-collapse:hover{background:var(--d-nav-2)!important;color:#fff!important}
-§ #sidebar .ch-switch{background:var(--d-nav-2)!important;border-color:var(--d-nav-line)!important}
-§ #sidebar .ch-switch button{color:var(--d-nav-muted)!important}
-§ #sidebar .ch-switch button.on{background:#fff!important;color:var(--d-nav)!important;box-shadow:none!important}
-§ #sidebar .ch-active-company{border-color:var(--d-nav-line)!important;background:var(--d-nav-2)!important}
-§ #sidebar .ch-active-company strong{color:#fff!important}
-§ #sidebar .ch-active-company i{background:var(--d-mint)!important}
-§ #sidebar .ch-active-company button{color:var(--d-nav-muted)!important}
-§ #sidebar :is(.eb7-navgroup-head,.eb7-navgroup-head span,.ch-navcap){color:var(--d-nav-muted)!important;letter-spacing:.06em!important;font-size:10.5px!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem){color:var(--d-nav-text)!important;height:36px!important;min-height:36px!important;border-radius:9px!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem):hover{background:var(--d-nav-2)!important;color:#fff!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem).active{background:linear-gradient(0deg,rgba(183,240,207,.14),rgba(183,240,207,.14)),var(--d-nav-2)!important;color:#fff!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem).active::before{background:var(--d-mint)!important}
-§ #sidebar :is(.eb7-navitem,.ch-navitem).active svg{color:var(--d-mint)!important;opacity:1!important}
-§ #sidebar .ch-side-note{border-top-color:var(--d-nav-line)!important}
-§ #sidebar .ch-side-note :is(strong,b,h3,h4,p){color:#fff!important}
-§ #sidebar .ch-side-note :is(span,small){color:var(--d-nav-muted)!important}
-§ #sidebar .ch-side-note>button{color:var(--d-mint)!important}
-§ #sidebar .oken-appearance{border-top-color:var(--d-nav-line)!important}
-§ #sidebar .oken-appearance span{color:var(--d-nav-muted)!important}
-§ #sidebar .oken-appearance select{background-color:var(--d-nav-2)!important;border-color:var(--d-nav-line)!important;color:#fff!important}
-§ #sidebar .navscroll{scrollbar-color:var(--d-nav-line) transparent}
 
 /* Barra superior */
-§ .topbar #quick-register{border-radius:10px!important}
-§ .topbar .eb6-profile{background:var(--d-nav)!important;color:var(--d-mint)!important;border-color:var(--d-nav)!important}
 
 /* Cabeceras con jerarquía */
 @media (min-width:1021px){
@@ -431,18 +318,6 @@
 
 /* Móvil */
 @media (max-width:1020px){
- § .topbar{display:flex!important;flex-wrap:wrap!important;row-gap:8px!important;column-gap:8px!important}
- § .topbar .topbrand{flex:1 1 calc(100% - 112px)!important;order:0;min-width:0!important}
- § .topbar .topactions{display:contents!important}
- § .topbar .eb6-notification{order:1}
- § .topbar #quick-register{order:2;border-radius:12px!important}
- § .topbar .search-command{order:3;flex:1 1 calc(100% - 176px)!important;width:auto!important;min-width:0!important;height:40px!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:0 12px!important;gap:8px!important;overflow:hidden}
- § .topbar .search-command>*{margin:0!important}
- § .topbar .search-command .hide-tablet{display:inline!important;font-size:14px!important}
- § .topbar .search-command kbd{display:none!important}
- § .topbar .period-picker{order:4;flex:0 0 168px;display:flex!important}
- § .topbar #period-select{width:100%!important}
- § .topbar #top-title{font-size:22px!important;font-weight:700!important;letter-spacing:-.02em!important}
  § #view-ventas .oken-pos-overview-toggle,§ #view-ventas .pos-workspace-heading{display:none!important}
  § #view-ventas .os-page-head{margin:0 0 10px!important}
  § #view-ventas .ok-session-chip{height:32px!important;min-height:32px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:999px!important}
@@ -450,8 +325,6 @@
  § .eb8-product-hit{padding:10px 12px!important;gap:12px!important;min-height:0!important}
  § :is(.oken-mobile-ticket,.oken-mobile-checkout){background:var(--d-nav)!important}
  § .oken-mobile-ticket strong{color:var(--d-mint)!important}
- § #mobile-nav .ae-dock-item[aria-current="page"] .oken-dock-icon{background:var(--d-nav)!important;color:var(--d-mint)!important}
- § #sidetray.open .sidebar{background:var(--d-nav)!important}
 }
 
 § :where(.section,.modal) :where(span,small,label,p,div,b,th,button,summary,li){letter-spacing:0!important}
@@ -465,3 +338,9 @@
 § :is(.cash-hero,.exec-lead):not(#ok-q):not(#ok-r) :is(p,small,[class*="overline"],[class*="label"],[class*="note"],.exec-change small){color:var(--d-nav-text)!important}
 § :is(.oken-mobile-ticket,.oken-mobile-checkout):not(#ok-q):not(#ok-r),§ :is(.oken-mobile-ticket,.oken-mobile-checkout):not(#ok-q):not(#ok-r) :is(span,small,b,.oken-ticket-count){color:#fff!important}
 § .oken-mobile-ticket:not(#ok-q):not(#ok-r) strong{color:var(--d-mint)!important}
+
+/* Contraste AA en el detalle de inicio (texto auxiliar y numeración del flujo). */
+§ .eb6-quiet{color:var(--d-muted)!important}
+§ .eb-flow-grid button>i{color:var(--d-text-2)!important}
+§ :is(.exec-note,.exec-priority-count){color:var(--d-muted)!important}
+§ .eb5-soft-tag{color:var(--d-accent-text)!important}
