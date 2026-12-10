@@ -466,6 +466,13 @@ body.eb9-lux.eb9-dense .eb9-config-row{min-height:41px}
 body.eb9-lux.eb9-dense .eb9-config-actionlist button{min-height:43px}@media(max-width:1460px) and (min-width:1021px){body.eb9-lux .eb9-config-panels{grid-template-columns:1fr}body.eb9-lux .eb9-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:1020px){body.eb9-lux .app,body.eb9-lux .app.eb7-collapsed{grid-template-columns:minmax(0,1fr)!important}body.eb9-lux .sidetray .sidebar{width:min(320px,calc(100vw - 28px))!important;padding:18px!important;border-radius:24px!important}body.eb9-lux .eb9-config-panels{grid-template-columns:1fr}body.eb9-lux .eb9-config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:660px){body.eb9-lux .eb9-config{gap:12px}body.eb9-lux .eb9-config-hero{padding:19px;border-radius:19px;flex-direction:column;align-items:flex-start;gap:13px}body.eb9-lux .eb9-config-hero h1{font-size:28px}body.eb9-lux .eb9-lux-panel{padding:16px;border-radius:17px}body.eb9-lux .eb9-config-grid{gap:8px}body.eb9-lux .eb9-data-card{padding:15px 13px;border-radius:14px}body.eb9-lux .eb9-stat-number{font-size:19px}body.eb9-lux .eb9-config-hero-badge{white-space:normal}body.eb9-lux .eb9-config-tabs{width:100%}body.eb9-lux .eb9-config-tabs button{flex:1;justify-content:center;padding:10px 5px;font-size:11px}}@media(prefers-reduced-motion:reduce){body.eb9-lux *{transition-duration:0ms!important;animation-duration:0ms!important}}
 
 </style>
+<style id="oken-boot-css">/* Öken 18 · arranque sin desplazamientos (CLS): los estilos de src/ llegan al final del documento.
+   La barra lateral heredada no ocupa flujo hasta que oken-nav.js la reconstruye (.on-side), y el armazón
+   no se pinta hasta on-nav-ready; salvaguarda: a los 2 s se muestra en cualquier caso. */
+#sidebar:not(.on-side){position:fixed!important;inset:0 auto 0 0!important;width:244px!important;visibility:hidden!important;pointer-events:none!important}
+@keyframes ok-boot-show{to{visibility:visible}}
+body:not(.on-nav-ready) .app,body:not(.on-nav-ready) #mobile-nav{visibility:hidden;animation:ok-boot-show 0s 2s forwards}
+</style>
 </head>
 <body>
 <div class="scene"></div><div class="app v3-app"><aside class="sidebar glass" id="sidebar"><div class="brand"><div class="brandmark">Ö</div><div><h1>Öken</h1><small>BUSINESS OPERATING SYSTEM</small></div></div><div class="workspace-stamp"><span class="pulse"></span><div><strong>Espacio de trabajo</strong><small>Operación local · Privada</small></div><span class="down">⌄</span></div><button class="nav-register" data-action="open-register"><span class="reg-plus">＋</span><span>Registrar operación</span><span class="shortcut">Alt + N</span></button><div class="navscroll" id="side-links"></div><div class="footnav"><button class="side-settings" data-view="configuracion"><span>⚙</span><span>Datos y configuración</span></button><div class="localtag"><span class="dot"></span><span id="local-status">Preparando base local…</span></div></div></aside>
@@ -4235,8 +4242,6 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .ax-st-head{font:700 11.5px/1 var(--d-font);letter-spacing:.06em;text-transform:uppercase;color:var(--d-muted)}
 :root:root body:not(#ok-x) .ax-t.has-sticky tbody th,:root:root body:not(#ok-x) .ax-t.has-sticky thead th:first-child{position:sticky;left:0;background:var(--d-surface);z-index:1}
 :root:root body:not(#ok-x) .ax-t.has-sticky thead th:first-child{background:var(--d-subtle)}
-:root:root body:not(#ok-x) .ax-drill{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted;text-decoration-color:var(--d-border-strong);text-underline-offset:4px}
-:root:root body:not(#ok-x) .ax-drill:hover{color:var(--d-accent-text)}
 :root:root body:not(#ok-x) .ax-dotl{display:inline-flex;align-items:center;gap:8px}
 :root:root body:not(#ok-x) .ax-dotl i{width:8px;height:8px;border-radius:50%}
 :root:root body:not(#ok-x) .ax-lvl-1{padding-left:16px}
@@ -4330,13 +4335,6 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .ax-method{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:400 13.5px/1.55 var(--d-font);color:var(--d-text-2);max-width:96ch}
 
 /* Profundización y tooltip */
-:root:root body:not(#ok-x) .ax-dialog{width:min(1100px,96vw);max-height:88vh;padding:0;border:1px solid var(--d-border);border-radius:14px;background:var(--d-surface);color:var(--d-text);overflow:auto}
-:root:root body:not(#ok-x) .ax-dialog::backdrop{background:rgba(0,0,0,.45)}
-:root:root body:not(#ok-x) .ax-dialog header{position:sticky;top:0;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;background:var(--d-surface);border-bottom:1px solid var(--d-border);z-index:2}
-:root:root body:not(#ok-x) .ax-dialog h2{margin:0;font:650 20px/1.2 var(--d-font)}
-:root:root body:not(#ok-x) .ax-dialog header p{margin:6px 0 0;color:var(--d-muted);font-size:13px}
-:root:root body:not(#ok-x) .ax-dialog .ax-tw{margin:16px 22px;border-radius:10px}
-:root:root body:not(#ok-x) .ax-dialog footer{padding:0 22px 20px}
 :root:root body:not(#ok-x) .ax-tip{position:absolute;z-index:20;max-width:300px;padding:7px 10px;border-radius:8px;background:var(--d-text);color:var(--d-surface);font:500 12px/1.35 var(--d-font);pointer-events:none;font-variant-numeric:tabular-nums}
 
 /* Móvil: diseño propio, no una reducción */
@@ -4368,7 +4366,6 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
  :root:root body:not(#ok-x) .ax-t th,:root:root body:not(#ok-x) .ax-t td{padding:9px 10px;font-size:13px}
  :root:root body:not(#ok-x) .ax-form .ax-wide{grid-column:auto}
  :root:root body:not(#ok-x) .ax-page table.ax-t tbody th{white-space:normal!important;min-width:132px;max-width:44vw}
- :root:root body:not(#ok-x) .ax-page table.ax-t tbody th .ax-drill{display:inline}
  :root:root body:not(#ok-x) .ax-report{padding:20px 16px}
  :root:root body:not(#ok-x) .ax-risks li,:root:root body:not(#ok-x) .ax-ins li{flex-wrap:wrap;gap:8px 12px}
  :root:root body:not(#ok-x) .ax-ins li .ax-link{min-height:40px}
@@ -4386,24 +4383,24 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 }
 
 /* Las tablas heredadas imponen estilos con !important (src/oken-design.css): aquí se restablecen para Analítica. */
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table th,:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table td{height:auto!important;padding:10px 14px!important;font-size:13.5px!important;letter-spacing:0!important;text-transform:none!important;color:var(--d-text)!important;background:var(--d-surface)!important;border-bottom:1px solid var(--d-border)!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table thead th{font-size:12px!important;font-weight:600!important;color:var(--d-muted)!important;background:var(--d-subtle)!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table tbody th{font-weight:500!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table tr.is-sub>*{font-weight:650!important;background:color-mix(in srgb,var(--d-subtle) 55%,var(--d-surface))!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table tr.is-total>*,:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table tfoot>tr>*{font-weight:700!important;border-top:2px solid var(--d-border-strong)!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table tr.is-head>*{padding-top:16px!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table tbody tr:hover>*{background:color-mix(in srgb,var(--d-subtle) 70%,var(--d-surface))!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table .is-num{text-align:right!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table .ax-pos{color:var(--ax-pos-t)!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table :is(.ax-neg,.is-neg){color:var(--ax-neg-t)!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table .ax-d.is-good{color:var(--ax-pos-t)!important}
-:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table .ax-d.is-bad{color:var(--ax-neg-t)!important}
+:root:root body:not(#ok-x) .ax-page table th,:root:root body:not(#ok-x) .ax-page table td{height:auto!important;padding:10px 14px!important;font-size:13.5px!important;letter-spacing:0!important;text-transform:none!important;color:var(--d-text)!important;background:var(--d-surface)!important;border-bottom:1px solid var(--d-border)!important}
+:root:root body:not(#ok-x) .ax-page table thead th{font-size:12px!important;font-weight:600!important;color:var(--d-muted)!important;background:var(--d-subtle)!important}
+:root:root body:not(#ok-x) .ax-page table tbody th{font-weight:500!important}
+:root:root body:not(#ok-x) .ax-page table tr.is-sub>*{font-weight:650!important;background:color-mix(in srgb,var(--d-subtle) 55%,var(--d-surface))!important}
+:root:root body:not(#ok-x) .ax-page table tr.is-total>*,:root:root body:not(#ok-x) .ax-page table tfoot>tr>*{font-weight:700!important;border-top:2px solid var(--d-border-strong)!important}
+:root:root body:not(#ok-x) .ax-page table tr.is-head>*{padding-top:16px!important}
+:root:root body:not(#ok-x) .ax-page table tbody tr:hover>*{background:color-mix(in srgb,var(--d-subtle) 70%,var(--d-surface))!important}
+:root:root body:not(#ok-x) .ax-page table .is-num{text-align:right!important}
+:root:root body:not(#ok-x) .ax-page table .ax-pos{color:var(--ax-pos-t)!important}
+:root:root body:not(#ok-x) .ax-page table :is(.ax-neg,.is-neg){color:var(--ax-neg-t)!important}
+:root:root body:not(#ok-x) .ax-page table .ax-d.is-good{color:var(--ax-pos-t)!important}
+:root:root body:not(#ok-x) .ax-page table .ax-d.is-bad{color:var(--ax-neg-t)!important}
 :root:root body:not(#ok-x) .ax-page table.ax-hm :is(th,td){padding:9px 10px!important;text-align:center!important;font-size:12.5px!important}
 :root:root body:not(#ok-x) .ax-page table.ax-hm tbody th{text-align:left!important;font-weight:600!important}
 :root:root body:not(#ok-x) .ax-page table.ax-hm td.ax-hm-p{background:color-mix(in srgb,var(--ax-pos) calc(var(--k)*100%),var(--ax-mid))!important}
 :root:root body:not(#ok-x) .ax-page table.ax-hm td.ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))!important}
 :root:root body:not(#ok-x) .ax-page table.ax-hm td.ax-hm-na{color:var(--d-muted)!important;background:var(--d-subtle)!important}
-@media (max-width:760px){:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
+@media (max-width:760px){:root:root body:not(#ok-x) .ax-page table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
 /* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
 :root:root body:not(#ok-x) .ax-more-toggle{display:none}
 @media (max-width:760px){
@@ -4457,9 +4454,9 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 
 /* ── 7 · Táctil (≤ 1020 px): objetivos de 44 px y campos de 16 px (sin zoom al escribir) ── */
 @media (max-width:1020px){
- :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.ax-dialog,.on-sheet,#on-more) :is(button,[role=tab],select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),a.ch-button,a.btn,.ent-link,.ent-crumb,.home-link){min-height:44px!important}
- :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.ax-dialog) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.act,.ok-chipbtn,.ax-chip,.ent-chip,.st-edit,.st-sub,.eb5-icon-btn){height:auto!important}
- :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.ax-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}
+ :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.on-sheet,#on-more) :is(button,[role=tab],select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),a.ch-button,a.btn,.ent-link,.ent-crumb,.home-link){min-height:44px!important}
+ :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.act,.ok-chipbtn,.ax-chip,.ent-chip,.st-edit,.st-sub,.eb5-icon-btn){height:auto!important}
+ :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}
  :root:root body:not(#ok-x) .ch-demo a{display:inline-flex;align-items:center;min-height:44px}
  :root:root body:not(#ok-x) :is(.ent-link,.ent-crumb,.home-link){display:inline-flex!important;align-items:center}
  /* Ventanas como hoja completa, con la acción al alcance del pulgar y el área segura respetada */
@@ -5891,13 +5888,11 @@ function narrative(M){
  return s;
 }
 /* ───────── Líneas de estados (usadas por el informe corporativo y la profundización) ───────── */
-const ACC_DRILL={revenueGross:['revGross'],shipping:['ship'],discounts:['disc'],returns:['ret'],salesTax:['salesTax'],icElim:['icElim'],cogs:['cogs'],shrink:['shrink'],rd:['rd'],sm:['sm'],ga:['ga'],da:['da'],finIncome:['finInc'],finExpense:['finExp'],other:['other'],tax:['incTax'],
- cash:['cash'],ar:['ar','arIc'],inv:['inv'],ppe:['ppe','ppeDep'],intangibles:['intang','intangAm'],ap:['ap','apIc'],taxPay:['taxPay'],debt:['debt'],capital:['capital'],distributions:['dist']};
-function stmtRows(lines,cur,prev,{drill=true,balance=false}={}){
+function stmtRows(lines,cur,prev){
  return lines.map(([key,label,kind,sign=1])=>{
   if(kind==='head')return Object.assign([`<span class="ax-st-head">${esc(label)}</span>`,'','',''],{_cls:'is-head'});
   const v=cur[key]*sign,pv=prev?prev[key]*sign:null;
-  const lab=drill&&ACC_DRILL[key]?`<button type="button" class="ax-drill" data-ax-drill="${key}" data-ax-bal="${balance?1:0}">${esc(label)}</button>`:esc(label);
+  const lab=esc(label);
   const g=pv===null?null:F.growth(Math.abs(v)===v?v:v,pv);
   return Object.assign([lab,money(v),pv===null?'—':money(pv),pv===null?'—':money(v-pv)+(g&&g.value!==null?` <small>${pctTxt(g.value)}</small>`:'')],{_cls:kind==='total'?'is-total':kind==='sub'?'is-sub':kind==='neg'?'':''});
  });
@@ -6123,7 +6118,7 @@ function informe(M){
  <h3>1. Resumen ejecutivo</h3><p>${narrative(M)}</p>
  <h3>2. Resultados destacados</h3>${table(['Concepto','Período','Comparable','Variación'],hl.map(([l,v,pv])=>[esc(l),money(v),pv==null?'—':money(pv),pv==null?'—':delta(v,pv)]),{num:[1,2,3],caption:'Resultados destacados'})}
  <h3>3. Comparación histórica</h3>${chart(lastMonths(M.asOf,13),{bars:{label:'Ingresos netos',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netRevenue)},line:{label:'Beneficio neto',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netIncome)},title:'Evolución mensual'})}
- <h3>4. Estado de resultados</h3>${table(['Concepto','Período','Comparable','Variación'],stmtRows(incomeLines(i),i,p,{drill:false}),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'})}
+ <h3>4. Estado de resultados</h3>${table(['Concepto','Período','Comparable','Variación'],stmtRows(incomeLines(i),i,p),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'})}
  <h3>5. Balance general</h3>${table(['Concepto','Cierre'],[['Activos corrientes',b.currentAssets],['Activos no corrientes',b.nonCurrentAssets],['Activos totales',b.totalAssets],['Pasivos corrientes',b.currentLiabilities],['Pasivos no corrientes',b.nonCurrentLiabilities],['Patrimonio',b.equity],['Pasivos + patrimonio',b.liabilitiesAndEquity]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Balance'})}
  <h3>6. Flujo de efectivo</h3>${table(['Concepto','Importe'],[['Efectivo inicial',f.begin],['Operación',f.operating],['Inversión',f.investing],['Financiación',f.financing],['Efectivo final',f.end],['Flujo de caja libre',f.freeCashFlow]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Flujo'})}
  <h3>7. Resultados por segmentos</h3>${table(['Empresa','Ingresos netos','EBIT','Margen operativo'],segs,{num:[1,2,3],caption:'Segmentos'})||empty('Sin segmentos.')}
@@ -6152,26 +6147,11 @@ function notas(M){
 }
 function informes(M){const s=S.sub.informes;return s==='capital'?corpForm(M):s==='cierres'?cierres(M):s==='notas'?notas(M):informe(M)}
 
-/* ───────── Profundización: registros que originan una línea ───────── */
-function drill(key,isBal){
- const M=MODEL;if(!M)return;const accs=ACC_DRILL[key];if(!accs)return;
- const from=isBal?'0000-01-01':M.range.start,to=M.range.effectiveEnd;
- const rows=[];let total=0;
- for(const e of M.book.entries){if(e.date<from||e.date>to)continue;const v=e.lines.filter(l=>accs.includes(l[0])).reduce((a,l)=>a+l[1],0);if(!v)continue;total+=v;rows.push({e,v});}
- const sign=['asset','expense'].includes(F.ACCOUNTS[accs[0]].type)?1:-1;
- const label=[...INCOME_LINES,['cash','Efectivo'],['ar','Cuentas por cobrar'],['inv','Inventarios'],['ppe','Propiedades y equipos'],['intangibles','Intangibles'],['ap','Cuentas por pagar'],['taxPay','ITBIS por pagar'],['debt','Obligaciones financieras'],['capital','Capital aportado'],['distributions','Distribuciones']].find(x=>x[0]===key)?.[1]||key;
- const nm=id=>M.cos.find(c=>c.id===id)?.name||(id==='elim'?'Eliminación':id);
- const list=rows.slice(-300).reverse();
- const dlg=doc.createElement('dialog');dlg.className='ax-dialog';dlg.setAttribute('aria-labelledby','ax-dlg-h');
- dlg.innerHTML=`<header><div><p class="ax-kicker">${isBal?'Saldo al '+dateTxt(to):dateTxt(from)+' – '+dateTxt(to)}</p><h2 id="ax-dlg-h">${esc(label)}</h2><p>${intTxt(rows.length)} asientos · total ${money(total*sign)}${rows.length>300?' · se muestran los 300 más recientes':''}</p></div><button type="button" class="ax-btn" data-ax="close-dlg">Cerrar</button></header>${table(['Fecha','Empresa','Origen','Registro','Detalle','Importe'],list.map(({e,v})=>[dateTxt(e.date),esc(nm(e.company)),esc(e.kind),esc(e.src.type+' · '+e.src.id),esc(e.src.concepto||e.src.clienteNombre||e.src.categoria||''),money(v*sign)]),{num:[5],caption:'Asientos'})}<footer><button type="button" class="ax-btn" data-ax-export="drill" data-key="${esc(key)}" data-bal="${isBal?1:0}">Descargar CSV</button></footer>`;
- doc.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove());dlg.showModal();
-}
-
 /* ───────── Exportación ───────── */
 function download(name,text,type){const blob=new Blob([text],{type});const a=doc.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;doc.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);}
 const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{const s=String(v??'');return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\n');
 const dec=c=>(c/100).toFixed(2);
-function exportData(kind,el){
+function exportData(kind){
  const M=MODEL;if(!M)return;const i=M.st.income,b=M.st.balance,f=M.st.cashFlow,tag=`${M.range.start}_${M.range.effectiveEnd}`;
  const incRows=()=>[['Estado de resultados','Período','Comparable'],...INCOME_LINES.map(([k,l,,s=1])=>[l,dec(i[k]*s),M.stP?dec(M.stP.income[k]*s):''])];
  const balRows=()=>[['Balance general','Cierre'],...Object.entries({Efectivo:b.cash,'Cuentas por cobrar':b.ar,Inventarios:b.inv,'Activos corrientes':b.currentAssets,'Propiedades y equipos':b.ppe,Intangibles:b.intangibles,'Activos totales':b.totalAssets,'Cuentas por pagar':b.ap,'ITBIS por pagar':b.taxPay,'Deuda corriente':b.debtCurrent,'Pasivos corrientes':b.currentLiabilities,'Deuda no corriente':b.debtNonCurrent,'Pasivos totales':b.totalLiabilities,'Capital aportado':b.capital,'Resultados acumulados':b.retained,'Participaciones no controladoras':b.nci,Patrimonio:b.equity,'Pasivos + patrimonio':b.liabilitiesAndEquity}).map(([k,v])=>[k,dec(v)])];
@@ -6179,7 +6159,6 @@ function exportData(kind,el){
  if(kind==='consolidacion')return download(`Oken_consolidacion_${tag}.csv`,csv([['Empresa','Ingresos netos','EBIT','Beneficio neto','Activos','Patrimonio'],...M.per.map(x=>[x.co.name,dec(x.st.income.netRevenue),dec(x.st.income.ebit),dec(x.st.income.netIncome),dec(x.st.balance.totalAssets),dec(x.st.balance.equity)]),['Consolidado',dec(i.netRevenue),dec(i.ebit),dec(i.netIncome),dec(b.totalAssets),dec(b.equity)]]),'text/csv;charset=utf-8');
  if(kind==='informe')return download(`Oken_informe_${tag}.csv`,csv([['Öken · Informe interno de gestión (no auditado)'],[`${M.range.start} a ${M.range.effectiveEnd}`],[],...incRows(),[],...balRows(),[],...cfRows(),[],['Conciliación','Diferencia'],...M.st.checks.map(c=>[c.name,dec(c.diff)])]),'text/csv;charset=utf-8');
  if(kind==='json')return download(`Oken_informe_${tag}.json`,JSON.stringify({formato:'oken-corporate-report',version:F.version,noAuditado:true,periodo:M.range,comparable:M.cmp,moneda:'DOP',unidad:'centimos',empresas:M.cos.map(c=>({id:c.id,nombre:c.name,participacion:c.participacion})),resultados:i,balance:(({sections,...x})=>x)(b),flujo:f,patrimonio:M.st.equity,conciliaciones:M.st.checks,metricas:M.metrics,metodologia:F.METHOD},null,2),'application/json');
- if(kind==='drill'){const key=el.dataset.key,bal=el.dataset.bal==='1',accs=ACC_DRILL[key],from=bal?'0000-01-01':M.range.start;const rows=[['Fecha','Empresa','Origen','Tipo','Registro','Importe (débito +)']];for(const e of M.book.entries){if(e.date<from||e.date>M.range.effectiveEnd)continue;const v=e.lines.filter(l=>accs.includes(l[0])).reduce((a,l)=>a+l[1],0);if(v)rows.push([e.date,e.company,e.kind,e.src.type,e.src.id,dec(v)]);}return download(`Oken_detalle_${key}_${tag}.csv`,csv(rows),'text/csv;charset=utf-8');}
 }
 
 /* ───────── Render ───────── */
@@ -6205,19 +6184,17 @@ function render(root,rows){
 /* ───────── Eventos ───────── */
 const rerender=()=>{try{window.OkenEnterprise?.renderIntel?.()}catch(e){console.error(e)}};
 doc.addEventListener('click',async e=>{
- const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-drill],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia,.ax-dialog'))return;
+ const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia'))return;
  const d=t.dataset;
  if(d.axSec){S.section=d.axSec;rerender();doc.getElementById('ax-tab-'+S.section)?.focus();return}
  if(d.axSub){S.sub[S.section]=d.axSub;rerender();return}
  if(d.axScope){window.OkenEnterprise?.setScope(d.axScope);MODEL=null;rerender();window.OkenNav?.render?.();return}
  if(d.axCo){const all=reg().companies.map(c=>c.id);let sel=S.selected?S.selected.slice():all.slice();sel=sel.includes(d.axCo)?sel.filter(x=>x!==d.axCo):[...sel,d.axCo];S.selected=sel.length===all.length||!sel.length?null:sel;rerender();return}
  if(d.axGo){const [s,sub]=d.axGo.split(':');S.section=s;if(sub)S.sub[s]=sub;rerender();doc.getElementById('ax-panel')?.scrollIntoView({block:'start'});return}
- if(d.axDrill){drill(d.axDrill,d.axBal==='1');return}
- if(d.axExport){exportData(d.axExport,t);return}
+ if(d.axExport){exportData(d.axExport);return}
  if(d.ax==='all-cos'){S.selected=null;rerender();return}
  if(d.ax==='filters'){S.showFilters=!S.showFilters;rerender();doc.querySelector('#view-inteligencia [data-ax="filters"]')?.focus();return}
  if(d.ax==='print'){doc.body.classList.add('ax-printing');window.print();setTimeout(()=>doc.body.classList.remove('ax-printing'),300);return}
- if(d.ax==='close-dlg'){t.closest('dialog')?.close();return}
  if(d.axClose){await closePeriod(d.axClose);return}
  if(d.axReopen){const motivo=window.prompt('Motivo de la reapertura (queda en el historial):');if(!motivo||!motivo.trim())return;await change('Período reabierto','cierre',d.axReopen,()=>{const c=(state.cierres||[]).find(x=>x.hasta===d.axReopen&&!x.reabierto);if(!c)throw Error('Cierre no encontrado');c.reabierto=true;c.reabiertoEn=new Date().toISOString();c.motivoReapertura=motivo.trim()});MODEL=null;rerender();return}
 });

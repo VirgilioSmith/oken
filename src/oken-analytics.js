@@ -182,13 +182,11 @@ function narrative(M){
  return s;
 }
 /* ───────── Líneas de estados (usadas por el informe corporativo y la profundización) ───────── */
-const ACC_DRILL={revenueGross:['revGross'],shipping:['ship'],discounts:['disc'],returns:['ret'],salesTax:['salesTax'],icElim:['icElim'],cogs:['cogs'],shrink:['shrink'],rd:['rd'],sm:['sm'],ga:['ga'],da:['da'],finIncome:['finInc'],finExpense:['finExp'],other:['other'],tax:['incTax'],
- cash:['cash'],ar:['ar','arIc'],inv:['inv'],ppe:['ppe','ppeDep'],intangibles:['intang','intangAm'],ap:['ap','apIc'],taxPay:['taxPay'],debt:['debt'],capital:['capital'],distributions:['dist']};
-function stmtRows(lines,cur,prev,{drill=true,balance=false}={}){
+function stmtRows(lines,cur,prev){
  return lines.map(([key,label,kind,sign=1])=>{
   if(kind==='head')return Object.assign([`<span class="ax-st-head">${esc(label)}</span>`,'','',''],{_cls:'is-head'});
   const v=cur[key]*sign,pv=prev?prev[key]*sign:null;
-  const lab=drill&&ACC_DRILL[key]?`<button type="button" class="ax-drill" data-ax-drill="${key}" data-ax-bal="${balance?1:0}">${esc(label)}</button>`:esc(label);
+  const lab=esc(label);
   const g=pv===null?null:F.growth(Math.abs(v)===v?v:v,pv);
   return Object.assign([lab,money(v),pv===null?'—':money(pv),pv===null?'—':money(v-pv)+(g&&g.value!==null?` <small>${pctTxt(g.value)}</small>`:'')],{_cls:kind==='total'?'is-total':kind==='sub'?'is-sub':kind==='neg'?'':''});
  });
@@ -414,7 +412,7 @@ function informe(M){
  <h3>1. Resumen ejecutivo</h3><p>${narrative(M)}</p>
  <h3>2. Resultados destacados</h3>${table(['Concepto','Período','Comparable','Variación'],hl.map(([l,v,pv])=>[esc(l),money(v),pv==null?'—':money(pv),pv==null?'—':delta(v,pv)]),{num:[1,2,3],caption:'Resultados destacados'})}
  <h3>3. Comparación histórica</h3>${chart(lastMonths(M.asOf,13),{bars:{label:'Ingresos netos',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netRevenue)},line:{label:'Beneficio neto',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netIncome)},title:'Evolución mensual'})}
- <h3>4. Estado de resultados</h3>${table(['Concepto','Período','Comparable','Variación'],stmtRows(incomeLines(i),i,p,{drill:false}),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'})}
+ <h3>4. Estado de resultados</h3>${table(['Concepto','Período','Comparable','Variación'],stmtRows(incomeLines(i),i,p),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'})}
  <h3>5. Balance general</h3>${table(['Concepto','Cierre'],[['Activos corrientes',b.currentAssets],['Activos no corrientes',b.nonCurrentAssets],['Activos totales',b.totalAssets],['Pasivos corrientes',b.currentLiabilities],['Pasivos no corrientes',b.nonCurrentLiabilities],['Patrimonio',b.equity],['Pasivos + patrimonio',b.liabilitiesAndEquity]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Balance'})}
  <h3>6. Flujo de efectivo</h3>${table(['Concepto','Importe'],[['Efectivo inicial',f.begin],['Operación',f.operating],['Inversión',f.investing],['Financiación',f.financing],['Efectivo final',f.end],['Flujo de caja libre',f.freeCashFlow]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Flujo'})}
  <h3>7. Resultados por segmentos</h3>${table(['Empresa','Ingresos netos','EBIT','Margen operativo'],segs,{num:[1,2,3],caption:'Segmentos'})||empty('Sin segmentos.')}
@@ -443,26 +441,11 @@ function notas(M){
 }
 function informes(M){const s=S.sub.informes;return s==='capital'?corpForm(M):s==='cierres'?cierres(M):s==='notas'?notas(M):informe(M)}
 
-/* ───────── Profundización: registros que originan una línea ───────── */
-function drill(key,isBal){
- const M=MODEL;if(!M)return;const accs=ACC_DRILL[key];if(!accs)return;
- const from=isBal?'0000-01-01':M.range.start,to=M.range.effectiveEnd;
- const rows=[];let total=0;
- for(const e of M.book.entries){if(e.date<from||e.date>to)continue;const v=e.lines.filter(l=>accs.includes(l[0])).reduce((a,l)=>a+l[1],0);if(!v)continue;total+=v;rows.push({e,v});}
- const sign=['asset','expense'].includes(F.ACCOUNTS[accs[0]].type)?1:-1;
- const label=[...INCOME_LINES,['cash','Efectivo'],['ar','Cuentas por cobrar'],['inv','Inventarios'],['ppe','Propiedades y equipos'],['intangibles','Intangibles'],['ap','Cuentas por pagar'],['taxPay','ITBIS por pagar'],['debt','Obligaciones financieras'],['capital','Capital aportado'],['distributions','Distribuciones']].find(x=>x[0]===key)?.[1]||key;
- const nm=id=>M.cos.find(c=>c.id===id)?.name||(id==='elim'?'Eliminación':id);
- const list=rows.slice(-300).reverse();
- const dlg=doc.createElement('dialog');dlg.className='ax-dialog';dlg.setAttribute('aria-labelledby','ax-dlg-h');
- dlg.innerHTML=`<header><div><p class="ax-kicker">${isBal?'Saldo al '+dateTxt(to):dateTxt(from)+' – '+dateTxt(to)}</p><h2 id="ax-dlg-h">${esc(label)}</h2><p>${intTxt(rows.length)} asientos · total ${money(total*sign)}${rows.length>300?' · se muestran los 300 más recientes':''}</p></div><button type="button" class="ax-btn" data-ax="close-dlg">Cerrar</button></header>${table(['Fecha','Empresa','Origen','Registro','Detalle','Importe'],list.map(({e,v})=>[dateTxt(e.date),esc(nm(e.company)),esc(e.kind),esc(e.src.type+' · '+e.src.id),esc(e.src.concepto||e.src.clienteNombre||e.src.categoria||''),money(v*sign)]),{num:[5],caption:'Asientos'})}<footer><button type="button" class="ax-btn" data-ax-export="drill" data-key="${esc(key)}" data-bal="${isBal?1:0}">Descargar CSV</button></footer>`;
- doc.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove());dlg.showModal();
-}
-
 /* ───────── Exportación ───────── */
 function download(name,text,type){const blob=new Blob([text],{type});const a=doc.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;doc.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);}
 const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{const s=String(v??'');return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\n');
 const dec=c=>(c/100).toFixed(2);
-function exportData(kind,el){
+function exportData(kind){
  const M=MODEL;if(!M)return;const i=M.st.income,b=M.st.balance,f=M.st.cashFlow,tag=`${M.range.start}_${M.range.effectiveEnd}`;
  const incRows=()=>[['Estado de resultados','Período','Comparable'],...INCOME_LINES.map(([k,l,,s=1])=>[l,dec(i[k]*s),M.stP?dec(M.stP.income[k]*s):''])];
  const balRows=()=>[['Balance general','Cierre'],...Object.entries({Efectivo:b.cash,'Cuentas por cobrar':b.ar,Inventarios:b.inv,'Activos corrientes':b.currentAssets,'Propiedades y equipos':b.ppe,Intangibles:b.intangibles,'Activos totales':b.totalAssets,'Cuentas por pagar':b.ap,'ITBIS por pagar':b.taxPay,'Deuda corriente':b.debtCurrent,'Pasivos corrientes':b.currentLiabilities,'Deuda no corriente':b.debtNonCurrent,'Pasivos totales':b.totalLiabilities,'Capital aportado':b.capital,'Resultados acumulados':b.retained,'Participaciones no controladoras':b.nci,Patrimonio:b.equity,'Pasivos + patrimonio':b.liabilitiesAndEquity}).map(([k,v])=>[k,dec(v)])];
@@ -470,7 +453,6 @@ function exportData(kind,el){
  if(kind==='consolidacion')return download(`Oken_consolidacion_${tag}.csv`,csv([['Empresa','Ingresos netos','EBIT','Beneficio neto','Activos','Patrimonio'],...M.per.map(x=>[x.co.name,dec(x.st.income.netRevenue),dec(x.st.income.ebit),dec(x.st.income.netIncome),dec(x.st.balance.totalAssets),dec(x.st.balance.equity)]),['Consolidado',dec(i.netRevenue),dec(i.ebit),dec(i.netIncome),dec(b.totalAssets),dec(b.equity)]]),'text/csv;charset=utf-8');
  if(kind==='informe')return download(`Oken_informe_${tag}.csv`,csv([['Öken · Informe interno de gestión (no auditado)'],[`${M.range.start} a ${M.range.effectiveEnd}`],[],...incRows(),[],...balRows(),[],...cfRows(),[],['Conciliación','Diferencia'],...M.st.checks.map(c=>[c.name,dec(c.diff)])]),'text/csv;charset=utf-8');
  if(kind==='json')return download(`Oken_informe_${tag}.json`,JSON.stringify({formato:'oken-corporate-report',version:F.version,noAuditado:true,periodo:M.range,comparable:M.cmp,moneda:'DOP',unidad:'centimos',empresas:M.cos.map(c=>({id:c.id,nombre:c.name,participacion:c.participacion})),resultados:i,balance:(({sections,...x})=>x)(b),flujo:f,patrimonio:M.st.equity,conciliaciones:M.st.checks,metricas:M.metrics,metodologia:F.METHOD},null,2),'application/json');
- if(kind==='drill'){const key=el.dataset.key,bal=el.dataset.bal==='1',accs=ACC_DRILL[key],from=bal?'0000-01-01':M.range.start;const rows=[['Fecha','Empresa','Origen','Tipo','Registro','Importe (débito +)']];for(const e of M.book.entries){if(e.date<from||e.date>M.range.effectiveEnd)continue;const v=e.lines.filter(l=>accs.includes(l[0])).reduce((a,l)=>a+l[1],0);if(v)rows.push([e.date,e.company,e.kind,e.src.type,e.src.id,dec(v)]);}return download(`Oken_detalle_${key}_${tag}.csv`,csv(rows),'text/csv;charset=utf-8');}
 }
 
 /* ───────── Render ───────── */
@@ -496,19 +478,17 @@ function render(root,rows){
 /* ───────── Eventos ───────── */
 const rerender=()=>{try{window.OkenEnterprise?.renderIntel?.()}catch(e){console.error(e)}};
 doc.addEventListener('click',async e=>{
- const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-drill],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia,.ax-dialog'))return;
+ const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia'))return;
  const d=t.dataset;
  if(d.axSec){S.section=d.axSec;rerender();doc.getElementById('ax-tab-'+S.section)?.focus();return}
  if(d.axSub){S.sub[S.section]=d.axSub;rerender();return}
  if(d.axScope){window.OkenEnterprise?.setScope(d.axScope);MODEL=null;rerender();window.OkenNav?.render?.();return}
  if(d.axCo){const all=reg().companies.map(c=>c.id);let sel=S.selected?S.selected.slice():all.slice();sel=sel.includes(d.axCo)?sel.filter(x=>x!==d.axCo):[...sel,d.axCo];S.selected=sel.length===all.length||!sel.length?null:sel;rerender();return}
  if(d.axGo){const [s,sub]=d.axGo.split(':');S.section=s;if(sub)S.sub[s]=sub;rerender();doc.getElementById('ax-panel')?.scrollIntoView({block:'start'});return}
- if(d.axDrill){drill(d.axDrill,d.axBal==='1');return}
- if(d.axExport){exportData(d.axExport,t);return}
+ if(d.axExport){exportData(d.axExport);return}
  if(d.ax==='all-cos'){S.selected=null;rerender();return}
  if(d.ax==='filters'){S.showFilters=!S.showFilters;rerender();doc.querySelector('#view-inteligencia [data-ax="filters"]')?.focus();return}
  if(d.ax==='print'){doc.body.classList.add('ax-printing');window.print();setTimeout(()=>doc.body.classList.remove('ax-printing'),300);return}
- if(d.ax==='close-dlg'){t.closest('dialog')?.close();return}
  if(d.axClose){await closePeriod(d.axClose);return}
  if(d.axReopen){const motivo=window.prompt('Motivo de la reapertura (queda en el historial):');if(!motivo||!motivo.trim())return;await change('Período reabierto','cierre',d.axReopen,()=>{const c=(state.cierres||[]).find(x=>x.hasta===d.axReopen&&!x.reabierto);if(!c)throw Error('Cierre no encontrado');c.reabierto=true;c.reabiertoEn=new Date().toISOString();c.motivoReapertura=motivo.trim()});MODEL=null;rerender();return}
 });

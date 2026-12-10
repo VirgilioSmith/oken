@@ -94,8 +94,6 @@
 § .ax-st-head{font:700 11.5px/1 var(--d-font);letter-spacing:.06em;text-transform:uppercase;color:var(--d-muted)}
 § .ax-t.has-sticky tbody th,§ .ax-t.has-sticky thead th:first-child{position:sticky;left:0;background:var(--d-surface);z-index:1}
 § .ax-t.has-sticky thead th:first-child{background:var(--d-subtle)}
-§ .ax-drill{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted;text-decoration-color:var(--d-border-strong);text-underline-offset:4px}
-§ .ax-drill:hover{color:var(--d-accent-text)}
 § .ax-dotl{display:inline-flex;align-items:center;gap:8px}
 § .ax-dotl i{width:8px;height:8px;border-radius:50%}
 § .ax-lvl-1{padding-left:16px}
@@ -189,13 +187,6 @@
 § .ax-method{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:400 13.5px/1.55 var(--d-font);color:var(--d-text-2);max-width:96ch}
 
 /* Profundización y tooltip */
-§ .ax-dialog{width:min(1100px,96vw);max-height:88vh;padding:0;border:1px solid var(--d-border);border-radius:14px;background:var(--d-surface);color:var(--d-text);overflow:auto}
-§ .ax-dialog::backdrop{background:rgba(0,0,0,.45)}
-§ .ax-dialog header{position:sticky;top:0;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;background:var(--d-surface);border-bottom:1px solid var(--d-border);z-index:2}
-§ .ax-dialog h2{margin:0;font:650 20px/1.2 var(--d-font)}
-§ .ax-dialog header p{margin:6px 0 0;color:var(--d-muted);font-size:13px}
-§ .ax-dialog .ax-tw{margin:16px 22px;border-radius:10px}
-§ .ax-dialog footer{padding:0 22px 20px}
 § .ax-tip{position:absolute;z-index:20;max-width:300px;padding:7px 10px;border-radius:8px;background:var(--d-text);color:var(--d-surface);font:500 12px/1.35 var(--d-font);pointer-events:none;font-variant-numeric:tabular-nums}
 
 /* Móvil: diseño propio, no una reducción */
@@ -227,7 +218,6 @@
  § .ax-t th,§ .ax-t td{padding:9px 10px;font-size:13px}
  § .ax-form .ax-wide{grid-column:auto}
  § .ax-page table.ax-t tbody th{white-space:normal!important;min-width:132px;max-width:44vw}
- § .ax-page table.ax-t tbody th .ax-drill{display:inline}
  § .ax-report{padding:20px 16px}
  § .ax-risks li,§ .ax-ins li{flex-wrap:wrap;gap:8px 12px}
  § .ax-ins li .ax-link{min-height:40px}
@@ -245,24 +235,24 @@
 }
 
 /* Las tablas heredadas imponen estilos con !important (src/oken-design.css): aquí se restablecen para Analítica. */
-§ :is(.ax-page,.ax-dialog) table th,§ :is(.ax-page,.ax-dialog) table td{height:auto!important;padding:10px 14px!important;font-size:13.5px!important;letter-spacing:0!important;text-transform:none!important;color:var(--d-text)!important;background:var(--d-surface)!important;border-bottom:1px solid var(--d-border)!important}
-§ :is(.ax-page,.ax-dialog) table thead th{font-size:12px!important;font-weight:600!important;color:var(--d-muted)!important;background:var(--d-subtle)!important}
-§ :is(.ax-page,.ax-dialog) table tbody th{font-weight:500!important}
-§ :is(.ax-page,.ax-dialog) table tr.is-sub>*{font-weight:650!important;background:color-mix(in srgb,var(--d-subtle) 55%,var(--d-surface))!important}
-§ :is(.ax-page,.ax-dialog) table tr.is-total>*,§ :is(.ax-page,.ax-dialog) table tfoot>tr>*{font-weight:700!important;border-top:2px solid var(--d-border-strong)!important}
-§ :is(.ax-page,.ax-dialog) table tr.is-head>*{padding-top:16px!important}
-§ :is(.ax-page,.ax-dialog) table tbody tr:hover>*{background:color-mix(in srgb,var(--d-subtle) 70%,var(--d-surface))!important}
-§ :is(.ax-page,.ax-dialog) table .is-num{text-align:right!important}
-§ :is(.ax-page,.ax-dialog) table .ax-pos{color:var(--ax-pos-t)!important}
-§ :is(.ax-page,.ax-dialog) table :is(.ax-neg,.is-neg){color:var(--ax-neg-t)!important}
-§ :is(.ax-page,.ax-dialog) table .ax-d.is-good{color:var(--ax-pos-t)!important}
-§ :is(.ax-page,.ax-dialog) table .ax-d.is-bad{color:var(--ax-neg-t)!important}
+§ .ax-page table th,§ .ax-page table td{height:auto!important;padding:10px 14px!important;font-size:13.5px!important;letter-spacing:0!important;text-transform:none!important;color:var(--d-text)!important;background:var(--d-surface)!important;border-bottom:1px solid var(--d-border)!important}
+§ .ax-page table thead th{font-size:12px!important;font-weight:600!important;color:var(--d-muted)!important;background:var(--d-subtle)!important}
+§ .ax-page table tbody th{font-weight:500!important}
+§ .ax-page table tr.is-sub>*{font-weight:650!important;background:color-mix(in srgb,var(--d-subtle) 55%,var(--d-surface))!important}
+§ .ax-page table tr.is-total>*,§ .ax-page table tfoot>tr>*{font-weight:700!important;border-top:2px solid var(--d-border-strong)!important}
+§ .ax-page table tr.is-head>*{padding-top:16px!important}
+§ .ax-page table tbody tr:hover>*{background:color-mix(in srgb,var(--d-subtle) 70%,var(--d-surface))!important}
+§ .ax-page table .is-num{text-align:right!important}
+§ .ax-page table .ax-pos{color:var(--ax-pos-t)!important}
+§ .ax-page table :is(.ax-neg,.is-neg){color:var(--ax-neg-t)!important}
+§ .ax-page table .ax-d.is-good{color:var(--ax-pos-t)!important}
+§ .ax-page table .ax-d.is-bad{color:var(--ax-neg-t)!important}
 § .ax-page table.ax-hm :is(th,td){padding:9px 10px!important;text-align:center!important;font-size:12.5px!important}
 § .ax-page table.ax-hm tbody th{text-align:left!important;font-weight:600!important}
 § .ax-page table.ax-hm td.ax-hm-p{background:color-mix(in srgb,var(--ax-pos) calc(var(--k)*100%),var(--ax-mid))!important}
 § .ax-page table.ax-hm td.ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))!important}
 § .ax-page table.ax-hm td.ax-hm-na{color:var(--d-muted)!important;background:var(--d-subtle)!important}
-@media (max-width:760px){§ :is(.ax-page,.ax-dialog) table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
+@media (max-width:760px){§ .ax-page table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
 /* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
 § .ax-more-toggle{display:none}
 @media (max-width:760px){

@@ -43,9 +43,9 @@
 
 /* ── 7 · Táctil (≤ 1020 px): objetivos de 44 px y campos de 16 px (sin zoom al escribir) ── */
 @media (max-width:1020px){
- § :is(.section,.modal,.ch-dialog,.ax-dialog,.on-sheet,#on-more) :is(button,[role=tab],select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),a.ch-button,a.btn,.ent-link,.ent-crumb,.home-link){min-height:44px!important}
- § :is(.section,.modal,.ch-dialog,.ax-dialog) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.act,.ok-chipbtn,.ax-chip,.ent-chip,.st-edit,.st-sub,.eb5-icon-btn){height:auto!important}
- § :is(.section,.modal,.ch-dialog,.ax-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}
+ § :is(.section,.modal,.ch-dialog,.on-sheet,#on-more) :is(button,[role=tab],select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),a.ch-button,a.btn,.ent-link,.ent-crumb,.home-link){min-height:44px!important}
+ § :is(.section,.modal,.ch-dialog) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.act,.ok-chipbtn,.ax-chip,.ent-chip,.st-edit,.st-sub,.eb5-icon-btn){height:auto!important}
+ § :is(.section,.modal,.ch-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}
  § .ch-demo a{display:inline-flex;align-items:center;min-height:44px}
  § :is(.ent-link,.ent-crumb,.home-link){display:inline-flex!important;align-items:center}
  /* Ventanas como hoja completa, con la acción al alcance del pulgar y el área segura respetada */
