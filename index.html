@@ -4624,6 +4624,16 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) #view-campanas>.eb8-campaign-center{order:2;margin-top:var(--rf-gap)!important}
 /* Inicio móvil: dentro de la tarjeta, Ingresos y Egresos no deben tocarse */
 @media (max-width:480px){:root:root body:not(#ok-x) #view-chora .home-flow{gap:14px!important}:root:root body:not(#ok-x) #view-chora .home-flow .home-fig{min-width:0}:root:root body:not(#ok-x) #view-chora .home-flow .home-fig strong{font-size:clamp(15px,4.4vw,20px)!important;white-space:nowrap}}
+
+/* ───────── 10 · Segunda pasada de texto (Öken 19.1): notas que explican lo evidente ───────── */
+:root:root body:not(#ok-x) :is(.home-guide,[data-home="show-guide"],.st-note,.eb7-kardex-head p,.eb5-inv-lead>p,.eb5-inv-commercial small,.eb6-day-interval small,.eb6-market-hero-main>p,.eb6-smallnote,.eb5-dark-card>small,.ok-sim .subnote){display:none!important}
+:root:root body:not(#ok-x) .home-cols:has(>.home-guide){grid-template-columns:1fr!important}
+/* Interruptor (ITBIS y demás .ok-switch): área táctil 52×44, pista visible ≥3:1 (WCAG 1.4.11) */
+:root:root body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf){-webkit-appearance:none;appearance:none;flex:none;width:52px;height:44px;margin:0;border:7px solid transparent;border-radius:var(--rf-pill);background:radial-gradient(circle at 15px 50%,#fff 0 10.5px,transparent 11.5px) padding-box,#7b8780 padding-box!important;cursor:pointer;border-color:transparent!important;box-shadow:none!important;transition:background .18s var(--rf-ease)}
+:root:root body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):checked{background:radial-gradient(circle at calc(100% - 15px) 50%,#fff 0 10.5px,transparent 11.5px) padding-box,var(--d-accent) padding-box!important}
+:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):not(#rf2):not(:checked){background:radial-gradient(circle at 15px 50%,#e9ece9 0 10.5px,transparent 11.5px) padding-box,#5f6a64 padding-box!important}
+:root:root body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):is(:focus,:focus-visible){border-color:transparent!important;box-shadow:none!important}
+:root:root body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:-4px}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core

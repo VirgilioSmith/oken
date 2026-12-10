@@ -69,3 +69,19 @@ Resultados sobre la versión final (todas las pruebas ejecutadas):
 
 - `docs/oken18/viver-oken-movil.png`: viver (Matriz Jobs) · Öken antes · Öken después, a 390 px.
 - `docs/oken18/viver-oken-pc.png`: viver (Resumen) · Öken después, a 1440 px.
+
+## 6. Öken 19.1 · pendientes cerrados
+
+- **Segunda pasada de texto:** se midió todo texto visible de 55 caracteres o más en las 24 rutas. Se retiran:
+  - la guía «Cómo funciona Öken» y su botón;
+  - la nota del catálogo en Estrategia;
+  - las notas de Kardex, lotes y valor comercial en Inventario;
+  - la aclaración de intervalos en Agenda;
+  - las notas de atribución en Marketing;
+  - la nota de costo en Análisis detallado;
+  - las ayudas del simulador de Estratega.
+
+  Se conserva lo que es dato o protección: rutas de clasificación, descripciones de mercado, hallazgos con su evidencia, avisos de que los datos viven solo en este navegador y la regla fiscal del ITBIS.
+- **Interruptor ITBIS:** pasa a interruptor tipo viver de 52 × 44 px. La pista tiene contraste ≥ 3:1 (WCAG 1.4.11) en claro y oscuro y el foco es visible. Desaparece la única excepción táctil que quedaba.
+- **Ventanas «Proveedor» y «Entrega»:** el guion ya las abre por su vía real (botón «Nuevo proveedor»; entrega de una venta existente). 0 hallazgos a 390 y 1440 px, así que las 12 ventanas quedan auditadas.
+- **Arranque en móvil:** medido con perfil de CPU (×4). La navegación queda lista a los ~984 ms, antes de `DOMContentLoaded`; el tiempo se va en analizar y compilar el archivo único de ~1 MB (~955 ms de «program»). No hay una espera artificial que eliminar. Bajarlo exige retirar código heredado y reducir el archivo, y queda como trabajo aparte.
