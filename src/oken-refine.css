@@ -1,0 +1,122 @@
+/* Öken 19 · Lenguaje visual de referencia viver, con identidad empresarial propia.
+   Se inyecta la última. Adopta de viver: lienzo tintado, tarjetas de radio amplio sin bordes,
+   controles en píldora, pestañas segmentadas, títulos firmes, barra inferior flotante,
+   negro auténtico y microinteracciones breves. Conserva el verde corporativo de Öken.
+   No altera datos, cálculos ni estructura de navegación. */
+
+/* ───────── 1 · Tokens ───────── */
+:root{
+ --d-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --d-canvas:#eef1ef;--d-surface:#ffffff;--d-subtle:#f3f5f4;--d-hover:#e9edeb;
+ --d-border:rgba(17,38,28,.09);--d-border-strong:rgba(17,38,28,.18);
+ --d-radius:18px;--d-radius-sm:12px;
+ --d-shadow:0 1px 2px rgba(17,38,28,.04),0 8px 24px -10px rgba(17,38,28,.10);
+ --rf-r:18px;--rf-r-sm:12px;--rf-pill:999px;--rf-gap:16px;--rf-pad:20px;
+ --rf-ease:cubic-bezier(.2,.8,.2,1);
+ --rf-glass:rgba(255,255,255,.78);
+}
+:root[data-oken-theme="dark"]{
+ --d-canvas:#0a0c0b;--d-surface:#141816;--d-subtle:#1b201d;--d-hover:#232925;
+ --d-border:rgba(255,255,255,.08);--d-border-strong:rgba(255,255,255,.16);
+ --d-shadow:none;--rf-glass:rgba(24,28,26,.78);
+}
+:root[data-oken-theme="black"]{
+ --d-canvas:#000;--d-surface:#0e100f;--d-subtle:#171a18;--d-hover:#1f2321;
+ --d-border:rgba(255,255,255,.08);--d-border-strong:rgba(255,255,255,.16);
+ --d-shadow:none;--rf-glass:rgba(18,20,19,.8);
+}
+
+/* ───────── 2 · Tarjetas: una sola superficie, sin bordes redundantes ───────── */
+§ :is(.panel,.card,.eb5-card,.eb5-pane,.eb6-card,.eb7-card,.eb9-lux-panel,.eb9-data-card,.ok-panel,.ok-kpi,.ok-finding,.ok-strategy,.kpi,.eb5-kpi,.ch-card,.ch-company,.ch-kpi,.exec-focus-card,.exec-smallstat,.exec-panel,.os-records,.eb8-reorder,.eb8-campaign-center,.eb6-radar,.eb6-cash-home,.eb5-filter-panel,.eb5-inv-tablecard,.eb5-chart-card,.eb6-viz-card,.ch-section,.exec-side,.eb9-panel,.eb9-setting-card,.cash-hero,.ch-hero,.exec-hero,.eb6-market-hero,.exec-result,.exec-lead,.eb5-dark-card,.eb5-inv-lead,.eb5-inv-commercial,.eb6-day-kpis>div,.eb6-agtools,.ch-filter,.st-stats,.st-emps,.st-prods,.ax-tw){border:0!important;border-radius:var(--rf-r)!important;box-shadow:var(--d-shadow)!important;background:var(--d-surface)!important}
+/* Páginas nuevas (Inicio, empresa, Analítica): bloques planos → tarjetas */
+§ :is(.home-hero,.home-section,.home-guide,.ent-figures,.ent-section,.ent-table-wrap,.ax-filters){background:var(--d-surface)!important;border:0!important;border-radius:var(--rf-r)!important;box-shadow:var(--d-shadow)!important;padding:var(--rf-pad)!important}
+§ .home-hero{margin-top:4px!important}
+§ .home-section .home-cos{border-top:0!important}
+§ .home-cols{gap:var(--rf-gap)!important}
+§ .ent-figures{gap:0!important}
+§ .ent-table-wrap{padding:6px 8px!important}
+§ .ent-split{gap:var(--rf-gap)!important}
+§ .ax-filters{margin-bottom:var(--rf-gap)!important}
+/* Subcontenedores dentro de una tarjeta: sin segunda caja */
+§ :is(.panel,.eb5-card,.eb6-card,.ok-panel,.os-records,.ent-section,.home-section,.eb9-lux-panel) :is(.tablewrap,.eb5-scroll,.eb7-k-tbl-wrap){border:0!important;box-shadow:none!important;background:transparent!important}
+§ :is(.home-cos,.ent-rows)>*{border-color:var(--d-border)!important}
+§ .ch-demo{border:0!important;border-radius:var(--rf-r-sm)!important}
+
+/* ───────── 3 · Tipografía: títulos firmes, cifras protagonistas ───────── */
+@media (min-width:1021px){
+ § :is(.ch-heading,.eb5-heading,.hero,.os-page-head,.ok-head,.ent-head,.ax-head,.st-head,.home-head,.eb9-config-hero) h1{font-size:30px!important;font-weight:700!important;letter-spacing:-.025em!important;line-height:1.1!important}
+}
+§ :is(.home-net>strong,.ent-figure strong,.kpi-value,.ok-kpi strong,.eb5-kpi strong,.home-fig strong){font-weight:700!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums}
+§ :is(.home-sh h2,.ent-section-head h2,.ent-section-head h3,.panelhead h2,.panelhead h3,.eb5-card-head h3,.ok-panel-head h3,.st-sec>h2,.ax-sec-h h2,.ax-sec-h h3){font-size:17px!important;font-weight:650!important;letter-spacing:-.01em!important}
+
+/* ───────── 4 · Controles en píldora ───────── */
+§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn,.eb8-action,.act,.home-link.is-btn,.nav-register.top-register,a.ch-button){border-radius:var(--rf-pill)!important}
+§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn):not(.primary):not(.is-primary):not(.dark){background:var(--d-subtle)!important;border-color:transparent!important;box-shadow:none!important}
+§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn):not(.primary):not(.is-primary):not(.dark):hover{background:var(--d-hover)!important}
+§ :is(.btn.primary,.ent-btn.is-primary,.ch-button.primary,.eb5-btn.primary,.ok-btn.primary,.nav-register.top-register){background:var(--d-accent)!important;color:var(--d-on-accent)!important;border-color:transparent!important;box-shadow:none!important}
+§ :is(.btn.primary,.ent-btn.is-primary,.ch-button.primary,.eb5-btn.primary,.ok-btn.primary,.nav-register.top-register):hover{background:var(--d-accent-hover)!important}
+/* Campos: rellenos suaves, sin trazo */
+§ .section :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea),§ :is(.modal,.ch-dialog,.topbar) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){border-radius:var(--rf-r-sm)!important;border-color:transparent!important;background-color:var(--d-subtle)!important;box-shadow:none!important}
+§ :is(.section,.modal,.ch-dialog,.topbar) :is(input,select,textarea):focus-visible{border-color:var(--d-accent)!important;background-color:var(--d-surface)!important}
+§ .ent-search,§ .eb5-filter-panel label{border-color:transparent!important}
+§ .ent-search{background:var(--d-subtle)!important;border-radius:var(--rf-pill)!important}
+§ .ent-search input{background:transparent!important}
+
+/* ───────── 5 · Pestañas segmentadas (activa = píldora de marca) ───────── */
+§ :is(.ent-tabs,.ax-tabs,.on-invtabs,.eb5-segment,.eb9-config-tabs,.eb5-anal-tabs,.ax-scope,.ax-sub,.eb5-inv-tabs){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:6px!important;flex-wrap:wrap}
+§ :is(.ent-tabs,.ax-tabs,.on-invtabs,.eb5-segment,.eb9-config-tabs,.eb5-anal-tabs,.ax-scope,.ax-sub)>button:not(#rf){border-radius:var(--rf-pill)!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--d-text-2)!important;font-weight:550!important;padding-inline:14px!important;transition:background-color .18s var(--rf-ease),color .18s var(--rf-ease)}
+§ :is(.ent-tabs,.ax-tabs,.on-invtabs,.eb5-segment,.eb9-config-tabs,.eb5-anal-tabs,.ax-scope,.ax-sub)>button:not(#rf):hover{background:var(--d-hover)!important;color:var(--d-text)!important}
+§ :is(.ent-tabs,.ax-tabs,.on-invtabs,.eb5-segment,.eb9-config-tabs,.eb5-anal-tabs,.ax-scope,.ax-sub)>button:not(#rf):is([aria-selected=true],[aria-pressed=true],.active,.is-active){background:var(--d-accent)!important;color:var(--d-on-accent)!important}
+§ :is(.ent-tabs,.ax-tabs,.on-invtabs)>button:is([aria-selected=true],.active) .ent-count{background:rgba(0,0,0,.2)!important;color:var(--d-on-accent)!important}
+§ .ax-nav{background:transparent!important;border:0!important}
+§ :is(.ax-tabs,.ent-tabs) [role=tab]::after{display:none!important}
+§ .ax-tabs [role=tab],§ .ent-tabs [role=tab],§ .ax-sub button{min-height:38px!important}
+§ .ax-tw{padding:4px 6px}
+§ :is(.ax-chip,.ent-chip,.st-chip){border-radius:var(--rf-pill)!important;border-color:transparent!important;background:var(--d-subtle)!important}
+
+/* ───────── 6 · Navegación de escritorio: lienzo continuo, selección en píldora ───────── */
+@media (min-width:1021px){
+ § #sidebar.on-side{background:var(--d-canvas)!important;border-right:0!important}
+ § #sidebar.on-side :is(.on-item,.on-ws-btn){border-radius:var(--rf-r-sm)!important}
+ § #sidebar.on-side .on-item.active{background:var(--d-surface)!important;color:var(--d-accent-text)!important;box-shadow:var(--d-shadow)!important;font-weight:600!important}
+ § .topbar{background:color-mix(in srgb,var(--d-canvas) 82%,transparent)!important;border-bottom:0!important;backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px)}
+ § .topbar :is(.search-command,.period-picker select,#period-select){border-radius:var(--rf-pill)!important;border-color:transparent!important;background-color:var(--d-surface)!important;box-shadow:var(--d-shadow)!important}
+}
+
+/* ───────── 7 · Móvil: barra flotante y cabecera ligera ───────── */
+@media (max-width:1020px){
+ § #mobile-nav.on-dock{left:12px!important;right:12px!important;bottom:max(10px,env(safe-area-inset-bottom))!important;width:auto!important;border:0!important;border-radius:28px!important;background:var(--rf-glass)!important;backdrop-filter:saturate(1.5) blur(24px);-webkit-backdrop-filter:saturate(1.5) blur(24px);box-shadow:0 10px 30px -8px rgba(10,30,20,.28),0 0 0 1px var(--d-border)!important;padding:4px!important}
+ § #mobile-nav.on-dock .on-dock-item{border-radius:22px!important}
+ § #mobile-nav.on-dock .on-dock-item.active{background:transparent!important;color:var(--d-accent-text)!important}
+ § .workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+ § .topbar{background:color-mix(in srgb,var(--d-canvas) 86%,transparent)!important;border-bottom:0!important;backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px)}
+ § .topbar #top-title{font-size:22px!important;font-weight:700!important;letter-spacing:-.02em!important}
+ § .topbar .period-picker{justify-self:start}
+ § .topbar .period-picker select{width:auto!important;min-width:0!important;border-radius:var(--rf-pill)!important;background-color:var(--d-surface)!important;border-color:transparent!important;box-shadow:var(--d-shadow)!important;padding-inline:16px 34px!important;font-weight:600!important}
+ § :is(.home-hero,.home-section,.home-guide,.ent-figures,.ent-section,.ax-filters){padding:16px!important}
+ § .ax-nav-m{display:none!important}
+ § .ax-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+ § .ax-tabs [role=tab]{flex:none;min-height:44px!important}
+ § .topbar .period-picker select:not(#rf){width:auto!important;min-width:0!important;max-width:60vw;border-radius:var(--rf-pill)!important;background-color:var(--d-surface)!important;border-color:transparent!important;box-shadow:var(--d-shadow)!important;padding-inline:16px 34px!important;font-weight:600!important}
+}
+
+/* ───────── 8 · Menos texto: solo lo que ayuda a decidir ───────── */
+§ :is(.home-note,.eb5-disclaimer,.os-info,.purchase-intro,.ax-lede,.os-page-head>div>p,.hero>div>p,.ok-head>div>p,.eb5-heading>div>p,.ch-heading p,.panelhead p,.eb5-card-head p,.eb8-reorder-head p,.eb6-card-top p,.ok-panel-head p,.kpi-sub,.kpi-foot,.ax-sec-h p,.ax-sec>p.ax-lead,.eb9-config-hero p){display:none!important}
+
+/* ───────── 9 · Microinteracciones ───────── */
+§ :is(button,a.ch-button,.on-dock-item){transition:transform .12s var(--rf-ease),background-color .18s var(--rf-ease),color .18s var(--rf-ease),box-shadow .18s var(--rf-ease)}
+§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn,.on-dock-item,.nav-register):active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn,.on-dock-item,.nav-register):active{transform:none!important}}
+§ :is(.topbar,.on-top){border-bottom:0!important;box-shadow:none!important}
+/* Etiquetas superiores redundantes: el título y el contexto ya lo dicen */
+§ :is(.ax-head .ax-kicker,.ent-head .ent-kicker,.panelhead .overline,.home-head .home-kicker){display:none!important}
+@media (max-width:1020px){§ .ent-head .ent-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
+/* Contraste AA de piezas pequeñas sobre las nuevas superficies */
+§ .ent-tabs .ent-count{background:var(--d-hover)!important;color:var(--d-text)!important}
+§ .ok-legend .ok-nature:not(#rf){color:var(--d-text-2)!important}
+§ .st-head p{display:none!important}
+/* Marketing: el encabezado de página va primero; el resumen de campañas pasa al final */
+§ #view-campanas.active{display:flex!important;flex-direction:column}
+§ #view-campanas>.eb8-campaign-center{order:2;margin-top:var(--rf-gap)!important}
+/* Inicio móvil: dentro de la tarjeta, Ingresos y Egresos no deben tocarse */
+@media (max-width:480px){§ #view-chora .home-flow{gap:14px!important}§ #view-chora .home-flow .home-fig{min-width:0}§ #view-chora .home-flow .home-fig strong{font-size:clamp(15px,4.4vw,20px)!important;white-space:nowrap}}

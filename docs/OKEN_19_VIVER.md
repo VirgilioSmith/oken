@@ -1,0 +1,68 @@
+# Öken 19 · viver como referencia de diseño
+
+Referencia analizada: `VirgilioSmith/vive_la_vida` (viver 1.1), con su código (`src/vx-tokens.css` y sus capas) y capturas reales de su arnés de pruebas con datos simulados, en 1440 × 900 y 390 × 844, temas Claro y Black.
+
+Öken no copia funcionalidades de viver. Adopta su madurez visual con identidad empresarial propia: el verde corporativo y la estructura de grupo, empresa y analítica.
+
+## 1. Qué hace bien viver (de lo general a lo concreto)
+
+| Nivel | viver | Öken antes |
+| --- | --- | --- |
+| Lienzo | Fondo tintado; la información vive en tarjetas | Fondo neutro; Inicio, Resumen y Analítica eran listas planas con separadores |
+| Superficies | Una sola superficie: radio 18–24 px, sin borde, sombra muy suave | Mezcla de radios de 9–14 px, bordes de 1 px y cajas dentro de cajas |
+| Títulos | Grandes y firmes (≈ 30 px, peso 700, tracking negativo) | 28 px, peso 650, con antetítulos y subtítulos explicativos |
+| Controles | Píldoras; primario de marca y secundario relleno suave sin trazo | Rectángulos de 8 px con borde |
+| Pestañas | Segmentadas: la activa es una píldora del color de marca | Subrayado, caja blanca o segmentos grises según el módulo |
+| Texto | Mínimo: cifra, etiqueta y comparación | Leyendas explicativas en KPI, paneles, secciones y pies |
+| Móvil | Barra inferior flotante translúcida y periodo en píldora | Barra pegada al borde; periodo como selector a ancho fijo |
+| Oscuro | Negro auténtico con superficies oscuras, sin bordes | Gris azulado con bordes visibles |
+| Movimiento | Transiciones breves y respuesta al pulsar | Sin respuesta táctil |
+
+## 2. Qué se implementó (`src/oken-refine.css`, inyectado al final)
+
+1. **Tokens:**
+   - lienzo `#eef1ef`, superficie blanca;
+   - bordes como líneas finas translúcidas;
+   - radio de 18 px y sombra suave;
+   - tipografía del sistema (SF en Apple, como viver);
+   - oscuro `#0a0c0b` y Black `#000`.
+2. **Tarjetas:** todas las familias de tarjeta heredadas (panel, kpi, eb5–eb9, ok-*, ch-*, st-*, ax-*) comparten una sola superficie sin borde. Inicio (resumen y empresas), el Resumen de empresa, las tablas de ventas y los filtros de Analítica pasan a tarjetas. Las tablas dentro de una tarjeta pierden su segunda caja.
+3. **Tipografía:** títulos de página a 30 px/700 en PC y cifras a 700 con números tabulares.
+4. **Controles en píldora:**
+   - el primario lleva el color de marca;
+   - el secundario lleva un relleno suave sin trazo;
+   - los campos van rellenos y sin trazo, con foco de marca.
+5. **Pestañas segmentadas unificadas** en Ventas, Analítica (secciones, subsecciones y alcance), Inventario, Agenda y Configuración.
+6. **PC:** la barra lateral continúa el lienzo y el elemento activo es una tarjeta blanca con texto de marca. La barra superior es translúcida, con búsqueda y periodo en píldora.
+7. **Móvil:**
+   - barra inferior flotante translúcida con margen y zona segura;
+   - periodo en píldora;
+   - títulos de 22 px en la cabecera;
+   - Analítica usa píldoras desplazables en lugar del selector «Sección» (se actualizó la prueba móvil correspondiente).
+8. **Menos texto:** se retiran antetítulos («Empresa», «Grupo · Corporate Intelligence», «Trazabilidad»), subtítulos de página, leyendas de KPI, textos de ayuda de paneles y de secciones de Analítica, la nota de fórmulas de Inicio, los avisos legales de pie y la introducción del flujo de compras.
+9. **Microinteracciones:** respuesta al pulsar (escala 0,97) y transiciones de color de 180 ms. Se respeta `prefers-reduced-motion`.
+10. **Orden en Marketing:** el encabezado de página va primero y el resumen de campañas pasa al final.
+
+## 3. Decisiones de diferenciación
+
+- **Barra lateral con etiquetas en PC:** viver usa un riel de iconos porque tiene 4 destinos. Öken tiene más de 15 módulos por empresa, y los iconos solos obligarían a memorizar. El modo riel ya existe en Öken (botón «Contraer menú»).
+- **Color:** se mantiene el verde corporativo de Öken; no se usa el violeta de viver.
+- **Liquid Glass:** no se adopta el material óptico (desenfoques y reflejos) en las tarjetas. Solo hay translucidez en las barras de navegación. En una herramienta de datos densos se prioriza la legibilidad de tablas.
+- **Animación de entrada de página:** se probó y se retiró. Desplazaba los controles por fracciones de píxel durante la medición y, a mitad de la transición, falsea el contraste.
+
+## 4. Verificación
+
+Ver el resumen de la entrega en el historial de commits. Resultados al cerrar esta fase:
+
+- Suites: finance-engine 25/25, analytics-ui 21/21, enterprise-intel 33/33, navigation 29/29, oken-core 37/37, enterprise-ui 536/536.
+- Durante la fase, las pruebas detectaron cuatro regresiones de contraste o de estado, todas corregidas:
+  - contador de pestaña activa a 4,06:1;
+  - leyenda `.ok-nature` a 4,48:1;
+  - `.eb8-action` sin contraste;
+  - el elemento activo de la barra lateral perdía el color de acento.
+- **WebKit (Safari) no verificado:** el navegador WebKit no está instalado en este entorno. Las reglas de viver exigen validar en Chromium y WebKit; aquí solo se validó Chromium.
+
+## 5. Capturas
+
+- `docs/oken18/viver-oken-movil.png`: viver (Matriz Jobs) · Öken antes · Öken después, a 390 px.
+- `docs/oken18/viver-oken-pc.png`: viver (Resumen) · Öken después, a 1440 px.

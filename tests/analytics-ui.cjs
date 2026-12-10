@@ -227,10 +227,10 @@ async function run() {
     // Móvil: navegación por selector de sección, sin desbordes horizontales en ninguna sección.
     {
       const { ctx, p, errs } = await openDemo(browser, { width: 390, height: 844 });
-      await check('móvil · selector de sección visible y pestañas de escritorio ocultas', async () => {
-        assert.ok(await p.locator('#ax-sec-select').isVisible());
-        assert.equal(await p.locator('.ax-tabs').isVisible(), false);
-        await p.selectOption('#ax-sec-select', 'informes'); await p.waitForTimeout(150);
+      await check('móvil · secciones como píldoras desplazables (selector redundante oculto)', async () => {
+        assert.ok(await p.locator('.ax-tabs').isVisible());
+        assert.equal(await p.locator('#ax-sec-select').isVisible(), false);
+        await p.click('#ax-tab-informes'); await p.waitForTimeout(150);
         assert.equal(await p.evaluate(() => OkenAnalytics.state.section), 'informes');
       });
       await check('móvil · ninguna sección desborda el ancho de la pantalla', async () => {
@@ -248,7 +248,7 @@ async function run() {
       });
       await check('móvil · objetivos táctiles de filtros y secciones ≥ 44 px', async () => {
         await setState(p, { section: 'informes' });
-        const small = await p.$$eval('#view-inteligencia :is(.ax-filters select,.ax-filters input,#ax-sec-select,.ax-sub button)', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => (e.id || e.textContent) + ' ' + e.getBoundingClientRect().height));
+        const small = await p.$$eval('#view-inteligencia :is(.ax-filters select,.ax-filters input,.ax-tabs [role=tab],.ax-sub button)', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => (e.id || e.textContent) + ' ' + e.getBoundingClientRect().height));
         assert.deepEqual(small, []);
       });
       await check('móvil · sin errores de ejecución', async () => assert.deepEqual(errs, []));
