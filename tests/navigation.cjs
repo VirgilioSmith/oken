@@ -112,10 +112,13 @@ async function run() {
     const mc = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     const m = await mc.newPage(); const merr = []; m.on('pageerror', e => merr.push(e.message));
     await m.goto(base + '/index.html'); await ready(m);
-    await check('Móvil: barra lateral oculta y 4 pestañas (Inicio, Empresas, Estrategia, Analítica)', async () => {
+    await check('Móvil: barra lateral oculta; grupo con Inicio, Estrategia e Informes y empresa con «Empresa»', async () => {
       assert.equal(await m.locator('#sidebar').isVisible(), false);
       await m.evaluate(() => go('dashboard'));
-      assert.deepEqual(await m.locator('#mobile-nav .on-dock-label').allTextContents(), ['Inicio', 'Empresas', 'Estrategia', 'Analítica']);
+      assert.deepEqual(await m.locator('#mobile-nav .on-dock-label').allTextContents(), ['Inicio', 'Empresa', 'Estrategia', 'Informes']);
+      await m.evaluate(() => go('chora'));
+      assert.deepEqual(await m.locator('#mobile-nav .on-dock-label').allTextContents(), ['Inicio', 'Estrategia', 'Informes']);
+      await m.evaluate(() => go('dashboard'));
       assert.equal(await m.locator('#mobile-nav [data-on="more"]').count(), 0, 'Sin «Más» en el dock');
     });
     for (const ctxName of ['company', 'group']) {
@@ -135,7 +138,7 @@ async function run() {
         }
       });
     }
-    await check('Móvil: Analítica conserva el contexto de la empresa y del grupo', async () => {
+    await check('Móvil: Informes conserva el contexto de la empresa y del grupo', async () => {
       await m.evaluate(() => go('ventas'));
       await m.locator('#mobile-nav [data-on-tab="analitica"]').click(); await m.waitForFunction(() => view === 'inteligencia');
       assert.equal(await m.evaluate(() => OkenEnterprise.scope()), 'company');

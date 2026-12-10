@@ -2160,7 +2160,7 @@ const icons={chora:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" 
 const icon=(key,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]||icons.layers}</svg>`;
 const e=safe, num=v=>Number.isFinite(Number(v))?Number(v):0, money=v=>mon(num(v)), fmt=v=>new Intl.NumberFormat('es-DO').format(v);
 const groupView=()=>Object.hasOwn(routes,view);
-let registry=choraRead(), snapshots={}, loadSeq=0, marketTab='macros', searchTerm='', companyFilter='ALL';
+let registry=choraRead(), snapshots={}, loadSeq=0, marketTab='macros', searchTerm='';
 const node=(key,id)=>registry[key].find(x=>x.id===id);
 const activeCompany=()=>node('companies',choraActive.id)||choraActive;
 const lineage=company=>{const niche=node('niches',company.nicheId),macro=niche&&node('macros',niche.parent),sub=node('subs',company.subId);return [macro?.name,niche?.name,sub?.name].filter(Boolean);};
@@ -2174,7 +2174,6 @@ const kpi=(label,value,desc,ic='chart')=>`<article class="ch-kpi"><div class="ch
 function readCompany(company){if(company.id===choraActive.id&&state&&storageMode==='indexeddb')return Promise.resolve({status:'ok',data:state});return new Promise(resolve=>{let request,missing=false,finished=false;const done=x=>{if(!finished){finished=true;resolve(x)}};if(!('indexedDB' in window)){done({status:'error'});return;}try{request=indexedDB.open(choraDatabaseName(company.id));}catch(_){done({status:'error'});return;}request.onupgradeneeded=()=>{missing=true;try{request.transaction.abort()}catch(_){}};request.onerror=()=>done({status:missing?'empty':'error'});request.onblocked=()=>done({status:'error'});request.onsuccess=()=>{const conn=request.result;if(finished){conn.close();return;}try{if(!conn.objectStoreNames.contains('database')){conn.close();return done({status:'empty'});}const tx=conn.transaction('database','readonly'),r=tx.objectStore('database').get('main');r.onsuccess=()=>{conn.close();done(r.result?{status:'ok',data:r.result}:{status:'empty'});};r.onerror=()=>{conn.close();done({status:'error'});};}catch(_){conn.close();done({status:'error'});}};setTimeout(()=>done({status:'error'}),2500);});}
 function operational(snapshot){if(snapshot?.status!=='ok')return null;const d=snapshot.data;const shared=window.OkenEnterprise?.totals(d,dateRange());if(shared)return{rev:shared.invoiced/100,collected:shared.collected/100,spent:shared.spent/100,net:shared.net/100,products:(d.catalogo||[]).filter(p=>p.activo!==false).length,data:d};const sales=(d.ventas||[]).filter(x=>x.estado!=='Anulada'),range=dateRange(),within=date=>date&&date>=range.start&&date<=range.end,sumCents=(rows,field)=>rows.reduce((a,x)=>a+Math.round(num(x[field])*100),0),rev=sumCents(sales.filter(s=>within(s.fecha)),'total'),collected=sumCents(sales.flatMap(s=>s.pagos||[]).filter(p=>within(p.fecha)),'monto'),spent=sumCents((d.egresos||[]).filter(x=>within(x.fecha)),'monto');return{rev:rev/100,collected:collected/100,spent:spent/100,net:(collected-spent)/100,products:(d.catalogo||[]).filter(p=>p.activo!==false).length,data:d};}
 async function refresh(){const seq=++loadSeq,r=choraRead();const all=await Promise.all(r.companies.map(async c=>[c.id,await readCompany(c)]));if(seq!==loadSeq)return;snapshots=Object.fromEntries(all);if(groupView())paint();}
-function companyCard(c){const path=lineage(c);return `<article class="ch-company oken-company-row"><div><h3>${e(c.name)}</h3><p>${e(path.join(' / ')||'Sin clasificar')}</p></div>${badge(c.stage)}<div class="ch-company-foot">${aBtn('Configurar','company-edit',`data-id="${e(c.id)}"`)}${aBtn('Operar','company-open',`data-id="${e(c.id)}"`,true)}</div></article>`;}
 /* Öken 16 · Inicio del grupo: cifras, empresas, guía y atención. Solo lectura; los cálculos vienen de OkenEnterprise.totals. */
 const HOME_GUIDE_KEY='oken.home.guide.hidden';
 function homeData(){const E=window.OkenEnterprise,r=dateRange(),pr=E?.previousRange?.(period)||null;const rows=registry.companies.map(c=>{const s=snapshots[c.id],ok=s?.status==='ok';const t=ok&&E?E.totals(s.data,r):null,pt=ok&&E&&pr?E.totals(s.data,pr):null;const rec=ok&&E?E.receivables(s.data):[];return{c,s,ok:ok&&!!t,t,pt,old:rec.filter(x=>x.age>30),due:rec.reduce((a,x)=>a+x.due,0)}});const sum=(k,src='t')=>rows.reduce((a,x)=>a+(x[src]?.[k]||0),0);const status=rows.some(x=>!x.s)?'loading':rows.some(x=>x.s&&x.s.status!=='ok')?'partial':'ok';return{rows,status,pr,cur:{collected:sum('collected'),spent:sum('spent'),net:sum('net')},prev:pr?{collected:sum('collected','pt'),spent:sum('spent','pt'),net:sum('net','pt')}:null};}
@@ -2209,12 +2208,11 @@ function overview(){
  const order={alta:0,media:1,info:2};att.sort((a,b)=>order[a[0]]-order[b[0]]);
  const attention=`<section class="home-section" aria-labelledby="home-att-h"><header class="home-sh"><h2 id="home-att-h">Requiere atención</h2></header>${att.length?`<ul class="home-att">${att.slice(0,5).map(([sev,t,why,id,route,label])=>`<li data-sev="${sev}"><div><strong>${e(t)}</strong><p>${e(why)}</p></div>${route==='experiencia'?`<button type="button" class="ch-button" data-view="experiencia">${e(label)}</button>`:`<button type="button" class="ch-button" data-chora="company-open" data-id="${e(id)}" data-route="${route}">${e(label)}</button>`}</li>`).join('')}</ul>`:`<p class="home-ok">${ready?'Todo en orden: ninguna empresa presenta alertas en este período.':'Revisando…'}</p>`}</section>`;
  let hidden=false;try{hidden=localStorage.getItem(HOME_GUIDE_KEY)==='1'}catch(_){}
- const guide=hidden?'':`<section class="home-guide" aria-labelledby="home-guide-h"><header class="home-sh"><h2 id="home-guide-h">Cómo funciona Öken</h2><button type="button" class="home-link" data-home="hide-guide">Ocultar</button></header><ol><li><span>1</span><div><strong>Grupo</strong><p>Aquí ves el resultado de todas tus empresas juntas y dónde enfocarte.</p></div></li><li><span>2</span><div><strong>Estrategia</strong><p>Define en qué mercado, nicho y producto compite cada empresa.</p><button type="button" class="home-link" data-view="mercado">Ir a Estrategia</button></div></li><li><span>3</span><div><strong>Empresa</strong><p>Entra a una empresa para operar: ventas, cobros, inventario, compras y gastos.</p></div></li><li><span>4</span><div><strong>Analítica</strong><p>Compara períodos y empresas, y recibe lecturas con posibles decisiones.</p><button type="button" class="home-link" data-view="inteligencia">Ir a Analítica</button></div></li></ol></section>`;
+ const guide=hidden?'':`<section class="home-guide" aria-labelledby="home-guide-h"><header class="home-sh"><h2 id="home-guide-h">Cómo funciona Öken</h2><button type="button" class="home-link" data-home="hide-guide">Ocultar</button></header><ol><li><span>1</span><div><strong>Grupo</strong><p>Aquí ves el resultado de todas tus empresas juntas y dónde enfocarte.</p></div></li><li><span>2</span><div><strong>Estrategia</strong><p>Define en qué mercado, nicho y producto compite cada empresa.</p><button type="button" class="home-link" data-view="mercado">Ir a Estrategia</button></div></li><li><span>3</span><div><strong>Empresa</strong><p>Entra a una empresa para operar: ventas, cobros, inventario, compras y gastos.</p></div></li><li><span>4</span><div><strong>Informes</strong><p>Compara períodos y empresas, y recibe lecturas con posibles decisiones.</p><button type="button" class="home-link" data-view="inteligencia">Ir a Informes</button></div></li></ol></section>`;
  return `<div class="home"><header class="home-head"><div><span class="home-kicker">Grupo · ${e(per)}</span><h1>Inicio</h1><p>${n} ${n===1?'empresa':'empresas'}${(()=>{const k=d.rows.filter(x=>x.ok).length;return ready&&k<n?` · ${k} con datos, ${n-k} sin registros todavía`:' · resultado consolidado'})()}</p></div><div class="home-actions">${hidden?'<button type="button" class="ch-button" data-home="show-guide">Cómo funciona</button>':''}${CHORA_DEMO?'':`<a class="ch-button" href="${location.pathname}?edicion=demo" data-home-demo>Ver demostración</a>`}${aBtn('Nueva empresa','company-edit','',true)}</div></header>${(!CHORA_DEMO&&ready&&!d.rows.some(x=>x.ok&&((x.s.data.ventas||[]).length||(x.s.data.egresos||[]).length)))?`<aside class="home-demo" aria-label="Demostración"><div><strong>¿Quieres ver Öken funcionando?</strong><p>Tus empresas aún no tienen registros. Abre la demostración: 8 empresas ficticias (gorras tácticas SSS Tactical, teléfonos móviles, accesorios, café, suplementos…) con 14 meses de ventas, compras y gastos simulados. Tus datos reales no se tocan.</p></div><a class="ch-button primary" href="${location.pathname}?edicion=demo">Abrir demostración</a></aside>`:''}${hero}<section class="home-section" aria-labelledby="home-cos-h"><header class="home-sh"><h2 id="home-cos-h">Tus empresas</h2><button type="button" class="home-link" data-view="empresas">Gestionar</button></header>${list}</section><div class="home-cols">${attention}${guide}</div></div>`;
 }
 function groupTotals(){const rows=registry.companies.map(c=>({c,s:snapshots[c.id],m:operational(snapshots[c.id])}));const status=rows.some(x=>!x.s)?'loading':rows.some(x=>x.s.status==='error')?'error':'ok';const total=k=>rows.reduce((a,x)=>a+Math.round((x.m?.[k]||0)*100),0)/100;return{rows,status,collected:total('collected'),spent:total('spent'),net:(Math.round(total('collected')*100)-Math.round(total('spent')*100))/100};}
 function financeMetrics(t){return `<div class="ch-kpis oken-group-metrics" aria-label="Resumen financiero">${[['Ingresos',t.collected],['Egresos',t.spent],['Neto',t.net]].map(([label,value])=>`<article class="ch-kpi"><span>${label}</span><strong class="${label==='Neto'&&value<0?'ch-negative':''}">${t.status==='ok'?money(value):'—'}</strong></article>`).join('')}</div>`;}
-function companies(){const filtered=registry.companies.filter(c=>(companyFilter==='ALL'||c.stage===companyFilter)&&[c.name,c.promise,...lineage(c)].join(' ').toLowerCase().includes(searchTerm.toLowerCase()));return `${head('','Empresas','',aBtn('Nueva empresa','company-edit','',true))}<div class="ch-filter"><input id="ch-search" aria-label="Buscar empresas" placeholder="Buscar empresas" value="${e(searchTerm)}"><select id="ch-company-filter" aria-label="Estado"><option value="ALL">Todos los estados</option>${['Idea','Validación','Operativa','En pausa'].map(x=>`<option ${x===companyFilter?'selected':''}>${x}</option>`).join('')}</select></div><div class="oken-company-list">${filtered.length?filtered.map(companyCard).join(''):empty('Sin empresas','No hay coincidencias.')}</div>`;}
 const tableDefs={macros:{title:'Macronichos',singular:'Macronicho',parent:null,columns:['Nombre','Descripción','Nichos','Estado']},niches:{title:'Nichos',singular:'Nicho',parent:'macros',columns:['Nombre','Macronicho','Descripción','Especializaciones','Estado']},subs:{title:'Especializaciones',singular:'Especialización',parent:'niches',columns:['Nombre','Nicho','Descripción','Productos previstos','Estado']},products:{title:'Productos',singular:'Producto planificado',parent:'subs',columns:['Producto','Empresa','Especialización','Precio previsto','Stock previsto','Estado']}};
 function architecture(){return `${head('','Arquitectura empresarial','')}<div class="oken-strategy-path">${[['empresas','Empresa'],['mercado','Mercado'],['macronicho','Macronicho'],['nicho','Nicho'],['producto','Producto'],['experiencia','Experiencia']].map(([r,l])=>navBtn(l,r)).join('')}</div>${card('Estructura por empresa',`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Empresa</th><th>Macronicho</th><th>Nicho</th><th>Especialización</th><th>Productos previstos</th><th>Estado</th></tr></thead><tbody>${registry.companies.map(c=>{const n=node('niches',c.nicheId),m=n&&node('macros',n.parent),sub=node('subs',c.subId);return `<tr><td>${e(c.name)}</td><td>${e(m?.name||'—')}</td><td>${e(n?.name||'—')}</td><td>${e(sub?.name||'—')}</td><td>${registry.products.filter(p=>p.companyId===c.id).length}</td><td>${badge(c.stage)}</td></tr>`}).join('')}</tbody></table></div>`)}`;}
 function marketOverview(){return `${head('','Mercado','')}<div class="oken-strategy-path">${navBtn('Macronicho','macronicho')}${navBtn('Nicho','nicho')}${navBtn('Producto','producto')}</div>${card('Mercados identificados',registry.macros.length?`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Macronicho</th><th>Mercado / descripción</th><th>Nichos</th><th>Estado</th></tr></thead><tbody>${registry.macros.map(m=>`<tr><td>${e(m.name)}</td><td>${e(m.description||'—')}</td><td>${registry.niches.filter(n=>n.parent===m.id).length}</td><td>${badge(m.stage)}</td></tr>`).join('')}</tbody></table></div>`:empty('Sin mercados','Crea un macronicho para comenzar.'))}`;}
@@ -2249,7 +2247,8 @@ function strategy(){
  const table=co.length?`<ul class="st-emps">${rows}</ul>`:empty('Sin empresas','Crea una empresa para definir su estrategia.');
  const prods=R.products.length?`<ul class="st-prods">${R.products.map(x=>`<li><div><strong class="st-strong">${e(x.name)}</strong><small class="st-path">${e(node('companies',x.companyId)?.name||'—')} · ${e(node('subs',x.subId)?.name||'—')}</small></div><span class="st-num">${money(num(x.price))}</span>${badge(x.stage)}${edit('products',x.id,x.name)}</li>`).join('')}</ul>`:muted('Sin productos previstos.');
  const add=[['macros','Macronicho'],['niches','Nicho'],['subs','Especialización'],['products','Producto']].map(([t,l])=>`<button type="button" class="ch-button" data-chora="taxonomy-edit" data-type="${t}">${icon('plus',15)}${l}</button>`).join('');
- return `<div class="st"><header class="st-head"><div><h1>Estrategia</h1><p>Dónde compite cada empresa, a quién sirve y qué le promete.</p></div><div class="st-add" role="group" aria-label="Añadir">${add}</div></header>
+ const addCo=`<button type="button" class="ch-button primary" data-chora="company-edit">${icon('plus',15)}Empresa</button>`;
+ return `<div class="st"><header class="st-head"><div><h1>Estrategia</h1><p>Dónde compite cada empresa, a quién sirve y qué le promete.</p></div><div class="st-add" role="group" aria-label="Añadir">${add}${addCo}</div></header>
  <dl class="st-stats">${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
  <section class="st-sec" id="st-mapa" aria-labelledby="st-mapa-h"><header class="st-sh"><h2 id="st-mapa-h">Organigrama</h2>${legend}</header>${map}</section>
  <section class="st-sec" id="st-empresas" aria-labelledby="st-emp-h"><h2 id="st-emp-h">Posición y propuesta por empresa</h2>${table}</section>
@@ -2260,7 +2259,7 @@ function validation(){return profilePage('Validación',[['Evidencia y aprendizaj
 function profilePage(title,fields){return `${head('',title,'')}<div class="ch-grid two">${registry.companies.map(c=>card(c.name,`<div class="ch-exp-items">${fields.map(([k,v])=>`<div><span>${e(k)}</span><strong>${e(c[v]||'Por definir')}</strong></div>`).join('')}</div><div class="ch-company-foot">${badge(c.stage)}${aBtn('Editar','company-edit',`data-id="${e(c.id)}"`)}</div>`)).join('')}</div>`;}
 function synergies(){return `${head('RED INTERCONECTADA','Recursos compartidos','Identifica oportunidades para colaborar sin perder la autonomía de cada empresa.',aBtn('Nuevo recurso','resource-edit','',true))}<div class="ch-kpis">${kpi('Recursos',fmt(registry.resources.length),'Iniciativas compartidas','sinergias')}${kpi('Empresas vinculadas',fmt(new Set(registry.resources.flatMap(r=>r.companies||[])).size),'Unidades participantes','empresas')}${kpi('En uso',fmt(registry.resources.filter(r=>r.stage==='En uso').length),'Recursos implementados','check')}${kpi('Planificados',fmt(registry.resources.filter(r=>r.stage==='Planificado').length),'Por ejecutar','spark')}</div>${card('Cartera de sinergias',registry.resources.length?`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Recurso</th><th>Área</th><th>Empresas</th><th>Objetivo</th><th>Estado</th><th></th></tr></thead><tbody>${registry.resources.map(r=>`<tr><td>${e(r.name)}</td><td>${e(r.area)}</td><td>${e((r.companies||[]).map(id=>node('companies',id)?.name).filter(Boolean).join(', '))}</td><td>${e(r.description)}</td><td>${badge(r.stage)}</td><td>${aBtn('Editar','resource-edit',`data-id="${e(r.id)}"`)}</td></tr>`).join('')}</tbody></table></div>`:empty('Sin recursos compartidos','Registra colaboraciones de marketing, logística, distribución o tecnología.'),'Las sinergias son planes estratégicos; no generan movimientos financieros automáticos.')}`;}
 function philosophy(){return `${head('IDENTIDAD','Filosofía de Öken','Construir una red de empresas que resuelvan necesidades reales y creen vínculos emocionales significativos.') }<section class="ch-philosophy"><span>PROPÓSITO CENTRAL</span><h2>Comprender al consumidor.<br>Innovar con intención.<br>Crecer con responsabilidad<span>.</span></h2><p>Crear negocios rentables y sostenibles que ofrezcan soluciones personalizadas y experiencias memorables, conectando necesidades tangibles y emociones.</p></section><div class="ch-grid two">${[['Visión','Una red interconectada de empresas especializadas, autónomas y capaces de innovar continuamente.'],['Propósito','Identificar nichos y desarrollar oportunidades de negocio rentables, sostenibles y responsables.'],['Comprensión del cliente','Entender sus motivaciones, deseos y necesidades antes de diseñar el producto.'],['Innovación emocional','Crear soluciones que aporten valor funcional y una experiencia que resuene con el consumidor.'],['Diversificación','Construir fuentes de ingresos diferentes y reducir la dependencia de una sola actividad.'],['Experiencia del cliente','Cuidar todo el recorrido: descubrimiento, compra, uso, servicio y relación posterior.'],['Flexibilidad','Validar, ajustar o pivotar un negocio sin comprometer la autonomía de los demás.'],['Impacto y sostenibilidad','Crecer de forma ética, responsable con las comunidades, consumidores y medio ambiente.']].map(([t,d])=>card(t,`<p class="ch-body">${d}</p>`)).join('')}</div>${card('La estrategia de crecimiento','<div class="ch-hierarchy"><div><span>01</span><strong>Identificar</strong><small>Oportunidades y nichos</small></div><div><span>02</span><strong>Validar</strong><small>Necesidad y emoción</small></div><div><span>03</span><strong>Operar</strong><small>Empresa autónoma</small></div><div><span>04</span><strong>Escalar</strong><small>Sinergia sostenible</small></div></div>')}`;}
- const pages={chora:overview,empresas:companies,arquitectura:strategy,mercado:strategy,macronicho:strategy,nicho:strategy,producto:strategy,experiencia:strategy,validacion:validation};
+ const pages={chora:overview,empresas:strategy,arquitectura:strategy,mercado:strategy,macronicho:strategy,nicho:strategy,producto:strategy,experiencia:strategy,validacion:validation};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-home]');if(!b)return;try{localStorage.setItem(HOME_GUIDE_KEY,b.dataset.home==='hide-guide'?'1':'0')}catch(_){}paint();if(b.dataset.home==='show-guide')requestAnimationFrame(()=>document.getElementById('home-guide-h')?.scrollIntoView({block:'start'}));});
 function paint(){if(!groupView())return;registry=choraRead();const root=document.getElementById('view-'+view);if(!root)return;root.innerHTML=`<div class="ch-content">${CHORA_DEMO?'<div class="ch-demo"><span>DEMO · Empresas y cifras ficticias para explorar Öken.</span> <a href="'+location.pathname+'">Ir a mis datos reales</a></div>':''}${pages[view]()}</div>`;
 
@@ -2268,7 +2267,7 @@ function paint(){if(!groupView())return;registry=choraRead();const root=document
 }
 const legacyRender=render;
 render=function(){if(groupView()){paint();refresh();}else{legacyRender();}};
-const legacyGo=go;go=function(id){if(['metas','sinergias','filosofia'].includes(id))id='chora';if(id!==view){searchTerm='';if(id==='nicho')marketTab='niches';}legacyGo(id);if(['mercado','arquitectura','macronicho','nicho','producto','experiencia'].includes(id)){const a=ST_ANCHOR[id];requestAnimationFrame(()=>{const el=a&&document.getElementById(a);if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0);});}};
+const legacyGo=go;go=function(id){if(['metas','sinergias','filosofia'].includes(id))id='chora';let anchor=null;if(id==='empresas'){id='mercado';anchor='st-empresas';}if(id!==view){searchTerm='';if(id==='nicho')marketTab='niches';}legacyGo(id);if(['mercado','arquitectura','macronicho','nicho','producto','experiencia'].includes(id)){const a=anchor||ST_ANCHOR[id];requestAnimationFrame(()=>{const el=a&&document.getElementById(a);if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0);});}};
 function openCompany(id,route='dashboard'){if(!registry.companies.some(c=>c.id===id))return;if(id===choraActive.id){go(route);return;}if(commitBusy){toast('Finaliza la operación antes de cambiar de empresa.',true);return;}try{sessionStorage.setItem(CHORA_SESSION,id);sessionStorage.setItem(CHORA_ROUTE,route);location.reload();}catch(_){toast('No fue posible cambiar el contexto de empresa.',true);}}
 function editDialog(title,body,save){const existing=document.getElementById('chora-dialog');if(existing)existing.remove();const dialog=document.createElement('dialog');dialog.id='chora-dialog';dialog.className='ch-dialog';dialog.innerHTML=`<form id="chora-form"><header><div><span class="ch-kicker">Öken / GESTIÓN</span><h2>${e(title)}</h2></div><button type="button" class="ch-close" aria-label="Cerrar">×</button></header><div class="ch-form-content">${body}<p class="ch-form-error" role="alert"></p></div><footer><button type="button" class="ch-button ch-cancel">Cancelar</button><button type="submit" class="ch-button primary">Guardar</button></footer></form>`;document.body.append(dialog);dialog.querySelector('.ch-close').onclick=dialog.querySelector('.ch-cancel').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelector('form').addEventListener('submit',ev=>{ev.preventDefault();try{save(new FormData(ev.currentTarget));dialog.close();registry=choraRead();renderNav();render();toast('Información guardada');}catch(err){dialog.querySelector('.ch-form-error').textContent=err.message;}});dialog.showModal();}
 const field=(name,label,value='',required=false,type='text')=>`<label class="ch-field"><span>${e(label)}${required?' *':''}</span><input name="${name}" type="${type}" ${type==='number'?'min="0" step="any"':''} value="${e(value)}" ${required?'required':''} maxlength="180"></label>`;
@@ -2282,7 +2281,6 @@ function editTaxonomy(type,id){const def=tableDefs[type];if(!def)return;const x=
 function editResource(id){const x=node('resources',id)||{id:choraId(),stage:'Planificado',companies:[]};editDialog(id?'Editar recurso':'Nuevo recurso compartido',`<div class="ch-form-grid">${field('name','Nombre del recurso',x.name,true)}${select('area','Área',['Marketing','Logística','Distribución','Tecnología','Finanzas','Compras','Talento','Otro'],x.area,true)}${select('stage','Estado',['Planificado','En uso','En pausa'],x.stage,true)}${area('description','Objetivo de colaboración',x.description)}<fieldset class="wide ch-fieldset"><legend>Empresas participantes</legend>${registry.companies.map(c=>`<label><input type="checkbox" name="companies" value="${e(c.id)}" ${(x.companies||[]).includes(c.id)?'checked':''}>${e(c.name)}</label>`).join('')}</fieldset></div>`,f=>{const name=val(f,'name'),companies=f.getAll('companies').map(String);if(!name||companies.length<2)throw Error('Indica el nombre y al menos dos empresas participantes.');replace('resources',{...x,name,companies,area:val(f,'area'),stage:val(f,'stage'),description:val(f,'description')});});}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-chora]');if(!b)return;const action=b.dataset.chora;if(action==='company-edit')editCompany(b.dataset.id);if(action==='company-open')openCompany(b.dataset.id,b.dataset.route||'dashboard');if(action==='company-analytics')openCompany(b.dataset.id,'analitica');if(action==='market-tab'){marketTab=b.dataset.type;searchTerm='';paint();}if(action==='taxonomy-edit')editTaxonomy(b.dataset.type,b.dataset.id);if(action==='resource-edit')editResource(b.dataset.id);if(action==='export-group')downloadBlob('Öken_Estrategia_'+(CHORA_DEMO?'DEMO_':'')+today()+'.json',JSON.stringify(choraRead(),null,2),'application/json');});
 document.addEventListener('input',ev=>{if(ev.target.id==='ch-search'){const pos=ev.target.selectionStart;searchTerm=ev.target.value;paint();const input=document.getElementById('ch-search');if(input){input.focus();input.setSelectionRange(pos,pos);}}});
-document.addEventListener('change',ev=>{if(ev.target.id==='ch-company-filter'){companyFilter=ev.target.value;paint();}});
 // Initial route is established before the asynchronous legacy database initialization finishes.
 view=choraInitialRoute;document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));renderNav();if(state)render();
 })();
@@ -4817,6 +4815,8 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
  :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:static}
  :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{white-space:normal;min-width:96px;max-width:110px;box-shadow:inset -1px 0 0 var(--d-border)!important}
 }
+/* Öken 19.6 · «Gestionar empresas» lleva a Estrategia › empresas sin quedar bajo la barra superior */
+:root:root body:not(#ok-x) .chora-section .st-sec{scroll-margin-top:84px}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -5531,13 +5531,13 @@ const setScope=s=>{scope=s==='company'?'company':'group'};
 function renderIntel(){
  const root=doc.getElementById('view-inteligencia');if(!root)return;
  if(!groupCache){root.innerHTML=`<div class="ent-page"><p class="ent-loading" role="status">Leyendo los datos de ${intTxt(registry().companies.length)} empresas…</p></div>`;loadGroup().then(()=>{if(view==='inteligencia')renderIntel()});return}
- if(!window.OkenAnalytics){root.innerHTML=`<div class="ent-page">${empty('El módulo de Analítica avanzada no está disponible.')}</div>`;return}
+ if(!window.OkenAnalytics){root.innerHTML=`<div class="ent-page">${empty('El módulo de Informes no está disponible.')}</div>`;return}
  window.OkenAnalytics.render(root,groupRows());
 }
 
 /* ───────── 7 · Integración con el motor ───────── */
 function ensureView(id,label){if(!doc.getElementById('view-'+id)){const el=doc.createElement('div');el.id='view-'+id;el.className='section';doc.querySelector('main.workspace')?.append(el);}if(typeof navTitle==='object')navTitle[id]=label;}
-ensureView('inteligencia','Analítica avanzada');
+ensureView('inteligencia','Informes');
 if(typeof navTitle==='object'){navTitle.ventas='Ventas y cobros';navTitle.dashboard='Resumen';delete navTitle.caja;}
 renderVentas=renderSales;renderDashboard=renderCompanyHome;
 const COMPANY_ROUTES=new Set(['dashboard','ventas','finanzas','catalogo','inventario','compras','proveedores','crm','agenda','campanas','analitica','intelligence','estratega','integridad','configuracion']);
@@ -6046,7 +6046,7 @@ const SECTIONS=[
  ['consolidacion','Consolidación',null],
  ['rendimiento','Rentabilidad y crecimiento',[['rentabilidad','Rentabilidad'],['crecimiento','Crecimiento']]],
  ['mercado','Mercado y posicionamiento',null],
- ['informes','Informes',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
+ ['informes','Informe y cierres',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
 ];
 /* Con una sola empresa en el alcance no hay nada que consolidar: la pestaña se oculta. */
 const secs=()=>(window.OkenEnterprise?.scope?.()||'group')==='company'?SECTIONS.filter(x=>x[0]!=='consolidacion'):SECTIONS;
@@ -6450,7 +6450,7 @@ function exportData(kind){
 /* ───────── Render ───────── */
 const RENDER={consolidacion,rendimiento,mercado,informes};
 function nav(){
- const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${secs().map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${secs().map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
+ const top=`<nav class="ax-nav" aria-label="Secciones de Informes"><div class="ax-tabs" role="tablist">${secs().map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${secs().map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
  const cur=secs().find(x=>x[0]===S.section),subs=cur?.[2];
  const sub=subs?`<div class="ax-sub" role="group" aria-label="${esc(cur[1])}">${subs.map(([id,l])=>`<button type="button" aria-pressed="${S.sub[S.section]===id}" data-ax-sub="${id}">${esc(l)}</button>`).join('')}</div>`:'';
  return top+sub;
@@ -6463,7 +6463,7 @@ function render(root,rows){
  try{M=build(rows);body=M.cos.length?RENDER[S.section](M):empty('No hay empresas con datos en este alcance. Ajusta los filtros o registra operaciones.');}
  catch(err){console.error('Öken Analítica',err);body=`<p class="ax-empty">No se pudo calcular esta sección. Los datos no se modificaron. (${esc(err.message)})</p>`}
  const focus=doc.activeElement?.id;
- root.innerHTML=`<div class="ax-page${S.showFilters?' show-filters':''}"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Analítica avanzada</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
+ root.innerHTML=`<div class="ax-page${S.showFilters?' show-filters':''}"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Informes</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
  if(focus){const el=doc.getElementById(focus);if(el)el.focus();}
 }
 
@@ -6616,14 +6616,13 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
    parent: módulo al que pertenece (submenú contextual) */
 const ROUTES={
  chora:{label:'Inicio',short:'Inicio',title:'Inicio',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
- empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'portafolio compañías negocios'},
  arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización',parent:'mercado'},
  mercado:{label:'Estrategia',title:'Estrategia',icon:'target',keys:'mercado mercados segmentos macronicho nicho producto experiencia propuesta'},
  macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos',parent:'mercado'},
  nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización',parent:'mercado'},
  producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio',parent:'mercado'},
  experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'propuesta de valor cliente emoción',parent:'mercado'},
- inteligencia:{label:'Analítica avanzada',short:'Analítica',title:'Analítica avanzada',icon:'trend',keys:'inteligencia financiera comercial mercado predictiva ejecutiva reportes'},
+ inteligencia:{label:'Informes',short:'Informes',title:'Informes',icon:'trend',keys:'analítica avanzada inteligencia financiera comercial mercado predictiva ejecutiva reportes'},
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
@@ -6644,8 +6643,7 @@ const ROUTES={
 const CONTEXTS={
  group:{name:'Grupo',home:'chora',
   sections:[
-   {id:'direccion',label:'Dirección',items:['chora','empresas','mercado']},
-   {id:'inteligencia',label:'Inteligencia',items:['inteligencia']}
+   {id:'direccion',label:'Dirección',items:['chora','mercado','inteligencia']}
   ]},
  company:{name:'Empresa',home:'dashboard',
   sections:[
@@ -6656,14 +6654,14 @@ const CONTEXTS={
   ],
   children:{inteligencia:['analitica','intelligence','estratega']}}
 };
-/* Móvil: cuatro accesos. Cada uno agrupa los módulos de su contexto (submenú contextual bajo la cabecera). */
+/* Móvil: Inicio, Estrategia e Informes; dentro de una empresa se añade «Empresa» con sus módulos. Cada uno agrupa los módulos de su contexto (submenú contextual bajo la cabecera). */
 const TABS=[
  {id:'inicio',label:'Inicio',icon:'home',route:'chora',group:['chora'],company:[]},
- {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas'],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
+ {id:'empresas',label:'Empresa',icon:'building',route:'dashboard',companyOnly:true,group:[],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
  {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado'],company:[]},
- {id:'analitica',label:'Analítica',icon:'trend',route:'inteligencia',group:['inteligencia'],company:['inteligencia','analitica','intelligence','estratega']}
+ {id:'analitica',label:'Informes',icon:'trend',route:'inteligencia',group:['inteligencia'],company:['inteligencia','analitica','intelligence','estratega']}
 ];
-const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia']);
+const GROUP_ROUTES=new Set(['chora','arquitectura','mercado','macronicho','nicho','producto','experiencia']);
 /* Vistas que usan el filtro de período global */
 const PERIOD_VIEWS=new Set(['chora','dashboard','ventas','finanzas','campanas','analitica','intelligence','inteligencia']);
 /* Permisos: una ruta solo se ofrece si el motor la conoce y su vista existe. */
@@ -6761,12 +6759,12 @@ function renderSidebar(ctx){
 }
 
 /* ───────── Móvil: barra inferior de cuatro accesos + submenú contextual ───────── */
-function renderDock(){
+function renderDock(ctx='group'){
  const host=doc.getElementById('mobile-nav');if(!host)return;
- const sig='tabs4';
+ const tabs=TABS.filter(t=>!t.companyOnly||ctx==='company'),sig='tabs|'+tabs.map(t=>t.id).join(',');
  if(host.dataset.onSig!==sig){
   host.className='on-dock';host.setAttribute('role','navigation');host.setAttribute('aria-label','Navegación principal');
-  host.innerHTML=TABS.map(t=>`<button type="button" class="on-dock-item" data-view="${t.route}" data-on-tab="${t.id}"><span class="on-dock-ico">${svg(t.icon,22)}</span><span class="on-dock-label">${esc(t.label)}</span></button>`).join('');
+  host.innerHTML=tabs.map(t=>`<button type="button" class="on-dock-item" data-view="${t.route}" data-on-tab="${t.id}"><span class="on-dock-ico">${svg(t.icon,22)}</span><span class="on-dock-label">${esc(t.label)}</span></button>`).join('');
   host.dataset.onSig=sig;
  }
 }
@@ -6780,7 +6778,7 @@ function renderSubnav(id){
  host.setAttribute('aria-label',(ctx==='company'?activeCompany().name:tab.label)+' · secciones');
  const sig=ctx+'|'+tab.id+'|'+ids.join(',')+'|'+activeCompany().id;
  if(show&&host.dataset.sig!==sig){
-  host.innerHTML=`<div class="on-subnav-track">${ctx==='company'&&tab.id==='empresas'?`<span class="on-subnav-co">${esc(activeCompany().name)}</span>`:''}${ids.map(k=>`<button type="button" class="on-subnav-item" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short&&k!=='inteligencia'?ROUTES[k].short:(k==='inteligencia'?'Analítica avanzada':k==='dashboard'?'Resumen':ROUTES[k].label))}</button>`).join('')}</div>`;
+  host.innerHTML=`<div class="on-subnav-track">${ctx==='company'&&tab.id==='empresas'?`<span class="on-subnav-co">${esc(activeCompany().name)}</span>`:''}${ids.map(k=>`<button type="button" class="on-subnav-item" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short&&k!=='inteligencia'?ROUTES[k].short:(k==='inteligencia'?'Informes':k==='dashboard'?'Resumen':ROUTES[k].label))}</button>`).join('')}</div>`;
   host.dataset.sig=sig;
  }
  const cur=host.querySelector(`[data-on-route="${id}"]`);if(cur&&show)requestAnimationFrame(()=>cur.scrollIntoView({block:'nearest',inline:'nearest'}));
@@ -6864,7 +6862,7 @@ function syncActive(){
 function render(){
  const id=currentView(),ctx=contextOf(id);
  doc.body.classList.add('on-nav-ready');doc.body.dataset.onContext=ctx;doc.body.classList.toggle('chora-group',ctx==='group');doc.body.classList.add('eb8-studio');
- buildTopbar();renderSidebar(ctx);renderDock();renderSubnav(id);syncTopbar(id);syncActive();
+ buildTopbar();renderSidebar(ctx);renderDock(ctx);renderSubnav(id);syncTopbar(id);syncActive();
 }
 renderNav=function(){render()};
 /* Insignia de alertas: se oculta cuando no hay alertas (texto «0»). */

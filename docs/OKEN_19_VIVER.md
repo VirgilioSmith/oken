@@ -148,3 +148,26 @@ A petición del usuario:
 - El total usa la misma cifra que la tarjeta de resultado: RD$ 1,597,245.00 / RD$ 507,032.39 / RD$ 1,090,212.61 en la demo, igual a la suma de las columnas.
 - Sin cambios en datos ni fórmulas.
 - **Verificación:** 6/6 suites y auditoría completa con 0 hallazgos. Se actualizó el selector de espera de `enterprise-intel`, porque la lista pasó a ser una tabla.
+
+## 11. Öken 19.6 · Grupo: Inicio, Estrategia e Informes
+
+A petición del usuario, la navegación del grupo queda en tres accesos:
+- **Inicio**
+- **Estrategia**
+- **Informes** (antes «Analítica avanzada»)
+
+Cambios:
+- **Página «Empresas»:** se elimina. Su función se reparte entre Inicio y Estrategia:
+  - el organigrama y la tabla de Inicio abren cada empresa;
+  - el botón «+ Empresa» de Estrategia crea empresas;
+  - la sección «Posición y propuesta por empresa» las edita;
+  - «Gestionar» en Inicio y «Gestionar empresas» en el selector llevan a esa sección.
+
+  La ruta antigua `empresas` redirige allí. Se borran `companies()`, `companyCard()` y su filtro.
+- **Renombre de «Analítica avanzada» a «Informes»:** en la barra lateral, el título, la barra móvil y el submenú. Para no repetir el nombre, la pestaña interna «Informes» pasa a llamarse «Informe y cierres».
+- **Móvil:** en el grupo, la barra tiene Inicio, Estrategia e Informes. Dentro de una empresa se añade «Empresa», con sus módulos: ventas, finanzas, inventario, etc.
+- Sin cambios en datos ni fórmulas.
+- **Verificación:**
+  - 6/6 suites en verde y auditoría completa con 0 hallazgos.
+  - `enterprise-ui` pasa de 536 a 520 comprobaciones porque deja de visitar la ruta retirada `empresas`.
+  - `navigation` comprueba la nueva barra móvil.

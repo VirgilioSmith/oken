@@ -159,13 +159,13 @@ const setScope=s=>{scope=s==='company'?'company':'group'};
 function renderIntel(){
  const root=doc.getElementById('view-inteligencia');if(!root)return;
  if(!groupCache){root.innerHTML=`<div class="ent-page"><p class="ent-loading" role="status">Leyendo los datos de ${intTxt(registry().companies.length)} empresas…</p></div>`;loadGroup().then(()=>{if(view==='inteligencia')renderIntel()});return}
- if(!window.OkenAnalytics){root.innerHTML=`<div class="ent-page">${empty('El módulo de Analítica avanzada no está disponible.')}</div>`;return}
+ if(!window.OkenAnalytics){root.innerHTML=`<div class="ent-page">${empty('El módulo de Informes no está disponible.')}</div>`;return}
  window.OkenAnalytics.render(root,groupRows());
 }
 
 /* ───────── 7 · Integración con el motor ───────── */
 function ensureView(id,label){if(!doc.getElementById('view-'+id)){const el=doc.createElement('div');el.id='view-'+id;el.className='section';doc.querySelector('main.workspace')?.append(el);}if(typeof navTitle==='object')navTitle[id]=label;}
-ensureView('inteligencia','Analítica avanzada');
+ensureView('inteligencia','Informes');
 if(typeof navTitle==='object'){navTitle.ventas='Ventas y cobros';navTitle.dashboard='Resumen';delete navTitle.caja;}
 renderVentas=renderSales;renderDashboard=renderCompanyHome;
 const COMPANY_ROUTES=new Set(['dashboard','ventas','finanzas','catalogo','inventario','compras','proveedores','crm','agenda','campanas','analitica','intelligence','estratega','integridad','configuracion']);

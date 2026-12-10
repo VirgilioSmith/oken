@@ -23,7 +23,7 @@ const SECTIONS=[
  ['consolidacion','Consolidación',null],
  ['rendimiento','Rentabilidad y crecimiento',[['rentabilidad','Rentabilidad'],['crecimiento','Crecimiento']]],
  ['mercado','Mercado y posicionamiento',null],
- ['informes','Informes',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
+ ['informes','Informe y cierres',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
 ];
 /* Con una sola empresa en el alcance no hay nada que consolidar: la pestaña se oculta. */
 const secs=()=>(window.OkenEnterprise?.scope?.()||'group')==='company'?SECTIONS.filter(x=>x[0]!=='consolidacion'):SECTIONS;
@@ -427,7 +427,7 @@ function exportData(kind){
 /* ───────── Render ───────── */
 const RENDER={consolidacion,rendimiento,mercado,informes};
 function nav(){
- const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${secs().map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${secs().map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
+ const top=`<nav class="ax-nav" aria-label="Secciones de Informes"><div class="ax-tabs" role="tablist">${secs().map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${secs().map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
  const cur=secs().find(x=>x[0]===S.section),subs=cur?.[2];
  const sub=subs?`<div class="ax-sub" role="group" aria-label="${esc(cur[1])}">${subs.map(([id,l])=>`<button type="button" aria-pressed="${S.sub[S.section]===id}" data-ax-sub="${id}">${esc(l)}</button>`).join('')}</div>`:'';
  return top+sub;
@@ -440,7 +440,7 @@ function render(root,rows){
  try{M=build(rows);body=M.cos.length?RENDER[S.section](M):empty('No hay empresas con datos en este alcance. Ajusta los filtros o registra operaciones.');}
  catch(err){console.error('Öken Analítica',err);body=`<p class="ax-empty">No se pudo calcular esta sección. Los datos no se modificaron. (${esc(err.message)})</p>`}
  const focus=doc.activeElement?.id;
- root.innerHTML=`<div class="ax-page${S.showFilters?' show-filters':''}"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Analítica avanzada</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
+ root.innerHTML=`<div class="ax-page${S.showFilters?' show-filters':''}"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Informes</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
  if(focus){const el=doc.getElementById(focus);if(el)el.focus();}
 }
 

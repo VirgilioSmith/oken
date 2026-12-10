@@ -288,3 +288,5 @@
  § #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:static}
  § #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{white-space:normal;min-width:96px;max-width:110px;box-shadow:inset -1px 0 0 var(--d-border)!important}
 }
+/* Öken 19.6 · «Gestionar empresas» lleva a Estrategia › empresas sin quedar bajo la barra superior */
+§ .chora-section .st-sec{scroll-margin-top:84px}
