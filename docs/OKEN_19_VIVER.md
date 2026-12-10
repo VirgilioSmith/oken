@@ -95,3 +95,6 @@ Resultados sobre la versión final (todas las pruebas ejecutadas):
   - verificado: el mes en curso coincide al céntimo con la tarjeta (RD$ 1,597,245.00 / RD$ 507,032.39);
   - barras finas con extremo redondeado, un solo eje, leyenda, valor al pasar el cursor y tabla equivalente para lectores de pantalla.
 - **Barra lateral:** se mantienen las etiquetas por defecto. El riel de iconos de viver está a un clic (botón «Contraer menú») y se recuerda.
+- **Verificación:**
+  - La auditoría completa (240 combinaciones) encontró un único fallo: a 320 px, la tabla accesible de la tendencia desbordaba, porque una `<table>` no respeta el ancho de `.sr-only`. Se corrigió envolviéndola en un contenedor.
+  - Tras el arreglo se repitieron todas las rutas a 320 y 390 px: 0 hallazgos y axe 0/48. Las seis suites pasan.
