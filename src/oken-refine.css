@@ -243,3 +243,48 @@
  § .chora-section .st-root{text-align:center}
  § .chora-section .st-root::after{left:calc(50% - .75px)}
 }
+
+/* ── Öken 19.5 · Inicio: «Tus empresas» como tabla, una columna por empresa ── */
+§ #view-chora .home-co-wrap{overflow-x:auto;max-width:100%;min-width:0;scrollbar-width:thin}
+§ #view-chora .home-co-table{width:100%;border-collapse:separate;border-spacing:0;font:400 14px/1.3 var(--d-font);color:var(--d-text);font-variant-numeric:tabular-nums}
+§ #view-chora .home-co-table:not(#rf) :is(th,td){padding:12px 14px;border:0!important;background:transparent;box-shadow:none!important;white-space:nowrap;vertical-align:middle}
+§ #view-chora .home-co-table:not(#rf) thead th{background:var(--d-subtle);font:600 13px/1.2 var(--d-font);color:var(--d-text-2);text-align:right;vertical-align:bottom}
+§ #view-chora .home-co-table:not(#rf) thead th:first-child{border-radius:12px 0 0 12px;text-align:left}
+§ #view-chora .home-co-table:not(#rf) thead th:last-child{border-radius:0 12px 12px 0}
+§ #view-chora .home-co-table:not(#rf) tbody th{text-align:left;font:500 14px/1.3 var(--d-font);color:var(--d-text)}
+§ #view-chora .home-co-table:not(#rf) tbody tr:not(:last-child) :is(th,td){border-bottom:1px solid var(--d-border)!important}
+§ #view-chora .home-co-table:not(#rf) :is(td,th).home-num,§ #view-chora .home-co-table:not(#rf) td.home-st{text-align:right}
+§ #view-chora .home-co-table:not(#rf) tr.is-strong :is(th,td){font-weight:700}
+§ #view-chora .home-co-table:not(#rf) .home-total{font-weight:700;color:var(--d-text)}
+§ #view-chora .home-co-table:not(#rf) tbody td.home-total{background:color-mix(in srgb,var(--d-subtle) 60%,transparent)}
+§ #view-chora .home-co-table .is-negative{color:var(--d-danger,#b42318)!important}
+§ #view-chora .home-co-table .home-co{position:relative}
+§ #view-chora .home-co-link{all:unset;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px;cursor:pointer;min-height:44px;border-radius:10px;padding:2px 4px;margin:-2px -4px}
+§ #view-chora .home-co-link:hover .home-co-name{color:var(--d-accent-text,var(--d-accent));text-decoration:underline;text-underline-offset:3px}
+§ #view-chora .home-co-link:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+§ #view-chora .home-co-table .home-co-avatar{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 14px/1 var(--d-font)}
+§ #view-chora .home-co-name{font:650 14px/1.2 var(--d-font);color:var(--d-text)}
+§ #view-chora .home-co-table .home-tag{display:block;margin-top:4px;font:600 11px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent))}
+§ #view-chora .home-co-table .home-share{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+§ #view-chora .home-co-table .home-share i{width:56px;height:4px}
+§ #view-chora .home-co-table .home-share small{font:600 13px/1 var(--d-font);color:var(--d-text-2)}
+/* primera columna fija al desplazar */
+§ #view-chora .home-co-table:not(#rf) :is(thead,tbody) th:first-child{position:sticky;left:0;z-index:1}
+§ #view-chora .home-co-table:not(#rf) tbody th:first-child{background:var(--d-surface)}
+@media (max-width:760px){
+ § #view-chora .home-co-table:not(#rf) :is(th,td){padding:10px 12px}
+ § #view-chora .home-co-table:not(#rf) td.home-num{font-size:13.5px}
+}
+§ #view-chora .home-co-link{flex-direction:row!important;align-items:center!important;gap:8px!important}
+§ #view-chora .home-co-name{display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left}
+§ #view-chora .home-co-table .home-tag{margin-top:2px!important}
+§ #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{background:var(--d-surface)!important}
+§ #view-chora .home-co-table:not(#rf) thead th{vertical-align:middle}
+/* Total del grupo fijo a la derecha */
+§ #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:sticky;right:0;z-index:1}
+§ #view-chora .home-co-table:not(#rf):not(#rf2) tbody td.home-total{background:var(--d-surface)!important;box-shadow:inset 1px 0 0 var(--d-border)!important}
+§ #view-chora .home-co-table:not(#rf):not(#rf2) thead th.home-total{background:var(--d-subtle)!important}
+@media (max-width:760px){
+ § #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:static}
+ § #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{white-space:normal;min-width:96px;max-width:110px;box-shadow:inset -1px 0 0 var(--d-border)!important}
+}

@@ -2193,9 +2193,18 @@ function overview(){
  const inc=d.cur.collected,out=d.cur.spent,max=Math.max(inc,out,1);
  const hero=`<section class="home-hero" aria-label="Resultado del grupo"><div class="home-net home-fig ${d.cur.net<0?'is-negative':''}"><span>Neto</span><strong>${val(d.cur.net)}</strong>${ready?homeDelta(d.cur.net,d.prev?.net):''}</div><div class="home-flow"><div class="home-fig"><span>Ingresos</span><strong>${val(inc)}</strong>${ready?homeDelta(inc,d.prev?.collected):''}<i class="home-bar"><b style="width:${(inc/max*100).toFixed(1)}%"></b></i></div><div class="home-fig is-out"><span>Egresos</span><strong>${val(out)}</strong>${ready?homeDelta(out,d.prev?.spent,false):''}<i class="home-bar"><b style="width:${(out/max*100).toFixed(1)}%"></b></i></div></div><p class="home-note">Ingresos = cobros recibidos · Egresos = gastos registrados · Neto = ingresos − egresos. Las compras de mercancía son inventario, no egresos.</p>${homeTrend(d,ready)}</section>`;
  const totalInc=d.rows.reduce((a,x)=>a+Math.max(0,x.t?.collected||0),0);
- const companyRow=x=>{const c=x.c,path=lineage(c),share=totalInc&&x.t?Math.max(0,x.t.collected)/totalInc*100:0,active=c.id===choraActive.id;const figs=x.ok?`<dl class="home-co-figs"><div><dt>Ingresos</dt><dd>${cMoney(x.t.collected)}</dd></div><div><dt>Egresos</dt><dd>${cMoney(x.t.spent)}</dd></div><div class="${x.t.net<0?'is-negative':''}"><dt>Neto</dt><dd>${cMoney(x.t.net)}</dd></div></dl>`:`<p class="home-co-missing">${x.s?'Sin datos registrados todavía':'Leyendo…'}</p>`;
-  return `<li class="home-co"><button type="button" class="home-co-open" data-chora="company-open" data-id="${e(c.id)}"><span class="home-co-avatar" aria-hidden="true">${e((c.name||'?').trim().slice(0,1).toUpperCase())}</span><span class="home-co-id"><strong>${e(c.name)}</strong><small>${e(path.join(' › ')||'Sin mercado asignado')}</small></span><span class="home-co-tags">${badge(c.stage)}${active?'<span class="home-tag">Activa</span>':''}</span>${figs}${x.ok&&totalInc?`<span class="home-share" title="Participación en los ingresos del grupo"><i><b style="width:${share.toFixed(1)}%"></b></i><small>${share.toLocaleString('es-DO',{maximumFractionDigits:1})} % del grupo</small></span>`:''}<span class="home-co-go" aria-hidden="true">${icon('arrow',18)}</span></button></li>`;};
- const list=n?`<ul class="home-cos">${d.rows.slice().sort((a,b)=>(b.t?.collected||0)-(a.t?.collected||0)).map(companyRow).join('')}</ul>`:`<div class="home-empty"><strong>Todavía no hay empresas</strong><p>Crea tu primera empresa. Cada empresa tiene su propia operación (ventas, inventario, finanzas) y se resume aquí.</p>${aBtn('Crear empresa','company-edit','',true)}</div>`;
+ /* Öken 19.5 · «Tus empresas» como tabla con una columna por empresa (como «De la suma de empresas al consolidado») */
+ const sorted=d.rows.slice().sort((a,b)=>(b.t?.collected||0)-(a.t?.collected||0));
+ const coHead=x=>{const c=x.c,active=c.id===choraActive.id;return `<th scope="col" class="home-co${active?' is-active':''}"><button type="button" class="home-co-link" data-chora="company-open" data-id="${e(c.id)}" title="${e(lineage(c).join(' › ')||'Sin mercado asignado')}"><span class="home-co-avatar" aria-hidden="true">${e((c.name||'?').trim().slice(0,1).toUpperCase())}</span><span class="home-co-name">${e(c.name)}${active?'<span class="home-tag">Activa</span>':''}</span></button></th>`;};
+ const cell=(x,f,cls='')=>`<td class="home-num ${cls}">${x.ok?f(x):`<span class="home-co-missing">${x.s?'—':'…'}</span>`}</td>`;
+ const shareOf=x=>totalInc?Math.max(0,x.t.collected)/totalInc*100:0;
+ const rowsDef=[
+  ['Estado',x=>`<td class="home-st">${badge(x.c.stage)}</td>`,''],
+  ['Ingresos',x=>cell(x,y=>cMoney(y.t.collected)),`<td class="home-num">${cMoney(d.cur.collected)}</td>`],
+  ['Egresos',x=>cell(x,y=>cMoney(y.t.spent)),`<td class="home-num">${cMoney(d.cur.spent)}</td>`],
+  ['Neto',x=>cell(x,y=>cMoney(y.t.net),x.ok&&x.t.net<0?'is-negative':''),`<td class="home-num ${d.cur.net<0?'is-negative':''}">${cMoney(d.cur.net)}</td>`,'is-strong'],
+  ['Participación',x=>cell(x,y=>`<span class="home-share"><i aria-hidden="true"><b style="width:${shareOf(y).toFixed(1)}%"></b></i><small>${shareOf(y).toLocaleString('es-DO',{maximumFractionDigits:1})} %</small></span>`),`<td class="home-num">${totalInc?'100 %':'—'}</td>`]];
+ const list=n?`<div class="home-co-wrap"><table class="home-co-table"><caption class="sr-only">Resultado por empresa en el período</caption><thead><tr><th scope="col" class="home-concept">Concepto</th>${sorted.map(coHead).join('')}<th scope="col" class="home-num home-total">Total del grupo</th></tr></thead><tbody>${rowsDef.map(([l,f,tot,cls])=>`<tr class="${cls||''}"><th scope="row">${l}</th>${sorted.map(f).join('')}${ready&&tot?tot.replace('<td class="','<td class="home-total '):'<td class="home-total"></td>'}</tr>`).join('')}</tbody></table></div>`:`<div class="home-empty"><strong>Todavía no hay empresas</strong><p>Crea tu primera empresa. Cada empresa tiene su propia operación (ventas, inventario, finanzas) y se resume aquí.</p>${aBtn('Crear empresa','company-edit','',true)}</div>`;
  const att=[];for(const x of d.rows){if(!x.ok)continue;if(x.t.net<0)att.push(['alta',`${x.c.name}: neto negativo de ${cMoney(x.t.net)}`,'Sus egresos superan sus ingresos en este período.',x.c.id,'finanzas','Ver finanzas']);if(x.old.length)att.push(['media',`${x.c.name}: ${cMoney(x.old.reduce((a,y)=>a+y.due,0))} por cobrar con más de 30 días`,`${x.old.length} ${x.old.length===1?'factura vencida':'facturas vencidas'}.`,x.c.id,'ventas','Ver cobros']);if(!x.c.customer||!x.c.promise)att.push(['info',`${x.c.name}: estrategia incompleta`,'Falta definir cliente objetivo o propuesta de valor.',x.c.id,'experiencia','Completar']);}
  const order={alta:0,media:1,info:2};att.sort((a,b)=>order[a[0]]-order[b[0]]);
  const attention=`<section class="home-section" aria-labelledby="home-att-h"><header class="home-sh"><h2 id="home-att-h">Requiere atención</h2></header>${att.length?`<ul class="home-att">${att.slice(0,5).map(([sev,t,why,id,route,label])=>`<li data-sev="${sev}"><div><strong>${e(t)}</strong><p>${e(why)}</p></div>${route==='experiencia'?`<button type="button" class="ch-button" data-view="experiencia">${e(label)}</button>`:`<button type="button" class="ch-button" data-chora="company-open" data-id="${e(id)}" data-route="${route}">${e(label)}</button>`}</li>`).join('')}</ul>`:`<p class="home-ok">${ready?'Todo en orden: ninguna empresa presenta alertas en este período.':'Revisando…'}</p>`}</section>`;
@@ -4762,6 +4771,51 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
  :root:root body:not(#ok-x) .chora-section :is(.st-root,.st-mcols){min-width:calc(var(--n,3) * 232px + (var(--n,3) - 1) * 16px)}
  :root:root body:not(#ok-x) .chora-section .st-root{text-align:center}
  :root:root body:not(#ok-x) .chora-section .st-root::after{left:calc(50% - .75px)}
+}
+
+/* ── Öken 19.5 · Inicio: «Tus empresas» como tabla, una columna por empresa ── */
+:root:root body:not(#ok-x) #view-chora .home-co-wrap{overflow-x:auto;max-width:100%;min-width:0;scrollbar-width:thin}
+:root:root body:not(#ok-x) #view-chora .home-co-table{width:100%;border-collapse:separate;border-spacing:0;font:400 14px/1.3 var(--d-font);color:var(--d-text);font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) :is(th,td){padding:12px 14px;border:0!important;background:transparent;box-shadow:none!important;white-space:nowrap;vertical-align:middle}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) thead th{background:var(--d-subtle);font:600 13px/1.2 var(--d-font);color:var(--d-text-2);text-align:right;vertical-align:bottom}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) thead th:first-child{border-radius:12px 0 0 12px;text-align:left}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) thead th:last-child{border-radius:0 12px 12px 0}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) tbody th{text-align:left;font:500 14px/1.3 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) tbody tr:not(:last-child) :is(th,td){border-bottom:1px solid var(--d-border)!important}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) :is(td,th).home-num,:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) td.home-st{text-align:right}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) tr.is-strong :is(th,td){font-weight:700}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) .home-total{font-weight:700;color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) tbody td.home-total{background:color-mix(in srgb,var(--d-subtle) 60%,transparent)}
+:root:root body:not(#ok-x) #view-chora .home-co-table .is-negative{color:var(--d-danger,#b42318)!important}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-co{position:relative}
+:root:root body:not(#ok-x) #view-chora .home-co-link{all:unset;box-sizing:border-box;display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px;cursor:pointer;min-height:44px;border-radius:10px;padding:2px 4px;margin:-2px -4px}
+:root:root body:not(#ok-x) #view-chora .home-co-link:hover .home-co-name{color:var(--d-accent-text,var(--d-accent));text-decoration:underline;text-underline-offset:3px}
+:root:root body:not(#ok-x) #view-chora .home-co-link:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-co-avatar{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 14px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-chora .home-co-name{font:650 14px/1.2 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-tag{display:block;margin-top:4px;font:600 11px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent))}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-share{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-share i{width:56px;height:4px}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-share small{font:600 13px/1 var(--d-font);color:var(--d-text-2)}
+/* primera columna fija al desplazar */
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) :is(thead,tbody) th:first-child{position:sticky;left:0;z-index:1}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) tbody th:first-child{background:var(--d-surface)}
+@media (max-width:760px){
+ :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) :is(th,td){padding:10px 12px}
+ :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) td.home-num{font-size:13.5px}
+}
+:root:root body:not(#ok-x) #view-chora .home-co-link{flex-direction:row!important;align-items:center!important;gap:8px!important}
+:root:root body:not(#ok-x) #view-chora .home-co-name{display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left}
+:root:root body:not(#ok-x) #view-chora .home-co-table .home-tag{margin-top:2px!important}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{background:var(--d-surface)!important}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) thead th{vertical-align:middle}
+/* Total del grupo fijo a la derecha */
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:sticky;right:0;z-index:1}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) tbody td.home-total{background:var(--d-surface)!important;box-shadow:inset 1px 0 0 var(--d-border)!important}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) thead th.home-total{background:var(--d-subtle)!important}
+@media (max-width:760px){
+ :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:static}
+ :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{white-space:normal;min-width:96px;max-width:110px;box-shadow:inset -1px 0 0 var(--d-border)!important}
 }
 </style>
 <script id="oken-core-js">

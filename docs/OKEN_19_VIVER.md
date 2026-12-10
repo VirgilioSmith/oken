@@ -136,3 +136,15 @@ A petición del usuario:
 - La lectura «Los gastos operativos crecen más rápido que los ingresos» ahora enlaza a Crecimiento.
 - No cambia ninguna fórmula ni dato. El motor financiero sigue calculando las mismas métricas.
 - **Verificación:** 6/6 suites en verde y auditoría completa con 0 hallazgos.
+
+## 10. Öken 19.5 · Inicio: «Tus empresas» como tabla por columnas
+
+- A petición del usuario, «Tus empresas» sigue el formato de «De la suma de empresas al consolidado»:
+  - una columna por empresa, ordenadas por ingresos;
+  - las filas son los conceptos: Estado, Ingresos, Egresos, Neto (en negrita) y Participación;
+  - una última columna, «Total del grupo».
+- El encabezado de cada empresa (inicial y nombre) abre la empresa; el mercado aparece al pasar el cursor.
+- Con muchas empresas la tabla se desplaza en horizontal. La columna «Concepto» queda fija a la izquierda y, en PC, «Total del grupo» queda fija a la derecha.
+- El total usa la misma cifra que la tarjeta de resultado: RD$ 1,597,245.00 / RD$ 507,032.39 / RD$ 1,090,212.61 en la demo, igual a la suma de las columnas.
+- Sin cambios en datos ni fórmulas.
+- **Verificación:** 6/6 suites y auditoría completa con 0 hallazgos. Se actualizó el selector de espera de `enterprise-intel`, porque la lista pasó a ser una tabla.
