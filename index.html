@@ -2187,7 +2187,7 @@ function overview(){
  const attention=`<section class="home-section" aria-labelledby="home-att-h"><header class="home-sh"><h2 id="home-att-h">Requiere atención</h2></header>${att.length?`<ul class="home-att">${att.slice(0,5).map(([sev,t,why,id,route,label])=>`<li data-sev="${sev}"><div><strong>${e(t)}</strong><p>${e(why)}</p></div>${route==='experiencia'?`<button type="button" class="ch-button" data-view="experiencia">${e(label)}</button>`:`<button type="button" class="ch-button" data-chora="company-open" data-id="${e(id)}" data-route="${route}">${e(label)}</button>`}</li>`).join('')}</ul>`:`<p class="home-ok">${ready?'Todo en orden: ninguna empresa presenta alertas en este período.':'Revisando…'}</p>`}</section>`;
  let hidden=false;try{hidden=localStorage.getItem(HOME_GUIDE_KEY)==='1'}catch(_){}
  const guide=hidden?'':`<section class="home-guide" aria-labelledby="home-guide-h"><header class="home-sh"><h2 id="home-guide-h">Cómo funciona Öken</h2><button type="button" class="home-link" data-home="hide-guide">Ocultar</button></header><ol><li><span>1</span><div><strong>Grupo</strong><p>Aquí ves el resultado de todas tus empresas juntas y dónde enfocarte.</p></div></li><li><span>2</span><div><strong>Estrategia</strong><p>Define en qué mercado, nicho y producto compite cada empresa.</p><button type="button" class="home-link" data-view="mercado">Ir a Estrategia</button></div></li><li><span>3</span><div><strong>Empresa</strong><p>Entra a una empresa para operar: ventas, cobros, inventario, compras y gastos.</p></div></li><li><span>4</span><div><strong>Analítica</strong><p>Compara períodos y empresas, y recibe lecturas con posibles decisiones.</p><button type="button" class="home-link" data-view="inteligencia">Ir a Analítica</button></div></li></ol></section>`;
- return `<div class="home"><header class="home-head"><div><span class="home-kicker">Grupo · ${e(per)}</span><h1>Inicio</h1><p>${n} ${n===1?'empresa':'empresas'}${(()=>{const k=d.rows.filter(x=>x.ok).length;return ready&&k<n?` · ${k} con datos, ${n-k} sin registros todavía`:' · resultado consolidado'})()}</p></div><div class="home-actions">${hidden?'<button type="button" class="ch-button" data-home="show-guide">Cómo funciona</button>':''}${aBtn('Nueva empresa','company-edit','',true)}</div></header>${(!CHORA_DEMO&&ready&&!d.rows.some(x=>x.ok&&((x.s.data.ventas||[]).length||(x.s.data.egresos||[]).length)))?`<aside class="home-demo" aria-label="Demostración"><div><strong>¿Quieres ver Öken funcionando?</strong><p>Tus empresas aún no tienen registros. Abre la demostración: 8 empresas ficticias (gorras tácticas SSS Tactical, teléfonos móviles, accesorios, café, suplementos…) con 14 meses de ventas, compras y gastos simulados. Tus datos reales no se tocan.</p></div><a class="ch-button primary" href="${location.pathname}?edicion=demo">Abrir demostración</a></aside>`:''}${hero}<section class="home-section" aria-labelledby="home-cos-h"><header class="home-sh"><h2 id="home-cos-h">Tus empresas</h2><button type="button" class="home-link" data-view="empresas">Gestionar</button></header>${list}</section><div class="home-cols">${attention}${guide}</div></div>`;
+ return `<div class="home"><header class="home-head"><div><span class="home-kicker">Grupo · ${e(per)}</span><h1>Inicio</h1><p>${n} ${n===1?'empresa':'empresas'}${(()=>{const k=d.rows.filter(x=>x.ok).length;return ready&&k<n?` · ${k} con datos, ${n-k} sin registros todavía`:' · resultado consolidado'})()}</p></div><div class="home-actions">${hidden?'<button type="button" class="ch-button" data-home="show-guide">Cómo funciona</button>':''}${CHORA_DEMO?'':`<a class="ch-button" href="${location.pathname}?edicion=demo" data-home-demo>Ver demostración</a>`}${aBtn('Nueva empresa','company-edit','',true)}</div></header>${(!CHORA_DEMO&&ready&&!d.rows.some(x=>x.ok&&((x.s.data.ventas||[]).length||(x.s.data.egresos||[]).length)))?`<aside class="home-demo" aria-label="Demostración"><div><strong>¿Quieres ver Öken funcionando?</strong><p>Tus empresas aún no tienen registros. Abre la demostración: 8 empresas ficticias (gorras tácticas SSS Tactical, teléfonos móviles, accesorios, café, suplementos…) con 14 meses de ventas, compras y gastos simulados. Tus datos reales no se tocan.</p></div><a class="ch-button primary" href="${location.pathname}?edicion=demo">Abrir demostración</a></aside>`:''}${hero}<section class="home-section" aria-labelledby="home-cos-h"><header class="home-sh"><h2 id="home-cos-h">Tus empresas</h2><button type="button" class="home-link" data-view="empresas">Gestionar</button></header>${list}</section><div class="home-cols">${attention}${guide}</div></div>`;
 }
 function groupTotals(){const rows=registry.companies.map(c=>({c,s:snapshots[c.id],m:operational(snapshots[c.id])}));const status=rows.some(x=>!x.s)?'loading':rows.some(x=>x.s.status==='error')?'error':'ok';const total=k=>rows.reduce((a,x)=>a+Math.round((x.m?.[k]||0)*100),0)/100;return{rows,status,collected:total('collected'),spent:total('spent'),net:(Math.round(total('collected')*100)-Math.round(total('spent')*100))/100};}
 function financeMetrics(t){return `<div class="ch-kpis oken-group-metrics" aria-label="Resumen financiero">${[['Ingresos',t.collected],['Egresos',t.spent],['Neto',t.net]].map(([label,value])=>`<article class="ch-kpi"><span>${label}</span><strong class="${label==='Neto'&&value<0?'ch-negative':''}">${t.status==='ok'?money(value):'—'}</strong></article>`).join('')}</div>`;}
@@ -3795,6 +3795,7 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
  :root:root body:not(#ok-x) .on-subnav:not([hidden]){position:static}
  html{scroll-padding-top:calc(var(--oken-header-height,0px) + 8px)}
 }
+:root:root body:not(#ok-x) a.on-demo{text-decoration:none;color:inherit}
 </style>
 <style id="oken-enterprise-css">
 /* Öken 16 · Enterprise Intelligence — vistas de Resumen, Ventas y cobros y Analítica avanzada.
@@ -4041,6 +4042,7 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 .oken-demo-loading{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(10,14,20,.55);backdrop-filter:blur(2px)}
 .oken-demo-loading>div{display:grid;gap:6px;max-width:360px;margin:16px;padding:22px 24px;border-radius:16px;background:#fff;color:#14181f;font:15px/1.45 system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .oken-demo-loading strong{font-size:17px}
+:root:root body:not(#ok-x) #view-chora a[data-home-demo]{text-decoration:none}
 </style>
 <style id="oken-analytics-css">
 /* Öken 17 · Analítica avanzada — Corporate Intelligence.
@@ -6475,9 +6477,14 @@ function sidebarMarkup(ctx){
    <button type="button" class="on-item" data-on="appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="on-appearance-pop"><span class="on-item-ico">${svg('contrast',18)}</span><span class="on-item-label">Apariencia</span></button>
    <div class="on-pop" id="on-appearance-pop" role="dialog" aria-label="Apariencia" hidden>${appearanceMarkup('side')}</div>
   </div>
+  <a class="on-item on-demo" href="${demoHref()}" data-on-demo><span class="on-item-ico">${svg('layers',18)}</span><span class="on-item-label">${demoLabel()}</span></a>
   <div class="on-local" title="Datos guardados en este dispositivo"><i aria-hidden="true"></i><span id="local-status">Guardado local</span></div>
  </div>`;
 }
+/* Acceso permanente a la demostración (8 empresas ficticias) o de vuelta a los datos reales. */
+const isDemo=()=>{try{return !!CHORA_DEMO}catch(_){return /[?&]edicion=demo\b/.test(location.search)}};
+const demoHref=()=>isDemo()?location.pathname:location.pathname+'?edicion=demo';
+const demoLabel=()=>isDemo()?'Volver a mis datos reales':'Ver datos de demostración';
 function renderSidebar(ctx){
  const host=doc.getElementById('sidebar');if(!host)return;
  const sig=[ctx,collapsed,activeCompany().id,companies().map(c=>c.id+':'+c.name).join(','),[...Object.keys(ROUTES)].filter(can).length].join('|');
@@ -6533,6 +6540,7 @@ function moreMarkup(ctx){
     ${can('integridad')?itemMarkup('integridad',{cls:'on-row on-row-nav'}):''}
     ${appearanceMarkup('more')}
    </section>
+   <a class="on-row on-row-nav on-demo" href="${demoHref()}" data-on-demo>${svg('layers',18)}<span>${demoLabel()}</span></a>
    <p class="on-version">Öken ${NAV_VERSION} · ${esc(ctx==='group'?'Grupo':active.name)}</p>
   </div>
  </div>`;
@@ -6624,7 +6632,8 @@ function syncCommands(){
   {label:'Registrar venta',desc:co.name+' · Ventas',icon:'◇',keys:'nueva venta factura',ent:true,run:()=>window.OkenEnterprise?.openSaleForm()},
   {label:'Datos y seguridad',desc:'Ajustes',icon:'◇',ent:true,run:()=>clickProxy({eb9Config:'datos'})},
   {label:'Cambiar tema: claro, oscuro o negro',desc:'Apariencia',icon:'◇',ent:true,run:()=>setTheme({light:'dark',dark:'black',black:'light',system:'light'}[theme])},
-  {label:'Contraer o expandir menú lateral',desc:'Apariencia',icon:'◇',ent:true,run:toggleCollapse}
+  {label:'Contraer o expandir menú lateral',desc:'Apariencia',icon:'◇',ent:true,run:toggleCollapse},
+  {label:isDemo()?'Volver a mis datos reales':'Ver datos de demostración (8 empresas ficticias)',desc:'Demostración',icon:'◇',ent:true,run:()=>{location.href=demoHref()}}
  ];
  commands.length=0;commands.push(...routes,...firms,...extra,...keep);
 }

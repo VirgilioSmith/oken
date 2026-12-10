@@ -227,3 +227,4 @@
  § .on-subnav:not([hidden]){position:static}
  html{scroll-padding-top:calc(var(--oken-header-height,0px) + 8px)}
 }
+§ a.on-demo{text-decoration:none;color:inherit}

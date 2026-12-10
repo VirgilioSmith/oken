@@ -184,9 +184,14 @@ function sidebarMarkup(ctx){
    <button type="button" class="on-item" data-on="appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="on-appearance-pop"><span class="on-item-ico">${svg('contrast',18)}</span><span class="on-item-label">Apariencia</span></button>
    <div class="on-pop" id="on-appearance-pop" role="dialog" aria-label="Apariencia" hidden>${appearanceMarkup('side')}</div>
   </div>
+  <a class="on-item on-demo" href="${demoHref()}" data-on-demo><span class="on-item-ico">${svg('layers',18)}</span><span class="on-item-label">${demoLabel()}</span></a>
   <div class="on-local" title="Datos guardados en este dispositivo"><i aria-hidden="true"></i><span id="local-status">Guardado local</span></div>
  </div>`;
 }
+/* Acceso permanente a la demostración (8 empresas ficticias) o de vuelta a los datos reales. */
+const isDemo=()=>{try{return !!CHORA_DEMO}catch(_){return /[?&]edicion=demo\b/.test(location.search)}};
+const demoHref=()=>isDemo()?location.pathname:location.pathname+'?edicion=demo';
+const demoLabel=()=>isDemo()?'Volver a mis datos reales':'Ver datos de demostración';
 function renderSidebar(ctx){
  const host=doc.getElementById('sidebar');if(!host)return;
  const sig=[ctx,collapsed,activeCompany().id,companies().map(c=>c.id+':'+c.name).join(','),[...Object.keys(ROUTES)].filter(can).length].join('|');
@@ -242,6 +247,7 @@ function moreMarkup(ctx){
     ${can('integridad')?itemMarkup('integridad',{cls:'on-row on-row-nav'}):''}
     ${appearanceMarkup('more')}
    </section>
+   <a class="on-row on-row-nav on-demo" href="${demoHref()}" data-on-demo>${svg('layers',18)}<span>${demoLabel()}</span></a>
    <p class="on-version">Öken ${NAV_VERSION} · ${esc(ctx==='group'?'Grupo':active.name)}</p>
   </div>
  </div>`;
@@ -333,7 +339,8 @@ function syncCommands(){
   {label:'Registrar venta',desc:co.name+' · Ventas',icon:'◇',keys:'nueva venta factura',ent:true,run:()=>window.OkenEnterprise?.openSaleForm()},
   {label:'Datos y seguridad',desc:'Ajustes',icon:'◇',ent:true,run:()=>clickProxy({eb9Config:'datos'})},
   {label:'Cambiar tema: claro, oscuro o negro',desc:'Apariencia',icon:'◇',ent:true,run:()=>setTheme({light:'dark',dark:'black',black:'light',system:'light'}[theme])},
-  {label:'Contraer o expandir menú lateral',desc:'Apariencia',icon:'◇',ent:true,run:toggleCollapse}
+  {label:'Contraer o expandir menú lateral',desc:'Apariencia',icon:'◇',ent:true,run:toggleCollapse},
+  {label:isDemo()?'Volver a mis datos reales':'Ver datos de demostración (8 empresas ficticias)',desc:'Demostración',icon:'◇',ent:true,run:()=>{location.href=demoHref()}}
  ];
  commands.length=0;commands.push(...routes,...firms,...extra,...keep);
 }
