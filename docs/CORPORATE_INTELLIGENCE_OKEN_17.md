@@ -43,7 +43,7 @@ src/oken-analytics.css — diseño editorial, claro/oscuro/negro, escritorio y m
 
 | Sección | Subsecciones | Contenido |
 | --- | --- | --- |
-| Consolidación | — | Suma → eliminaciones → consolidado, vínculos intragrupo, participaciones |
+| Consolidación | — | Suma → eliminaciones → consolidado |
 | Rentabilidad y crecimiento | Rentabilidad · Crecimiento · Eficiencia operativa | Márgenes, crecimiento, eficiencia |
 | Mercado y posicionamiento | — | Desempeño por mercado › macronicho › nicho › empresa |
 | Informes | Informe corporativo · Movimientos de capital · Cierres de período · Notas y metodología | Informe, aportes/préstamos/distribuciones, cierres, conciliaciones |
@@ -57,7 +57,7 @@ src/oken-analytics.css — diseño editorial, claro/oscuro/negro, escritorio y m
 - comparación con el período anterior o con el mismo período del año anterior, con el mismo corte;
 - moneda.
 
-**Cambio posterior (a petición del usuario).** Se retiraron de la interfaz las secciones Panorama, Estados financieros, Efectivo y capital, Riesgos y escenarios e Inteligencia, la subsección Inteligencia comercial y la tabla «Operaciones intragrupo» de Consolidación. El registro de aportes, préstamos y distribuciones pasó a Informes › Movimientos de capital. El motor sigue calculando los cuatro estados y las eliminaciones: el consolidado ya las descuenta, las 7 conciliaciones siguen visibles en Informes › Notas y metodología, y el informe corporativo conserva el estado de resultados y el balance.
+**Cambio posterior (a petición del usuario).** Se retiraron de la interfaz las secciones Panorama, Estados financieros, Efectivo y capital, Riesgos y escenarios e Inteligencia, la subsección Inteligencia comercial y la tabla «Operaciones intragrupo» de Consolidación. El registro de aportes, préstamos y distribuciones pasó a Informes › Movimientos de capital. También se retiraron los editores de vínculos intragrupo y de participación: los valores guardados (`registry.intercompany`, `company.participacion` y `cliente.grupoEmpresaId`) se conservan y el motor los sigue aplicando. El motor sigue calculando los cuatro estados y las eliminaciones: el consolidado ya las descuenta, las 7 conciliaciones siguen visibles en Informes › Notas y metodología, y el informe corporativo conserva el estado de resultados y el balance.
 
 ## 4 · Fórmulas certificadas
 

@@ -176,8 +176,6 @@
 § .ax-form label>span:first-child{font:600 12px/1.2 var(--d-font);color:var(--d-muted)}
 § .ax-form label[hidden]{display:none}
 § .ax-form .ax-wide{grid-column:span 2}
-§ .ax-pct{display:flex;align-items:center;gap:6px}
-§ .ax-pct input{width:100%}
 
 /* Informes */
 § .ax-report-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}

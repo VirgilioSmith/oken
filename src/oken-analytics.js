@@ -201,29 +201,15 @@ const exportBtn=k=>`<button type="button" class="ax-link" data-ax-export="${k}">
 /* ───────── 3 · Consolidación ───────── */
 function consolidacion(M){
  const scope=window.OkenEnterprise?.scope?.()||'group';
- if(scope==='company'||M.cos.length<2)return empty('La consolidación necesita al menos dos empresas en el alcance. Cambia a «Grupo».')+participationEditor(M);
+ if(scope==='company'||M.cos.length<2)return empty('La consolidación necesita al menos dos empresas en el alcance. Cambia a «Grupo».');
  const per=M.per;
  const sumOf=f=>per.reduce((a,x)=>a+f(x.st),0);
  const keys=[['Ingresos netos',s=>s.income.netRevenue],['Beneficio bruto',s=>s.income.grossProfit],['EBIT',s=>s.income.ebit],['Beneficio neto',s=>s.income.netIncome],['Activos totales',s=>s.balance.totalAssets],['Pasivos totales',s=>s.balance.totalLiabilities],['Patrimonio',s=>s.balance.equity],['Efectivo',s=>s.balance.cash]];
  const cols=['Concepto',...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
  const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>money(f(x.st))),money(sum),money(cons-sum),`<strong>${money(cons)}</strong>`]});
  return `<p class="ax-lede">El grupo no es la suma de sus empresas: se eliminan las ventas, costos, saldos y cobros entre ellas, y el beneficio que todavía no se ha realizado fuera del grupo.</p>
- ${sec('De la suma de empresas al consolidado',table(cols,rows,{num:cols.map((_,i)=>i).slice(1),caption:'Consolidación'}),{lead:'Columnas individuales antes de eliminaciones. Eliminaciones = consolidado − suma.',aside:exportBtn('consolidacion')})}
- ${linkEditor(M)}${participationEditor(M)}
- ${note('Gastos corporativos compartidos: Öken no los reparte automáticamente; regístralos en la empresa que los paga. Monedas: todas las empresas operan en RD$, sin conversión.')}`;
+ ${sec('De la suma de empresas al consolidado',table(cols,rows,{num:cols.map((_,i)=>i).slice(1),caption:'Consolidación'}),{lead:'Columnas individuales antes de eliminaciones. Eliminaciones = consolidado − suma.',aside:exportBtn('consolidacion')})}`;
 }
-function linkEditor(M){
- const r=M.r,opts=M.cos.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
- const current=M.links.map(l=>{const s=M.cos.find(c=>c.id===l.seller),cl=(s?.data?.clientes||[]).find(x=>x.id===l.clienteId);return[esc(s?.name||l.seller),esc(cl?.nombre||l.clienteId),esc(M.cos.find(c=>c.id===l.buyer)?.name||l.buyer),l.source==='registro'?`<button type="button" class="ax-link" data-ax-unlink="${esc(l.seller+'|'+l.clienteId)}">Quitar</button>`:'Definido en el cliente']});
- const clientOpts=M.cos.flatMap(c=>(c.data?.clientes||[]).map(cl=>`<option value="${esc(c.id+'|'+cl.id)}">${esc(c.name)} · ${esc(cl.nombre)}</option>`)).join('');
- return sec('Vínculos intragrupo',`${current.length?table(['Vendedor','Cliente','Es la empresa'],current.map(r=>r.slice(0,3).concat([r[3]])),{caption:'Vínculos intragrupo'}).replace('<th scope="col">Es la empresa</th>','<th scope="col">Es la empresa</th><th scope="col">Acción</th>'):empty('No hay clientes vinculados a empresas del grupo.')}
-  <form class="ax-form" data-ax-form="link"><label><span>Cliente de una empresa</span><select name="client" required>${clientOpts}</select></label><label><span>Corresponde a la empresa</span><select name="buyer" required>${opts}</select></label><button type="submit" class="ax-btn">Vincular</button></form>`,{lead:'Un cliente que es otra empresa del grupo convierte sus compras en operaciones intragrupo.'});
-}
-function participationEditor(M){
- const r=M.r;
- return sec('Participación del grupo en cada empresa',`<form class="ax-form ax-own" data-ax-form="own">${r.companies.map(c=>`<label><span>${esc(c.name)}</span><span class="ax-pct"><input type="number" name="${esc(c.id)}" min="1" max="100" step="0.01" value="${esc(c.participacion??100)}" aria-label="Participación en ${esc(c.name)} (%)"> %</span></label>`).join('')}<button type="submit" class="ax-btn">Guardar participaciones</button></form>`,{lead:'Con menos del 100 %, la parte de los otros socios se presenta como participación no controladora en resultados y patrimonio.'});
-}
-
 /* ───────── 4 · Rentabilidad, crecimiento y eficiencia ───────── */
 function productLines(M,from,to){
  const out=new Map();
@@ -505,9 +491,8 @@ function render(root,rows){
 
 /* ───────── Eventos ───────── */
 const rerender=()=>{try{window.OkenEnterprise?.renderIntel?.()}catch(e){console.error(e)}};
-const choraSave=fn=>{const r=reg();fn(r);if(typeof choraWrite==='function'&&!choraWrite(r))throw Error('No se pudo guardar el registro del grupo');MODEL=null;};
 doc.addEventListener('click',async e=>{
- const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-drill],[data-ax-export],[data-ax-unlink],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia,.ax-dialog'))return;
+ const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-drill],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia,.ax-dialog'))return;
  const d=t.dataset;
  if(d.axSec){S.section=d.axSec;rerender();doc.getElementById('ax-tab-'+S.section)?.focus();return}
  if(d.axSub){S.sub[S.section]=d.axSub;rerender();return}
@@ -519,7 +504,6 @@ doc.addEventListener('click',async e=>{
  if(d.ax==='all-cos'){S.selected=null;rerender();return}
  if(d.ax==='print'){doc.body.classList.add('ax-printing');window.print();setTimeout(()=>doc.body.classList.remove('ax-printing'),300);return}
  if(d.ax==='close-dlg'){t.closest('dialog')?.close();return}
- if(d.axUnlink){const [seller,clienteId]=d.axUnlink.split('|');try{choraSave(r=>{r.intercompany=(r.intercompany||[]).filter(l=>!(l.seller===seller&&l.clienteId===clienteId))});toast('Vínculo intragrupo eliminado');rerender()}catch(err){toast(err.message,true)}return}
  if(d.axClose){await closePeriod(d.axClose);return}
  if(d.axReopen){const motivo=window.prompt('Motivo de la reapertura (queda en el historial):');if(!motivo||!motivo.trim())return;await change('Período reabierto','cierre',d.axReopen,()=>{const c=(state.cierres||[]).find(x=>x.hasta===d.axReopen&&!x.reabierto);if(!c)throw Error('Cierre no encontrado');c.reabierto=true;c.reabiertoEn=new Date().toISOString();c.motivoReapertura=motivo.trim()});MODEL=null;rerender();return}
 });
@@ -543,8 +527,6 @@ function syncCorpForm(form){if(!form)return;const v=form.tipo.value;for(const el
 doc.addEventListener('submit',async e=>{
  const form=e.target.closest('[data-ax-form]');if(!form)return;e.preventDefault();
  try{
-  if(form.dataset.axForm==='link'){const [seller,clienteId]=form.client.value.split('|'),buyer=form.buyer.value;if(seller===buyer)throw Error('Una empresa no puede venderse a sí misma');choraSave(r=>{r.intercompany=(r.intercompany||[]).filter(l=>!(l.seller===seller&&l.clienteId===clienteId));r.intercompany.push({seller,clienteId,buyer})});toast('Vínculo intragrupo guardado');rerender();}
-  if(form.dataset.axForm==='own'){choraSave(r=>{for(const c of r.companies){const v=Number(form.elements[c.id]?.value);if(!(v>0&&v<=100))throw Error('Participación entre 0 y 100 % para '+c.name);c.participacion=Math.round(v*100)/100}});toast('Participaciones guardadas');rerender();}
   if(form.dataset.axForm==='corp'){
    const tipo=form.tipo.value,fecha=form.fecha.value,monto=Number(form.monto.value),concepto=form.concepto.value.trim();
    if(!F.CORP_TYPES[tipo])throw Error('Tipo no válido');if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha no válida');if(!(monto>0)||!Number.isFinite(monto))throw Error('Importe mayor que cero');if(!concepto)throw Error('Indica el concepto');
