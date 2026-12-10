@@ -122,3 +122,17 @@ Resultados sobre la versión final (todas las pruebas ejecutadas):
   - El macronicho conserva «Editar».
   - Las empresas sin nicho aparecen en una columna «Sin clasificar».
   - No cambia ningún dato ni regla.
+
+## 9. Öken 19.4 · Analítica: se retiran bloques de Rentabilidad y crecimiento
+
+A petición del usuario:
+- Se quita la pestaña **«Eficiencia operativa»**: estructura de costos, ciclo operativo y eficiencia por empresa.
+- En **Rentabilidad** solo queda la tabla «Rentabilidad por empresa». Se quitan:
+  - la matriz de crecimiento y rentabilidad;
+  - «Productos con más ingresos» y «Menor margen»;
+  - «Clientes por beneficio bruto» y «Centros de costo»;
+  - la nota sobre el canal comercial.
+- **Código sin uso, eliminado:** `eficiencia()`, `matrix()`, `dTxt` y los estilos `.ax-dl` y `.ax-dot`.
+- La lectura «Los gastos operativos crecen más rápido que los ingresos» ahora enlaza a Crecimiento.
+- No cambia ninguna fórmula ni dato. El motor financiero sigue calculando las mismas métricas.
+- **Verificación:** 6/6 suites en verde y auditoría completa con 0 hallazgos.

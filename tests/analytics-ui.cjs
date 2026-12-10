@@ -212,7 +212,7 @@ async function run() {
       await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
       await p.evaluate(t => OkenNav.setTheme(t), theme);
       const found = [];
-      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento', 'eficiencia']], ['mercado'], ['informes', ['informe', 'capital', 'cierres', 'notas']]]) {
+      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento']], ['mercado'], ['informes', ['informe', 'capital', 'cierres', 'notas']]]) {
         for (const sub of subs || [null]) {
           await setState(p, { section, sub: sub ? { [section]: sub } : {} }); await p.evaluate(() => window.scrollTo(0, 0)); await p.mouse.move(1, 1);
           const v = await p.evaluate(async () => (await axe.run(document.querySelector('#view-inteligencia'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ':' + v.nodes.map(n => n.target.join(' ')).slice(0, 2).join(' | ')));

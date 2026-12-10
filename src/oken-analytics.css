@@ -112,8 +112,8 @@
 § .ax-g{stroke:var(--d-border);stroke-width:1}
 § .ax-g80{stroke:var(--d-border-strong);stroke-dasharray:4 4}
 § .ax-z{stroke:var(--d-border-strong);stroke-width:1}
-§ .ax-yl,§ .ax-xl,§ .ax-wf-v,§ .ax-dl{fill:var(--d-muted);font:500 11px var(--d-font)}
-§ .ax-wf-v,§ .ax-dl{fill:var(--d-text-2);font-weight:600}
+§ .ax-yl,§ .ax-xl,§ .ax-wf-v{fill:var(--d-muted);font:500 11px var(--d-font)}
+§ .ax-wf-v{fill:var(--d-text-2);font-weight:600}
 § .ax-bar{fill:var(--v1)}
 § .ax-bar.is-neg{fill:var(--ax-neg)}
 § .ax-bar.is-proj{fill:var(--ax-proj);opacity:.55}
@@ -124,7 +124,6 @@
 § .ax-line2-pt{stroke:var(--v3)}
 § .ax-chart svg:hover .ax-line-pt,§ .ax-chart svg:hover .ax-line2-pt,§ .ax-line-pt:focus,§ .ax-line2-pt:focus{opacity:1}
 § .ax-band{fill:var(--v2);opacity:.14}
-§ .ax-dot{stroke:var(--d-surface);stroke-width:2;opacity:.9}
 § .ax-chart [data-tip]{cursor:default;outline:none}
 § .ax-chart rect[data-tip]:hover,§ .ax-chart rect[data-tip]:focus{opacity:.8}
 § .ax-data summary{cursor:pointer;font:600 12.5px/1.6 var(--d-font);color:var(--d-muted);width:max-content}
