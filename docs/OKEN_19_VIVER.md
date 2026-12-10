@@ -82,6 +82,6 @@ Resultados sobre la versión final (todas las pruebas ejecutadas):
   - las ayudas del simulador de Estratega.
 
   Se conserva lo que es dato o protección: rutas de clasificación, descripciones de mercado, hallazgos con su evidencia, avisos de que los datos viven solo en este navegador y la regla fiscal del ITBIS.
-- **Interruptor ITBIS:** pasa a interruptor tipo viver de 52 × 44 px. La pista tiene contraste ≥ 3:1 (WCAG 1.4.11) en claro y oscuro y el foco es visible. Desaparece la única excepción táctil que quedaba.
+- **Interruptor ITBIS:** pasa a interruptor tipo viver de 52 × 44 px. La pista tiene contraste ≥ 3:1 (WCAG 1.4.11) en claro y oscuro y el foco es visible. Desaparece la única excepción táctil que quedaba: la auditoría final da 0 hallazgos en 240 combinaciones (desbordes 0, errores 0, objetivos < 40 px 0, `h1` 0, axe 0/96) y las seis suites pasan.
 - **Ventanas «Proveedor» y «Entrega»:** el guion ya las abre por su vía real (botón «Nuevo proveedor»; entrega de una venta existente). 0 hallazgos a 390 y 1440 px, así que las 12 ventanas quedan auditadas.
 - **Arranque en móvil:** medido con perfil de CPU (×4). La navegación queda lista a los ~984 ms, antes de `DOMContentLoaded`; el tiempo se va en analizar y compilar el archivo único de ~1 MB (~955 ms de «program»). No hay una espera artificial que eliminar. Bajarlo exige retirar código heredado y reducir el archivo, y queda como trabajo aparte.
