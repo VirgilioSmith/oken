@@ -2180,11 +2180,18 @@ const HOME_GUIDE_KEY='oken.home.guide.hidden';
 function homeData(){const E=window.OkenEnterprise,r=dateRange(),pr=E?.previousRange?.(period)||null;const rows=registry.companies.map(c=>{const s=snapshots[c.id],ok=s?.status==='ok';const t=ok&&E?E.totals(s.data,r):null,pt=ok&&E&&pr?E.totals(s.data,pr):null;const rec=ok&&E?E.receivables(s.data):[];return{c,s,ok:ok&&!!t,t,pt,old:rec.filter(x=>x.age>30),due:rec.reduce((a,x)=>a+x.due,0)}});const sum=(k,src='t')=>rows.reduce((a,x)=>a+(x[src]?.[k]||0),0);const status=rows.some(x=>!x.s)?'loading':rows.some(x=>x.s&&x.s.status!=='ok')?'partial':'ok';return{rows,status,pr,cur:{collected:sum('collected'),spent:sum('spent'),net:sum('net')},prev:pr?{collected:sum('collected','pt'),spent:sum('spent','pt'),net:sum('net','pt')}:null};}
 const cMoney=c=>(c<0?'−':'')+mon(Math.abs(c)/100);
 function homeDelta(cur,prev,goodUp=true){if(prev==null)return '';if(prev===0&&cur===0)return '<small class="home-delta">Sin cambio</small>';if(prev===0)return '<small class="home-delta">Sin base anterior</small>';const pct=(cur-prev)/Math.abs(prev)*100,up=pct>0,good=up===goodUp;return `<small class="home-delta ${Math.abs(pct)<0.05?'':good?'is-good':'is-bad'}">${up?'▲':pct<0?'▼':''} ${Math.abs(pct).toLocaleString('es-DO',{maximumFractionDigits:1})} % <span>vs. período anterior</span></small>`;}
+/* Öken 19.2 · Tendencia de 6 meses (mismo criterio que el resultado: cobros y gastos registrados). */
+function homeTrend(d,ready){const E=window.OkenEnterprise;if(!ready||!E?.monthly)return '';const data=d.rows.filter(x=>x.ok).map(x=>x.s.data);if(!data.length)return '';
+ const keys=E.monthKeys(6),m=E.monthly(data,keys),max=Math.max(1,...m.flatMap(x=>[x.collected,x.spent]));
+ const lab=k=>{const [y,mm]=k.split('-').map(Number);return new Date(y,mm-1,1).toLocaleDateString('es-DO',{month:'short'}).replace('.','')};
+ const cols=m.map(x=>`<div class="home-tr-col" title="${lab(x.key)} · Ingresos ${cMoney(x.collected)} · Egresos ${cMoney(x.spent)}"><div class="home-tr-bars"><i class="is-in" style="height:${(x.collected/max*100).toFixed(1)}%"></i><i class="is-out" style="height:${(x.spent/max*100).toFixed(1)}%"></i></div><span>${lab(x.key)}</span></div>`).join('');
+ const rows=m.map(x=>`<tr><th scope="row">${lab(x.key)}</th><td>${cMoney(x.collected)}</td><td>${cMoney(x.spent)}</td></tr>`).join('');
+ return `<figure class="home-trend"><figcaption><span>Últimos 6 meses</span><span class="home-tr-key"><i class="is-in"></i>Ingresos<i class="is-out"></i>Egresos</span></figcaption><div class="home-tr-plot" aria-hidden="true">${cols}</div><table class="sr-only"><caption>Ingresos y egresos de los últimos 6 meses</caption><thead><tr><th scope="col">Mes</th><th scope="col">Ingresos</th><th scope="col">Egresos</th></tr></thead><tbody>${rows}</tbody></table></figure>`;}
 function overview(){
  const d=homeData(),n=registry.companies.length,per=document.querySelector('#period-select')?.selectedOptions[0]?.textContent||'';
  const ready=d.status!=='loading',val=c=>ready?cMoney(c):'—';
  const inc=d.cur.collected,out=d.cur.spent,max=Math.max(inc,out,1);
- const hero=`<section class="home-hero" aria-label="Resultado del grupo"><div class="home-net home-fig ${d.cur.net<0?'is-negative':''}"><span>Neto</span><strong>${val(d.cur.net)}</strong>${ready?homeDelta(d.cur.net,d.prev?.net):''}</div><div class="home-flow"><div class="home-fig"><span>Ingresos</span><strong>${val(inc)}</strong>${ready?homeDelta(inc,d.prev?.collected):''}<i class="home-bar"><b style="width:${(inc/max*100).toFixed(1)}%"></b></i></div><div class="home-fig is-out"><span>Egresos</span><strong>${val(out)}</strong>${ready?homeDelta(out,d.prev?.spent,false):''}<i class="home-bar"><b style="width:${(out/max*100).toFixed(1)}%"></b></i></div></div><p class="home-note">Ingresos = cobros recibidos · Egresos = gastos registrados · Neto = ingresos − egresos. Las compras de mercancía son inventario, no egresos.</p></section>`;
+ const hero=`<section class="home-hero" aria-label="Resultado del grupo"><div class="home-net home-fig ${d.cur.net<0?'is-negative':''}"><span>Neto</span><strong>${val(d.cur.net)}</strong>${ready?homeDelta(d.cur.net,d.prev?.net):''}</div><div class="home-flow"><div class="home-fig"><span>Ingresos</span><strong>${val(inc)}</strong>${ready?homeDelta(inc,d.prev?.collected):''}<i class="home-bar"><b style="width:${(inc/max*100).toFixed(1)}%"></b></i></div><div class="home-fig is-out"><span>Egresos</span><strong>${val(out)}</strong>${ready?homeDelta(out,d.prev?.spent,false):''}<i class="home-bar"><b style="width:${(out/max*100).toFixed(1)}%"></b></i></div></div><p class="home-note">Ingresos = cobros recibidos · Egresos = gastos registrados · Neto = ingresos − egresos. Las compras de mercancía son inventario, no egresos.</p>${homeTrend(d,ready)}</section>`;
  const totalInc=d.rows.reduce((a,x)=>a+Math.max(0,x.t?.collected||0),0);
  const companyRow=x=>{const c=x.c,path=lineage(c),share=totalInc&&x.t?Math.max(0,x.t.collected)/totalInc*100:0,active=c.id===choraActive.id;const figs=x.ok?`<dl class="home-co-figs"><div><dt>Ingresos</dt><dd>${cMoney(x.t.collected)}</dd></div><div><dt>Egresos</dt><dd>${cMoney(x.t.spent)}</dd></div><div class="${x.t.net<0?'is-negative':''}"><dt>Neto</dt><dd>${cMoney(x.t.net)}</dd></div></dl>`:`<p class="home-co-missing">${x.s?'Sin datos registrados todavía':'Leyendo…'}</p>`;
   return `<li class="home-co"><button type="button" class="home-co-open" data-chora="company-open" data-id="${e(c.id)}"><span class="home-co-avatar" aria-hidden="true">${e((c.name||'?').trim().slice(0,1).toUpperCase())}</span><span class="home-co-id"><strong>${e(c.name)}</strong><small>${e(path.join(' › ')||'Sin mercado asignado')}</small></span><span class="home-co-tags">${badge(c.stage)}${active?'<span class="home-tag">Activa</span>':''}</span>${figs}${x.ok&&totalInc?`<span class="home-share" title="Participación en los ingresos del grupo"><i><b style="width:${share.toFixed(1)}%"></b></i><small>${share.toLocaleString('es-DO',{maximumFractionDigits:1})} % del grupo</small></span>`:''}<span class="home-co-go" aria-hidden="true">${icon('arrow',18)}</span></button></li>`;};
@@ -4634,6 +4641,39 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):not(#rf2):not(:checked){background:radial-gradient(circle at 15px 50%,#e9ece9 0 10.5px,transparent 11.5px) padding-box,#5f6a64 padding-box!important}
 :root:root body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):is(:focus,:focus-visible){border-color:transparent!important;box-shadow:none!important}
 :root:root body:not(#ok-x) .ok-switch input[type=checkbox]:not(#rf):focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:-4px}
+
+/* ───────── 11 · Web PC (Öken 19.2): ancho útil y rejilla de tablero, como viver ───────── */
+@media (min-width:1021px){
+ :root:root body:not(#ok-x) .workspace>.section{max-width:1680px!important}
+ :root:root body:not(#ok-x) :is(.ent-page,#view-chora .home,.ax-page,.st,.ch-content){max-width:none!important}
+ :root:root body:not(#ok-x) #view-chora .home{gap:var(--rf-gap)!important}
+ :root:root body:not(#ok-x) #view-chora .home-head{margin-bottom:8px}
+}
+/* Inicio: resultado y atención lado a lado; empresas a todo el ancho */
+@media (min-width:1280px){
+ :root:root body:not(#ok-x) #view-chora .home{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);grid-auto-flow:row dense;align-items:start}
+ :root:root body:not(#ok-x) #view-chora .home>:is(.home-head,.home-demo,.home-section,.home-empty){grid-column:1/-1}
+ :root:root body:not(#ok-x) #view-chora .home>.home-hero{grid-column:1;margin:0!important;height:100%;box-sizing:border-box;grid-template-columns:1fr!important;align-content:space-between;align-items:start!important;gap:28px!important;padding:28px!important}
+ :root:root body:not(#ok-x) #view-chora .home-hero .home-net>strong{font-size:clamp(40px,3.4vw,60px)!important;white-space:nowrap}
+ :root:root body:not(#ok-x) #view-chora .home-hero .home-flow{grid-template-columns:1fr 1fr!important;gap:32px!important}
+ :root:root body:not(#ok-x) #view-chora .home>.home-cols{grid-column:2;grid-template-columns:1fr!important;height:100%}
+ :root:root body:not(#ok-x) #view-chora .home>.home-cols>section{background:var(--d-surface);border-radius:var(--rf-r);box-shadow:var(--d-shadow);padding:var(--rf-pad);height:100%;box-sizing:border-box}
+}
+/* Tendencia de Inicio: barras finas, extremos redondeados de 4 px, 2 px entre barras, un solo eje */
+:root:root body:not(#ok-x) #view-chora .home-trend{margin:0;display:grid;gap:10px;min-width:0}
+:root:root body:not(#ok-x) #view-chora .home-trend figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12.5px;font-weight:600;color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-tr-key{display:inline-flex;align-items:center;gap:6px;font-weight:550}
+:root:root body:not(#ok-x) #view-chora .home-tr-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:8px}
+:root:root body:not(#ok-x) #view-chora .home-trend .is-in{background:var(--d-accent)}
+:root:root body:not(#ok-x) #view-chora .home-trend .is-out{background:#8a948f}
+:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body #view-chora .home-trend .is-out{background:#9aa39e}
+:root:root body:not(#ok-x) #view-chora .home-tr-plot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:132px;border-bottom:1px solid var(--d-border);padding-bottom:0}
+:root:root body:not(#ok-x) #view-chora .home-tr-col{display:grid;grid-template-rows:1fr auto;height:100%;min-width:0;cursor:default}
+:root:root body:not(#ok-x) #view-chora .home-tr-bars{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}
+:root:root body:not(#ok-x) #view-chora .home-tr-bars i{display:block;width:min(14px,40%);min-height:2px;border-radius:4px 4px 0 0}
+:root:root body:not(#ok-x) #view-chora .home-tr-col span{transform:translateY(22px);font-size:11.5px;color:var(--d-muted);text-align:center;text-transform:capitalize}
+:root:root body:not(#ok-x) #view-chora .home-tr-col:hover .home-tr-bars i{filter:brightness(1.12)}
+:root:root body:not(#ok-x) #view-chora .home-trend{padding-bottom:22px}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core

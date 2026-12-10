@@ -85,3 +85,13 @@ Resultados sobre la versión final (todas las pruebas ejecutadas):
 - **Interruptor ITBIS:** pasa a interruptor tipo viver de 52 × 44 px. La pista tiene contraste ≥ 3:1 (WCAG 1.4.11) en claro y oscuro y el foco es visible. Desaparece la única excepción táctil que quedaba: la auditoría final da 0 hallazgos en 240 combinaciones (desbordes 0, errores 0, objetivos < 40 px 0, `h1` 0, axe 0/96) y las seis suites pasan.
 - **Ventanas «Proveedor» y «Entrega»:** el guion ya las abre por su vía real (botón «Nuevo proveedor»; entrega de una venta existente). 0 hallazgos a 390 y 1440 px, así que las 12 ventanas quedan auditadas.
 - **Arranque en móvil:** medido con perfil de CPU (×4). La navegación queda lista a los ~984 ms, antes de `DOMContentLoaded`; el tiempo se va en analizar y compilar el archivo único de ~1 MB (~955 ms de «program»). No hay una espera artificial que eliminar. Bajarlo exige retirar código heredado y reducir el archivo, y queda como trabajo aparte.
+
+## 7. Öken 19.2 · Web PC
+
+- **Ancho útil:** el contenido deja de quedar en una columna estrecha. Se retiran los topes de 1180, 1280 y 1500 px de Inicio, de las páginas de empresa, de Analítica y de Estrategia; la sección llega a 1680 px. A 1920 px se usan los ~1630 px disponibles.
+- **Inicio como tablero (≥ 1280 px), como el Resumen de viver:** la tarjeta de resultado y «Requiere atención» quedan lado a lado, a la misma altura, y «Tus empresas» ocupa todo el ancho.
+- **Tendencia de 6 meses en Inicio**, como el gráfico «Ingresos y egresos» de viver:
+  - usa los mismos datos y la misma regla que el resultado (cobros y gastos registrados), sin cálculos nuevos;
+  - verificado: el mes en curso coincide al céntimo con la tarjeta (RD$ 1,597,245.00 / RD$ 507,032.39);
+  - barras finas con extremo redondeado, un solo eje, leyenda, valor al pasar el cursor y tabla equivalente para lectores de pantalla.
+- **Barra lateral:** se mantienen las etiquetas por defecto. El riel de iconos de viver está a un clic (botón «Contraer menú») y se recuerda.
