@@ -52,7 +52,10 @@ Referencia analizada: `VirgilioSmith/vive_la_vida` (viver 1.1), con su código (
 
 ## 4. Verificación
 
-Ver el resumen de la entrega en el historial de commits. Resultados al cerrar esta fase:
+Resultados sobre la versión final (todas las pruebas ejecutadas):
+
+- Auditoría: 24 rutas × 10 anchos (320–2560 px) = 240 combinaciones. Desbordamiento 0, errores de consola 0, `h1` incorrecto 0, axe WCAG 2.2 AA con violaciones 0/96 (claro y oscuro a 390 y 1440). Objetivos < 40 px: 5, la casilla ITBIS ya aceptada en Öken 18 (24 px, cumple 2.5.8; etiqueta de 44 px).
+- Ventanas: 20/20 combinaciones auditables sin hallazgos (proveedor y entrega no son auditables con el guion, igual que en Öken 18).
 
 - Suites: finance-engine 25/25, analytics-ui 21/21, enterprise-intel 33/33, navigation 29/29, oken-core 37/37, enterprise-ui 536/536.
 - Durante la fase, las pruebas detectaron cuatro regresiones de contraste o de estado, todas corregidas:
