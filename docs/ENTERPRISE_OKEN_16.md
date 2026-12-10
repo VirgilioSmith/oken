@@ -24,7 +24,7 @@ La aplicación independiente `apps/pos-usd` se conserva aparte, fuera de la nave
 Grupo
 ├─ Dirección empresarial ── Inicio · Empresas · Arquitectura empresarial
 ├─ Estrategia ───────────── Mercado · Macronicho · Nicho
-├─ Desarrollo de negocio ── Producto · Experiencia · Validación
+├─ Desarrollo de negocio ── Producto · Experiencia
 └─ Inteligencia ─────────── Analítica avanzada (alcance Grupo)
 
 Empresa (contexto propio)
@@ -126,3 +126,23 @@ node tests/enterprise-intel.cjs  # 30: coherencia al céntimo, filtros, 8 dimens
 ## 7 · Capturas
 
 Las capturas están en `docs/ent16/`, a 2×: `pc-*.png` (1440×900, con `pc-inicio.png`) y `movil-*.png` (390×844). Se tomaron en la edición de demostración, con datos ficticios.
+
+## Grupo de demostración (`src/oken-demo.js`)
+
+Solo en `?edicion=demo`. La primera vez que se abre crea 8 empresas ficticias y escribe en la base de cada una ventas, pagos, lotes de compra con asignación FIFO, movimientos de inventario, clientes, proveedores y gastos (nómina quincenal, alquiler, publicidad, comisiones…), con un generador determinista:
+
+| Empresa | Mercado › Nicho | Etapa | Historial |
+|---|---|---|---|
+| SSS Tactical | Equipamiento táctico › Gorras tácticas | Operativa | 14 meses |
+| Móvil Express | Tecnología móvil › Teléfonos móviles | Operativa | 14 meses |
+| Carga Plus | Tecnología móvil › Accesorios para móviles | Operativa | 12 meses |
+| Ruta Táctica | Equipamiento táctico › Mochilas | Validación | 6 meses (con pérdidas) |
+| Café Cumbre | Alimentación › Café de especialidad | Operativa | 14 meses |
+| VitalPro | Salud › Suplementos | Operativa | 7 meses |
+| Movimiento | Ropa y deporte › Running | Validación | 3 meses |
+| Horizonte | Tecnología móvil › Gadgets de viaje | Idea | sin registros |
+
+Los registros cumplen las reglas del motor (totales = líneas, cobros = pagos, estados según saldo, FIFO trazable) y la prueba `tests/enterprise-intel.cjs` verifica la integridad de cada empresa y que Inicio sume el grupo al céntimo. Hay facturas a crédito vencidas para que «Requiere atención» muestre casos reales de la demostración. La edición real nunca se modifica. `OkenDemo.reset()` vuelve a generar el grupo.
+
+La ruta «Validación» se retiró del menú (Desarrollo de negocio queda con Producto y Experiencia).
+

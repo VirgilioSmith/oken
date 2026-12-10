@@ -43,6 +43,8 @@ async function run() {
   try {
     for (const [w, h] of [[1440, 900], [390, 844]]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 768, serviceWorkers: 'block' });
+      // Sin el grupo de demostración automático: aquí se comprueba una sola empresa con datos sembrados.
+      await ctx.addInitScript(() => localStorage.setItem('oken.demo.autoseed', 'off'));
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.goto(base + '/index.html?edicion=demo'); await ready(p); await seed(p);
       // Un gasto real para que Egresos no sea cero.
@@ -126,6 +128,55 @@ async function run() {
         assert.deepEqual(found, []);
       });
       await check(`${w}: sin errores de ejecución`, async () => assert.deepEqual(errs, []));
+      await ctx.close();
+    }
+
+    // Grupo de demostración automático: varias empresas ficticias, cada una íntegra y sumada al céntimo en Inicio.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      await p.goto(base + '/index.html?edicion=demo');
+      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v2') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
+      await ready(p); await p.waitForSelector('#view-chora .home-co-figs');
+      const data = await p.evaluate(async () => {
+        const out = []; const r = dateRange();
+        for (const c of choraRead().companies) {
+          const x = await new Promise(res => { const q = indexedDB.open(choraDatabaseName(c.id)); q.onsuccess = () => { const conn = q.result; if (!conn.objectStoreNames.contains('database')) { conn.close(); return res(null); } const g = conn.transaction('database').objectStore('database').get('main'); g.onsuccess = () => { conn.close(); res(g.result || null); }; }; });
+          if (!x) { out.push({ name: c.name, empty: true }); continue; }
+          const keep = state; state = migrate(x); const bad = OkenCore.integrity().filter(k => !k.ok).map(k => k.key); state = keep;
+          let collected = 0, spent = 0;
+          for (const v of x.ventas) if (v.estado !== 'Anulada') for (const y of v.pagos || []) if (y.fecha >= r.start && y.fecha <= r.end) collected += Math.round(Number(y.monto) * 100);
+          for (const e of x.egresos) if (e.fecha >= r.start && e.fecha <= r.end) spent += Math.round(Number(e.monto) * 100);
+          out.push({ name: c.name, sales: x.ventas.length, bad, collected, spent });
+        }
+        return out;
+      });
+      await check('demo · grupo con varias empresas ficticias (SSS Tactical, teléfonos móviles…)', async () => {
+        const names = data.map(x => x.name);
+        for (const n of ['SSS Tactical', 'Móvil Express', 'Carga Plus', 'Café Cumbre']) assert.ok(names.includes(n), 'Falta ' + n);
+        assert.ok(data.filter(x => x.sales > 100).length >= 5, 'Empresas con historial');
+      });
+      await check('demo · cada empresa pasa todos los controles de integridad', async () => {
+        assert.deepEqual(data.filter(x => !x.empty && x.bad.length).map(x => x.name + ': ' + x.bad.join(',')), []);
+      });
+      await check('demo · Inicio suma las empresas al céntimo', async () => {
+        const fig = async l => cents(await p.locator('#view-chora .home-hero .home-fig').filter({ has: p.locator(':scope > span', { hasText: new RegExp('^' + l + '$') }) }).locator(':scope > strong').textContent());
+        const inc = data.reduce((a, x) => a + (x.collected || 0), 0), out = data.reduce((a, x) => a + (x.spent || 0), 0);
+        assert.deepEqual([await fig('Ingresos'), await fig('Egresos'), await fig('Neto')], [inc, out, inc - out]);
+        assert.equal(await p.locator('#view-chora .home-co').count(), data.length);
+      });
+      await check('demo · sin errores de ejecución', async () => assert.deepEqual(errs, []));
+      await ctx.close();
+    }
+
+    // Edición real sin registros: invita a abrir la demostración, sin tocar los datos reales.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+      const p = await ctx.newPage(); await p.goto(base + '/index.html'); await ready(p);
+      await check('real vacía · Inicio ofrece abrir la demostración', async () => {
+        await p.evaluate(() => go('chora')); const a = p.locator('#view-chora .home-demo a'); await a.waitFor();
+        assert.match(await a.getAttribute('href'), /edicion=demo$/);
+      });
       await ctx.close();
     }
   } finally { await browser.close(); }

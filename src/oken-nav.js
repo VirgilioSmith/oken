@@ -67,7 +67,6 @@ const ROUTES={
  nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización'},
  producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio'},
  experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'propuesta de valor cliente emoción'},
- validacion:{label:'Validación',title:'Validación',icon:'check',keys:'hipótesis evidencia'},
  inteligencia:{label:'Analítica avanzada',short:'Analítica',title:'Analítica avanzada',icon:'trend',keys:'inteligencia financiera comercial mercado predictiva ejecutiva reportes'},
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
@@ -91,7 +90,7 @@ const CONTEXTS={
   sections:[
    {id:'direccion',label:'Dirección',items:['chora','empresas','arquitectura']},
    {id:'estrategia',label:'Estrategia',items:['mercado','macronicho','nicho']},
-   {id:'desarrollo',label:'Desarrollo de negocio',items:['producto','experiencia','validacion']},
+   {id:'desarrollo',label:'Desarrollo de negocio',items:['producto','experiencia']},
    {id:'inteligencia',label:'Inteligencia',items:['inteligencia']}
   ]},
  company:{name:'Empresa',home:'dashboard',
@@ -107,10 +106,10 @@ const CONTEXTS={
 const TABS=[
  {id:'inicio',label:'Inicio',icon:'home',route:'chora',group:['chora'],company:[]},
  {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas','arquitectura'],company:['dashboard','ventas','finanzas','catalogo','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
- {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado','macronicho','nicho','producto','experiencia','validacion'],company:[]},
+ {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado','macronicho','nicho','producto','experiencia'],company:[]},
  {id:'analitica',label:'Analítica',icon:'trend',route:'inteligencia',group:['inteligencia'],company:['inteligencia','analitica','intelligence','estratega']}
 ];
-const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion']);
+const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia']);
 /* Vistas que usan el filtro de período global */
 const PERIOD_VIEWS=new Set(['chora','dashboard','ventas','finanzas','campanas','analitica','intelligence','inteligencia']);
 /* Permisos: una ruta solo se ofrece si el motor la conoce y su vista existe. */

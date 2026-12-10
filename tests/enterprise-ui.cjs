@@ -50,7 +50,7 @@ async function run(){
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
@@ -122,10 +122,10 @@ async function run(){
      const trigger=page.locator('#command-trigger');
      const search=page.locator('#v3-command-input');
      await trigger.click();
-     await search.fill('validacion');
-     await page.locator('#v3-command-results button').getByText('Validación').waitFor();
+     await search.fill('experiencia');
+     await page.locator('#v3-command-results button').getByText('Experiencia').first().waitFor();
      await search.press('Enter');
-     await page.waitForFunction(()=>view==='validacion');
+     await page.waitForFunction(()=>view==='experiencia');
      await page.evaluate(()=>go('dashboard'));
      await trigger.click();
      await search.fill('inventario');
