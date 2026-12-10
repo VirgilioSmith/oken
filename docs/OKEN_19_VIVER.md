@@ -98,3 +98,27 @@ Resultados sobre la versión final (todas las pruebas ejecutadas):
 - **Verificación:**
   - La auditoría completa (240 combinaciones) encontró un único fallo: a 320 px, la tabla accesible de la tendencia desbordaba, porque una `<table>` no respeta el ancho de `.sr-only`. Se corrigió envolviéndola en un contenedor.
   - Tras el arreglo se repitieron todas las rutas a 320 y 390 px: 0 hallazgos y axe 0/48. Las seis suites pasan.
+
+## 8. Öken 19.3 · Estrategia como organigrama
+
+- El «Mapa de mercado» (tarjetas con etiquetas en mayúsculas en cada nivel) pasa a ser un **organigrama**: Grupo › Macronicho › Nicho › Especialización › Empresa.
+- Los productos previstos no aparecen en el organigrama, a petición del usuario; siguen en su propio apartado de la página.
+- Una leyenda única sustituye las etiquetas repetidas («MACRONICHO», «NICHO», «ESPECIALIZACIONES»). Cada nivel tiene su forma propia:
+
+  | Nivel | Forma |
+  | --- | --- |
+  | Grupo | píldora oscura |
+  | Macronicho | tarjeta |
+  | Nicho | bloque de acento |
+  | Especialización | píldora con contorno |
+  | Empresa | ficha con inicial |
+
+  Para lectores de pantalla, cada nodo anuncia su nivel con texto oculto.
+- **PC:** todos los macronichos van en una sola fila bajo el grupo, unidos por líneas como un organigrama. Si no caben (p. ej. a 1280 px con el menú desplegado), el organigrama se desplaza horizontalmente en lugar de partirse en filas sin conexión.
+- **Móvil:** los macronichos se apilan unidos por una línea vertical. Dentro de cada uno, el árbol va sangrado con conectores redondeados.
+- **Acciones:** se mantienen las mismas.
+  - Nicho y especialización abren su edición.
+  - La empresa abre la empresa.
+  - El macronicho conserva «Editar».
+  - Las empresas sin nicho aparecen en una columna «Sin clasificar».
+  - No cambia ningún dato ni regla.

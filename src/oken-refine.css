@@ -163,3 +163,83 @@
 § #view-chora .home-tr-col span{transform:translateY(22px);font-size:11.5px;color:var(--d-muted);text-align:center;text-transform:capitalize}
 § #view-chora .home-tr-col:hover .home-tr-bars i{filter:brightness(1.12)}
 § #view-chora .home-trend{padding-bottom:22px}
+
+/* ── Öken 19.3 · Estrategia: organigrama Grupo › Macronicho › Nicho › Especialización › Empresa ── */
+§ .chora-section .st-sh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:6px}
+§ .chora-section .st-sh h2{margin:0}
+§ .chora-section .st-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;list-style:none;font:500 12px/1.2 var(--d-font);color:var(--d-text-2)}
+§ .chora-section .st-legend li{display:inline-flex;align-items:center;gap:6px}
+§ .chora-section .st-legend i{display:inline-block;width:14px;height:10px;border-radius:3px}
+§ .st-k-group{background:var(--d-text)}
+§ .st-k-macro{background:var(--d-surface);box-shadow:inset 0 0 0 1.5px var(--d-border-strong)}
+§ .st-k-niche{background:var(--d-accent)}
+§ .st-k-sub{border-radius:999px!important;box-shadow:inset 0 0 0 1.5px var(--d-accent)}
+§ .st-k-co{background:var(--d-subtle);box-shadow:inset 0 0 0 1.5px var(--d-border-strong)}
+/* raíz y bus hacia las columnas */
+§ .chora-section .st-org{--st-line:var(--d-border-strong);--st-gap:16px;display:grid;justify-items:center;overflow-x:clip}
+§ .chora-section .st-root{position:relative;padding-bottom:20px}
+§ .chora-section .st-root::after{content:"";position:absolute;left:50%;bottom:0;height:20px;border-left:1.5px solid var(--st-line)}
+§ .chora-section .st-n-group{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--d-text);color:var(--d-surface);font:600 15px/1 var(--d-font)}
+§ .chora-section .st-n-group small{font:500 13px/1 var(--d-font);opacity:.75}
+§ .chora-section .st-mcols{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:24px var(--st-gap);align-items:start}
+§ .chora-section .st-mcol{position:relative;padding-top:20px;min-width:0}
+§ .chora-section .st-mcol::before{content:"";position:absolute;left:50%;top:0;height:20px;border-left:1.5px solid var(--st-line)}
+§ .chora-section .st-mcol::after{content:"";position:absolute;top:0;left:calc(var(--st-gap) / -2);right:calc(var(--st-gap) / -2);border-top:1.5px solid var(--st-line)}
+§ .chora-section .st-mcol:first-child::after{left:50%}
+§ .chora-section .st-mcol:last-child::after{right:50%}
+§ .chora-section .st-mcol:only-child::after{display:none}
+§ .chora-section .st-macro{display:grid;gap:4px;align-content:start;padding:16px 16px 18px!important;height:auto}
+§ .chora-section .st-mhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+§ .chora-section .st-mname{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+§ .chora-section .st-mname h3{margin:0;font:700 16px/1.25 var(--d-font);color:var(--d-text);letter-spacing:-.01em}
+§ .chora-section .st-macro>.st-meta{margin:0 0 8px;font:500 13px/1.3 var(--d-font);color:var(--d-muted);white-space:normal}
+§ .chora-section .st-macro.is-loose h3{color:var(--d-text-2)}
+/* árbol vertical dentro de cada macronicho */
+§ .chora-section .st-tree,.chora-section .st-tree ul{list-style:none;margin:0;padding:0}
+§ .chora-section .st-tree ul{margin-left:14px}
+§ .chora-section .st-tree li{position:relative;padding:6px 0 0 22px;min-width:0}
+§ .chora-section .st-tree li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1.5px solid var(--st-line)}
+§ .chora-section .st-tree li::after{content:"";position:absolute;left:0;top:28px;width:16px;border-top:1.5px solid var(--st-line)}
+§ .chora-section .st-tree li:last-child::before{bottom:auto;height:28px;width:16px;border-bottom:1.5px solid var(--st-line);border-bottom-left-radius:10px}
+§ .chora-section .st-tree li:last-child::after{display:none}
+§ .chora-section .st-tree>li:first-child{padding-top:2px}
+§ .chora-section .st-tree>li:first-child::after{top:24px}
+§ .chora-section .st-tree>li:first-child:last-child::before{height:24px}
+/* nodos */
+§ .chora-section .st-node:not(.st-n-group){display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:0 14px;border:0;border-radius:12px;font:500 14px/1.25 var(--d-font);color:var(--d-text);text-align:left;cursor:pointer;transition:background-color .18s var(--rf-ease,ease),box-shadow .18s var(--rf-ease,ease)}
+§ .chora-section .st-node:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+§ .chora-section .st-n-niche{background:var(--d-accent)!important;color:var(--d-on-accent,#fff)!important}
+§ .chora-section .st-n-niche strong{font-weight:650;color:inherit}
+§ .chora-section .st-n-niche .badge,.chora-section .st-n-niche [class*="badge"]{background:rgba(0,0,0,.2)!important;color:inherit!important}
+§ .chora-section .st-n-niche:hover{filter:brightness(1.06)}
+§ .chora-section .st-n-sub{border-radius:999px!important;background:transparent;box-shadow:inset 0 0 0 1.5px var(--d-accent);color:var(--d-accent-text,var(--d-accent))!important;font-weight:600}
+§ .chora-section .st-n-sub:hover{background:var(--d-subtle)}
+§ .chora-section .st-n-co{min-height:52px!important;padding:6px 14px 6px 6px!important;background:var(--d-subtle);box-shadow:inset 0 0 0 1px var(--d-border)}
+§ .chora-section .st-n-co:hover{background:var(--d-hover)}
+§ .chora-section .st-n-id{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+§ .chora-section .st-n-id strong{font:650 14px/1.25 var(--d-font)}
+§ .chora-section .st-av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--d-surface);font:700 15px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent))}
+@media (max-width:640px){
+ § .chora-section .st-mcol::after{display:none}
+ § .chora-section .st-mcols{gap:0}
+ § .chora-section .st-tree ul{margin-left:6px}
+}
+/* 19.3 ajustes: sangría compacta y raíz legible */
+§ .chora-section .st-tree ul{margin-left:8px}
+§ .chora-section .st-tree li{padding-left:18px}
+§ .chora-section .st-tree li::after{width:12px}
+§ .chora-section .st-tree li:last-child::before{width:12px}
+§ .chora-section .st-node.st-n-group:not(#rf) :is(strong,small,svg){color:var(--d-surface)!important}
+§ .chora-section .st-n-niche:not(#rf),§ .chora-section .st-n-niche:not(#rf) strong{color:var(--d-on-accent,#fff)!important}
+/* PC: todos los macronichos en una sola fila bajo el grupo, como un organigrama; desplazamiento horizontal si no caben */
+@media (min-width:1021px){
+ § .chora-section .st-org{overflow-x:auto;justify-items:stretch;padding-bottom:8px;scrollbar-width:thin}
+ § .chora-section .st-root{justify-self:center}
+ § .chora-section .st-mcols{grid-template-columns:repeat(var(--n,3),minmax(232px,1fr))}
+}
+@media (min-width:1021px){
+ § .chora-section .st-org{display:block}
+ § .chora-section :is(.st-root,.st-mcols){min-width:calc(var(--n,3) * 232px + (var(--n,3) - 1) * 16px)}
+ § .chora-section .st-root{text-align:center}
+ § .chora-section .st-root::after{left:calc(50% - .75px)}
+}
