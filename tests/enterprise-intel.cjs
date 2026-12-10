@@ -1,5 +1,5 @@
-// Öken 16 · Enterprise Intelligence: coherencia financiera al céntimo entre Visión global, Resumen de empresa,
-// Ventas y cobros y Analítica avanzada; dimensiones, filtros, temas y accesibilidad.
+// Öken 16–17 · Enterprise y Corporate Intelligence: coherencia financiera al céntimo entre Visión global, Resumen de empresa,
+// Ventas y cobros y Analítica avanzada; secciones, conciliaciones, profundización, temas y accesibilidad.
 // Ejecutar: node tests/enterprise-intel.cjs   (edición de demostración aislada; no toca datos reales)
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -61,10 +61,10 @@ async function run() {
           await p.evaluate(() => go('dashboard')); await p.waitForTimeout(200);
           const home = (await p.locator('#view-dashboard .ent-figure strong').allTextContents()).slice(0, 3).map(cents);
           assert.deepEqual(home, [ind.collected, ind.spent, ind.net], 'Resumen de empresa');
-          await p.evaluate(() => { OkenEnterprise.setScope('company'); go('inteligencia'); }); await p.waitForTimeout(200);
-          await p.locator('[data-ent-dim="financiera"]').click();
-          const fin = (await p.locator('#view-inteligencia .ent-figure strong').allTextContents()).slice(0, 3).map(cents);
-          assert.deepEqual(fin, [ind.collected, ind.spent, ind.net], 'Analítica financiera');
+          // Analítica avanzada (devengo) concilia con Inicio (caja): cobros + reembolsos del flujo de efectivo = ingresos cobrados.
+          await p.evaluate(() => { OkenEnterprise.setScope('company'); const r = dateRange(period) || { start: '2000-01-01', end: today() }; Object.assign(OkenAnalytics.state, { period: 'custom', from: r.start, to: r.end > today() ? today() : r.end, section: 'estados' }); OkenAnalytics.state.sub.estados = 'flujo'; OkenAnalytics.reset(); go('inteligencia'); }); await p.waitForTimeout(250);
+          const line = async l => { const row = p.locator('#ax-panel table.ax-st tbody tr').filter({ has: p.locator('th', { hasText: new RegExp('^' + l + '$') }) }); return (await row.count()) ? cents(await row.first().locator('td').first().textContent()) : 0; };
+          assert.equal(await line('Cobros a clientes') + await line('Reembolsos a clientes'), ind.collected, 'Analítica · flujo de efectivo');
           const api = await p.evaluate(() => { const t = OkenEnterprise.totals(state, dateRange(period)); return [t.collected, t.spent, t.net]; });
           assert.deepEqual(api, [ind.collected, ind.spent, ind.net], 'OkenEnterprise.totals');
         });
@@ -84,36 +84,45 @@ async function run() {
         await p.fill('#ent-sales-q', ''); await p.waitForTimeout(200);
         assert.equal(await p.locator('#view-ventas .ent-table--sales tbody tr').count(), all);
       });
-      await check(`${w}: las 8 dimensiones se dibujan en grupo y empresa sin desbordes`, async () => {
+      await check(`${w}: las 9 secciones y sus subsecciones se dibujan en grupo y empresa sin desbordes`, async () => {
         for (const scope of ['group', 'company']) {
-          await p.evaluate(s => { OkenEnterprise.setScope(s); go('inteligencia'); }, scope); await p.waitForTimeout(150);
-          const dims = await p.$$eval('[data-ent-dim]', x => x.map(e => e.dataset.entDim));
-          assert.deepEqual(dims, ['financiera', 'empresarial', 'comercial', 'mercado', 'productos', 'experiencia', 'predictiva', 'ejecutiva']);
-          for (const d of dims) {
-            await p.locator(`[data-ent-dim="${d}"]`).click(); await p.waitForTimeout(80);
-            assert.equal(await p.locator(`[data-ent-dim="${d}"]`).getAttribute('aria-selected'), 'true');
-            const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.querySelector('#view-inteligencia').innerText.length }));
-            assert.ok(m.sw <= m.cw + 1 && m.t > 60, `${scope}/${d} ${JSON.stringify(m)}`);
+          await p.evaluate(s => { OkenEnterprise.setScope(s); Object.assign(OkenAnalytics.state, { period: 'ytd', from: '', to: '' }); OkenAnalytics.reset(); go('inteligencia'); }, scope); await p.waitForTimeout(150);
+          const secs = await p.evaluate(() => OkenAnalytics.sections);
+          assert.deepEqual(secs, ['panorama', 'estados', 'consolidacion', 'rendimiento', 'capital', 'comercial', 'escenarios', 'inteligencia', 'informes']);
+          for (const sec of secs) {
+            await p.evaluate(x => { OkenAnalytics.state.section = x; OkenEnterprise.renderIntel(); }, sec);
+            const subs = await p.$$eval('[data-ax-sub]', x => x.map(e => e.dataset.axSub));
+            for (const sub of subs.length ? subs : [null]) {
+              if (sub) await p.evaluate(([x, y]) => { OkenAnalytics.state.sub[x] = y; OkenEnterprise.renderIntel(); }, [sec, sub]);
+              const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.querySelector('#ax-panel').innerText.length, err: document.querySelector('#ax-panel').innerText.includes('No se pudo calcular') }));
+              assert.ok(m.sw <= m.cw + 1 && m.t > 40 && !m.err, `${scope}/${sec}/${sub} ${JSON.stringify(m)}`);
+            }
           }
         }
       });
-      await check(`${w}: predictiva no proyecta sin 3 meses completos y lo explica`, async () => {
-        await p.evaluate(() => { OkenEnterprise.setScope('company'); go('inteligencia'); }); await p.locator('[data-ent-dim="predictiva"]').click();
-        const txt = await p.locator('#view-inteligencia').innerText();
-        const months = await p.evaluate(() => { const ds = state.ventas.filter(v => v.estado !== 'Anulada').flatMap(v => (v.pagos || []).map(x => String(x.fecha))).concat(state.egresos.map(e => String(e.fecha))).sort(); const cur = today().slice(0, 7); const set = new Set(ds.map(d => d.slice(0, 7)).filter(m => m < cur)); if (ds[0] && Number(ds[0].slice(8, 10)) > 1) set.delete(ds[0].slice(0, 7)); return set.size; });
-        if (months < 3) assert.match(txt, /necesita al menos 3 meses completos/);
-        else assert.match(txt, /regresión lineal/);
+      await check(`${w}: los estados financieros cuadran al céntimo (7 conciliaciones en RD$ 0,00)`, async () => {
+        await p.evaluate(() => { OkenEnterprise.setScope('company'); Object.assign(OkenAnalytics.state, { section: 'estados', period: 'all' }); OkenAnalytics.state.sub.estados = 'resultados'; OkenAnalytics.reset(); OkenEnterprise.renderIntel(); });
+        assert.equal(await p.locator('#ax-panel .ax-checks li').count(), 7);
+        assert.equal(await p.locator('#ax-panel .ax-checks .is-bad').count(), 0);
       });
-      await check(`${w}: la dimensión empresarial permite bajar a la empresa`, async () => {
-        await p.evaluate(() => { OkenEnterprise.setScope('group'); go('inteligencia'); }); await p.locator('[data-ent-dim="empresarial"]').click();
-        assert.ok(await p.locator('#view-inteligencia [data-ent-open]').count() >= 1, 'Enlace a la empresa');
+      await check(`${w}: la profundización suma exactamente la línea del estado`, async () => {
+        const row = p.locator('#ax-panel table.ax-st tbody tr').filter({ has: p.locator('[data-ax-drill="cogs"]') });
+        const shown = cents(await row.locator('td').first().textContent());
+        await row.locator('[data-ax-drill]').click(); await p.waitForSelector('.ax-dialog[open]');
+        const head = await p.locator('.ax-dialog header p').last().textContent();
+        assert.equal(cents(head.split('total')[1].split('·')[0]), Math.abs(shown));
+        await p.locator('.ax-dialog [data-ax="close-dlg"]').click(); assert.equal(await p.locator('.ax-dialog').count(), 0);
       });
-      await check(`${w}: ejecutiva enlaza cada hallazgo con su detalle`, async () => {
-        await p.locator('[data-ent-dim="ejecutiva"]').click();
-        const links = await p.locator('#view-inteligencia .ent-finding [data-ent-go]').count();
-        const items = await p.locator('#view-inteligencia .ent-finding').count();
-        assert.equal(links, items);
-        if (links) { await p.locator('#view-inteligencia .ent-finding [data-ent-go]').first().click(); await p.waitForTimeout(150); assert.ok(['inteligencia', 'ventas', 'inventario'].includes(await p.evaluate(() => view))); }
+      await check(`${w}: las proyecciones exigen 6 meses completos y marcan lo estimado`, async () => {
+        await p.evaluate(() => { OkenAnalytics.state.section = 'escenarios'; OkenAnalytics.state.sub.escenarios = 'proyecciones'; OkenEnterprise.renderIntel(); });
+        const txt = await p.locator('#ax-panel').innerText();
+        if (/necesitan al menos 6 meses completos/.test(txt)) return;
+        assert.match(txt, /Estrés financiero/); assert.ok(await p.locator('#ax-panel .ax-est').count() > 0);
+      });
+      await check(`${w}: cada lectura de Inteligencia muestra evidencia, período, fuente y confianza`, async () => {
+        await p.evaluate(() => { OkenEnterprise.setScope('group'); OkenAnalytics.state.section = 'inteligencia'; OkenEnterprise.renderIntel(); });
+        const items = await p.locator('#ax-panel .ax-ins li').allInnerTexts();
+        for (const t of items) assert.match(t, /Fuente: libro contable de Öken · Confianza (Alta|Media|Baja)/);
       });
       for (const theme of ['light', 'dark', 'black']) await check(`${w} · ${theme}: WCAG 2.2 AA en Visión global, Resumen, Ventas y Analítica`, async () => {
         await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
@@ -136,7 +145,7 @@ async function run() {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.goto(base + '/index.html?edicion=demo');
-      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v2') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
+      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v3') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
       await ready(p); await p.waitForSelector('#view-chora .home-co-figs');
       const data = await p.evaluate(async () => {
         const out = []; const r = dateRange();

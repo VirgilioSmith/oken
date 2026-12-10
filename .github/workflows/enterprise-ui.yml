@@ -29,6 +29,8 @@ jobs:
           fi
       - name: Verify index.html is built from src/
         run: node tools/build.cjs --check
+      - name: Öken 17 financial engine (double entry, statements, consolidation, Apple/Alphabet reproduction)
+        run: node tests/finance-engine.cjs
       - name: Run enterprise UI tests
         run: node tests/enterprise-ui.cjs
         env:

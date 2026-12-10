@@ -17,8 +17,12 @@ const entCss=expand('src/oken-enterprise.css');
 const entJs=fs.readFileSync(path.join(root,'src/oken-enterprise.js'),'utf8').trim();
 // Grupo de demostración (solo ?edicion=demo): varias empresas ficticias con historial simulado.
 const demoJs=fs.readFileSync(path.join(root,'src/oken-demo.js'),'utf8').trim();
-if(/<\/script/i.test(js+navJs+entJs+demoJs)||/<\/style/i.test(css+design+navCss+entCss))throw new Error('Source must not contain closing script/style tags');
-const block=`<!-- oken-core:start · generado por tools/build.cjs desde src/ -->\n<style id="oken-core-css">\n${css}\n</style>\n<style id="oken-design-css">\n${design}\n</style>\n<style id="oken-nav-css">\n${navCss}\n</style>\n<style id="oken-enterprise-css">\n${entCss}\n</style>\n<script id="oken-core-js">\n${js}\n</script>\n<script id="oken-enterprise-js">\n${entJs}\n</script>\n<script id="oken-nav-js">\n${navJs}\n</script>\n<script id="oken-demo-js">\n${demoJs}\n</script>\n<!-- oken-core:end -->`;
+// Öken 17 · Corporate Intelligence: motor financiero único (también usado por las pruebas en Node) y su interfaz.
+const finJs=fs.readFileSync(path.join(root,'src/oken-finance.js'),'utf8').trim();
+const axJs=fs.readFileSync(path.join(root,'src/oken-analytics.js'),'utf8').trim();
+const axCss=expand('src/oken-analytics.css');
+if(/<\/script/i.test(js+navJs+entJs+demoJs+finJs+axJs)||/<\/style/i.test(css+design+navCss+entCss+axCss))throw new Error('Source must not contain closing script/style tags');
+const block=`<!-- oken-core:start · generado por tools/build.cjs desde src/ -->\n<style id="oken-core-css">\n${css}\n</style>\n<style id="oken-design-css">\n${design}\n</style>\n<style id="oken-nav-css">\n${navCss}\n</style>\n<style id="oken-enterprise-css">\n${entCss}\n</style>\n<style id="oken-analytics-css">\n${axCss}\n</style>\n<script id="oken-core-js">\n${js}\n</script>\n<script id="oken-enterprise-js">\n${entJs}\n</script>\n<script id="oken-finance-js">\n${finJs}\n</script>\n<script id="oken-analytics-js">\n${axJs}\n</script>\n<script id="oken-nav-js">\n${navJs}\n</script>\n<script id="oken-demo-js">\n${demoJs}\n</script>\n<!-- oken-core:end -->`;
 const html=fs.readFileSync(file,'utf8');
 const re=/<!-- oken-core:start[\s\S]*?<!-- oken-core:end -->/;
 const next=re.test(html)?html.replace(re,()=>block):html.replace(/<\/body>/i,()=>block+'\n</body>');

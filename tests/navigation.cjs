@@ -139,7 +139,7 @@ async function run() {
       await m.evaluate(() => go('ventas'));
       await m.locator('#mobile-nav [data-on-tab="analitica"]').click(); await m.waitForFunction(() => view === 'inteligencia');
       assert.equal(await m.evaluate(() => OkenEnterprise.scope()), 'company');
-      assert.equal(await m.locator('#view-inteligencia [data-ent-dim]').count(), 8);
+      assert.equal(await m.locator('#view-inteligencia .ax-page #ax-sec-select').count(), 1);
       await m.evaluate(() => go('chora'));
       await m.locator('#mobile-nav [data-on-tab="analitica"]').click(); await m.waitForFunction(() => view === 'inteligencia');
       assert.equal(await m.evaluate(() => OkenEnterprise.scope()), 'group');

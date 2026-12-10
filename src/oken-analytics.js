@@ -110,9 +110,11 @@ function hbars(items,{fmt=moneyShort,max=null,label='Valor'}={}){
  if(!items.length)return '';const m=max??Math.max(1,...items.map(x=>Math.abs(x.value)));
  return `<ul class="ax-hb" aria-label="${esc(label)}">${items.map(x=>`<li><span class="ax-hb-l">${x.dot?`<i style="background:${x.dot}" aria-hidden="true"></i>`:''}${esc(x.label)}</span><span class="ax-hb-bar"><b class="${x.value<0?'is-neg':''}" style="width:${Math.max(1,Math.round(100*Math.abs(x.value)/m))}%;${x.dot&&x.value>=0?`background:${x.dot}`:''}"${tip(x.label+': '+fmt(x.value))}></b></span><span class="ax-hb-v">${fmt(x.value)}${x.extra?` <small>${x.extra}</small>`:''}</span></li>`).join('')}</ul>`;
 }
+/* Ancho real del panel: los gráficos se dibujan a escala 1:1 para que el texto conserve su tamaño. */
+const CW=()=>{const el=doc.getElementById('view-inteligencia');const w=el?el.clientWidth-(innerWidth<761?0:8):720;return Math.max(300,Math.min(1240,Math.round(w||720)))};
 /* Serie temporal: columnas (una medida) + línea (otra medida en la misma unidad, mismo eje). */
 function chart(months,{bars=null,line=null,line2=null,title,height=200,proj=0,band=null}){
- const W=720,H=height,L=56,R=12,T=14,B=26,n=months.length;if(!n)return '';
+ const W=CW(),H=height,L=72,R=12,T=14,B=26,n=months.length;if(!n)return '';
  const vals=[...(bars?.values||[]),...(line?.values||[]),...(line2?.values||[]),...(band?[...band.lo,...band.hi]:[])].filter(Number.isFinite);
  let mx=Math.max(0,...vals),mn=Math.min(0,...vals);if(mx===mn)mx=mn+1;const pad=(mx-mn)*.08;mx+=pad;if(mn<0)mn-=pad;
  const y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn)),step=(W-L-R)/n,cx=i=>L+step*i+step/2,bw=Math.max(3,Math.min(22,step*.55));
@@ -121,18 +123,18 @@ function chart(months,{bars=null,line=null,line2=null,title,height=200,proj=0,ba
  const cols=bars?bars.values.map((v,i)=>{const top=Math.min(y(v),y(0)),h=Math.max(1,Math.abs(y(v)-y(0)));const isP=i>=n-proj;return `<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="ax-bar${v<0?' is-neg':''}${isP?' is-proj':''}"${tip(mLabel(months[i])+' · '+bars.label+': '+money(Math.round(v))+(isP?' (proyectado)':''))}/>`}).join(''):'';
  const path=(vals,cls,dashFrom=n)=>{let a='',b='';vals.forEach((v,i)=>{if(!Number.isFinite(v))return;const p=`${cx(i).toFixed(1)} ${y(v).toFixed(1)}`;if(i<dashFrom)a+=(a?'L':'M')+p;if(i>=dashFrom-1)b+=(b?'L':'M')+p});return `<path d="${a}" class="${cls}"/>${dashFrom<n?`<path d="${b}" class="${cls} is-proj"/>`:''}${vals.map((v,i)=>Number.isFinite(v)?`<circle cx="${cx(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" class="${cls}-pt"${tip(mLabel(months[i])+': '+money(Math.round(v))+(i>=dashFrom?' (proyectado)':''))}/>`:'').join('')}`};
  const bandPath=band?`<path d="M${band.hi.map((v,i)=>`${cx(i+band.offset).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}L${band.lo.map((v,i)=>`${cx(i+band.offset).toFixed(1)} ${y(v).toFixed(1)}`).reverse().join('L')}Z" class="ax-band"/>`:'';
- const every=Math.ceil(n/12),labels=months.map((m,i)=>i%every===0||i===n-1?`<text x="${cx(i).toFixed(1)}" y="${H-8}" class="ax-xl" text-anchor="middle">${mLabel(m)}</text>`:'').join('');
+ const every=Math.max(1,Math.ceil(n/Math.max(2,Math.floor((W-L-R)/58)))),labels=months.map((m,i)=>i%every===0||i===n-1?`<text x="${cx(i).toFixed(1)}" y="${H-8}" class="ax-xl" text-anchor="middle">${mLabel(m)}</text>`:'').join('');
  const legend=[bars&&`<span class="ax-k ax-k-bar">${esc(bars.label)}</span>`,line&&`<span class="ax-k ax-k-line">${esc(line.label)}</span>`,line2&&`<span class="ax-k ax-k-line2">${esc(line2.label)}</span>`,proj?`<span class="ax-k ax-k-proj">Proyectado</span>`:''].filter(Boolean).join('');
  const dataRows=months.map((m,i)=>[mLabel(m)+(i>=n-proj?' (proy.)':''),...[bars,line,line2].filter(Boolean).map(s=>Number.isFinite(s.values[i])?money(Math.round(s.values[i])):'—')]);
  return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${ticks}${zero}${bandPath}${cols}${line?path(line.values,'ax-line',n-proj):''}${line2?path(line2.values,'ax-line2',n-proj):''}${labels}</svg><figcaption>${legend}</figcaption><details class="ax-data"><summary>Ver datos</summary>${table(['Mes',...[bars,line,line2].filter(Boolean).map(s=>s.label)],dataRows,{num:[1,2,3],caption:title})}</details></figure>`;
 }
 /* Cascada: del ingreso neto al beneficio neto. */
 function waterfall(steps,title){
- const W=720,H=230,L=12,R=12,T=16,B=46,n=steps.length;let run=0;const bars=[];
+ const W=CW(),H=230,L=12,R=12,T=16,B=46,n=steps.length;let run=0;const bars=[];
  for(const s of steps){if(s.total){bars.push({...s,from:0,to:s.value});run=s.value}else{bars.push({...s,from:run,to:run+s.value});run+=s.value}}
  let mx=Math.max(0,...bars.flatMap(b=>[b.from,b.to])),mn=Math.min(0,...bars.flatMap(b=>[b.from,b.to]));if(mx===mn)mx=1;
  const y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn)),step=(W-L-R)/n,bw=Math.min(54,step*.62);
- return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" class="ax-z"/>${bars.map((b,i)=>{const x=L+step*i+(step-bw)/2,top=Math.min(y(b.from),y(b.to)),h=Math.max(1,Math.abs(y(b.from)-y(b.to)));return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="ax-wf ${b.total?'is-total':b.value<0?'is-down':'is-up'}"${tip(b.label+': '+money(b.value))}/><text x="${(x+bw/2).toFixed(1)}" y="${(top-4).toFixed(1)}" class="ax-wf-v" text-anchor="middle">${esc(moneyShort(b.value))}</text><text x="${(x+bw/2).toFixed(1)}" y="${H-28}" class="ax-xl" text-anchor="middle">${esc(b.short||b.label)}</text>`}).join('')}</svg><details class="ax-data"><summary>Ver datos</summary>${table(['Concepto','Importe'],steps.map(s=>[esc(s.label),money(s.value)]),{num:[1],caption:title})}</details></figure>`;
+ return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" class="ax-z"/>${bars.map((b,i)=>{const x=L+step*i+(step-bw)/2,top=Math.min(y(b.from),y(b.to)),h=Math.max(1,Math.abs(y(b.from)-y(b.to)));return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="ax-wf ${b.total?'is-total':b.value<0?'is-down':'is-up'}"${tip(b.label+': '+money(b.value))}/>${step>=72||b.total?`<text x="${(x+bw/2).toFixed(1)}" y="${(top-4).toFixed(1)}" class="ax-wf-v" text-anchor="middle">${esc(moneyShort(b.value))}</text>`:''}<text x="${(x+bw/2).toFixed(1)}" y="${H-28+(step<72&&i%2?14:0)}" class="ax-xl" text-anchor="middle">${esc(b.short||b.label)}</text>`}).join('')}</svg><details class="ax-data"><summary>Ver datos</summary>${table(['Concepto','Importe'],steps.map(s=>[esc(s.label),money(s.value)]),{num:[1],caption:title})}</details></figure>`;
 }
 /* Treemap (franjas por orden de tamaño): composición de un total positivo. */
 function treemap(items,title){
@@ -140,12 +142,12 @@ function treemap(items,title){
  /* Algoritmo de franjas alternas: divide el área restante en horizontal/vertical. */
  let x=0,y=0,w=100,h=100,left=t;const cells=[];
  pos.forEach((it,i)=>{const share=it.value/left;if(i===pos.length-1){cells.push({...it,x,y,w,h});return}if(w>=h){const cw=w*share;cells.push({...it,x,y,w:cw,h});x+=cw;w-=cw}else{const ch=h*share;cells.push({...it,x,y,w,h:ch});y+=ch;h-=ch}left-=it.value;});
- return `<figure class="ax-chart"><div class="ax-tm" role="img" aria-label="${esc(title)}">${cells.map(c=>`<div class="ax-tm-c" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${c.dot||'var(--v1)'}"${tip(c.label+': '+money(c.value)+' · '+pctTxt(c.value/t*100))}>${c.w*c.h>140?`<span>${esc(c.label)}<b>${pctTxt(c.value/t*100,0)}</b></span>`:''}</div>`).join('')}</div><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación'],pos.map(c=>[esc(c.label),money(c.value),pctTxt(c.value/t*100)]),{num:[1,2],caption:title})}</details></figure>`;
+ return `<figure class="ax-chart"><div class="ax-tm" role="img" aria-label="${esc(title)}">${cells.map(c=>`<div class="ax-tm-c" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${c.dot||'var(--v1)'}"${tip(c.label+': '+money(c.value)+' · '+pctTxt(c.value/t*100))}>${c.w*c.h>(innerWidth<761?600:220)?`<span>${esc(c.label)}<b>${pctTxt(c.value/t*100,0)}</b></span>`:''}</div>`).join('')}</div><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación'],pos.map(c=>[esc(c.label),money(c.value),pctTxt(c.value/t*100)]),{num:[1,2],caption:title})}</details></figure>`;
 }
 /* Matriz crecimiento × margen (dispersión). Máximo tres colores por regla del sistema: aquí la identidad va en la etiqueta. */
 function matrix(points,title,{xLabel,yLabel}){
  const P=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));if(!P.length)return empty('Sin empresas con crecimiento y margen calculables en el período.');
- const W=720,H=300,L=56,R=16,T=16,B=40;let xs=P.map(p=>p.x),ys=P.map(p=>p.y);let x0=Math.min(0,...xs),x1=Math.max(0,...xs),y0=Math.min(0,...ys),y1=Math.max(0,...ys);if(x0===x1)x1+=1;if(y0===y1)y1+=1;
+ const W=CW(),H=W<600?260:300,L=56,R=16,T=16,B=40;let xs=P.map(p=>p.x),ys=P.map(p=>p.y);let x0=Math.min(0,...xs),x1=Math.max(0,...xs),y0=Math.min(0,...ys),y1=Math.max(0,...ys);if(x0===x1)x1+=1;if(y0===y1)y1+=1;
  const px=v=>L+(W-L-R)*(v-x0)/(x1-x0),py=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
  return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${px(0)}" x2="${px(0)}" y1="${T}" y2="${H-B}" class="ax-z"/><line x1="${L}" x2="${W-R}" y1="${py(0)}" y2="${py(0)}" class="ax-z"/><text x="${W-R}" y="${H-10}" class="ax-xl" text-anchor="end">${esc(xLabel)} →</text><text x="${L+4}" y="${T+10}" class="ax-xl">↑ ${esc(yLabel)}</text>${P.map(p=>`<circle cx="${px(p.x).toFixed(1)}" cy="${py(p.y).toFixed(1)}" r="${Math.max(5,Math.min(18,p.r||6)).toFixed(1)}" class="ax-dot" style="fill:${p.dot}"${tip(p.label+' · '+xLabel+': '+pctTxt(p.x)+' · '+yLabel+': '+pctTxt(p.y))}/><text x="${(px(p.x)+10).toFixed(1)}" y="${(py(p.y)+4).toFixed(1)}" class="ax-dl">${esc(p.label)}</text>`).join('')}</svg><details class="ax-data"><summary>Ver datos</summary>${table(['Empresa',xLabel,yLabel],P.map(p=>[esc(p.label),pctTxt(p.x),pctTxt(p.y)]),{num:[1,2],caption:title})}</details></figure>`;
 }
@@ -158,7 +160,7 @@ function heatmap(rows,months,title,{fmt=pctTxt}={}){
 /* Pareto: participación individual (barras) y acumulada (línea), ambas en %. */
 function paretoChart(items,title){
  const P=F.pareto(items).slice(0,20);if(!P.length)return empty('Sin valores.');
- const W=720,H=220,L=40,R=12,T=12,B=30,n=P.length,step=(W-L-R)/n,bw=Math.max(4,step*.6),y=v=>T+(H-T-B)*(1-v/100);
+ const W=CW(),H=220,L=40,R=12,T=12,B=30,n=P.length,step=(W-L-R)/n,bw=Math.max(4,step*.6),y=v=>T+(H-T-B)*(1-v/100);
  return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${L}" x2="${W-R}" y1="${y(80)}" y2="${y(80)}" class="ax-g80"/><text x="${L-4}" y="${y(80)+4}" class="ax-yl" text-anchor="end">80 %</text>${P.map((p,i)=>`<rect x="${(L+step*i+(step-bw)/2).toFixed(1)}" y="${y(p.share).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-y(p.share)).toFixed(1)}" rx="3" class="ax-bar"${tip(p.label+': '+pctTxt(p.share)+' · acumulado '+pctTxt(p.cumulative))}/>`).join('')}<path d="${P.map((p,i)=>`${i?'L':'M'}${(L+step*i+step/2).toFixed(1)} ${y(p.cumulative).toFixed(1)}`).join('')}" class="ax-line"/></svg><figcaption><span class="ax-k ax-k-bar">Participación</span><span class="ax-k ax-k-line">Acumulado</span></figcaption><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación','Acumulado'],P.map(p=>[esc(p.label),money(p.value),pctTxt(p.share),pctTxt(p.cumulative)]),{num:[1,2,3],caption:title})}</details></figure>`;
 }
 
@@ -206,7 +208,7 @@ function panorama(M){
  const per=M.per.slice().sort((a,b)=>b.st.income.netRevenue-a.st.income.netRevenue);
  const totRev=per.reduce((a,x)=>a+Math.max(0,x.st.income.netRevenue),0);
  const conc=F.hhi(per.map(x=>x.st.income.netRevenue));
- const contrib=M.cos.length>1?sec('Contribución por empresa',`<div class="ax-two">${hbars(per.map(x=>({label:x.co.name,value:x.st.income.netRevenue,dot:colorOf(x.co.id),extra:pctTxt(F.share(x.st.income.netRevenue,totRev))})),{label:'Ingresos netos por empresa'})}${hbars(per.slice().sort((a,b)=>b.st.income.netIncome-a.st.income.netIncome).map(x=>({label:x.co.name,value:x.st.income.netIncome,dot:colorOf(x.co.id)})),{label:'Beneficio neto por empresa'})}</div><div class="ax-two-h"><span>Ingresos netos</span><span>Beneficio neto</span></div>`,{lead:`Concentración de ingresos (HHI): <strong>${conc??'—'}</strong>${conc!=null?` · ${conc>2500?'alta':conc>1500?'moderada':'baja'}`:''}. Haz clic en una empresa del filtro superior para aislarla.`,aside:`<button type="button" class="ax-link" data-ax-go="consolidacion">Ver consolidación</button>`}):'';
+ const contrib=M.cos.length>1?sec('Contribución por empresa',`<div class="ax-two"><div><h3 class="ax-h3">Ingresos netos</h3>${hbars(per.map(x=>({label:x.co.name,value:x.st.income.netRevenue,dot:colorOf(x.co.id),extra:pctTxt(F.share(x.st.income.netRevenue,totRev))})),{label:'Ingresos netos por empresa'})}</div><div><h3 class="ax-h3">Beneficio neto</h3>${hbars(per.slice().sort((a,b)=>b.st.income.netIncome-a.st.income.netIncome).map(x=>({label:x.co.name,value:x.st.income.netIncome,dot:colorOf(x.co.id)})),{label:'Beneficio neto por empresa'})}</div></div>`,{lead:`Concentración de ingresos (HHI): <strong>${conc??'—'}</strong>${conc!=null?` · ${conc>2500?'alta':conc>1500?'moderada':'baja'}`:''}. Haz clic en una empresa del filtro superior para aislarla.`,aside:`<button type="button" class="ax-link" data-ax-go="consolidacion">Ver consolidación</button>`}):'';
  const comp=M.cos.length>1?sec('Composición del grupo',treemap(per.map(x=>({label:x.co.name,value:x.st.income.netRevenue,dot:colorOf(x.co.id)})),'Composición de ingresos netos por empresa'),{lead:'Peso de cada empresa en los ingresos netos del período.'}):'';
  const inicio=M.st.cashFlow.lines.op.find(x=>x[0]==='Cobros a clientes')?.[1]||0;
  return `<p class="ax-lede">${narrative(M)}</p>${headline(M)}
@@ -760,6 +762,9 @@ if(typeof change==='function'){
   return base.call(this,action,kind,id,guarded);
  };
 }
+
+/* Los gráficos se redibujan al cambiar el ancho (rotación, panel lateral). */
+let rzT=0,lastW=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const w=CW();if(Math.abs(w-lastW)>40&&doc.querySelector('#view-inteligencia.active .ax-page')){lastW=w;rerender()}},200)});
 
 window.OkenAnalytics=Object.freeze({render,build:rows=>build(rows),state:S,sections:SECTIONS.map(x=>x[0]),risks,insights,forecast,ledgerFingerprint,reset(){MODEL=null}});
 })();

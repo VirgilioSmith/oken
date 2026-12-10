@@ -19,9 +19,7 @@
 
 /* Cifras */
 § .ent-figures{display:grid;gap:0;border-top:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
-§ .ent-figures-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 § .ent-figures-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-§ .ent-figures-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 § .ent-figure{display:flex;flex-direction:column;gap:6px;padding:20px 20px 20px 0;min-width:0}
 § .ent-figure+.ent-figure{padding-left:20px;border-left:1px solid var(--d-border)}
 § .ent-figure-label{font:550 13px/1.2 var(--d-font);color:var(--d-muted)}
@@ -45,12 +43,8 @@
 § .ent-table td{padding:12px 12px 12px 0;border-bottom:1px solid var(--d-border);vertical-align:middle}
 § .ent-table .is-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 § .ent-table tbody tr:hover td{background:var(--d-subtle)}
-§ .ent-indent{padding-left:18px;color:var(--d-text-2)}
 § .ent-bar{display:inline-block;vertical-align:middle;width:72px;height:6px;margin-left:8px;border-radius:3px;background:var(--d-subtle);overflow:hidden}
 § .ent-bar i{display:block;height:100%;background:var(--d-accent);border-radius:3px}
-§ .ent-rank{display:flex;flex-direction:column;gap:10px}
-§ .ent-rank>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;font:400 14px/1.3 var(--d-font)}
-§ .ent-rank strong{font-variant-numeric:tabular-nums;font-weight:600}
 § .ent-link{background:none;border:0;padding:4px 0;min-height:24px;color:var(--d-accent-text);font:550 14px/1.2 var(--d-font);cursor:pointer;text-align:left}
 § .ent-link:hover{text-decoration:underline;text-underline-offset:3px}
 § .ent-status{font:550 12px/1 var(--d-font);color:var(--d-text-2)}
@@ -89,40 +83,14 @@
 § .ent-scope button[aria-pressed=true]{background:var(--d-surface);color:var(--d-text)}
 
 /* Lectura ejecutiva */
-§ .ent-findings{list-style:none;margin:0;padding:0;border-top:1px solid var(--d-border)}
-§ .ent-finding{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:16px;align-items:start;padding:16px 0;border-bottom:1px solid var(--d-border)}
-§ .ent-finding::before{content:"";align-self:stretch;border-radius:2px;background:var(--d-border-strong)}
-§ .ent-finding[data-sev="alta"]::before{background:var(--d-danger)}
-§ .ent-finding[data-sev="media"]::before{background:var(--d-warn)}
-§ .ent-finding[data-sev="info"]::before{background:var(--d-accent)}
-§ .ent-finding strong{display:block;font:600 15px/1.35 var(--d-font);color:var(--d-text);margin-bottom:4px}
-§ .ent-finding p{margin:2px 0 0;font:400 14px/1.45 var(--d-font);color:var(--d-text-2)}
-§ .ent-why{color:var(--d-muted);font-weight:550}
 
 /* Gráfico */
-§ .ent-chart{margin:0}
-§ .ent-chart svg{display:block;width:100%;height:auto;max-height:240px}
-§ .ent-c-axis{stroke:var(--d-border);stroke-width:1}
-§ .ent-c-in{fill:var(--d-accent)}
-§ .ent-c-out{fill:var(--d-border-strong)}
-§ .ent-c-net{fill:none;stroke:var(--d-text);stroke-width:1.6;stroke-linejoin:round}
-§ .ent-c-lbl{fill:var(--d-muted);font:400 10px var(--d-font);text-anchor:middle}
-§ .ent-chart figcaption{display:flex;gap:16px;margin-top:8px;font:400 12px/1 var(--d-font);color:var(--d-muted)}
-§ .ent-key::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
-§ .ent-key-in::before{background:var(--d-accent)}
-§ .ent-key-out::before{background:var(--d-border-strong)}
-§ .ent-key-net::before{height:2px;vertical-align:3px;background:var(--d-text)}
-§ .ent-data{margin-top:10px}
-§ .ent-data summary{cursor:pointer;color:var(--d-accent-text);font:550 13px/1 var(--d-font);min-height:32px;display:inline-flex;align-items:center}
 
 /* Responsive */
 @media (max-width:1020px){
  § .ent-page{gap:22px;padding:4px 0 24px}
  § .ent-head h1{font-size:24px}
  § .ent-split{grid-template-columns:1fr;gap:24px}
- § .ent-figures-4{grid-template-columns:repeat(2,minmax(0,1fr))}
- § .ent-figures-4 .ent-figure:nth-child(3){padding-left:0;border-left:0}
- § .ent-figures-4 .ent-figure:nth-child(n+3){border-top:1px solid var(--d-border)}
 }
 @media (max-width:640px){
  § .ent-btn{min-height:44px}
@@ -153,13 +121,10 @@
  § .ent-figures-3 .ent-figure+.ent-figure{border-top:1px solid var(--d-border)}
  § .ent-figures-3 .ent-delta{flex-basis:100%;text-align:right}
  § .ent-figure strong{font-size:24px}
- § .ent-figures-2 .ent-figure strong,§ .ent-figures-4 .ent-figure strong{font-size:20px}
  § .ent-dl{grid-template-columns:1fr}
  § .ent-head{align-items:flex-start}
  § .ent-actions{width:100%}
  § .ent-actions .ent-btn.is-primary{flex:1;justify-content:center}
- § .ent-finding{grid-template-columns:4px minmax(0,1fr)}
- § .ent-finding .ent-link{grid-column:2}
  § .ent-bar{width:40px}
 }
 @media (prefers-reduced-motion:reduce){§ .ent-btn,§ .ent-chip{transition:none}}

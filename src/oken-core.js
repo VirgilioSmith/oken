@@ -465,11 +465,12 @@ render=function(){
  return r;
 };
 /* Rótulos escritos en MAYÚSCULAS en las vistas heredadas → minúscula normal, conservando siglas (Öken 14). */
-const KEEP_UPPER=new Set(['FIFO','SKU','POS','B2B','RD$','ITBIS','CSV','JSON','ROI','CRM','KPI','PVP','NCF','ID','IVA','USD','DOP','OPEX','CAPEX','PDF','IA','UX','BI','DEMO','ABC','IDB','URL','API','RNC','EOQ','MOM','YOY','YTD','PIB']);
+const KEEP_UPPER=new Set(['FIFO','SKU','POS','B2B','RD$','ITBIS','CSV','JSON','ROI','CRM','KPI','PVP','NCF','ID','IVA','USD','DOP','OPEX','CAPEX','PDF','IA','UX','BI','DEMO','ABC','IDB','URL','API','RNC','EOQ','MOM','YOY','YTD','PIB','EBIT','EBITDA','ROA','ROE','ROIC','NOPAT','HHI','CAC','LTV','TIR','VAN','DSO','DIO','DPO','TTM','QOQ','CAGR','NIIF','NCI']);
 const LABEL_SEL='.overline,.eb5-tiny-label,.ok-kicker,.eb8-eyebrow,.exec-panel-title,.exec-overline,.exec-inverted-overline,.eb9-stat-kicker,.eb-overline,.field,.ok-area,[class*="-label"],[class*="kicker"],[class*="eyebrow"],.pos-status span,.pos-manual-caption,.ticket-subhead,.eb6-card-top span,.eb5-card-head span,th,small,.eb6-ticket-badge,label>span:first-child';
 function sentenceCase(root=document){
  for(const el of root.querySelectorAll(`:is(.section,#modal-content) :is(${LABEL_SEL},span,div,p,b,strong,h4,h5,label)`)){
   if(el.children.length&&!el.matches(LABEL_SEL))continue;
+  if(el.closest('.ax-page,.ax-dialog'))continue;
   if(el.dataset.okCase)continue;const t=el.textContent;
   if(!t||t.length<4||/\d{3}/.test(t)||t!==t.toUpperCase()||!/[A-ZÁÉÍÓÚÑ]{3}/.test(t)){continue}
   let first=true;

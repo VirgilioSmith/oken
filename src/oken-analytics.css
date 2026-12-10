@@ -1,0 +1,270 @@
+/* Öken 17 · Analítica avanzada — Corporate Intelligence.
+   Editorial y sobria: tipografía y tablas mandan; color solo para identidad de serie y polaridad.
+   Paleta categórica en orden fijo (--v1…--v8), validada para claro y oscuro; tokens --d-* del sistema. */
+§{--v1:#257de0;--v2:#f47230;--v3:#00b894;--v4:#f2a600;--v5:#ee7fac;--v6:#008a17;--v7:#6a4ce2;--v8:#ec4647;--ax-pos:#257de0;--ax-neg:#d6393b;--ax-mid:#efefef;--ax-proj:#8a948f;--ax-pos-t:#1a5fb4;--ax-neg-t:#b42325}
+:root[data-oken-theme="dark"] body:not(#ok-x),:root[data-oken-theme="black"] body:not(#ok-x){--v1:#338ced;--v2:#e76624;--v3:#00a888;--v4:#d28e05;--v5:#e24d8b;--v6:#0aac23;--v7:#9887ef;--v8:#eb6263;--ax-pos:#338ced;--ax-neg:#eb6263;--ax-mid:#383838;--ax-proj:#7d8782;--ax-pos-t:#7ab4f5;--ax-neg-t:#f39192}
+§ .ax-page{position:relative;display:flex;flex-direction:column;gap:20px;max-width:1280px;margin:0 auto;padding:8px 0 48px;color:var(--d-text);font-family:var(--d-font)}
+§ .ax-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+§ .ax-head h1{margin:0;font:650 30px/1.1 var(--d-font);letter-spacing:-.024em}
+§ .ax-kicker{display:block;margin:0 0 6px;font:600 12px/1.2 var(--d-font);color:var(--d-muted);letter-spacing:.02em}
+
+/* Filtros universales */
+§ .ax-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;padding:14px 0;border-top:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
+§ .ax-f{display:flex;flex-direction:column;gap:5px;min-width:0}
+§ .ax-f>span{font:600 11.5px/1 var(--d-font);color:var(--d-muted)}
+§ .ax-f select,§ .ax-f input,§ .ax-form select,§ .ax-form input{min-height:38px;padding:0 10px;border:1px solid var(--d-border);border-radius:9px;background:var(--d-surface);color:var(--d-text);font:500 14px/1 var(--d-font);max-width:100%}
+§ .ax-f-inline{flex-direction:row;align-items:center;gap:8px}
+§ .ax-f-inline input{width:84px}
+§ .ax-scope{display:inline-flex;padding:3px;border-radius:11px;background:var(--d-subtle);gap:2px}
+§ .ax-scope button,§ .ax-sub button{min-height:34px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--d-text-2);font:600 13px/1 var(--d-font);cursor:pointer;white-space:nowrap}
+§ .ax-scope button[aria-pressed=true],§ .ax-sub button[aria-pressed=true]{background:var(--d-surface);color:var(--d-text);box-shadow:0 0 0 1px var(--d-border)}
+§ .ax-cos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+§ .ax-chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:1px solid var(--d-border);border-radius:999px;background:transparent;color:var(--d-text-2);font:550 12.5px/1 var(--d-font);cursor:pointer}
+§ .ax-chip i{width:8px;height:8px;border-radius:50%;flex:none}
+§ .ax-chip[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+§ .ax-chip[aria-pressed=false] i{background:var(--d-muted)!important}
+§ .ax-range{margin:0;font:400 13px/1.5 var(--d-font);color:var(--d-muted)}
+§ .ax-range strong{color:var(--d-text);font-weight:600}
+
+/* Navegación por secciones */
+§ .ax-nav{position:sticky;top:0;z-index:3;background:var(--d-canvas);border-bottom:1px solid var(--d-border)}
+§ .ax-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+§ .ax-tabs::-webkit-scrollbar{display:none}
+§ .ax-tabs [role=tab]{position:relative;min-height:46px;padding:0 14px;border:0;background:transparent;color:var(--d-muted);font:600 14px/1 var(--d-font);white-space:nowrap;cursor:pointer}
+§ .ax-tabs [role=tab]:hover{color:var(--d-text)}
+§ .ax-tabs [role=tab][aria-selected=true]{color:var(--d-text)}
+§ .ax-tabs [role=tab][aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--d-accent)}
+§ .ax-nav-m{display:none}
+§ .ax-sub{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:11px;background:var(--d-subtle);align-self:flex-start}
+§ .ax-page :is(button,select,input,a,[tabindex]):focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+
+/* Texto editorial */
+§ .ax-lede{margin:4px 0 0;max-width:78ch;font:400 18px/1.55 var(--d-font);color:var(--d-text-2);letter-spacing:-.005em}
+§ .ax-lede strong{color:var(--d-text);font-weight:650}
+§ .ax-note{margin:0;padding:12px 14px;border-left:3px solid var(--d-border-strong);background:var(--d-subtle);border-radius:0 8px 8px 0;font:400 13px/1.55 var(--d-font);color:var(--d-text-2);max-width:96ch}
+§ .ax-empty{margin:0;padding:22px 0;color:var(--d-muted);font:400 14px/1.5 var(--d-font)}
+§ .ax-muted{color:var(--d-muted)}
+§ .ax-pos{color:var(--ax-pos-t)}
+§ .ax-neg,§ .is-neg{color:var(--ax-neg-t)}
+§ .ax-est{font-style:italic}
+§ .ax-est::after{content:" (est.)";font:400 11px/1 var(--d-font);color:var(--d-muted);font-style:normal}
+§ .ax-ok{color:var(--d-text);font-weight:600}
+§ .ax-flag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--d-warn-soft);color:var(--d-text);font:600 12px/1.2 var(--d-font)}
+
+/* Cifras principales: una fila, sin tarjetas */
+§ .ax-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
+§ .ax-figs-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+§ .ax-fig{display:flex;flex-direction:column;gap:6px;padding:16px 18px 16px 0;min-width:0}
+§ .ax-fig+.ax-fig{padding-left:18px;border-left:1px solid var(--d-border)}
+§ .ax-fig>span:first-child{font:600 12px/1.2 var(--d-font);color:var(--d-muted)}
+§ .ax-fig strong{font:650 24px/1.1 var(--d-font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+§ .ax-d{font:500 12.5px/1.3 var(--d-font);color:var(--d-muted);font-variant-numeric:tabular-nums}
+§ .ax-d.is-good{color:var(--ax-pos-t)}
+§ .ax-d.is-bad{color:var(--ax-neg-t)}
+
+/* Secciones */
+§ .ax-sec{display:flex;flex-direction:column;gap:14px;padding-top:8px;min-width:0}
+§ .ax-sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+§ .ax-sec-h h2{margin:0;font:650 19px/1.25 var(--d-font);letter-spacing:-.012em}
+§ .ax-sec-h p{margin:6px 0 0;max-width:90ch;font:400 13.5px/1.5 var(--d-font);color:var(--d-muted)}
+§ .ax-sec-h p strong{color:var(--d-text)}
+§ .ax-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
+§ .ax-two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+§ .ax-h3{margin:0 0 10px;font:650 13px/1.2 var(--d-font);color:var(--d-text-2)}
+§ .ax-link{background:none;border:0;padding:4px 0;color:var(--d-accent-text);font:600 13px/1.2 var(--d-font);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+§ .ax-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--d-border);background:var(--d-surface);color:var(--d-text);font:600 14px/1 var(--d-font);cursor:pointer}
+§ .ax-btn:hover{background:var(--d-hover)}
+§ .ax-btn.is-primary{background:var(--d-accent);border-color:var(--d-accent);color:var(--d-on-accent)}
+
+/* Tablas */
+§ .ax-tw{overflow-x:auto;max-width:100%;border:1px solid var(--d-border);border-radius:12px;background:var(--d-surface)}
+§ .ax-t,§ .ax-hm{width:100%;border-collapse:collapse;font:400 13.5px/1.35 var(--d-font);font-variant-numeric:tabular-nums}
+§ .ax-t th,§ .ax-t td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--d-border);white-space:nowrap}
+§ .ax-t td,§ .ax-t tbody th{background:var(--d-surface)}
+§ .ax-t thead th{font:600 12px/1.2 var(--d-font);color:var(--d-muted);background:var(--d-subtle)}
+§ .ax-t tbody th{font-weight:500}
+§ .ax-t tbody tr:last-child>*{border-bottom:0}
+§ .ax-t .is-num{text-align:right}
+§ .ax-t td small{margin-left:6px;color:var(--d-muted);font-size:11.5px}
+§ .ax-t tr.is-sub>*{font-weight:650;background:color-mix(in srgb,var(--d-subtle) 60%,transparent)}
+§ .ax-t tr.is-total>*{font-weight:700;border-top:2px solid var(--d-border-strong)}
+§ .ax-t tr.is-head>*{padding-top:16px;background:transparent}
+§ .ax-t tr.is-warn>th{box-shadow:inset 3px 0 0 var(--d-warn)}
+§ .ax-t tfoot>tr>*{font-weight:700;border-top:2px solid var(--d-border-strong);border-bottom:0}
+§ .ax-st-head{font:700 11.5px/1 var(--d-font);letter-spacing:.06em;text-transform:uppercase;color:var(--d-muted)}
+§ .ax-t.has-sticky tbody th,§ .ax-t.has-sticky thead th:first-child{position:sticky;left:0;background:var(--d-surface);z-index:1}
+§ .ax-t.has-sticky thead th:first-child{background:var(--d-subtle)}
+§ .ax-drill{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted;text-decoration-color:var(--d-border-strong);text-underline-offset:4px}
+§ .ax-drill:hover{color:var(--d-accent-text)}
+§ .ax-dotl{display:inline-flex;align-items:center;gap:8px}
+§ .ax-dotl i{width:8px;height:8px;border-radius:50%}
+§ .ax-lvl-1{padding-left:16px}
+§ .ax-lvl-2{padding-left:32px;color:var(--d-text-2)}
+§ .ax-lvl-3{padding-left:48px;color:var(--d-muted)}
+
+/* Gráficos */
+§ .ax-chart{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+§ .ax-chart svg{width:100%;height:auto;display:block;overflow:visible}
+§ .ax-chart figcaption{display:flex;flex-wrap:wrap;gap:14px;font:500 12px/1 var(--d-font);color:var(--d-text-2)}
+§ .ax-k{display:inline-flex;align-items:center;gap:6px}
+§ .ax-k::before{content:"";width:12px;height:10px;border-radius:2px;background:var(--v1)}
+§ .ax-k-line::before{height:2px;background:var(--v2)}
+§ .ax-k-line2::before{height:2px;background:var(--v3)}
+§ .ax-k-proj::before{height:0;border-top:2px dashed var(--ax-proj);background:none}
+§ .ax-g{stroke:var(--d-border);stroke-width:1}
+§ .ax-g80{stroke:var(--d-border-strong);stroke-dasharray:4 4}
+§ .ax-z{stroke:var(--d-border-strong);stroke-width:1}
+§ .ax-yl,§ .ax-xl,§ .ax-wf-v,§ .ax-dl{fill:var(--d-muted);font:500 11px var(--d-font)}
+§ .ax-wf-v,§ .ax-dl{fill:var(--d-text-2);font-weight:600}
+§ .ax-bar{fill:var(--v1)}
+§ .ax-bar.is-neg{fill:var(--ax-neg)}
+§ .ax-bar.is-proj{fill:var(--ax-proj);opacity:.55}
+§ .ax-line,§ .ax-line2{fill:none;stroke:var(--v2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+§ .ax-line2{stroke:var(--v3)}
+§ .ax-line.is-proj,§ .ax-line2.is-proj{stroke-dasharray:5 5}
+§ .ax-line-pt,§ .ax-line2-pt{fill:var(--d-surface);stroke:var(--v2);stroke-width:2;opacity:0;transition:opacity .12s}
+§ .ax-line2-pt{stroke:var(--v3)}
+§ .ax-chart svg:hover .ax-line-pt,§ .ax-chart svg:hover .ax-line2-pt,§ .ax-line-pt:focus,§ .ax-line2-pt:focus{opacity:1}
+§ .ax-band{fill:var(--v2);opacity:.14}
+§ .ax-wf.is-total{fill:var(--v1)}
+§ .ax-wf.is-up{fill:var(--ax-pos);opacity:.6}
+§ .ax-wf.is-down{fill:var(--ax-neg);opacity:.8}
+§ .ax-dot{stroke:var(--d-surface);stroke-width:2;opacity:.9}
+§ .ax-chart [data-tip]{cursor:default;outline:none}
+§ .ax-chart rect[data-tip]:hover,§ .ax-chart rect[data-tip]:focus{opacity:.8}
+§ .ax-data summary{cursor:pointer;font:600 12.5px/1.6 var(--d-font);color:var(--d-muted);width:max-content}
+§ .ax-data[open] summary{margin-bottom:8px}
+§ .ax-hb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+§ .ax-hb li{display:grid;grid-template-columns:minmax(110px,190px) 1fr auto;gap:12px;align-items:center;font:500 13px/1.2 var(--d-font)}
+§ .ax-hb-l{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+§ .ax-hb-l i{width:8px;height:8px;border-radius:50%;flex:none}
+§ .ax-hb-bar{height:12px;display:flex}
+§ .ax-hb-bar b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--v1)}
+§ .ax-hb-bar b.is-neg{background:var(--ax-neg)}
+§ .ax-hb-v{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+§ .ax-hb-v small{color:var(--d-muted);margin-left:4px}
+§ .ax-tm{position:relative;height:260px;border-radius:12px;overflow:hidden}
+§ .ax-tm-c{position:absolute;box-shadow:inset 0 0 0 1px var(--d-surface);display:flex;align-items:flex-end;padding:10px;color:#fff;overflow:hidden}
+§ .ax-tm-c span{display:flex;flex-direction:column;padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.62);color:#fff;font:600 12.5px/1.25 var(--d-font)}
+§ .ax-tm-c :is(span,b){color:#fff!important}
+§ .ax-tm-c b{font:700 16px/1.2 var(--d-font)}
+§ .ax-hm th,§ .ax-hm td{padding:9px 10px;border-bottom:1px solid var(--d-border);text-align:center;white-space:nowrap;font:500 12.5px/1 var(--d-font)}
+§ .ax-hm thead th{color:var(--d-muted);background:var(--d-subtle);font-weight:600}
+§ .ax-hm tbody th{text-align:left;position:sticky;left:0;background:var(--d-surface);font-weight:600}
+§ .ax-hm-p{background:color-mix(in srgb,var(--ax-pos) calc(var(--k)*100%),var(--ax-mid))}
+§ .ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))}
+§ .ax-hm-p span,§ .ax-hm-n span{display:inline-block;padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--d-surface) 82%,transparent);color:var(--d-text)}
+§ .ax-hm-na{color:var(--d-muted);background:var(--d-subtle)}
+
+/* Conciliaciones, riesgos e inteligencia */
+§ .ax-checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px 24px}
+§ .ax-checks li{display:flex;align-items:center;gap:10px;font:500 13px/1.35 var(--d-font)}
+§ .ax-checks li strong{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+§ .ax-checks span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;flex:none;font:700 12px/1 var(--d-font);background:var(--d-subtle);color:var(--d-text)}
+§ .ax-checks .is-bad span{background:var(--d-danger-soft);color:var(--d-danger)}
+§ .ax-risks,§ .ax-ins{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--d-border)}
+§ .ax-risks li,§ .ax-ins li{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--d-border)}
+§ .ax-risks li>div,§ .ax-ins li>div{flex:1;min-width:0}
+§ .ax-risks small,§ .ax-ins small{display:block;font:500 12px/1.4 var(--d-font);color:var(--d-muted)}
+§ .ax-risks strong,§ .ax-ins strong{display:block;font:650 15px/1.35 var(--d-font)}
+§ .ax-risks p,§ .ax-ins p{margin:4px 0;font:400 13.5px/1.5 var(--d-font);color:var(--d-text-2)}
+§ .ax-sev{flex:none;min-width:58px;padding:5px 8px;border-radius:6px;text-align:center;font:700 11.5px/1 var(--d-font);background:var(--d-subtle);color:var(--d-text)}
+§ .ax-risks [data-sev=alta] .ax-sev{background:var(--d-danger-soft);color:var(--d-danger)}
+§ .ax-risks [data-sev=media] .ax-sev{background:var(--d-warn-soft)}
+§ .ax-imp{flex:none;font:650 14px/1.3 var(--d-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Formularios */
+§ .ax-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px 16px;align-items:end}
+§ .ax-form label{display:flex;flex-direction:column;gap:5px}
+§ .ax-form label>span:first-child{font:600 12px/1.2 var(--d-font);color:var(--d-muted)}
+§ .ax-form label[hidden]{display:none}
+§ .ax-form .ax-wide{grid-column:span 2}
+§ .ax-pct{display:flex;align-items:center;gap:6px}
+§ .ax-pct input{width:100%}
+
+/* Informes */
+§ .ax-report-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+§ .ax-actions{display:flex;flex-wrap:wrap;gap:8px}
+§ .ax-report{display:flex;flex-direction:column;gap:12px;max-width:980px;padding:36px 40px;border:1px solid var(--d-border);border-radius:14px;background:var(--d-surface)}
+§ .ax-report header{padding-bottom:16px;border-bottom:1px solid var(--d-border)}
+§ .ax-report h2{margin:0;font:650 24px/1.2 var(--d-font);letter-spacing:-.02em}
+§ .ax-report header p:last-child{margin:8px 0 0;color:var(--d-muted);font-size:13px}
+§ .ax-report h3{margin:18px 0 2px;font:650 15px/1.3 var(--d-font)}
+§ .ax-report p,§ .ax-report li{font:400 14px/1.6 var(--d-font);color:var(--d-text-2)}
+§ .ax-method{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:400 13.5px/1.55 var(--d-font);color:var(--d-text-2);max-width:96ch}
+
+/* Profundización y tooltip */
+§ .ax-dialog{width:min(1100px,96vw);max-height:88vh;padding:0;border:1px solid var(--d-border);border-radius:14px;background:var(--d-surface);color:var(--d-text);overflow:auto}
+§ .ax-dialog::backdrop{background:rgba(0,0,0,.45)}
+§ .ax-dialog header{position:sticky;top:0;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;background:var(--d-surface);border-bottom:1px solid var(--d-border);z-index:2}
+§ .ax-dialog h2{margin:0;font:650 20px/1.2 var(--d-font)}
+§ .ax-dialog header p{margin:6px 0 0;color:var(--d-muted);font-size:13px}
+§ .ax-dialog .ax-tw{margin:16px 22px;border-radius:10px}
+§ .ax-dialog footer{padding:0 22px 20px}
+§ .ax-tip{position:absolute;z-index:20;max-width:300px;padding:7px 10px;border-radius:8px;background:var(--d-text);color:var(--d-surface);font:500 12px/1.35 var(--d-font);pointer-events:none;font-variant-numeric:tabular-nums}
+
+/* Móvil: diseño propio, no una reducción */
+@media (max-width:760px){
+ § .ax-page{gap:16px;padding:4px 0 28px}
+ § .ax-head h1{font-size:25px}
+ § .ax-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ § .ax-filters .ax-scope{grid-column:1/-1;justify-self:start}
+ § .ax-f select,§ .ax-f input{width:100%;min-height:44px}
+ § .ax-cos{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+ § .ax-chip{flex:none;min-height:36px}
+ § .ax-tabs{display:none}
+ § .ax-nav{padding:10px 0;border-bottom:0;background:var(--d-canvas)}
+ § .ax-nav-m{display:flex}
+ § .ax-nav-m select{min-height:46px!important;height:46px!important;font-weight:650;font-size:15px!important}
+ § .ax-page .ax-f :is(select,input),§ .ax-page .ax-form :is(select,input){min-height:44px!important;height:44px!important}
+ § .ax-sub{display:flex;overflow-x:auto;flex-wrap:nowrap;align-self:stretch;scrollbar-width:none}
+ § .ax-sub button{flex:none;min-height:40px}
+ § .ax-lede{font-size:16px}
+ § .ax-figs,§ .ax-figs-3{grid-template-columns:1fr 1fr}
+ § .ax-fig{padding:14px 12px 14px 0}
+ § .ax-fig+.ax-fig{padding-left:12px}
+ § .ax-fig:nth-child(odd){padding-left:0;border-left:0}
+ § .ax-fig:nth-child(n+3){border-top:1px solid var(--d-border)}
+ § .ax-fig strong{font-size:clamp(14px,4.3vw,19px);white-space:nowrap;overflow-wrap:normal}
+ § .ax-two{grid-template-columns:1fr}
+ § .ax-hb li{grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
+ § .ax-hb-bar{grid-column:1/-1;grid-row:2}
+ § .ax-t th,§ .ax-t td{padding:9px 10px;font-size:13px}
+ § .ax-form .ax-wide{grid-column:auto}
+ § .ax-page table.ax-t tbody th{white-space:normal!important;min-width:132px;max-width:44vw}
+ § .ax-page table.ax-t tbody th .ax-drill{display:inline}
+ § .ax-report{padding:20px 16px}
+ § .ax-risks li,§ .ax-ins li{flex-wrap:wrap;gap:8px 12px}
+ § .ax-ins li .ax-link{min-height:40px}
+ § .ax-imp{width:100%}
+ § .ax-tm{height:200px}
+ § .ax-btn{min-height:44px}
+}
+
+/* Impresión del informe corporativo */
+@media print{
+ body.ax-printing *{visibility:hidden!important}
+ body.ax-printing #ax-report-doc,body.ax-printing #ax-report-doc *{visibility:visible!important}
+ body.ax-printing #ax-report-doc{position:absolute;left:0;top:0;width:100%;border:0;padding:0;background:#fff;color:#000}
+ body.ax-printing #ax-report-doc details{display:none}
+}
+
+/* Las tablas heredadas imponen estilos con !important (src/oken-design.css): aquí se restablecen para Analítica. */
+§ :is(.ax-page,.ax-dialog) table th,§ :is(.ax-page,.ax-dialog) table td{height:auto!important;padding:10px 14px!important;font-size:13.5px!important;letter-spacing:0!important;text-transform:none!important;color:var(--d-text)!important;background:var(--d-surface)!important;border-bottom:1px solid var(--d-border)!important}
+§ :is(.ax-page,.ax-dialog) table thead th{font-size:12px!important;font-weight:600!important;color:var(--d-muted)!important;background:var(--d-subtle)!important}
+§ :is(.ax-page,.ax-dialog) table tbody th{font-weight:500!important}
+§ :is(.ax-page,.ax-dialog) table tr.is-sub>*{font-weight:650!important;background:color-mix(in srgb,var(--d-subtle) 55%,var(--d-surface))!important}
+§ :is(.ax-page,.ax-dialog) table tr.is-total>*,§ :is(.ax-page,.ax-dialog) table tfoot>tr>*{font-weight:700!important;border-top:2px solid var(--d-border-strong)!important}
+§ :is(.ax-page,.ax-dialog) table tr.is-head>*{padding-top:16px!important}
+§ :is(.ax-page,.ax-dialog) table tbody tr:hover>*{background:color-mix(in srgb,var(--d-subtle) 70%,var(--d-surface))!important}
+§ :is(.ax-page,.ax-dialog) table .is-num{text-align:right!important}
+§ :is(.ax-page,.ax-dialog) table .ax-pos{color:var(--ax-pos-t)!important}
+§ :is(.ax-page,.ax-dialog) table :is(.ax-neg,.is-neg){color:var(--ax-neg-t)!important}
+§ :is(.ax-page,.ax-dialog) table .ax-d.is-good{color:var(--ax-pos-t)!important}
+§ :is(.ax-page,.ax-dialog) table .ax-d.is-bad{color:var(--ax-neg-t)!important}
+§ .ax-page table.ax-hm :is(th,td){padding:9px 10px!important;text-align:center!important;font-size:12.5px!important}
+§ .ax-page table.ax-hm tbody th{text-align:left!important;font-weight:600!important}
+§ .ax-page table.ax-hm td.ax-hm-p{background:color-mix(in srgb,var(--ax-pos) calc(var(--k)*100%),var(--ax-mid))!important}
+§ .ax-page table.ax-hm td.ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))!important}
+§ .ax-page table.ax-hm td.ax-hm-na{color:var(--d-muted)!important;background:var(--d-subtle)!important}
+@media (max-width:760px){§ :is(.ax-page,.ax-dialog) table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
