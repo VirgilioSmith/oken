@@ -1,0 +1,91 @@
+/* Öken 18 · Capa final del sistema de diseño.
+   Se carga la última: unifica lo que los módulos históricos dejaron distinto. Solo usa los tokens
+   --d-* de oken-design.css; no introduce colores nuevos salvo los de estado en modo oscuro. */
+
+/* ── 1 · Tokens de estado en modo oscuro (contraste AA sobre --d-canvas/--d-surface) ── */
+:root[data-oken-theme="dark"] body:not(#ok-x),:root[data-oken-theme="black"] body:not(#ok-x){--d-success:#4cc38a;--d-warning:#e8a23b}
+
+/* ── 2 · Títulos de página: una sola jerarquía en todo Öken ── */
+@media (min-width:1021px){
+ § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head) :is(h1,h2):first-of-type,
+ § :is(.ent-head,.ax-head,.st-head) h1,§ #view-chora .home-head h1{font:650 28px/1.2 var(--d-font)!important;letter-spacing:-.02em!important;color:var(--d-text)!important}
+}
+
+/* ── 3 · Botones: transición discreta y foco visible solo con teclado ── */
+§ :is(.btn,.eb5-btn,.ch-button,.ok-btn,.ent-btn,.ax-btn,.ax-chip,.ent-chip,.st-co,.st-sub,.st-edit){transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+§ :is(button,a,[role=tab],select,input,textarea):focus:not(:focus-visible){outline:none!important;box-shadow:none}
+§ :is(button,a,[role=tab],summary):focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:2px!important}
+
+/* ── 4 · Ventanas: misma cabecera, mismo cierre, misma acción principal ── */
+§ .ch-dialog .ch-kicker{display:none!important}
+§ :is(.modalheader,.ch-dialog header) :is(h2,h3){font:650 18px/1.3 var(--d-font)!important;letter-spacing:-.01em!important;margin:0!important;color:var(--d-text)!important}
+§ :is(#close-modal,.ch-close){width:36px!important;height:36px!important;min-width:36px!important;display:inline-grid!important;place-items:center!important;border-radius:8px!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;color:var(--d-text-2)!important;font-size:16px!important;line-height:1!important;cursor:pointer}
+§ :is(#close-modal,.ch-close):hover{background:var(--d-subtle)!important;color:var(--d-text)!important}
+§ .ch-dialog footer .ch-button[type=submit]{background:var(--d-accent)!important;border-color:var(--d-accent)!important;color:var(--d-on-accent)!important}
+§ .ch-dialog footer .ch-button[type=submit]:hover{background:var(--d-accent-hover)!important;border-color:var(--d-accent-hover)!important}
+
+/* ── 5 · Contraste: corrige los módulos con colores fijos ── */
+§ .eb5-cal-pill.done{opacity:1!important;color:var(--d-text-2)!important;background:var(--d-subtle)!important}
+§ .eb5-cal-pill.done i{opacity:.5}
+§ .eb5-cal-more{color:var(--d-text-2)!important}
+§ .eb6-agline-time{color:var(--d-text-2)!important}
+§ .eb6-campaign-card{background:var(--d-surface)!important;border-color:var(--d-border)!important;box-shadow:none!important}
+§ .eb6-campaign-card :is(h4,strong){color:var(--d-text)!important}
+§ .eb6-campaign-card :is(p,small,.eb6-campaign-top>span,.eb6-campaign-status){color:var(--d-text-2)!important}
+§ .eb6-campaign-status{background:var(--d-subtle)!important}
+§ #view-finanzas span[title]{color:var(--d-text-2)!important}
+§ #view-chora .home-delta.is-good{color:var(--d-success,#067647)!important}
+
+/* ── 6 · Sin desbordes en pantallas de 320 px ── */
+§ #view-chora .home-delta{white-space:normal;overflow-wrap:anywhere}
+§ .chora-section .st-row{flex-wrap:wrap}
+§ .chora-section .st-meta{white-space:normal;flex-wrap:wrap}
+
+/* ── 7 · Táctil (≤ 1020 px): objetivos de 44 px y campos de 16 px (sin zoom al escribir) ── */
+@media (max-width:1020px){
+ § :is(.section,.modal,.ch-dialog,.ax-dialog,.on-sheet,#on-more) :is(button,[role=tab],select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),a.ch-button,a.btn,.ent-link,.ent-crumb,.home-link){min-height:44px!important}
+ § :is(.section,.modal,.ch-dialog,.ax-dialog) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.act,.ok-chipbtn,.ax-chip,.ent-chip,.st-edit,.st-sub,.eb5-icon-btn){height:auto!important}
+ § :is(.section,.modal,.ch-dialog,.ax-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}
+ § .ch-demo a{display:inline-flex;align-items:center;min-height:44px}
+ § :is(.ent-link,.ent-crumb,.home-link){display:inline-flex!important;align-items:center}
+ /* Ventanas como hoja completa, con la acción al alcance del pulgar y el área segura respetada */
+ § .modalback.open .modal,§ .ch-dialog{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;border:0!important}
+ § .ch-dialog form{max-height:100dvh!important;height:100%}
+ § :is(.modal .formfoot,.modal form>.actions,.ch-dialog footer){position:sticky;bottom:0;background:var(--d-surface)!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important;z-index:2}
+ § .modalheader{position:sticky;top:0;z-index:2;padding-top:max(14px,env(safe-area-inset-top))!important}
+}
+
+/* ── 8 · Movimiento reducido: sin animaciones ni desplazamientos suaves ── */
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ── 9 · «.btn.dark» es una acción secundaria destacada, no una segunda acción principal ── */
+§ .btn.dark{background:var(--d-surface)!important;border-color:var(--d-accent)!important;color:var(--d-accent-text,var(--d-accent))!important;box-shadow:none!important}
+§ .btn.dark:hover{background:var(--d-accent-soft)!important}
+§ :is(#close-modal,.ch-close){font-size:18px!important}
+
+/* ── 10 · Ajustes de la auditoría final ── */
+@media (max-width:380px){§ #view-chora .home-net>strong{font-size:30px!important}§ #view-chora :is(.home-hero,.home-hero>*,.home-fig){min-width:0}}
+@media (max-width:1020px){§ .section a.eb5-mini-action{min-height:44px!important;min-width:44px!important;display:inline-grid!important;place-items:center}
+ § .ok-switch{display:flex!important;align-items:center;gap:10px;min-height:44px}§ .ok-switch input[type=checkbox]{width:24px;height:24px}}
+§ .eb5-cal-pill.delivery:not(.done){color:#1d5f7a!important}
+§ .eb5-cal-pill.payment:not(.done){color:#7c5522!important}
+§ .eb5-cal-pill.call:not(.done){color:#1a6650!important}
+§ .eb5-cal-pill.meeting:not(.done){color:#3d56a0!important}
+§ .eb5-cal-pill.task:not(.done){color:#634a8a!important}
+
+/* ── 11 · Texto solo para lectores de pantalla (utilidad global) ── */
+§ .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+
+/* ── 12 · Inicio móvil: la cifra primero; las acciones del encabezado pasan a secundarias y compactas ── */
+@media (max-width:760px){
+ § #view-chora .home-actions{display:flex!important;flex-wrap:wrap;gap:8px;width:auto!important}
+ § #view-chora .home-actions :is(.ch-button,a.ch-button){width:auto!important;flex:0 0 auto!important;background:var(--d-surface)!important;border-color:var(--d-border)!important;color:var(--d-text)!important;box-shadow:none!important}
+}
+
+/* ── 13 · Móvil: el título vive en la barra superior; el h1 de la página queda solo para lectores de pantalla ── */
+@media (max-width:1020px){
+ § :is(#view-chora .home-head,.st-head,.ax-head) h1,§ .section:not(#view-dashboard) .ent-head h1,
+ § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head)>div:first-child>:is(h1,h2){display:block!important;position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+}

@@ -263,3 +263,9 @@
 § .ax-page table.ax-hm td.ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))!important}
 § .ax-page table.ax-hm td.ax-hm-na{color:var(--d-muted)!important;background:var(--d-subtle)!important}
 @media (max-width:760px){§ :is(.ax-page,.ax-dialog) table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
+/* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
+§ .ax-more-toggle{display:none}
+@media (max-width:760px){
+ § .ax-page:not(.show-filters) .ax-more{display:none!important}
+ § .ax-more-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--d-border);border-radius:10px;background:var(--d-surface);font:600 14px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent));cursor:pointer;align-self:end}
+}

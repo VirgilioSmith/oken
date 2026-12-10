@@ -224,7 +224,7 @@ function renderSubnav(id){
  host.setAttribute('aria-label',(ctx==='company'?activeCompany().name:tab.label)+' · secciones');
  const sig=ctx+'|'+tab.id+'|'+ids.join(',')+'|'+activeCompany().id;
  if(show&&host.dataset.sig!==sig){
-  host.innerHTML=`<div class="on-subnav-track">${ctx==='company'&&tab.id==='empresas'?`<span class="on-subnav-co">${esc(activeCompany().name)}</span>`:''}${ids.map(k=>`<button type="button" class="on-subnav-item" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short&&k!=='inteligencia'?ROUTES[k].short:(k==='inteligencia'?'Dimensiones':k==='dashboard'?'Resumen':ROUTES[k].label))}</button>`).join('')}</div>`;
+  host.innerHTML=`<div class="on-subnav-track">${ctx==='company'&&tab.id==='empresas'?`<span class="on-subnav-co">${esc(activeCompany().name)}</span>`:''}${ids.map(k=>`<button type="button" class="on-subnav-item" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short&&k!=='inteligencia'?ROUTES[k].short:(k==='inteligencia'?'Analítica avanzada':k==='dashboard'?'Resumen':ROUTES[k].label))}</button>`).join('')}</div>`;
   host.dataset.sig=sig;
  }
  const cur=host.querySelector(`[data-on-route="${id}"]`);if(cur&&show)requestAnimationFrame(()=>cur.scrollIntoView({block:'nearest',inline:'nearest'}));

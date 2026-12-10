@@ -579,7 +579,7 @@ async function init(){try{db=await openDb();const saved=await dbRead();if(saved)
 /* La navegación se renderiza en src/oken-nav.js (Öken 15). */
 function renderNav(){}
 function go(id){if(id==='more'){$('sidetray').classList.add('open');return}if(!navTitle[id])return;view=id;$('top-title').textContent=navTitle[id];document.querySelectorAll('.section').forEach(e=>e.classList.toggle('active',e.id==='view-'+id));$('sidetray').classList.remove('open');renderNav();render();window.scrollTo({top:0,behavior:'smooth'})}
-function head(kicker,title,subtitle,action=''){return `<div class="hero"><div><div class="overline">${kicker}</div><h2>${title}</h2><p>${subtitle}</p></div>${action?`<div class="heroactions">${action}</div>`:''}</div>`}
+function head(kicker,title,subtitle,action=''){return `<div class="hero"><div><div class="overline">${kicker}</div><h1>${title}</h1><p>${subtitle}</p></div>${action?`<div class="heroactions">${action}</div>`:''}</div>`}
 function panel(title,subtitle,body,side=''){return `<div class="panel glass"><div class="panelhead"><div><h3>${title}</h3>${subtitle?`<p>${subtitle}</p>`:''}</div>${side}</div>${body}</div>`}
 function metric(label,value,foot='',tone='',title=''){return `<div class="kpi glass ${tone}" ${title?`title="${safe(title)}"`:''}><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-foot">${foot}</div></div>`}
 function tag(text,tone=''){return `<span class="tag ${tone}">${safe(text)}</span>`}
@@ -1236,7 +1236,7 @@ function eb5AgendaCard(e,compact=false){
 }
 function eb5CalendarDay(date,items,month,week=false){
   const visible=items.filter(x=>x.date===date),isCurrent=date.slice(0,7)===month;
-  return `<button class="eb5-cal-day ${isCurrent?'':'other-month'} ${date===today()?'is-today':''} ${date===eb5AgendaDay?'is-selected':''} ${week?'is-week':''}" type="button" data-eb-action="agenda-select" data-date="${date}" aria-label="${safe(eb5Weekday(date))}, ${visible.length} compromisos"><div class="eb5-day-number"><span>${Number(date.slice(-2))}</span>${visible.length?`<b>${visible.length}</b>`:''}</div><div class="eb5-day-events">${visible.slice(0,week?6:3).map(x=>`<span class="eb5-cal-pill ${eb5AgendaDot(x)} ${x.done?'done':''}" title="${safe(x.type+' · '+x.label)}"><i></i>${safe(x.hour?x.hour+' · '+x.label:x.label)}</span>`).join('')}${visible.length>(week?6:3)?`<span class="eb5-cal-more">+${visible.length-(week?6:3)} más</span>`:''}</div></button>`;
+  return `<button class="eb5-cal-day ${isCurrent?'':'other-month'} ${date===today()?'is-today':''} ${date===eb5AgendaDay?'is-selected':''} ${week?'is-week':''}" type="button" data-eb-action="agenda-select" data-date="${date}"><span class="sr-only">${safe(eb5Weekday(date))}, ${visible.length} compromisos · </span><div class="eb5-day-number"><span>${Number(date.slice(-2))}</span>${visible.length?`<b>${visible.length}</b>`:''}</div><div class="eb5-day-events">${visible.slice(0,week?6:3).map(x=>`<span class="eb5-cal-pill ${eb5AgendaDot(x)} ${x.done?'done':''}" title="${safe(x.type+' · '+x.label)}"><i></i>${safe(x.hour?x.hour+' · '+x.label:x.label)}</span>`).join('')}${visible.length>(week?6:3)?`<span class="eb5-cal-more">+${visible.length-(week?6:3)} más</span>`:''}</div></button>`;
 }
 function eb5AgendaCalendar(items){
   const focus=eb5Parse(eb5AgendaDay),date=eb5AgendaMode==='week'?new Date(focus):eb5Parse(eb5AgendaMonth+'-01');
@@ -3338,7 +3338,7 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) :is(.cash-hero,.ch-hero,.exec-hero,.exec-result,.exec-inverted,.exec-lead,.eb5-dark-card,.purchase-intro,.eb5-inv-lead,.ch-experience-band,.ch-philosophy)::before,:root:root body:not(#ok-x) :is(.cash-hero,.ch-hero,.exec-hero,.exec-result,.exec-inverted,.exec-lead,.eb5-dark-card,.purchase-intro,.eb5-inv-lead,.ch-experience-band,.ch-philosophy)::after{display:none!important}
 
 /* ───────── 6 · Botones ───────── */
-:root:root body:not(#ok-x) :is(.btn,.eb5-btn,.ch-button,.eb5-mini-action,.ok-btn,.nav-register:not(#quick-register)){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:34px!important;min-height:34px!important;padding:0 14px!important;border-radius:8px!important;font-size:13px!important;font-weight:600!important;letter-spacing:0!important;line-height:1!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;background-image:none!important;color:var(--d-text)!important;box-shadow:0 1px 1px rgba(16,24,40,.04)!important;transform:none!important;white-space:nowrap;text-transform:none!important;width:auto}
+:root:root body:not(#ok-x) :is(.btn,.eb5-btn,.ch-button,.eb5-mini-action,.ok-btn,.nav-register:not([id="quick-register"])){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:34px!important;min-height:34px!important;padding:0 14px!important;border-radius:8px!important;font-size:13px!important;font-weight:600!important;letter-spacing:0!important;line-height:1!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;background-image:none!important;color:var(--d-text)!important;box-shadow:0 1px 1px rgba(16,24,40,.04)!important;transform:none!important;white-space:nowrap;text-transform:none!important;width:auto}
 :root:root body:not(#ok-x) :is(.btn,.eb5-btn,.ch-button,.eb5-mini-action,.ok-btn):hover{background:var(--d-subtle)!important;border-color:var(--d-border-strong)!important}
 :root:root body:not(#ok-x) :is(.btn.primary,.eb5-btn.primary,.ch-button.primary,.btn.dark,.ok-btn.primary){background:var(--d-accent)!important;border-color:var(--d-accent)!important;color:var(--d-on-accent)!important}
 :root:root body:not(#ok-x) :is(.btn.primary,.eb5-btn.primary,.ch-button.primary,.btn.dark,.ok-btn.primary):hover{background:var(--d-accent-hover)!important;border-color:var(--d-accent-hover)!important}
@@ -4404,6 +4404,105 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .ax-page table.ax-hm td.ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))!important}
 :root:root body:not(#ok-x) .ax-page table.ax-hm td.ax-hm-na{color:var(--d-muted)!important;background:var(--d-subtle)!important}
 @media (max-width:760px){:root:root body:not(#ok-x) :is(.ax-page,.ax-dialog) table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
+/* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
+:root:root body:not(#ok-x) .ax-more-toggle{display:none}
+@media (max-width:760px){
+ :root:root body:not(#ok-x) .ax-page:not(.show-filters) .ax-more{display:none!important}
+ :root:root body:not(#ok-x) .ax-more-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--d-border);border-radius:10px;background:var(--d-surface);font:600 14px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent));cursor:pointer;align-self:end}
+}
+</style>
+<style id="oken-system-css">
+/* Öken 18 · Capa final del sistema de diseño.
+   Se carga la última: unifica lo que los módulos históricos dejaron distinto. Solo usa los tokens
+   --d-* de oken-design.css; no introduce colores nuevos salvo los de estado en modo oscuro. */
+
+/* ── 1 · Tokens de estado en modo oscuro (contraste AA sobre --d-canvas/--d-surface) ── */
+:root[data-oken-theme="dark"] body:not(#ok-x),:root[data-oken-theme="black"] body:not(#ok-x){--d-success:#4cc38a;--d-warning:#e8a23b}
+
+/* ── 2 · Títulos de página: una sola jerarquía en todo Öken ── */
+@media (min-width:1021px){
+ :root:root body:not(#ok-x) :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head) :is(h1,h2):first-of-type,
+ :root:root body:not(#ok-x) :is(.ent-head,.ax-head,.st-head) h1,:root:root body:not(#ok-x) #view-chora .home-head h1{font:650 28px/1.2 var(--d-font)!important;letter-spacing:-.02em!important;color:var(--d-text)!important}
+}
+
+/* ── 3 · Botones: transición discreta y foco visible solo con teclado ── */
+:root:root body:not(#ok-x) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.ent-btn,.ax-btn,.ax-chip,.ent-chip,.st-co,.st-sub,.st-edit){transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+:root:root body:not(#ok-x) :is(button,a,[role=tab],select,input,textarea):focus:not(:focus-visible){outline:none!important;box-shadow:none}
+:root:root body:not(#ok-x) :is(button,a,[role=tab],summary):focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:2px!important}
+
+/* ── 4 · Ventanas: misma cabecera, mismo cierre, misma acción principal ── */
+:root:root body:not(#ok-x) .ch-dialog .ch-kicker{display:none!important}
+:root:root body:not(#ok-x) :is(.modalheader,.ch-dialog header) :is(h2,h3){font:650 18px/1.3 var(--d-font)!important;letter-spacing:-.01em!important;margin:0!important;color:var(--d-text)!important}
+:root:root body:not(#ok-x) :is(#close-modal,.ch-close){width:36px!important;height:36px!important;min-width:36px!important;display:inline-grid!important;place-items:center!important;border-radius:8px!important;border:1px solid var(--d-border)!important;background:var(--d-surface)!important;color:var(--d-text-2)!important;font-size:16px!important;line-height:1!important;cursor:pointer}
+:root:root body:not(#ok-x) :is(#close-modal,.ch-close):hover{background:var(--d-subtle)!important;color:var(--d-text)!important}
+:root:root body:not(#ok-x) .ch-dialog footer .ch-button[type=submit]{background:var(--d-accent)!important;border-color:var(--d-accent)!important;color:var(--d-on-accent)!important}
+:root:root body:not(#ok-x) .ch-dialog footer .ch-button[type=submit]:hover{background:var(--d-accent-hover)!important;border-color:var(--d-accent-hover)!important}
+
+/* ── 5 · Contraste: corrige los módulos con colores fijos ── */
+:root:root body:not(#ok-x) .eb5-cal-pill.done{opacity:1!important;color:var(--d-text-2)!important;background:var(--d-subtle)!important}
+:root:root body:not(#ok-x) .eb5-cal-pill.done i{opacity:.5}
+:root:root body:not(#ok-x) .eb5-cal-more{color:var(--d-text-2)!important}
+:root:root body:not(#ok-x) .eb6-agline-time{color:var(--d-text-2)!important}
+:root:root body:not(#ok-x) .eb6-campaign-card{background:var(--d-surface)!important;border-color:var(--d-border)!important;box-shadow:none!important}
+:root:root body:not(#ok-x) .eb6-campaign-card :is(h4,strong){color:var(--d-text)!important}
+:root:root body:not(#ok-x) .eb6-campaign-card :is(p,small,.eb6-campaign-top>span,.eb6-campaign-status){color:var(--d-text-2)!important}
+:root:root body:not(#ok-x) .eb6-campaign-status{background:var(--d-subtle)!important}
+:root:root body:not(#ok-x) #view-finanzas span[title]{color:var(--d-text-2)!important}
+:root:root body:not(#ok-x) #view-chora .home-delta.is-good{color:var(--d-success,#067647)!important}
+
+/* ── 6 · Sin desbordes en pantallas de 320 px ── */
+:root:root body:not(#ok-x) #view-chora .home-delta{white-space:normal;overflow-wrap:anywhere}
+:root:root body:not(#ok-x) .chora-section .st-row{flex-wrap:wrap}
+:root:root body:not(#ok-x) .chora-section .st-meta{white-space:normal;flex-wrap:wrap}
+
+/* ── 7 · Táctil (≤ 1020 px): objetivos de 44 px y campos de 16 px (sin zoom al escribir) ── */
+@media (max-width:1020px){
+ :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.ax-dialog,.on-sheet,#on-more) :is(button,[role=tab],select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),a.ch-button,a.btn,.ent-link,.ent-crumb,.home-link){min-height:44px!important}
+ :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.ax-dialog) :is(.btn,.eb5-btn,.ch-button,.ok-btn,.act,.ok-chipbtn,.ax-chip,.ent-chip,.st-edit,.st-sub,.eb5-icon-btn){height:auto!important}
+ :root:root body:not(#ok-x) :is(.section,.modal,.ch-dialog,.ax-dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){font-size:16px!important}
+ :root:root body:not(#ok-x) .ch-demo a{display:inline-flex;align-items:center;min-height:44px}
+ :root:root body:not(#ok-x) :is(.ent-link,.ent-crumb,.home-link){display:inline-flex!important;align-items:center}
+ /* Ventanas como hoja completa, con la acción al alcance del pulgar y el área segura respetada */
+ :root:root body:not(#ok-x) .modalback.open .modal,:root:root body:not(#ok-x) .ch-dialog{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;border:0!important}
+ :root:root body:not(#ok-x) .ch-dialog form{max-height:100dvh!important;height:100%}
+ :root:root body:not(#ok-x) :is(.modal .formfoot,.modal form>.actions,.ch-dialog footer){position:sticky;bottom:0;background:var(--d-surface)!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important;z-index:2}
+ :root:root body:not(#ok-x) .modalheader{position:sticky;top:0;z-index:2;padding-top:max(14px,env(safe-area-inset-top))!important}
+}
+
+/* ── 8 · Movimiento reducido: sin animaciones ni desplazamientos suaves ── */
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ── 9 · «.btn.dark» es una acción secundaria destacada, no una segunda acción principal ── */
+:root:root body:not(#ok-x) .btn.dark{background:var(--d-surface)!important;border-color:var(--d-accent)!important;color:var(--d-accent-text,var(--d-accent))!important;box-shadow:none!important}
+:root:root body:not(#ok-x) .btn.dark:hover{background:var(--d-accent-soft)!important}
+:root:root body:not(#ok-x) :is(#close-modal,.ch-close){font-size:18px!important}
+
+/* ── 10 · Ajustes de la auditoría final ── */
+@media (max-width:380px){:root:root body:not(#ok-x) #view-chora .home-net>strong{font-size:30px!important}:root:root body:not(#ok-x) #view-chora :is(.home-hero,.home-hero>*,.home-fig){min-width:0}}
+@media (max-width:1020px){:root:root body:not(#ok-x) .section a.eb5-mini-action{min-height:44px!important;min-width:44px!important;display:inline-grid!important;place-items:center}
+ :root:root body:not(#ok-x) .ok-switch{display:flex!important;align-items:center;gap:10px;min-height:44px}:root:root body:not(#ok-x) .ok-switch input[type=checkbox]{width:24px;height:24px}}
+:root:root body:not(#ok-x) .eb5-cal-pill.delivery:not(.done){color:#1d5f7a!important}
+:root:root body:not(#ok-x) .eb5-cal-pill.payment:not(.done){color:#7c5522!important}
+:root:root body:not(#ok-x) .eb5-cal-pill.call:not(.done){color:#1a6650!important}
+:root:root body:not(#ok-x) .eb5-cal-pill.meeting:not(.done){color:#3d56a0!important}
+:root:root body:not(#ok-x) .eb5-cal-pill.task:not(.done){color:#634a8a!important}
+
+/* ── 11 · Texto solo para lectores de pantalla (utilidad global) ── */
+:root:root body:not(#ok-x) .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+
+/* ── 12 · Inicio móvil: la cifra primero; las acciones del encabezado pasan a secundarias y compactas ── */
+@media (max-width:760px){
+ :root:root body:not(#ok-x) #view-chora .home-actions{display:flex!important;flex-wrap:wrap;gap:8px;width:auto!important}
+ :root:root body:not(#ok-x) #view-chora .home-actions :is(.ch-button,a.ch-button){width:auto!important;flex:0 0 auto!important;background:var(--d-surface)!important;border-color:var(--d-border)!important;color:var(--d-text)!important;box-shadow:none!important}
+}
+
+/* ── 13 · Móvil: el título vive en la barra superior; el h1 de la página queda solo para lectores de pantalla ── */
+@media (max-width:1020px){
+ :root:root body:not(#ok-x) :is(#view-chora .home-head,.st-head,.ax-head) h1,:root:root body:not(#ok-x) .section:not(#view-dashboard) .ent-head h1,
+ :root:root body:not(#ok-x) :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head)>div:first-child>:is(h1,h2){display:block!important;position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -5636,6 +5735,8 @@ const SECTIONS=[
  ['mercado','Mercado y posicionamiento',null],
  ['informes','Informes',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
 ];
+/* Con una sola empresa en el alcance no hay nada que consolidar: la pestaña se oculta. */
+const secs=()=>(window.OkenEnterprise?.scope?.()||'group')==='company'?SECTIONS.filter(x=>x[0]!=='consolidacion'):SECTIONS;
 const S={section:'consolidacion',sub:{rendimiento:'rentabilidad',informes:'informe'},
  period:'ytd',from:'',to:'',compare:'prev',selected:null,macro:'ALL',niche:'ALL',rate:12,report:'consolidado',showFilters:false};
 let MODEL=null,MODEL_KEY='';
@@ -5764,14 +5865,15 @@ function filterBar(M){
  const nicheOpts=`<option value="ALL">Todos los nichos</option>${r.niches.filter(x=>S.macro==='ALL'||x.parent===S.macro).map(m=>`<option value="${esc(m.id)}"${S.niche===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}`;
  const rangeTxt=`${dateTxt(M.range.start)} – ${dateTxt(M.range.effectiveEnd)}${M.range.complete?'':' · en curso'}`;
  const cmpTxt=M.cmp?`frente a ${dateTxt(M.cmp.start)} – ${dateTxt(M.cmp.end)}${M.cmp.cut?' (mismo corte)':''}`:'sin comparación';
- const chips=scope==='group'?`<div class="ax-cos" role="group" aria-label="Empresas incluidas">${all.map((c,i)=>{const on=!S.selected||S.selected.includes(c.id);return `<button type="button" class="ax-chip" aria-pressed="${on}" data-ax-co="${esc(c.id)}"><i style="background:${color(i)}" aria-hidden="true"></i>${esc(c.name)}</button>`}).join('')}${S.selected?`<button type="button" class="ax-link" data-ax="all-cos">Todas</button>`:''}</div>`:'';
+ const chips=scope==='group'?`<div class="ax-cos ax-more" role="group" aria-label="Empresas incluidas">${all.map((c,i)=>{const on=!S.selected||S.selected.includes(c.id);return `<button type="button" class="ax-chip" aria-pressed="${on}" data-ax-co="${esc(c.id)}"><i style="background:${color(i)}" aria-hidden="true"></i>${esc(c.name)}</button>`}).join('')}${S.selected?`<button type="button" class="ax-link" data-ax="all-cos">Todas</button>`:''}</div>`:'';
  return `<div class="ax-filters" role="search" aria-label="Filtros de análisis">
   <div class="ax-scope" role="group" aria-label="Alcance"><button type="button" data-ax-scope="group" aria-pressed="${scope==='group'}">Grupo</button><button type="button" data-ax-scope="company" aria-pressed="${scope==='company'}">${esc(a.name||'Empresa')}</button></div>
   <label class="ax-f"><span>Período</span><select id="ax-period">${per}</select></label>
   ${S.period==='custom'?`<label class="ax-f"><span>Desde</span><input type="date" id="ax-from" value="${esc(S.from||M.range.start)}"></label><label class="ax-f"><span>Hasta</span><input type="date" id="ax-to" value="${esc(S.to||M.range.end)}"></label>`:''}
-  <label class="ax-f"><span>Comparar con</span><select id="ax-compare"><option value="prev"${S.compare==='prev'?' selected':''}>Período anterior</option><option value="yoy"${S.compare==='yoy'?' selected':''}>Mismo período del año anterior</option></select></label>
-  ${scope==='group'?`<label class="ax-f"><span>Mercado</span><select id="ax-macro">${macroOpts}</select></label><label class="ax-f"><span>Nicho</span><select id="ax-niche">${nicheOpts}</select></label>`:''}
-  <label class="ax-f"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ · moneda funcional</option></select></label>
+  <label class="ax-f ax-more"><span>Comparar con</span><select id="ax-compare"><option value="prev"${S.compare==='prev'?' selected':''}>Período anterior</option><option value="yoy"${S.compare==='yoy'?' selected':''}>Mismo período del año anterior</option></select></label>
+  ${scope==='group'?`<label class="ax-f ax-more"><span>Mercado</span><select id="ax-macro">${macroOpts}</select></label><label class="ax-f ax-more"><span>Nicho</span><select id="ax-niche">${nicheOpts}</select></label>`:''}
+  <label class="ax-f ax-more"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ · moneda funcional</option></select></label>
+ <button type="button" class="ax-more-toggle" data-ax="filters" aria-expanded="${!!S.showFilters}">${S.showFilters?'Menos filtros':'Más filtros'}</button>
  </div>${chips}<p class="ax-range"><strong>${esc(rangeTxt)}</strong> <span>${esc(cmpTxt)}</span> · ${intTxt(M.cos.length)} ${M.cos.length===1?'empresa':'empresas'} con datos${M.links.length?` · ${intTxt(M.links.length)} vínculo${M.links.length===1?'':'s'} intragrupo`:''}<span id="ax-cur-note" class="ax-sr">Todas las empresas registran en RD$; no hay importes en otras monedas que convertir.</span></p>`;
 }
 
@@ -6083,8 +6185,8 @@ function exportData(kind,el){
 /* ───────── Render ───────── */
 const RENDER={consolidacion,rendimiento,mercado,informes};
 function nav(){
- const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${SECTIONS.map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${SECTIONS.map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
- const cur=SECTIONS.find(x=>x[0]===S.section),subs=cur?.[2];
+ const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${secs().map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${secs().map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
+ const cur=secs().find(x=>x[0]===S.section),subs=cur?.[2];
  const sub=subs?`<div class="ax-sub" role="group" aria-label="${esc(cur[1])}">${subs.map(([id,l])=>`<button type="button" aria-pressed="${S.sub[S.section]===id}" data-ax-sub="${id}">${esc(l)}</button>`).join('')}</div>`:'';
  return top+sub;
 }
@@ -6092,10 +6194,11 @@ function render(root,rows){
  if(!root)return;
  const a=(()=>{try{return choraActive}catch(_){return{name:''}}})(),scope=window.OkenEnterprise?.scope?.()||'group';
  let body='',M=null;
+ if(!secs().some(x=>x[0]===S.section))S.section=secs()[0][0];
  try{M=build(rows);body=M.cos.length?RENDER[S.section](M):empty('No hay empresas con datos en este alcance. Ajusta los filtros o registra operaciones.');}
  catch(err){console.error('Öken Analítica',err);body=`<p class="ax-empty">No se pudo calcular esta sección. Los datos no se modificaron. (${esc(err.message)})</p>`}
  const focus=doc.activeElement?.id;
- root.innerHTML=`<div class="ax-page"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Analítica avanzada</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
+ root.innerHTML=`<div class="ax-page${S.showFilters?' show-filters':''}"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Analítica avanzada</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
  if(focus){const el=doc.getElementById(focus);if(el)el.focus();}
 }
 
@@ -6112,6 +6215,7 @@ doc.addEventListener('click',async e=>{
  if(d.axDrill){drill(d.axDrill,d.axBal==='1');return}
  if(d.axExport){exportData(d.axExport,t);return}
  if(d.ax==='all-cos'){S.selected=null;rerender();return}
+ if(d.ax==='filters'){S.showFilters=!S.showFilters;rerender();doc.querySelector('#view-inteligencia [data-ax="filters"]')?.focus();return}
  if(d.ax==='print'){doc.body.classList.add('ax-printing');window.print();setTimeout(()=>doc.body.classList.remove('ax-printing'),300);return}
  if(d.ax==='close-dlg'){t.closest('dialog')?.close();return}
  if(d.axClose){await closePeriod(d.axClose);return}
@@ -6413,7 +6517,7 @@ function renderSubnav(id){
  host.setAttribute('aria-label',(ctx==='company'?activeCompany().name:tab.label)+' · secciones');
  const sig=ctx+'|'+tab.id+'|'+ids.join(',')+'|'+activeCompany().id;
  if(show&&host.dataset.sig!==sig){
-  host.innerHTML=`<div class="on-subnav-track">${ctx==='company'&&tab.id==='empresas'?`<span class="on-subnav-co">${esc(activeCompany().name)}</span>`:''}${ids.map(k=>`<button type="button" class="on-subnav-item" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short&&k!=='inteligencia'?ROUTES[k].short:(k==='inteligencia'?'Dimensiones':k==='dashboard'?'Resumen':ROUTES[k].label))}</button>`).join('')}</div>`;
+  host.innerHTML=`<div class="on-subnav-track">${ctx==='company'&&tab.id==='empresas'?`<span class="on-subnav-co">${esc(activeCompany().name)}</span>`:''}${ids.map(k=>`<button type="button" class="on-subnav-item" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short&&k!=='inteligencia'?ROUTES[k].short:(k==='inteligencia'?'Analítica avanzada':k==='dashboard'?'Resumen':ROUTES[k].label))}</button>`).join('')}</div>`;
   host.dataset.sig=sig;
  }
  const cur=host.querySelector(`[data-on-route="${id}"]`);if(cur&&show)requestAnimationFrame(()=>cur.scrollIntoView({block:'nearest',inline:'nearest'}));

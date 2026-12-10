@@ -26,6 +26,8 @@ const SECTIONS=[
  ['mercado','Mercado y posicionamiento',null],
  ['informes','Informes',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
 ];
+/* Con una sola empresa en el alcance no hay nada que consolidar: la pestaña se oculta. */
+const secs=()=>(window.OkenEnterprise?.scope?.()||'group')==='company'?SECTIONS.filter(x=>x[0]!=='consolidacion'):SECTIONS;
 const S={section:'consolidacion',sub:{rendimiento:'rentabilidad',informes:'informe'},
  period:'ytd',from:'',to:'',compare:'prev',selected:null,macro:'ALL',niche:'ALL',rate:12,report:'consolidado',showFilters:false};
 let MODEL=null,MODEL_KEY='';
@@ -154,14 +156,15 @@ function filterBar(M){
  const nicheOpts=`<option value="ALL">Todos los nichos</option>${r.niches.filter(x=>S.macro==='ALL'||x.parent===S.macro).map(m=>`<option value="${esc(m.id)}"${S.niche===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}`;
  const rangeTxt=`${dateTxt(M.range.start)} – ${dateTxt(M.range.effectiveEnd)}${M.range.complete?'':' · en curso'}`;
  const cmpTxt=M.cmp?`frente a ${dateTxt(M.cmp.start)} – ${dateTxt(M.cmp.end)}${M.cmp.cut?' (mismo corte)':''}`:'sin comparación';
- const chips=scope==='group'?`<div class="ax-cos" role="group" aria-label="Empresas incluidas">${all.map((c,i)=>{const on=!S.selected||S.selected.includes(c.id);return `<button type="button" class="ax-chip" aria-pressed="${on}" data-ax-co="${esc(c.id)}"><i style="background:${color(i)}" aria-hidden="true"></i>${esc(c.name)}</button>`}).join('')}${S.selected?`<button type="button" class="ax-link" data-ax="all-cos">Todas</button>`:''}</div>`:'';
+ const chips=scope==='group'?`<div class="ax-cos ax-more" role="group" aria-label="Empresas incluidas">${all.map((c,i)=>{const on=!S.selected||S.selected.includes(c.id);return `<button type="button" class="ax-chip" aria-pressed="${on}" data-ax-co="${esc(c.id)}"><i style="background:${color(i)}" aria-hidden="true"></i>${esc(c.name)}</button>`}).join('')}${S.selected?`<button type="button" class="ax-link" data-ax="all-cos">Todas</button>`:''}</div>`:'';
  return `<div class="ax-filters" role="search" aria-label="Filtros de análisis">
   <div class="ax-scope" role="group" aria-label="Alcance"><button type="button" data-ax-scope="group" aria-pressed="${scope==='group'}">Grupo</button><button type="button" data-ax-scope="company" aria-pressed="${scope==='company'}">${esc(a.name||'Empresa')}</button></div>
   <label class="ax-f"><span>Período</span><select id="ax-period">${per}</select></label>
   ${S.period==='custom'?`<label class="ax-f"><span>Desde</span><input type="date" id="ax-from" value="${esc(S.from||M.range.start)}"></label><label class="ax-f"><span>Hasta</span><input type="date" id="ax-to" value="${esc(S.to||M.range.end)}"></label>`:''}
-  <label class="ax-f"><span>Comparar con</span><select id="ax-compare"><option value="prev"${S.compare==='prev'?' selected':''}>Período anterior</option><option value="yoy"${S.compare==='yoy'?' selected':''}>Mismo período del año anterior</option></select></label>
-  ${scope==='group'?`<label class="ax-f"><span>Mercado</span><select id="ax-macro">${macroOpts}</select></label><label class="ax-f"><span>Nicho</span><select id="ax-niche">${nicheOpts}</select></label>`:''}
-  <label class="ax-f"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ · moneda funcional</option></select></label>
+  <label class="ax-f ax-more"><span>Comparar con</span><select id="ax-compare"><option value="prev"${S.compare==='prev'?' selected':''}>Período anterior</option><option value="yoy"${S.compare==='yoy'?' selected':''}>Mismo período del año anterior</option></select></label>
+  ${scope==='group'?`<label class="ax-f ax-more"><span>Mercado</span><select id="ax-macro">${macroOpts}</select></label><label class="ax-f ax-more"><span>Nicho</span><select id="ax-niche">${nicheOpts}</select></label>`:''}
+  <label class="ax-f ax-more"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ · moneda funcional</option></select></label>
+ <button type="button" class="ax-more-toggle" data-ax="filters" aria-expanded="${!!S.showFilters}">${S.showFilters?'Menos filtros':'Más filtros'}</button>
  </div>${chips}<p class="ax-range"><strong>${esc(rangeTxt)}</strong> <span>${esc(cmpTxt)}</span> · ${intTxt(M.cos.length)} ${M.cos.length===1?'empresa':'empresas'} con datos${M.links.length?` · ${intTxt(M.links.length)} vínculo${M.links.length===1?'':'s'} intragrupo`:''}<span id="ax-cur-note" class="ax-sr">Todas las empresas registran en RD$; no hay importes en otras monedas que convertir.</span></p>`;
 }
 
@@ -473,8 +476,8 @@ function exportData(kind,el){
 /* ───────── Render ───────── */
 const RENDER={consolidacion,rendimiento,mercado,informes};
 function nav(){
- const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${SECTIONS.map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${SECTIONS.map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
- const cur=SECTIONS.find(x=>x[0]===S.section),subs=cur?.[2];
+ const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${secs().map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${secs().map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
+ const cur=secs().find(x=>x[0]===S.section),subs=cur?.[2];
  const sub=subs?`<div class="ax-sub" role="group" aria-label="${esc(cur[1])}">${subs.map(([id,l])=>`<button type="button" aria-pressed="${S.sub[S.section]===id}" data-ax-sub="${id}">${esc(l)}</button>`).join('')}</div>`:'';
  return top+sub;
 }
@@ -482,10 +485,11 @@ function render(root,rows){
  if(!root)return;
  const a=(()=>{try{return choraActive}catch(_){return{name:''}}})(),scope=window.OkenEnterprise?.scope?.()||'group';
  let body='',M=null;
+ if(!secs().some(x=>x[0]===S.section))S.section=secs()[0][0];
  try{M=build(rows);body=M.cos.length?RENDER[S.section](M):empty('No hay empresas con datos en este alcance. Ajusta los filtros o registra operaciones.');}
  catch(err){console.error('Öken Analítica',err);body=`<p class="ax-empty">No se pudo calcular esta sección. Los datos no se modificaron. (${esc(err.message)})</p>`}
  const focus=doc.activeElement?.id;
- root.innerHTML=`<div class="ax-page"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Analítica avanzada</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
+ root.innerHTML=`<div class="ax-page${S.showFilters?' show-filters':''}"><header class="ax-head"><div><p class="ax-kicker">${scope==='group'?'Grupo':esc(a.name)} · Corporate Intelligence</p><h1>Analítica avanzada</h1></div></header>${M?filterBar(M):''}${nav()}<div id="ax-panel" role="tabpanel" aria-labelledby="ax-tab-${S.section}">${body}</div><div class="ax-tip" role="tooltip" hidden></div></div>`;
  if(focus){const el=doc.getElementById(focus);if(el)el.focus();}
 }
 
@@ -502,6 +506,7 @@ doc.addEventListener('click',async e=>{
  if(d.axDrill){drill(d.axDrill,d.axBal==='1');return}
  if(d.axExport){exportData(d.axExport,t);return}
  if(d.ax==='all-cos'){S.selected=null;rerender();return}
+ if(d.ax==='filters'){S.showFilters=!S.showFilters;rerender();doc.querySelector('#view-inteligencia [data-ax="filters"]')?.focus();return}
  if(d.ax==='print'){doc.body.classList.add('ax-printing');window.print();setTimeout(()=>doc.body.classList.remove('ax-printing'),300);return}
  if(d.ax==='close-dlg'){t.closest('dialog')?.close();return}
  if(d.axClose){await closePeriod(d.axClose);return}
