@@ -22,7 +22,7 @@ La aplicación independiente `apps/pos-usd` se conserva aparte, fuera de la nave
 
 ```
 Grupo
-├─ Dirección empresarial ── Visión global · Empresas · Arquitectura empresarial
+├─ Dirección empresarial ── Inicio · Empresas · Arquitectura empresarial
 ├─ Estrategia ───────────── Mercado · Macronicho · Nicho
 ├─ Desarrollo de negocio ── Producto · Experiencia · Validación
 └─ Inteligencia ─────────── Analítica avanzada (alcance Grupo)
@@ -48,9 +48,28 @@ PC y móvil comparten exactamente la misma configuración (`OkenNav.routes`, `Ok
   - Todos los objetivos táctiles miden 44 px o más.
   - En horizontal, solo la cabecera queda fija.
 
-## 3 · Visión global
+## 3 · Inicio (grupo)
 
-Solo muestra **Ingresos, Egresos y Neto** del grupo en el período elegido. El detalle está en Analítica avanzada.
+Inicio es la primera pantalla y responde a tres preguntas, en este orden:
+
+1. **¿Cómo va el grupo?**
+   - El Neto en grande, con Ingresos y Egresos al lado y una barra que compara ambos.
+   - La variación de cada cifra frente al período anterior equivalente. En Egresos, subir se marca como negativo.
+   - Una línea que define cada término.
+2. **¿Cómo va cada empresa?** «Tus empresas» lista cada empresa con:
+   - su mercado (macronicho › nicho › especialización) y su etapa;
+   - sus propios Ingresos, Egresos y Neto;
+   - su participación en los ingresos del grupo.
+   - Toda la fila es un botón que entra a esa empresa. Las empresas sin registros lo dicen y no muestran cifras inventadas.
+3. **¿Dónde enfocarme?** «Requiere atención» reúne, ordenado por gravedad:
+   - neto negativo;
+   - cobros con más de 30 días;
+   - estrategia incompleta (falta el cliente objetivo o la propuesta de valor).
+   - Cada punto lleva al lugar donde se resuelve.
+
+Además, «Cómo funciona Öken» explica el recorrido Grupo → Estrategia → Empresa → Analítica en cuatro pasos. Se puede ocultar y volver a mostrar con «Cómo funciona».
+
+Todas las cifras salen de `OkenEnterprise.totals`, la misma función que usan Resumen y Analítica.
 
 ## 4 · Reglas financieras (centralizadas en `OkenEnterprise.totals`)
 
@@ -65,7 +84,7 @@ Todo se calcula en céntimos enteros.
 | Costo de ventas | Costo FIFO de esas ventas. El margen bruto es (Facturado − Costo FIFO) / Facturado. |
 | Por cobrar | Total − cobrado de cada venta no anulada, con antigüedad desde la fecha de venta. |
 
-Visión global, Resumen de empresa, Ventas y cobros y Analítica usan esta misma función. La prueba `tests/enterprise-intel.cjs` lo verifica:
+Inicio, Resumen de empresa, Ventas y cobros y Analítica usan esta misma función. La prueba `tests/enterprise-intel.cjs` lo verifica:
 
 - compara las cifras mostradas con un cálculo independiente hecho desde `state`, al céntimo;
 - recorre los cinco períodos (este mes, mes anterior, trimestre, año e histórico);
@@ -106,4 +125,4 @@ node tests/enterprise-intel.cjs  # 30: coherencia al céntimo, filtros, 8 dimens
 
 ## 7 · Capturas
 
-Las capturas están en `docs/ent16/`, a 2×: `pc-*.png` (1440×900) y `movil-*.png` (390×844). Se tomaron en la edición de demostración, con datos ficticios.
+Las capturas están en `docs/ent16/`, a 2×: `pc-*.png` (1440×900, con `pc-inicio.png`) y `movil-*.png` (390×844). Se tomaron en la edición de demostración, con datos ficticios.

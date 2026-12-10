@@ -59,7 +59,7 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
    label: nombre en menús · short: etiqueta de la barra inferior · title: título de página · icon · keys: sinónimos
    parent: módulo al que pertenece (submenú contextual) */
 const ROUTES={
- chora:{label:'Visión global',short:'Inicio',title:'Visión global',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
+ chora:{label:'Inicio',short:'Inicio',title:'Inicio',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
  empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'portafolio compañías negocios'},
  arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización'},
  mercado:{label:'Mercado',title:'Mercado',icon:'target',keys:'mercados segmentos'},

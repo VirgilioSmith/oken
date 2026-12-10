@@ -6,7 +6,7 @@ Edición de demostración: index.html?edicion=demo. Usa una base separada con ej
 Los enlaces históricos (aeterna_… y oken_Business_Ecosistema_11_0…) redirigen a index.html; la versión DEMO redirige a la edición de demostración.
 
 ARQUITECTURA
-Grupo: Dirección empresarial (Visión global con Ingresos, Egresos y Neto; Empresas; Arquitectura empresarial), Estrategia (Mercado, Macronicho, Nicho), Desarrollo de negocio (Producto, Experiencia, Validación) e Inteligencia (Analítica avanzada).
+Grupo: Dirección empresarial (Inicio: Ingresos, Egresos y Neto del grupo, cada empresa con sus cifras, lo que requiere atención y una guía de uso; Empresas; Arquitectura empresarial), Estrategia (Mercado, Macronicho, Nicho), Desarrollo de negocio (Producto, Experiencia, Validación) e Inteligencia (Analítica avanzada).
 Cada empresa tiene su propio contexto y su propia base: Resumen; Finanzas (Ventas y cobros, Gastos y finanzas); Operación (Catálogo, Inventario, Compras, Proveedores, Clientes, Agenda, Marketing); Inteligencia (Analítica avanzada con Análisis detallado, Öken Intelligence y Öken Estratega). Ajustes e Integridad y respaldos completan la empresa.
 Analítica avanzada se organiza en 8 dimensiones (financiera, empresarial, comercial, mercado, productos, experiencia, predictiva y ejecutiva) para el grupo o para una empresa.
 En el móvil hay cuatro pestañas: Inicio, Empresas, Estrategia y Analítica. Los módulos de cada una aparecen en el submenú bajo la cabecera, y la cuenta y las preferencias se abren desde el avatar.

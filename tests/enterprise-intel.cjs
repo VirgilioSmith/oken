@@ -52,7 +52,8 @@ async function run() {
         await check(`${w} · ${per}: Visión global = Resumen = Analítica = cálculo independiente (al céntimo)`, async () => {
           await p.evaluate(() => go('chora')); await setPeriod(p, per);
           const ind = await independent(p);
-          const group = (await p.locator('#view-chora .oken-group-metrics .ch-kpi strong').allTextContents()).map(cents);
+          const fig = async l => cents(await p.locator('#view-chora .home-hero .home-fig').filter({ has: p.locator(':scope > span', { hasText: new RegExp('^' + l + '$') }) }).locator(':scope > strong').textContent());
+          const group = [await fig('Ingresos'), await fig('Egresos'), await fig('Neto')];
           // La demostración tiene una sola empresa con datos legibles: el grupo coincide con ella.
           assert.deepEqual(group, [ind.collected, ind.spent, ind.net], 'Visión global');
           await p.evaluate(() => go('dashboard')); await p.waitForTimeout(200);

@@ -61,10 +61,10 @@ async function run(){
       assert.ok(!metrics.active.includes('Error de visualización'),'Render error');
       assert.ok(Math.max(metrics.scroll,metrics.body)<=metrics.width+2,'Page overflow '+JSON.stringify(metrics).slice(0,120));
       if(route==='chora'||route==='dashboard'){
-       const sel=route==='chora'?'#view-chora .oken-group-metrics .ch-kpi':'#view-dashboard .ent-figure';
+       const sel=route==='chora'?'#view-chora .home-hero .home-fig':'#view-dashboard .ent-figure';
        await page.locator(sel).first().waitFor({state:'visible'});
        const labels=await page.locator(route==='chora'?sel+' > span':sel+' .ent-figure-label').allTextContents();
-       assert.deepEqual(labels.map(x=>x.trim()),['Ingresos','Egresos','Neto'],'Solo Ingresos, Egresos y Neto');
+       assert.deepEqual(labels.map(x=>x.trim()).sort(),['Egresos','Ingresos','Neto'],'Solo Ingresos, Egresos y Neto');
       }
       if([390,1440].includes(width))await page.screenshot({path:path.join(out,label+'-'+route+'.png'),animations:'disabled'});
      });

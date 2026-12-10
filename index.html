@@ -2168,7 +2168,27 @@ function readCompany(company){if(company.id===choraActive.id&&state&&storageMode
 function operational(snapshot){if(snapshot?.status!=='ok')return null;const d=snapshot.data;const shared=window.OkenEnterprise?.totals(d,dateRange());if(shared)return{rev:shared.invoiced/100,collected:shared.collected/100,spent:shared.spent/100,net:shared.net/100,products:(d.catalogo||[]).filter(p=>p.activo!==false).length,data:d};const sales=(d.ventas||[]).filter(x=>x.estado!=='Anulada'),range=dateRange(),within=date=>date&&date>=range.start&&date<=range.end,sumCents=(rows,field)=>rows.reduce((a,x)=>a+Math.round(num(x[field])*100),0),rev=sumCents(sales.filter(s=>within(s.fecha)),'total'),collected=sumCents(sales.flatMap(s=>s.pagos||[]).filter(p=>within(p.fecha)),'monto'),spent=sumCents((d.egresos||[]).filter(x=>within(x.fecha)),'monto');return{rev:rev/100,collected:collected/100,spent:spent/100,net:(collected-spent)/100,products:(d.catalogo||[]).filter(p=>p.activo!==false).length,data:d};}
 async function refresh(){const seq=++loadSeq,r=choraRead();const all=await Promise.all(r.companies.map(async c=>[c.id,await readCompany(c)]));if(seq!==loadSeq)return;snapshots=Object.fromEntries(all);if(groupView())paint();}
 function companyCard(c){const path=lineage(c);return `<article class="ch-company oken-company-row"><div><h3>${e(c.name)}</h3><p>${e(path.join(' / ')||'Sin clasificar')}</p></div>${badge(c.stage)}<div class="ch-company-foot">${aBtn('Configurar','company-edit',`data-id="${e(c.id)}"`)}${aBtn('Operar','company-open',`data-id="${e(c.id)}"`,true)}</div></article>`;}
-function overview(){const totals=groupTotals();return `<div class="ch-heading"><h1>Visión global</h1></div>${financeMetrics(totals)}${totals.status==='error'?'<p role="status" class="ch-hint">No se pudo consultar toda la información. Revisa Analítica avanzada.</p>':''}`;}
+/* Öken 16 · Inicio del grupo: cifras, empresas, guía y atención. Solo lectura; los cálculos vienen de OkenEnterprise.totals. */
+const HOME_GUIDE_KEY='oken.home.guide.hidden';
+function homeData(){const E=window.OkenEnterprise,r=dateRange(),pr=E?.previousRange?.(period)||null;const rows=registry.companies.map(c=>{const s=snapshots[c.id],ok=s?.status==='ok';const t=ok&&E?E.totals(s.data,r):null,pt=ok&&E&&pr?E.totals(s.data,pr):null;const rec=ok&&E?E.receivables(s.data):[];return{c,s,ok,t,pt,old:rec.filter(x=>x.age>30),due:rec.reduce((a,x)=>a+x.due,0)}});const sum=(k,src='t')=>rows.reduce((a,x)=>a+(x[src]?.[k]||0),0);const status=rows.some(x=>!x.s)?'loading':rows.some(x=>x.s&&x.s.status!=='ok')?'partial':'ok';return{rows,status,pr,cur:{collected:sum('collected'),spent:sum('spent'),net:sum('net')},prev:pr?{collected:sum('collected','pt'),spent:sum('spent','pt'),net:sum('net','pt')}:null};}
+const cMoney=c=>(c<0?'−':'')+mon(Math.abs(c)/100);
+function homeDelta(cur,prev,goodUp=true){if(prev==null)return '';if(prev===0&&cur===0)return '<small class="home-delta">Sin cambio</small>';if(prev===0)return '<small class="home-delta">Sin base anterior</small>';const pct=(cur-prev)/Math.abs(prev)*100,up=pct>0,good=up===goodUp;return `<small class="home-delta ${Math.abs(pct)<0.05?'':good?'is-good':'is-bad'}">${up?'▲':pct<0?'▼':''} ${Math.abs(pct).toLocaleString('es-DO',{maximumFractionDigits:1})} % <span>vs. período anterior</span></small>`;}
+function overview(){
+ const d=homeData(),n=registry.companies.length,per=document.querySelector('#period-select')?.selectedOptions[0]?.textContent||'';
+ const ready=d.status!=='loading',val=c=>ready?cMoney(c):'—';
+ const inc=d.cur.collected,out=d.cur.spent,max=Math.max(inc,out,1);
+ const hero=`<section class="home-hero" aria-label="Resultado del grupo"><div class="home-net home-fig ${d.cur.net<0?'is-negative':''}"><span>Neto</span><strong>${val(d.cur.net)}</strong>${ready?homeDelta(d.cur.net,d.prev?.net):''}</div><div class="home-flow"><div class="home-fig"><span>Ingresos</span><strong>${val(inc)}</strong>${ready?homeDelta(inc,d.prev?.collected):''}<i class="home-bar"><b style="width:${(inc/max*100).toFixed(1)}%"></b></i></div><div class="home-fig is-out"><span>Egresos</span><strong>${val(out)}</strong>${ready?homeDelta(out,d.prev?.spent,false):''}<i class="home-bar"><b style="width:${(out/max*100).toFixed(1)}%"></b></i></div></div><p class="home-note">Ingresos = cobros recibidos · Egresos = gastos registrados · Neto = ingresos − egresos. Las compras de mercancía son inventario, no egresos.</p></section>`;
+ const totalInc=d.rows.reduce((a,x)=>a+Math.max(0,x.t?.collected||0),0);
+ const companyRow=x=>{const c=x.c,path=lineage(c),share=totalInc&&x.t?Math.max(0,x.t.collected)/totalInc*100:0,active=c.id===choraActive.id;const figs=x.ok?`<dl class="home-co-figs"><div><dt>Ingresos</dt><dd>${cMoney(x.t.collected)}</dd></div><div><dt>Egresos</dt><dd>${cMoney(x.t.spent)}</dd></div><div class="${x.t.net<0?'is-negative':''}"><dt>Neto</dt><dd>${cMoney(x.t.net)}</dd></div></dl>`:`<p class="home-co-missing">${x.s?'Sin datos registrados todavía':'Leyendo…'}</p>`;
+  return `<li class="home-co"><button type="button" class="home-co-open" data-chora="company-open" data-id="${e(c.id)}"><span class="home-co-avatar" aria-hidden="true">${e((c.name||'?').trim().slice(0,1).toUpperCase())}</span><span class="home-co-id"><strong>${e(c.name)}</strong><small>${e(path.join(' › ')||'Sin mercado asignado')}</small></span><span class="home-co-tags">${badge(c.stage)}${active?'<span class="home-tag">Activa</span>':''}</span>${figs}${x.ok&&totalInc?`<span class="home-share" title="Participación en los ingresos del grupo"><i><b style="width:${share.toFixed(1)}%"></b></i><small>${share.toLocaleString('es-DO',{maximumFractionDigits:1})} % del grupo</small></span>`:''}<span class="home-co-go" aria-hidden="true">${icon('arrow',18)}</span></button></li>`;};
+ const list=n?`<ul class="home-cos">${d.rows.slice().sort((a,b)=>(b.t?.collected||0)-(a.t?.collected||0)).map(companyRow).join('')}</ul>`:`<div class="home-empty"><strong>Todavía no hay empresas</strong><p>Crea tu primera empresa. Cada empresa tiene su propia operación (ventas, inventario, finanzas) y se resume aquí.</p>${aBtn('Crear empresa','company-edit','',true)}</div>`;
+ const att=[];for(const x of d.rows){if(!x.ok)continue;if(x.t.net<0)att.push(['alta',`${x.c.name}: neto negativo de ${cMoney(x.t.net)}`,'Sus egresos superan sus ingresos en este período.',x.c.id,'finanzas','Ver finanzas']);if(x.old.length)att.push(['media',`${x.c.name}: ${cMoney(x.old.reduce((a,y)=>a+y.due,0))} por cobrar con más de 30 días`,`${x.old.length} ${x.old.length===1?'factura vencida':'facturas vencidas'}.`,x.c.id,'ventas','Ver cobros']);if(!x.c.customer||!x.c.promise)att.push(['info',`${x.c.name}: estrategia incompleta`,'Falta definir cliente objetivo o propuesta de valor.',x.c.id,'experiencia','Completar']);}
+ const order={alta:0,media:1,info:2};att.sort((a,b)=>order[a[0]]-order[b[0]]);
+ const attention=`<section class="home-section" aria-labelledby="home-att-h"><header class="home-sh"><h2 id="home-att-h">Requiere atención</h2></header>${att.length?`<ul class="home-att">${att.slice(0,5).map(([sev,t,why,id,route,label])=>`<li data-sev="${sev}"><div><strong>${e(t)}</strong><p>${e(why)}</p></div>${route==='experiencia'?`<button type="button" class="ch-button" data-view="experiencia">${e(label)}</button>`:`<button type="button" class="ch-button" data-chora="company-open" data-id="${e(id)}" data-route="${route}">${e(label)}</button>`}</li>`).join('')}</ul>`:`<p class="home-ok">${ready?'Todo en orden: ninguna empresa presenta alertas en este período.':'Revisando…'}</p>`}</section>`;
+ let hidden=false;try{hidden=localStorage.getItem(HOME_GUIDE_KEY)==='1'}catch(_){}
+ const guide=hidden?'':`<section class="home-guide" aria-labelledby="home-guide-h"><header class="home-sh"><h2 id="home-guide-h">Cómo funciona Öken</h2><button type="button" class="home-link" data-home="hide-guide">Ocultar</button></header><ol><li><span>1</span><div><strong>Grupo</strong><p>Aquí ves el resultado de todas tus empresas juntas y dónde enfocarte.</p></div></li><li><span>2</span><div><strong>Estrategia</strong><p>Define en qué mercado, nicho y producto compite cada empresa.</p><button type="button" class="home-link" data-view="mercado">Ir a Estrategia</button></div></li><li><span>3</span><div><strong>Empresa</strong><p>Entra a una empresa para operar: ventas, cobros, inventario, compras y gastos.</p></div></li><li><span>4</span><div><strong>Analítica</strong><p>Compara períodos y empresas, y recibe lecturas con posibles decisiones.</p><button type="button" class="home-link" data-view="inteligencia">Ir a Analítica</button></div></li></ol></section>`;
+ return `<div class="home"><header class="home-head"><div><span class="home-kicker">Grupo · ${e(per)}</span><h1>Inicio</h1><p>${n} ${n===1?'empresa':'empresas'}${(()=>{const k=d.rows.filter(x=>x.ok).length;return ready&&k<n?` · ${k} con datos, ${n-k} sin registros todavía`:' · resultado consolidado'})()}</p></div><div class="home-actions">${hidden?'<button type="button" class="ch-button" data-home="show-guide">Cómo funciona</button>':''}${aBtn('Nueva empresa','company-edit','',true)}</div></header>${hero}<section class="home-section" aria-labelledby="home-cos-h"><header class="home-sh"><h2 id="home-cos-h">Tus empresas</h2><button type="button" class="home-link" data-view="empresas">Gestionar</button></header>${list}</section><div class="home-cols">${attention}${guide}</div></div>`;
+}
 function groupTotals(){const rows=registry.companies.map(c=>({c,s:snapshots[c.id],m:operational(snapshots[c.id])}));const status=rows.some(x=>!x.s)?'loading':rows.some(x=>x.s.status==='error')?'error':'ok';const total=k=>rows.reduce((a,x)=>a+Math.round((x.m?.[k]||0)*100),0)/100;return{rows,status,collected:total('collected'),spent:total('spent'),net:(Math.round(total('collected')*100)-Math.round(total('spent')*100))/100};}
 function financeMetrics(t){return `<div class="ch-kpis oken-group-metrics" aria-label="Resumen financiero">${[['Ingresos',t.collected],['Egresos',t.spent],['Neto',t.net]].map(([label,value])=>`<article class="ch-kpi"><span>${label}</span><strong class="${label==='Neto'&&value<0?'ch-negative':''}">${t.status==='ok'?money(value):'—'}</strong></article>`).join('')}</div>`;}
 function companies(){const filtered=registry.companies.filter(c=>(companyFilter==='ALL'||c.stage===companyFilter)&&[c.name,c.promise,...lineage(c)].join(' ').toLowerCase().includes(searchTerm.toLowerCase()));return `${head('','Empresas','',aBtn('Nueva empresa','company-edit','',true))}<div class="ch-filter"><input id="ch-search" aria-label="Buscar empresas" placeholder="Buscar empresas" value="${e(searchTerm)}"><select id="ch-company-filter" aria-label="Estado"><option value="ALL">Todos los estados</option>${['Idea','Validación','Operativa','En pausa'].map(x=>`<option ${x===companyFilter?'selected':''}>${x}</option>`).join('')}</select></div><div class="oken-company-list">${filtered.length?filtered.map(companyCard).join(''):empty('Sin empresas','No hay coincidencias.')}</div>`;}
@@ -2183,6 +2203,7 @@ function profilePage(title,fields){return `${head('',title,'')}<div class="ch-gr
 function synergies(){return `${head('RED INTERCONECTADA','Recursos compartidos','Identifica oportunidades para colaborar sin perder la autonomía de cada empresa.',aBtn('Nuevo recurso','resource-edit','',true))}<div class="ch-kpis">${kpi('Recursos',fmt(registry.resources.length),'Iniciativas compartidas','sinergias')}${kpi('Empresas vinculadas',fmt(new Set(registry.resources.flatMap(r=>r.companies||[])).size),'Unidades participantes','empresas')}${kpi('En uso',fmt(registry.resources.filter(r=>r.stage==='En uso').length),'Recursos implementados','check')}${kpi('Planificados',fmt(registry.resources.filter(r=>r.stage==='Planificado').length),'Por ejecutar','spark')}</div>${card('Cartera de sinergias',registry.resources.length?`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Recurso</th><th>Área</th><th>Empresas</th><th>Objetivo</th><th>Estado</th><th></th></tr></thead><tbody>${registry.resources.map(r=>`<tr><td>${e(r.name)}</td><td>${e(r.area)}</td><td>${e((r.companies||[]).map(id=>node('companies',id)?.name).filter(Boolean).join(', '))}</td><td>${e(r.description)}</td><td>${badge(r.stage)}</td><td>${aBtn('Editar','resource-edit',`data-id="${e(r.id)}"`)}</td></tr>`).join('')}</tbody></table></div>`:empty('Sin recursos compartidos','Registra colaboraciones de marketing, logística, distribución o tecnología.'),'Las sinergias son planes estratégicos; no generan movimientos financieros automáticos.')}`;}
 function philosophy(){return `${head('IDENTIDAD','Filosofía de Öken','Construir una red de empresas que resuelvan necesidades reales y creen vínculos emocionales significativos.') }<section class="ch-philosophy"><span>PROPÓSITO CENTRAL</span><h2>Comprender al consumidor.<br>Innovar con intención.<br>Crecer con responsabilidad<span>.</span></h2><p>Crear negocios rentables y sostenibles que ofrezcan soluciones personalizadas y experiencias memorables, conectando necesidades tangibles y emociones.</p></section><div class="ch-grid two">${[['Visión','Una red interconectada de empresas especializadas, autónomas y capaces de innovar continuamente.'],['Propósito','Identificar nichos y desarrollar oportunidades de negocio rentables, sostenibles y responsables.'],['Comprensión del cliente','Entender sus motivaciones, deseos y necesidades antes de diseñar el producto.'],['Innovación emocional','Crear soluciones que aporten valor funcional y una experiencia que resuene con el consumidor.'],['Diversificación','Construir fuentes de ingresos diferentes y reducir la dependencia de una sola actividad.'],['Experiencia del cliente','Cuidar todo el recorrido: descubrimiento, compra, uso, servicio y relación posterior.'],['Flexibilidad','Validar, ajustar o pivotar un negocio sin comprometer la autonomía de los demás.'],['Impacto y sostenibilidad','Crecer de forma ética, responsable con las comunidades, consumidores y medio ambiente.']].map(([t,d])=>card(t,`<p class="ch-body">${d}</p>`)).join('')}</div>${card('La estrategia de crecimiento','<div class="ch-hierarchy"><div><span>01</span><strong>Identificar</strong><small>Oportunidades y nichos</small></div><div><span>02</span><strong>Validar</strong><small>Necesidad y emoción</small></div><div><span>03</span><strong>Operar</strong><small>Empresa autónoma</small></div><div><span>04</span><strong>Escalar</strong><small>Sinergia sostenible</small></div></div>')}`;}
  const pages={chora:overview,empresas:companies,arquitectura:architecture,mercado:marketOverview,macronicho:()=>taxonomyPage('macros','Macronicho'),nicho:()=>taxonomyPage(marketTab==='subs'?'subs':'niches','Nicho'),producto:productPage,experiencia:experience,validacion:validation};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-home]');if(!b)return;try{localStorage.setItem(HOME_GUIDE_KEY,b.dataset.home==='hide-guide'?'1':'0')}catch(_){}paint();if(b.dataset.home==='show-guide')requestAnimationFrame(()=>document.getElementById('home-guide-h')?.scrollIntoView({block:'start'}));});
 function paint(){if(!groupView())return;registry=choraRead();const root=document.getElementById('view-'+view);if(!root)return;root.innerHTML=`<div class="ch-content">${CHORA_DEMO?'<div class="ch-demo">DEMO · Datos y empresas ficticios para explorar el sistema.</div>':''}${pages[view]()}</div>`;
 
 
@@ -3948,6 +3969,100 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) #sale-cart .cart-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root:root body:not(#ok-x) #sale-cart .cart-info small{color:var(--d-muted)}
 :root:root body:not(#ok-x) #sale-cart .cartline>strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ───────── Öken 16 · Inicio del grupo ───────── */
+:root:root body:not(#ok-x) #view-chora .home{display:grid;gap:40px;max-width:1180px;margin:0 auto;padding-bottom:24px;font-family:var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+:root:root body:not(#ok-x) #view-chora .home-kicker{display:block;font:550 13px/1.3 var(--d-font);color:var(--d-muted);margin-bottom:4px}
+:root:root body:not(#ok-x) #view-chora .home-head h1{margin:0;font:650 32px/1.15 var(--d-font);letter-spacing:-.02em;color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-head p{margin:6px 0 0;font:400 15px/1.4 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-actions{display:flex;gap:8px;flex-wrap:wrap}
+/* Resultado */
+:root:root body:not(#ok-x) #view-chora .home-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:8px 48px;align-items:end;padding:28px 0;border-top:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-fig{display:grid;gap:6px;min-width:0}
+:root:root body:not(#ok-x) #view-chora .home-fig>span{font:550 14px/1.2 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-fig>strong{font:650 28px/1.1 var(--d-font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--d-text);overflow-wrap:anywhere}
+:root:root body:not(#ok-x) #view-chora .home-net>strong{font-size:clamp(36px,4.4vw,52px);letter-spacing:-.03em}
+:root:root body:not(#ok-x) #view-chora .home-fig.is-negative>strong,:root:root body:not(#ok-x) #view-chora .home-co-figs .is-negative dd{color:var(--d-danger,#b42318)}
+:root:root body:not(#ok-x) #view-chora .home-flow{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+:root:root body:not(#ok-x) #view-chora .home-bar{display:block;height:6px;border-radius:99px;background:var(--d-subtle);overflow:hidden;margin-top:6px}
+:root:root body:not(#ok-x) #view-chora .home-bar b{display:block;height:100%;border-radius:inherit;background:var(--d-accent)}
+:root:root body:not(#ok-x) #view-chora .home-fig.is-out .home-bar b{background:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-delta{font:500 13px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-chora .home-delta span{color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-chora .home-delta.is-good{color:var(--d-success,#067647)}
+:root:root body:not(#ok-x) #view-chora .home-delta.is-bad{color:var(--d-danger,#b42318)}
+:root:root body:not(#ok-x) #view-chora .home-note{grid-column:1/-1;margin:14px 0 0;font:400 13px/1.45 var(--d-font);color:var(--d-muted)}
+/* Secciones */
+:root:root body:not(#ok-x) #view-chora .home-section{display:grid;gap:12px;min-width:0}
+:root:root body:not(#ok-x) #view-chora .home-sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+:root:root body:not(#ok-x) #view-chora .home-sh h2{margin:0;font:650 19px/1.25 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-link{border:0;background:none;padding:6px 2px;min-height:32px;font:550 14px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent));cursor:pointer}
+:root:root body:not(#ok-x) #view-chora .home-link:hover{text-decoration:underline}
+/* Empresas */
+:root:root body:not(#ok-x) #view-chora .home-cos{list-style:none;margin:0;padding:0;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-co{border-bottom:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-co-open{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:44px minmax(160px,1.3fr) auto minmax(300px,2fr) minmax(110px,.7fr) 24px;grid-template-areas:"av id tags figs share go";align-items:center;gap:16px;padding:16px 8px;cursor:pointer;border-radius:12px;transition:background .15s}
+:root:root body:not(#ok-x) #view-chora .home-co-open:hover{background:var(--d-subtle)}
+:root:root body:not(#ok-x) #view-chora .home-co-open:focus-visible{outline:2px solid var(--d-accent);outline-offset:-2px}
+:root:root body:not(#ok-x) #view-chora .home-co-avatar{grid-area:av;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--d-accent-soft);color:var(--d-accent-text,var(--d-accent));font:700 18px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-chora .home-co-id{grid-area:id;display:grid;gap:3px;min-width:0}
+:root:root body:not(#ok-x) #view-chora .home-co-id strong{font:620 16px/1.25 var(--d-font);color:var(--d-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) #view-chora .home-co-id small{font:400 13px/1.3 var(--d-font);color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) #view-chora .home-co-tags{grid-area:tags;display:flex;gap:6px;align-items:center}
+:root:root body:not(#ok-x) #view-chora .home-tag{font:550 12px/1 var(--d-font);padding:5px 8px;border-radius:99px;background:var(--d-subtle);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-co-figs{grid-area:figs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+:root:root body:not(#ok-x) #view-chora .home-co-figs div{min-width:0}
+:root:root body:not(#ok-x) #view-chora .home-co-figs dt{font:500 12px/1.2 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-chora .home-co-figs dd{margin:3px 0 0;font:600 15px/1.2 var(--d-font);font-variant-numeric:tabular-nums;color:var(--d-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:root body:not(#ok-x) #view-chora .home-co-missing{grid-area:figs;margin:0;font:400 14px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-chora .home-share{grid-area:share;display:grid;gap:5px}
+:root:root body:not(#ok-x) #view-chora .home-share i{display:block;height:4px;border-radius:99px;background:var(--d-subtle);overflow:hidden}
+:root:root body:not(#ok-x) #view-chora .home-share b{display:block;height:100%;background:var(--d-accent)}
+:root:root body:not(#ok-x) #view-chora .home-share small{font:500 12px/1 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-chora .home-co-go{grid-area:go;color:var(--d-muted);display:grid;place-items:center}
+:root:root body:not(#ok-x) #view-chora .home-empty{display:grid;justify-items:start;gap:8px;padding:28px 0;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-empty strong{font:620 17px/1.3 var(--d-font)}
+:root:root body:not(#ok-x) #view-chora .home-empty p{margin:0 0 6px;max-width:520px;color:var(--d-text-2)}
+/* Atención y guía */
+:root:root body:not(#ok-x) #view-chora .home-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}
+:root:root body:not(#ok-x) #view-chora .home-att{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-att li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0 14px 14px;border-bottom:1px solid var(--d-border);position:relative}
+:root:root body:not(#ok-x) #view-chora .home-att li::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-att li[data-sev="alta"]::before{background:var(--d-danger,#b42318)}
+:root:root body:not(#ok-x) #view-chora .home-att li[data-sev="media"]::before{background:var(--d-warning,#b54708)}
+:root:root body:not(#ok-x) #view-chora .home-att strong{display:block;font:600 15px/1.3 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-att p{margin:3px 0 0;font:400 14px/1.4 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-att .ch-button{flex:none}
+:root:root body:not(#ok-x) #view-chora .home-ok{margin:0;padding:14px 0;border-top:1px solid var(--d-border);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-guide ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-guide li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--d-border)}
+:root:root body:not(#ok-x) #view-chora .home-guide li>span{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--d-subtle);font:650 13px/1 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-guide strong{font:600 15px/1.3 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-guide p{margin:2px 0 0;font:400 14px/1.4 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-guide .home-link{padding:6px 0 0}
+@media (max-width:1180px){
+ :root:root body:not(#ok-x) #view-chora .home-co-open{grid-template-columns:44px minmax(0,1fr) auto 24px;grid-template-areas:"av id tags go" ". figs figs ." ". share share .";row-gap:10px}
+}
+@media (max-width:860px){
+ :root:root body:not(#ok-x) #view-chora .home{gap:32px}
+ :root:root body:not(#ok-x) #view-chora .home-hero{grid-template-columns:1fr;gap:24px;padding:22px 0}
+ :root:root body:not(#ok-x) #view-chora .home-cols{grid-template-columns:1fr;gap:32px}
+}
+@media (max-width:640px){
+ :root:root body:not(#ok-x) #view-chora .home-head h1{font-size:28px}
+ :root:root body:not(#ok-x) #view-chora .home-head .home-actions{width:100%}
+ :root:root body:not(#ok-x) #view-chora .home-head .home-actions>*{flex:1;justify-content:center;min-height:44px}
+ :root:root body:not(#ok-x) #view-chora .home-flow{gap:16px}
+ :root:root body:not(#ok-x) #view-chora .home-fig>strong{font-size:22px}
+ :root:root body:not(#ok-x) #view-chora .home-net>strong{font-size:38px}
+ :root:root body:not(#ok-x) #view-chora .home-co-open{grid-template-columns:40px minmax(0,1fr) 20px;grid-template-areas:"av id go" "tags tags tags" "figs figs figs" "share share share";padding:14px 4px;gap:10px 12px}
+ :root:root body:not(#ok-x) #view-chora .home-co-avatar{width:40px;height:40px}
+ :root:root body:not(#ok-x) #view-chora .home-co-figs dd{font-size:14px}
+ :root:root body:not(#ok-x) #view-chora .home-att li{flex-direction:column;align-items:flex-start;gap:10px}
+ :root:root body:not(#ok-x) #view-chora .home-att .ch-button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){:root:root body:not(#ok-x) #view-chora .home-co-open{transition:none}}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -4898,7 +5013,7 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
    label: nombre en menús · short: etiqueta de la barra inferior · title: título de página · icon · keys: sinónimos
    parent: módulo al que pertenece (submenú contextual) */
 const ROUTES={
- chora:{label:'Visión global',short:'Inicio',title:'Visión global',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
+ chora:{label:'Inicio',short:'Inicio',title:'Inicio',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
  empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'portafolio compañías negocios'},
  arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización'},
  mercado:{label:'Mercado',title:'Mercado',icon:'target',keys:'mercados segmentos'},
