@@ -127,7 +127,7 @@ async function run() {
 
     // Movimiento patrimonial: un aporte de capital aumenta efectivo y capital en el mismo importe; el balance sigue cuadrando.
     await check('movimientos · un aporte de RD$ 12,345.67 sube efectivo y capital al céntimo', async () => {
-      await setState(p, { section: 'capital', sub: { capital: 'liquidez' }, period: 'all' });
+      await setState(p, { section: 'informes', sub: { informes: 'capital' }, period: 'all' });
       await p.evaluate(() => OkenEnterprise.setScope('company')); await setState(p, {});
       const before = await p.evaluate(() => { const b = OkenAnalytics.build(OkenEnterprise.groupRows()).st.balance; return { cash: b.cash, capital: b.capital }; });
       const f = p.locator('form[data-ax-form="corp"]');
@@ -200,9 +200,7 @@ async function run() {
       await p.evaluate(() => OkenEnterprise.setScope('group'));
     });
 
-    await check('inteligencia · las 4 preguntas y ninguna lectura sin evidencia', async () => {
-      await setState(p, { section: 'inteligencia', period: 'ytd' });
-      assert.deepEqual(await p.locator('#ax-panel .ax-sec h2').allTextContents(), ['¿Qué sucedió?', '¿Por qué sucedió?', '¿Qué podría suceder?', '¿Qué debería evaluar la dirección?']);
+    await check('informe · las lecturas que usa el informe corporativo tienen evidencia', async () => {
       const items = await p.evaluate(() => OkenAnalytics.insights(OkenAnalytics.build(OkenEnterprise.groupRows())));
       assert.ok(items.length >= 3);
       for (const x of items) { assert.ok(x.evidence && x.period && x.conf, x.title); }
@@ -214,7 +212,7 @@ async function run() {
       await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
       await p.evaluate(t => OkenNav.setTheme(t), theme);
       const found = [];
-      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento', 'eficiencia']], ['capital', ['liquidez', 'asignacion']], ['comercial', ['comercial', 'mercado']], ['escenarios', ['riesgos', 'proyecciones']], ['inteligencia'], ['informes', ['informe', 'cierres', 'notas']]]) {
+      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento', 'eficiencia']], ['mercado'], ['informes', ['informe', 'capital', 'cierres', 'notas']]]) {
         for (const sub of subs || [null]) {
           await setState(p, { section, sub: sub ? { [section]: sub } : {} }); await p.evaluate(() => window.scrollTo(0, 0)); await p.mouse.move(1, 1);
           const v = await p.evaluate(async () => (await axe.run(document.querySelector('#view-inteligencia'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ':' + v.nodes.map(n => n.target.join(' ')).slice(0, 2).join(' | ')));
@@ -232,8 +230,8 @@ async function run() {
       await check('móvil · selector de sección visible y pestañas de escritorio ocultas', async () => {
         assert.ok(await p.locator('#ax-sec-select').isVisible());
         assert.equal(await p.locator('.ax-tabs').isVisible(), false);
-        await p.selectOption('#ax-sec-select', 'capital'); await p.waitForTimeout(150);
-        assert.equal(await p.evaluate(() => OkenAnalytics.state.section), 'capital');
+        await p.selectOption('#ax-sec-select', 'informes'); await p.waitForTimeout(150);
+        assert.equal(await p.evaluate(() => OkenAnalytics.state.section), 'informes');
       });
       await check('móvil · ninguna sección desborda el ancho de la pantalla', async () => {
         const bad = [];
@@ -249,7 +247,7 @@ async function run() {
         assert.deepEqual(bad, []);
       });
       await check('móvil · objetivos táctiles de filtros y secciones ≥ 44 px', async () => {
-        await setState(p, { section: 'capital' });
+        await setState(p, { section: 'informes' });
         const small = await p.$$eval('#view-inteligencia :is(.ax-filters select,.ax-filters input,#ax-sec-select,.ax-sub button)', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => (e.id || e.textContent) + ' ' + e.getBoundingClientRect().height));
         assert.deepEqual(small, []);
       });

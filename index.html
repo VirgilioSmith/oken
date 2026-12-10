@@ -5613,8 +5613,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Oken
 /* Öken 17 · Analítica avanzada — Corporate Intelligence
    Interfaz de lectura sobre OkenFinance (motor único). Ninguna fórmula financiera vive aquí: esta capa
    solo filtra, ordena, presenta y explica lo que devuelve el motor.
-   Secciones: Consolidación · Rentabilidad y crecimiento ·
-   Efectivo y capital · Comercial y mercado · Riesgos y escenarios · Inteligencia · Informes. */
+   Secciones: Consolidación · Rentabilidad y crecimiento · Mercado y posicionamiento · Informes. */
 (function(){
 'use strict';
 const F=window.OkenFinance;if(!F)return;
@@ -5636,13 +5635,10 @@ const sevOrder={alta:0,media:1,baja:2,info:3};
 const SECTIONS=[
  ['consolidacion','Consolidación',null],
  ['rendimiento','Rentabilidad y crecimiento',[['rentabilidad','Rentabilidad'],['crecimiento','Crecimiento'],['eficiencia','Eficiencia operativa']]],
- ['capital','Efectivo y capital',[['liquidez','Liquidez y efectivo'],['asignacion','Asignación de capital']]],
- ['comercial','Comercial y mercado',[['comercial','Inteligencia comercial'],['mercado','Mercado y posicionamiento']]],
- ['escenarios','Riesgos y escenarios',[['riesgos','Riesgos'],['proyecciones','Proyecciones y escenarios']]],
- ['inteligencia','Inteligencia',null],
- ['informes','Informes',[['informe','Informe corporativo'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
+ ['mercado','Mercado y posicionamiento',null],
+ ['informes','Informes',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
 ];
-const S={section:'consolidacion',sub:{rendimiento:'rentabilidad',capital:'liquidez',comercial:'comercial',escenarios:'riesgos',informes:'informe'},
+const S={section:'consolidacion',sub:{rendimiento:'rentabilidad',informes:'informe'},
  period:'ytd',from:'',to:'',compare:'prev',selected:null,macro:'ALL',niche:'ALL',rate:12,report:'consolidado',showFilters:false};
 let MODEL=null,MODEL_KEY='';
 
@@ -5761,12 +5757,6 @@ function heatmap(rows,months,title,{fmt=pctTxt}={}){
  return `<div class="ax-tw" role="region" tabindex="0" aria-label="${esc(title)}"><table class="ax-hm has-sticky"><caption class="ax-sr">${esc(title)}</caption><thead><tr><th scope="col">Empresa</th>${months.map(x=>`<th scope="col">${mLabel(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.label)}</th>${r.values.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 /* Pareto: participación individual (barras) y acumulada (línea), ambas en %. */
-function paretoChart(items,title){
- const P=F.pareto(items).slice(0,20);if(!P.length)return empty('Sin valores.');
- const W=CW(),H=220,L=40,R=12,T=12,B=30,n=P.length,step=(W-L-R)/n,bw=Math.max(4,step*.6),y=v=>T+(H-T-B)*(1-v/100);
- return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${L}" x2="${W-R}" y1="${y(80)}" y2="${y(80)}" class="ax-g80"/><text x="${L-4}" y="${y(80)+4}" class="ax-yl" text-anchor="end">80 %</text>${P.map((p,i)=>`<rect x="${(L+step*i+(step-bw)/2).toFixed(1)}" y="${y(p.share).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-y(p.share)).toFixed(1)}" rx="3" class="ax-bar"${tip(p.label+': '+pctTxt(p.share)+' · acumulado '+pctTxt(p.cumulative))}/>`).join('')}<path d="${P.map((p,i)=>`${i?'L':'M'}${(L+step*i+step/2).toFixed(1)} ${y(p.cumulative).toFixed(1)}`).join('')}" class="ax-line"/></svg><figcaption><span class="ax-k ax-k-bar">Participación</span><span class="ax-k ax-k-line">Acumulado</span></figcaption><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación','Acumulado'],P.map(p=>[esc(p.label),money(p.value),pctTxt(p.share),pctTxt(p.cumulative)]),{num:[1,2,3],caption:title})}</details></figure>`;
-}
-
 /* ───────── Barra de filtros universal ───────── */
 function filterBar(M){
  const r=M.r,scope=window.OkenEnterprise?.scope?.()||'group',a=(()=>{try{return choraActive}catch(_){return{name:''}}})();
@@ -5933,43 +5923,7 @@ function eficiencia(M){
 }
 function rendimiento(M){const s=S.sub.rendimiento;return s==='crecimiento'?crecimiento(M):s==='eficiencia'?eficiencia(M):rentabilidad(M)}
 
-/* ───────── 5 · Efectivo y capital ───────── */
-function liquidez(M){
- const m=M.metrics,f=M.st.cashFlow,b=M.st.balance;
- const comp=completeMonths(M,6),ser=monthly(M,comp);
- const netCash=ser.map(x=>x.cashIn-x.cashOut),avg=netCash.length?netCash.reduce((a,b)=>a+b,0)/netCash.length:0,outAvg=ser.length?ser.reduce((a,x)=>a+x.cashOut,0)/ser.length:0;
- const autonomy=outAvg>0?b.cash/outAvg:null;
- const proj=[1,2,3].map(k=>b.cash+Math.round(avg*k));
- const per=M.per.map(x=>{const i=x.st.income,c=x.st.cashFlow,bb=x.st.balance;const flag=i.netIncome>0&&c.operating<0?'Beneficio sin efectivo':bb.cash<0?'Efectivo negativo':x.m.currentRatio!=null&&x.m.currentRatio<1?'Liquidez ajustada':'';return Object.assign([esc(x.co.name),money(bb.cash),money(i.netIncome),money(c.operating),money(c.freeCashFlow),xTxt(x.m.currentRatio),x.m.cashConversion==null?'—':xTxt(x.m.cashConversion),flag?`<span class="ax-flag">${esc(flag)}</span>`:'<span class="ax-muted">Sin alerta</span>'],{_cls:flag?'is-warn':''})});
- return `${sec('Efectivo del período',chart(comp,{bars:{label:'Flujo neto de efectivo',values:netCash},title:'Flujo neto de efectivo mensual (meses completos)'}),{lead:'Entradas menos salidas de efectivo de cada mes.'})}
- <div class="ax-figs"><div class="ax-fig"><span>Flujo operativo</span><strong class="${f.operating<0?'is-neg':''}">${money(f.operating)}</strong></div><div class="ax-fig"><span>Flujo de caja libre</span><strong class="${f.freeCashFlow<0?'is-neg':''}">${money(f.freeCashFlow)}</strong></div><div class="ax-fig"><span>Conversión beneficio → efectivo</span><strong>${xTxt(m.cashConversion)}</strong></div><div class="ax-fig"><span>Autonomía</span><strong>${autonomy==null?'—':new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(autonomy)+' meses'}</strong><span class="ax-d">efectivo / salidas promedio</span></div></div>
- ${sec('Beneficio, efectivo y liquidez por empresa',table(['Empresa','Efectivo','Beneficio neto','Flujo operativo','Flujo libre','Razón corriente','Conversión','Señal'],per,{num:[1,2,3,4,5,6],caption:'Liquidez por empresa'}),{lead:'Detecta empresas con beneficio contable pero sin generación de efectivo.'})}
- ${sec('Proyección de liquidez (estimada)',table(['Mes','Efectivo estimado'],proj.map((v,k)=>[mLabel(U.addMonths(M.asOf,k+1).slice(0,7)),`<span class="ax-est">${money(v)}</span>`]),{num:[1],caption:'Proyección de liquidez'}),{lead:`Supuesto: efectivo actual + flujo neto promedio de los últimos ${comp.length} meses completos (${money(Math.round(avg))} por mes). Es una estimación, no un resultado.`})}
- ${corpForm(M)}`;
-}
-function asignacion(M){
- const rate=S.rate/100;
- const rows=M.per.map(x=>{const b=x.st.balance,c=x.st.cashFlow,i=x.st.income,m=x.m;
-  const data=x.co.data,corp=data.finanzasCorp||[];
-  const aportes=corp.filter(k=>k.tipo==='aporte'&&k.fecha<=M.range.effectiveEnd).reduce((a,k)=>a+U.C(k.monto),0)+U.C(data.settings?.balanceInicial);
-  const dist=corp.filter(k=>k.tipo==='distribucion'&&k.fecha<=M.range.effectiveEnd).reduce((a,k)=>a+U.C(k.monto),0);
-  const flows=[...corp.filter(k=>k.tipo==='aporte'&&k.fecha<=M.asOf).map(k=>({date:k.fecha,amount:-U.C(k.monto)})),...corp.filter(k=>k.tipo==='distribucion'&&k.fecha<=M.asOf).map(k=>({date:k.fecha,amount:U.C(k.monto)}))];
-  if(flows.length)flows.push({date:M.asOf,amount:M.per.find(p=>p.co.id===x.co.id)?F.statements({entries:M.book.books.get(x.co.id).entries,books:new Map(),nci:[]},[x.co],{from:M.first,to:M.asOf}).balance.equity:0});
-  flows.sort((a,b)=>a.date<b.date?-1:1);
-  const tir=F.irr(flows),van=flows.length?F.npv(rate,flows):null;
-  const ext=b.debt+b.equity>0?b.debt/(b.debt+b.equity)*100:null;
-  const annualOp=c.operating*365/Math.max(1,M.days);
-  const payback=annualOp>0&&aportes>0?(aportes-dist)/annualOp:null;
-  const growth=x.prev?F.growth(i.netRevenue,x.prev.income.netRevenue).value:null;
-  const roic=m.roic;
-  const cls=roic==null?'Sin datos suficientes':roic>=S.rate&&(growth??0)>=0?'Candidata a expansión':roic>0?'Optimización':c.operating<0?'Reestructuración':'Revisión estratégica';
-  return{x,aportes,dist,ext,payback,tir,van,cls,roic,intensity:i.netRevenue>0?b.nonCurrentAssets/i.netRevenue*100:null,reinvest:c.operating>0?c.capex/c.operating*100:null};});
- const tbl=table(['Empresa','Capital aportado','Distribuido','Capital invertido','ROIC','Intensidad de capital','Reinversión','Financiación externa','Recuperación','TIR de los socios','VAN','Lectura'],rows.map(r=>[esc(r.x.co.name),money(r.aportes),money(r.dist),money(r.x.m.investedCapital),pctTxt(r.roic),pctTxt(r.intensity),pctTxt(r.reinvest),pctTxt(r.ext),r.payback==null?'—':new Intl.NumberFormat('es-DO',{maximumFractionDigits:1}).format(r.payback)+' años',r.tir==null?'—':`<span class="ax-est">${pctTxt(r.tir)}</span>`,r.van==null?'—':`<span class="ax-est">${money(Math.round(r.van))}</span>`,`<strong>${esc(r.cls)}</strong>`]),{num:[1,2,3,4,5,6,7,8,9,10],caption:'Asignación de capital'});
- return `${sec('Dónde está el capital y qué devuelve',tbl,{lead:`Lectura: expansión si ROIC ≥ tasa de referencia y crece; optimización si ROIC positivo pero menor; reestructuración si además el flujo operativo es negativo. TIR y VAN de los socios: aportes (−), distribuciones (+) y patrimonio contable al ${dateTxt(M.asOf)} como valor terminal (supuesto).`,aside:`<label class="ax-f ax-f-inline"><span>Tasa de referencia</span><input type="number" id="ax-rate" min="0" max="100" step="0.5" value="${S.rate}" aria-label="Tasa de referencia anual (%)"> %</label>`})}
- ${sec('Capital invertido por empresa',hbars(rows.map(r=>({label:r.x.co.name,value:r.x.m.investedCapital,dot:colorOf(r.x.co.id),extra:'ROIC '+pctTxt(r.roic)})),{label:'Capital invertido'}),{lead:'Capital invertido = deuda + patrimonio − efectivo.'})}
- ${note('Costo de oportunidad: la tasa de referencia es un supuesto editable, no un dato del mercado.')}`;
-}
-function capitalSec(M){return S.sub.capital==='asignacion'?asignacion(M):liquidez(M)}
+/* ───────── Movimientos de capital y financiación (Informes) ───────── */
 function corpForm(M){
  const a=(()=>{try{return choraActive}catch(_){return{name:''}}})();
  const types=Object.entries(F.CORP_TYPES).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('');
@@ -5979,35 +5933,7 @@ function corpForm(M){
  <form class="ax-form" data-ax-form="corp"><label><span>Tipo</span><select name="tipo" id="ax-corp-tipo">${types}</select></label><label><span>Fecha</span><input type="date" name="fecha" required value="${esc(M.asOf)}"></label><label><span>Importe (RD$)</span><input type="number" name="monto" min="0.01" step="0.01" required></label><label class="ax-wide"><span>Concepto</span><input name="concepto" maxlength="120" required></label><label data-for="activo"><span>Vida útil (meses)</span><input type="number" name="vida" min="1" step="1" value="60"></label><label data-for="activo"><span>Clase</span><select name="clase"><option value="ppe">Propiedades y equipos</option><option value="intangible">Intangible</option></select></label><label data-for="prestamo"><span>Vencimiento</span><input type="date" name="vencimiento"></label><label data-for="amortizacion"><span>Préstamo</span><select name="prestamo">${loans||'<option value="">Sin préstamos</option>'}</select></label><button type="submit" class="ax-btn is-primary">Registrar</button></form>`,{lead:'Aportes, distribuciones, préstamos, activos, intereses e impuestos: completan el balance, el flujo de efectivo y el patrimonio. Se guardan en la empresa activa.'});
 }
 
-/* ───────── 6 · Comercial y mercado ───────── */
-function comercial(M){
- const from=M.range.start,to=M.range.effectiveEnd;
- const sales=M.cos.flatMap(co=>(co.data.ventas||[]).filter(v=>v.estado!=='Anulada').map(v=>({v,co})));
- const cur=sales.filter(x=>x.v.fecha>=from&&x.v.fecha<=to);
- const rev=cur.reduce((a,x)=>a+U.C(x.v.total)-U.C(x.v.costoEnvio),0);
- const units=cur.reduce((a,x)=>a+(x.v.detalle||[]).reduce((s,l)=>s+(Number(l.cantidad)||0),0),0);
- const key=x=>x.co.id+'|'+x.v.clienteId;
- const firstBuy=new Map();for(const x of sales){if(!x.v.clienteId)continue;const k=key(x);if(!firstBuy.has(k)||firstBuy.get(k)>x.v.fecha)firstBuy.set(k,x.v.fecha);}
- const active=new Set(cur.filter(x=>x.v.clienteId).map(key)),news=[...active].filter(k=>firstBuy.get(k)>=from);
- let retention=null,prevSet=null;
- if(M.cmp){prevSet=new Set(sales.filter(x=>x.v.clienteId&&x.v.fecha>=M.cmp.start&&x.v.fecha<=M.cmp.end).map(key));if(prevSet.size)retention=[...prevSet].filter(k=>active.has(k)).length/prevSet.size*100;}
- const recurring=cur.filter(x=>x.v.clienteId&&firstBuy.get(key(x))<from).reduce((a,x)=>a+U.C(x.v.total)-U.C(x.v.costoEnvio),0);
- const mkt=M.st.income.sm;
- const cac=news.length&&mkt>0?Math.round(mkt/news.length):null;
- /* LTV observado: beneficio bruto promedio por cliente identificado en el período × (vida media observada / duración del período). Estimación. */
- const byClient=new Map();for(const x of sales){if(!x.v.clienteId)continue;const k=key(x);const e=byClient.get(k)||{gp:0,first:x.v.fecha,last:x.v.fecha};e.gp+=U.C(x.v.total)-U.C(x.v.costoEnvio)-U.C(x.v.costo_fifo);if(x.v.fecha<e.first)e.first=x.v.fecha;if(x.v.fecha>e.last)e.last=x.v.fecha;byClient.set(k,e);}
- const ltv=byClient.size?Math.round([...byClient.values()].reduce((a,e)=>a+e.gp,0)/byClient.size):null;
- const top=new Map();for(const x of cur){const k=x.v.clienteId?key(x):'—';const e=top.get(k)||{label:x.v.clienteId?(x.v.cliente||'Cliente'):'Consumidor sin identificar',value:0};e.value+=U.C(x.v.total)-U.C(x.v.costoEnvio);top.set(k,e);}
- const ident=[...top.entries()].filter(([k])=>k!=='—').map(([,v])=>v);
- const top5=ident.sort((a,b)=>b.value-a.value).slice(0,5).reduce((a,x)=>a+x.value,0);
- const prods=productLines(M,from,to);
- const f=(l,v,h='')=>`<div class="ax-fig"><span>${l}</span><strong>${v}</strong>${h?`<span class="ax-d">${h}</span>`:''}</div>`;
- return `<div class="ax-figs">${f('Ventas',intTxt(cur.length))}${f('Ticket promedio',cur.length?money(Math.round(rev/cur.length)):'—')}${f('Precio promedio por unidad',units?money(Math.round(rev/units)):'—')}${f('Clientes activos',intTxt(active.size),'identificados')}</div>
- <div class="ax-figs">${f('Clientes nuevos',intTxt(news.length))}${f('Retención',pctTxt(retention),retention==null?'Sin clientes en el comparable':'del período comparable')}${f('Ingresos recurrentes',pctTxt(F.share(recurring,rev)),'clientes que ya compraban')}${f('Concentración: 5 mayores clientes',pctTxt(F.share(top5,rev)))}</div>
- <div class="ax-figs">${f('CAC',cac==null?'—':`<span class="ax-est">${money(cac)}</span>`,'ventas y marketing / clientes nuevos')}${f('LTV observado',ltv==null?'—':`<span class="ax-est">${money(ltv)}</span>`,'beneficio bruto histórico por cliente')}${f('LTV / CAC',cac&&ltv!=null?`<span class="ax-est">${xTxt(ltv/cac)}</span>`:'—')}${f('Cancelaciones',pctTxt(retention==null?null:100-retention),'clientes del comparable que no volvieron')}</div>
- ${sec('Concentración por producto (Pareto)',paretoChart(prods.map(p=>({label:p.name,value:p.revenue})),'Pareto de ingresos por producto'),{lead:'Qué pocos productos explican la mayor parte de los ingresos.'})}
- ${note('CAC y LTV son estimaciones: solo cuentan clientes identificados en las ventas, y el CAC atribuye todo el gasto de ventas y marketing a la captación. Penetración y potencial de mercado requieren el tamaño del mercado, que Öken no registra: no se estiman.')}`;
-}
+/* ───────── Mercado y posicionamiento ───────── */
 function mercado(M){
  const r=M.r,tree=new Map();
  const prevOf=x=>x.prev?.income||null;
@@ -6025,9 +5951,7 @@ function mercado(M){
  ${sec('Composición por mercado',treemap([...tree].map(([k,v],i)=>({label:k,value:v.rev,dot:color(i)})),'Ingresos por mercado'))}
  ${sec('Productos y servicios',table(['Producto','Categoría','Unidades','Ingresos','Margen bruto','Clientes'],prods.sort((a,b)=>b.revenue-a.revenue).slice(0,15).map(p=>[esc(p.name),esc(p.category),intTxt(p.units),money(p.revenue),pctTxt(F.pct(p.revenue-p.cost,p.revenue)),intTxt(p.clients.size)]),{num:[2,3,4,5],caption:'Productos'})||empty('Sin ventas.'),{aside:`<button type="button" class="ax-link" data-view="mercado">Editar arquitectura de mercado</button>`})}`;
 }
-function comercialSec(M){return S.sub.comercial==='mercado'?mercado(M):comercial(M)}
-
-/* ───────── 7 · Riesgos y escenarios ───────── */
+/* ───────── Riesgos y proyección (usados por el informe corporativo) ───────── */
 function risks(M){
  const out=[],add=(sev,area,title,evidence,impact=null)=>out.push({sev,area,title,evidence,impact});
  const per=M.per,tot=per.reduce((a,x)=>a+Math.max(0,x.st.income.netRevenue),0);
@@ -6051,10 +5975,6 @@ function risks(M){
  if(M.book.issues.length)add('media','Datos',`${intTxt(M.book.issues.length)} incidencias de datos`,'Registros excluidos o ajustados por el motor. Detalle en Informes › Notas.');
  return out.sort((a,b)=>sevOrder[a.sev]-sevOrder[b.sev]);
 }
-function riesgos(M){
- const R=risks(M);
- return sec('Mapa de riesgos',R.length?`<ol class="ax-risks">${R.map(r=>`<li data-sev="${r.sev}"><span class="ax-sev">${r.sev==='alta'?'Alto':r.sev==='media'?'Medio':'Bajo'}</span><div><small>${esc(r.area)}</small><strong>${esc(r.title)}</strong><p>${esc(r.evidence)}</p></div>${r.impact!=null?`<b class="ax-imp">${money(r.impact)}</b>`:''}</li>`).join('')}</ol>`:empty('No se detectan riesgos con los datos y umbrales actuales.'),{lead:'Umbrales: HHI > 2 500, razón corriente < 1, deuda/patrimonio > 2, caída de margen ≥ 3 pp, cartera vencida > 30 días, gastos que crecen 5 pp más que los ingresos.'});
-}
 function forecast(M,horizon=6){
  const comp=completeMonths(M,24).filter(m=>m>=U.addMonths(M.first,1).slice(0,7));
  if(comp.length<6)return{short:true,n:comp.length};
@@ -6069,27 +5989,6 @@ function forecast(M,horizon=6){
  for(const [name,[sd,rf,cf]] of Object.entries(scen)){out[name]=futures.map((m,k)=>{const r=Math.max(0,(rev.at(comp.length+k)+sd*rev.sd)*rf);const dc=r*dcRatio*cf,ox=Math.max(0,opx.at(comp.length+k))*(name==='estres'?1.1:1);const ebit=r-dc-ox,ebt=ebit+finAvg,net=ebt-(ebt>0?ebt*taxRate:0);return{m,r,dc,ox,ebit,net}})}
  return{comp,ser,futures,out,rev,opx,dcRatio,taxRate,finAvg};
 }
-function proyecciones(M){
- const f=forecast(M);
- if(f.short)return empty(`Las proyecciones necesitan al menos 6 meses completos de historial (hay ${f.n}). Öken no proyecta sin historial suficiente.`);
- const months=[...f.comp.slice(-12),...f.futures],real=f.ser.slice(-12).map(x=>x.i.netRevenue),base=f.out.base.map(x=>x.r);
- const line={label:'Ingresos netos',values:[...real,...base]};
- const band={offset:12,lo:f.out.conservador.map(x=>x.r),hi:f.out.optimista.map(x=>x.r)};
- const tot=k=>Object.fromEntries(Object.entries(f.out).map(([n,a])=>[n,a.reduce((s,x)=>s+x[k],0)]));
- const R=tot('r'),E=tot('ebit'),N=tot('net');
- const names={base:'Base',conservador:'Conservador',optimista:'Optimista',estres:'Estrés financiero'};
- const scenTbl=table(['Escenario','Supuestos','Ingresos 6 meses','EBIT 6 meses','Beneficio neto 6 meses'],Object.keys(names).map(k=>[names[k],esc({base:'Tendencia lineal de 6–24 meses completos',conservador:'Tendencia − 1 desviación estándar',optimista:'Tendencia + 1 desviación estándar',estres:'Ingresos −20 %, costos directos +10 %, gastos +10 %'}[k]),`<span class="ax-est">${money(Math.round(R[k]))}</span>`,`<span class="ax-est">${money(Math.round(E[k]))}</span>`,`<span class="ax-est">${money(Math.round(N[k]))}</span>`]),{num:[2,3,4],caption:'Escenarios'});
- /* Sensibilidad sobre los últimos 12 meses completos reales. */
- const last=f.ser.slice(-12),rv=last.reduce((a,x)=>a+x.i.netRevenue,0),dc=last.reduce((a,x)=>a+x.i.directCosts,0),ox=last.reduce((a,x)=>a+x.i.opex,0),ebit=last.reduce((a,x)=>a+x.i.ebit,0);
- const sens=[['Precio',v=>rv*v],['Volumen',v=>(rv-dc)*v],['Costos directos',v=>-dc*v],['Gastos operativos',v=>-ox*v]];
- const sensTbl=table(['Variable','−10 %','−5 %','+5 %','+10 %'],sens.map(([l,fn])=>[esc(l),...[-.1,-.05,.05,.1].map(v=>`<span class="${fn(v)>=0?'ax-pos':'ax-neg'}">${money(Math.round(fn(v)))}</span>`)]),{num:[1,2,3,4],caption:'Sensibilidad del EBIT'});
- return `${sec('Ingresos: real y proyectado',chart(months,{line,band,proj:f.futures.length,title:'Ingresos netos reales y proyectados'}),{lead:'Línea continua: real. Discontinua: proyección base. Banda: entre conservador y optimista.'})}
- ${sec('Escenarios a 6 meses',scenTbl,{lead:`Costos directos al ${pctTxt(f.dcRatio*100)} de los ingresos (promedio histórico); gastos operativos por su tendencia; tasa efectiva de impuesto ${pctTxt(f.taxRate*100)}. Todo lo marcado es estimado.`})}
- ${sec('Sensibilidad del EBIT (últimos 12 meses reales)',sensTbl,{lead:`Cambio del EBIT anual (${money(ebit)}) ante variaciones aisladas. Precio: cambia ingresos sin cambiar costos. Volumen: cambia ingresos y costos directos. Tipo de cambio: sin exposición registrada (todo en RD$).`})}
- ${note('Las proyecciones extrapolan la tendencia registrada; no son predicciones garantizadas ni incorporan eventos futuros.')}`;
-}
-function escenarios(M){return S.sub.escenarios==='proyecciones'?proyecciones(M):riesgos(M)}
-
 /* ───────── 8 · Öken Intelligence ───────── */
 function insights(M){
  const out=[],add=(q,conf,title,evidence,impact,link)=>out.push({q,conf,title,evidence,impact,link});
@@ -6122,11 +6021,6 @@ function insights(M){
  const best=per.filter(x=>x.m.roic!=null&&x.m.roic>=S.rate).sort((a,b)=>b.m.roic-a.m.roic)[0];if(best)add('evaluar','Media',`Evaluar más capital para ${best.co.name}`,`ROIC ${pctTxt(best.m.roic)} supera la tasa de referencia (${pctTxt(S.rate)}).`,null,'capital:asignacion');
  return out.map(x=>({...x,period:periodTxt}));
 }
-function inteligencia(M){
- const I=insights(M),Q=[['sucedio','¿Qué sucedió?'],['porque','¿Por qué sucedió?'],['podria','¿Qué podría suceder?'],['evaluar','¿Qué debería evaluar la dirección?']];
- return `<p class="ax-lede">Lecturas generadas a partir de los registros del período, con su evidencia y nivel de confianza. Alta: cálculo directo. Media: atribución o regla. Baja: proyección.</p>`+Q.map(([k,t])=>{const xs=I.filter(x=>x.q===k);return sec(t,xs.length?`<ul class="ax-ins">${xs.map(x=>`<li><div><strong>${esc(x.title)}</strong><p>${esc(x.evidence)}</p><small>${esc(x.period)} · Fuente: libro contable de Öken · Confianza ${esc(x.conf)}${x.impact!=null?` · Impacto ${money(x.impact)}`:''}</small></div>${x.link?`<button type="button" class="ax-link" data-ax-go="${esc(x.link)}">Ver detalle</button>`:''}</li>`).join('')}</ul>`:empty('Sin lecturas para esta pregunta con los datos disponibles.'))}).join('');
-}
-
 /* ───────── 9 · Informes, cierres y notas ───────── */
 const REPORTS=[['mensual','Informe mensual','month'],['trimestral','Informe trimestral','quarter'],['semestral','Informe semestral','semester'],['anual','Informe anual','year'],['consolidado','Informe consolidado del grupo',null],['individual','Informe individual por empresa',null],['segmento','Informe por segmento (mercado)',null],['estrategico','Informe estratégico',null],['integral','Informe financiero integral',null]];
 function informe(M){
@@ -6170,7 +6064,7 @@ function notas(M){
   sec('Diccionario de métricas',dict)+sec('Clasificación de gastos',map,{lead:'Las categorías no listadas se presentan en Generales y administrativos.'})+
   sec('Incidencias de datos',iss.length?table(['Empresa','Tipo','Registro','Detalle'],iss.slice(0,100).map(x=>[esc(M.cos.find(c=>c.id===x.company)?.name||x.company),esc(x.type),esc(x.ref),esc(x.detail)]),{caption:'Incidencias'}):empty('Sin incidencias: todos los registros se contabilizaron.'))+checksBlock(M);
 }
-function informes(M){const s=S.sub.informes;return s==='cierres'?cierres(M):s==='notas'?notas(M):informe(M)}
+function informes(M){const s=S.sub.informes;return s==='capital'?corpForm(M):s==='cierres'?cierres(M):s==='notas'?notas(M):informe(M)}
 
 /* ───────── Profundización: registros que originan una línea ───────── */
 function drill(key,isBal){
@@ -6196,9 +6090,6 @@ function exportData(kind,el){
  const incRows=()=>[['Estado de resultados','Período','Comparable'],...INCOME_LINES.map(([k,l,,s=1])=>[l,dec(i[k]*s),M.stP?dec(M.stP.income[k]*s):''])];
  const balRows=()=>[['Balance general','Cierre'],...Object.entries({Efectivo:b.cash,'Cuentas por cobrar':b.ar,Inventarios:b.inv,'Activos corrientes':b.currentAssets,'Propiedades y equipos':b.ppe,Intangibles:b.intangibles,'Activos totales':b.totalAssets,'Cuentas por pagar':b.ap,'ITBIS por pagar':b.taxPay,'Deuda corriente':b.debtCurrent,'Pasivos corrientes':b.currentLiabilities,'Deuda no corriente':b.debtNonCurrent,'Pasivos totales':b.totalLiabilities,'Capital aportado':b.capital,'Resultados acumulados':b.retained,'Participaciones no controladoras':b.nci,Patrimonio:b.equity,'Pasivos + patrimonio':b.liabilitiesAndEquity}).map(([k,v])=>[k,dec(v)])];
  const cfRows=()=>[['Flujo de efectivo','Importe'],['Efectivo inicial',dec(f.begin)],...f.lines.op.map(x=>[x[0],dec(x[1])]),['Flujo de operación',dec(f.operating)],...f.lines.inv.map(x=>[x[0],dec(x[1])]),['Flujo de inversión',dec(f.investing)],...f.lines.fin.map(x=>[x[0],dec(x[1])]),['Flujo de financiación',dec(f.financing)],['Efectivo final',dec(f.end)],['Flujo de caja libre',dec(f.freeCashFlow)]];
- if(kind==='resultados')return download(`Oken_resultados_${tag}.csv`,csv(incRows()),'text/csv;charset=utf-8');
- if(kind==='balance')return download(`Oken_balance_${tag}.csv`,csv(balRows()),'text/csv;charset=utf-8');
- if(kind==='flujo')return download(`Oken_flujo_${tag}.csv`,csv(cfRows()),'text/csv;charset=utf-8');
  if(kind==='consolidacion')return download(`Oken_consolidacion_${tag}.csv`,csv([['Empresa','Ingresos netos','EBIT','Beneficio neto','Activos','Patrimonio'],...M.per.map(x=>[x.co.name,dec(x.st.income.netRevenue),dec(x.st.income.ebit),dec(x.st.income.netIncome),dec(x.st.balance.totalAssets),dec(x.st.balance.equity)]),['Consolidado',dec(i.netRevenue),dec(i.ebit),dec(i.netIncome),dec(b.totalAssets),dec(b.equity)]]),'text/csv;charset=utf-8');
  if(kind==='informe')return download(`Oken_informe_${tag}.csv`,csv([['Öken · Informe interno de gestión (no auditado)'],[`${M.range.start} a ${M.range.effectiveEnd}`],[],...incRows(),[],...balRows(),[],...cfRows(),[],['Conciliación','Diferencia'],...M.st.checks.map(c=>[c.name,dec(c.diff)])]),'text/csv;charset=utf-8');
  if(kind==='json')return download(`Oken_informe_${tag}.json`,JSON.stringify({formato:'oken-corporate-report',version:F.version,noAuditado:true,periodo:M.range,comparable:M.cmp,moneda:'DOP',unidad:'centimos',empresas:M.cos.map(c=>({id:c.id,nombre:c.name,participacion:c.participacion})),resultados:i,balance:(({sections,...x})=>x)(b),flujo:f,patrimonio:M.st.equity,conciliaciones:M.st.checks,metricas:M.metrics,metodologia:F.METHOD},null,2),'application/json');
@@ -6206,7 +6097,7 @@ function exportData(kind,el){
 }
 
 /* ───────── Render ───────── */
-const RENDER={consolidacion,rendimiento,capital:capitalSec,comercial:comercialSec,escenarios,inteligencia,informes};
+const RENDER={consolidacion,rendimiento,mercado,informes};
 function nav(){
  const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${SECTIONS.map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${SECTIONS.map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
  const cur=SECTIONS.find(x=>x[0]===S.section),subs=cur?.[2];
@@ -6253,7 +6144,7 @@ doc.addEventListener('change',e=>{
  else if(id==='ax-niche')S.niche=t.value;
  else if(id==='ax-from')S.from=t.value;
  else if(id==='ax-to')S.to=t.value;
- else if(id==='ax-rate'){S.rate=Math.max(0,Math.min(100,Number(t.value)||0))}
+
  else if(id==='ax-report'){S.report=t.value;const k=REPORTS.find(x=>x[0]===t.value);if(k?.[2])S.period=k[2];if(t.value==='individual')window.OkenEnterprise?.setScope('company');if(['consolidado','segmento','estrategico','integral'].includes(t.value))window.OkenEnterprise?.setScope('group');MODEL=null}
  else if(id==='ax-sec-select'){S.section=t.value}
  else if(id==='ax-corp-tipo'){syncCorpForm(t.form);return}

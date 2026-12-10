@@ -84,11 +84,11 @@ async function run() {
         await p.fill('#ent-sales-q', ''); await p.waitForTimeout(200);
         assert.equal(await p.locator('#view-ventas .ent-table--sales tbody tr').count(), all);
       });
-      await check(`${w}: las 7 secciones y sus subsecciones se dibujan en grupo y empresa sin desbordes`, async () => {
+      await check(`${w}: las 4 secciones y sus subsecciones se dibujan en grupo y empresa sin desbordes`, async () => {
         for (const scope of ['group', 'company']) {
           await p.evaluate(s => { OkenEnterprise.setScope(s); Object.assign(OkenAnalytics.state, { period: 'ytd', from: '', to: '' }); OkenAnalytics.reset(); go('inteligencia'); }, scope); await p.waitForTimeout(150);
           const secs = await p.evaluate(() => OkenAnalytics.sections);
-          assert.deepEqual(secs, ['consolidacion', 'rendimiento', 'capital', 'comercial', 'escenarios', 'inteligencia', 'informes']);
+          assert.deepEqual(secs, ['consolidacion', 'rendimiento', 'mercado', 'informes']);
           for (const sec of secs) {
             await p.evaluate(x => { OkenAnalytics.state.section = x; OkenEnterprise.renderIntel(); }, sec);
             const subs = await p.$$eval('[data-ax-sub]', x => x.map(e => e.dataset.axSub));
@@ -107,16 +107,11 @@ async function run() {
         const st = await p.evaluate(() => OkenAnalytics.build(OkenEnterprise.groupRows()).st.checks.map(c => c.diff));
         assert.deepEqual(st, st.map(() => 0));
       });
-      await check(`${w}: las proyecciones exigen 6 meses completos y marcan lo estimado`, async () => {
-        await p.evaluate(() => { OkenAnalytics.state.section = 'escenarios'; OkenAnalytics.state.sub.escenarios = 'proyecciones'; OkenEnterprise.renderIntel(); });
-        const txt = await p.locator('#ax-panel').innerText();
-        if (/necesitan al menos 6 meses completos/.test(txt)) return;
-        assert.match(txt, /Estrés financiero/); assert.ok(await p.locator('#ax-panel .ax-est').count() > 0);
-      });
-      await check(`${w}: cada lectura de Inteligencia muestra evidencia, período, fuente y confianza`, async () => {
-        await p.evaluate(() => { OkenEnterprise.setScope('group'); OkenAnalytics.state.section = 'inteligencia'; OkenEnterprise.renderIntel(); });
-        const items = await p.locator('#ax-panel .ax-ins li').allInnerTexts();
-        for (const t of items) assert.match(t, /Fuente: libro contable de Öken · Confianza (Alta|Media|Baja)/);
+      await check(`${w}: el informe corporativo se dibuja y sus lecturas tienen evidencia, período y confianza`, async () => {
+        await p.evaluate(() => { OkenEnterprise.setScope('group'); OkenAnalytics.state.section = 'informes'; OkenAnalytics.state.sub.informes = 'informe'; OkenEnterprise.renderIntel(); });
+        const items = await p.evaluate(() => OkenAnalytics.insights(OkenAnalytics.build(OkenEnterprise.groupRows())).map(x => !!(x.evidence && x.period && x.conf)));
+        assert.ok(items.length > 0 && items.every(Boolean));
+        assert.ok((await p.locator('#ax-panel').innerText()).length > 200);
       });
       for (const theme of ['light', 'dark', 'black']) await check(`${w} · ${theme}: WCAG 2.2 AA en Visión global, Resumen, Ventas y Analítica`, async () => {
         await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
