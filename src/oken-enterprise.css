@@ -243,3 +243,68 @@
 .oken-demo-loading>div{display:grid;gap:6px;max-width:360px;margin:16px;padding:22px 24px;border-radius:16px;background:#fff;color:#14181f;font:15px/1.45 system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .oken-demo-loading strong{font-size:17px}
 § #view-chora a[data-home-demo]{text-decoration:none}
+/* Öken 17 · Estrategia en una sola página */
+§ .chora-section .st{display:grid;gap:28px;min-width:0}
+§ .chora-section .st-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+§ .chora-section .st-head h1{margin:0;font:700 30px/1.15 var(--d-font);letter-spacing:-.02em;color:var(--d-text)}
+§ .chora-section .st-head p{margin:6px 0 0;font:400 15px/1.45 var(--d-font);color:var(--d-text-2)}
+§ .chora-section .st-add{display:flex;flex-wrap:wrap;gap:8px}
+§ .chora-section .st-add .ch-button{min-height:40px;gap:6px}
+§ .chora-section .st-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0;border:1px solid var(--d-border);border-radius:var(--d-radius,14px);background:var(--d-surface);overflow:hidden}
+§ .chora-section .st-stats div{padding:14px 16px;border-left:1px solid var(--d-border);min-width:0}
+§ .chora-section .st-stats div:first-child{border-left:0}
+§ .chora-section .st-stats dt{font:500 12px/1.3 var(--d-font);color:var(--d-muted)}
+§ .chora-section .st-stats dd{margin:4px 0 0;font:650 22px/1.15 var(--d-font);font-variant-numeric:tabular-nums;color:var(--d-text)}
+§ .chora-section .st-sec{display:grid;gap:12px;min-width:0}
+§ .chora-section .st-sec h2{margin:0;font:650 19px/1.25 var(--d-font);color:var(--d-text)}
+§ .chora-section .st-macros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+§ .chora-section .st-macro{display:grid;gap:10px;align-content:start;padding:18px;border:1px solid var(--d-border);border-radius:var(--d-radius,14px);background:var(--d-surface);min-width:0}
+§ .chora-section .st-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+§ .chora-section .st-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+§ .chora-section .st-name h3{margin:0;font:650 17px/1.25 var(--d-font);color:var(--d-text)}
+§ .chora-section .st-name strong{font:600 15px/1.3 var(--d-font);color:var(--d-text)}
+§ .chora-section .st-lvl{flex-basis:100%;font:600 11px/1 var(--d-font);letter-spacing:.06em;text-transform:uppercase;color:var(--d-muted)}
+§ .chora-section .st-meta{display:flex;align-items:center;gap:8px;font:500 13px/1.3 var(--d-font);color:var(--d-muted);white-space:nowrap}
+§ .chora-section .st-desc{margin:0;font:400 14px/1.45 var(--d-font);color:var(--d-text-2)}
+§ .chora-section .st-niches{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--d-border)}
+§ .chora-section .st-niche{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--d-border)}
+§ .chora-section .st-niche:last-child{border-bottom:0;padding-bottom:0}
+§ .chora-section .st-subs,.chora-section .st-cos,.chora-section .st-loose{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+§ .chora-section .st-subs .st-lvl{flex-basis:auto;margin-right:4px}
+§ .chora-section .st-sub{min-height:32px;padding:0 10px;border:1px solid var(--d-border);border-radius:99px;background:transparent;font:500 13px/1 var(--d-font);color:var(--d-text-2);cursor:pointer}
+§ .chora-section .st-co{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 6px 4px 12px;border:1px solid var(--d-border);border-radius:10px;background:var(--d-subtle);font:600 14px/1.2 var(--d-font);color:var(--d-text);cursor:pointer}
+§ .chora-section :is(.st-co,.st-sub,.st-edit):hover{border-color:var(--d-border-strong)}
+§ .chora-section :is(.st-co,.st-sub,.st-edit,.st-prod summary):focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+§ .chora-section .st-edit{min-height:32px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;font:550 13px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent));cursor:pointer}
+§ .chora-section .st-muted{font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+§ .chora-section .st-loose>span{font:500 13px/1 var(--d-font);color:var(--d-muted);margin-right:4px}
+§ .chora-section .st-table td{vertical-align:top}
+§ .chora-section .st-strong{display:block;font:600 14px/1.3 var(--d-font);color:var(--d-text)}
+§ .chora-section .st-path{display:block;margin-top:3px;font:400 12px/1.35 var(--d-font);color:var(--d-muted)}
+§ .chora-section .st-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+§ .chora-section .st-num small{color:var(--d-muted)}
+§ .chora-section .st-prod summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}
+§ .chora-section .st-prod summary::-webkit-details-marker{display:none}
+§ .chora-section .st-prod summary h2::before{content:"▸";display:inline-block;width:18px;color:var(--d-muted);transition:transform .15s}
+§ .chora-section .st-prod[open] summary h2::before{transform:rotate(90deg)}
+§ .chora-section .st-count{font:500 14px/1 var(--d-font);color:var(--d-muted);margin-left:6px}
+§ .chora-section .st-note{margin:0;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+@media (max-width:900px){§ .chora-section .st-stats{grid-template-columns:repeat(3,minmax(0,1fr))}§ .chora-section .st-stats div:nth-child(4){border-left:0}§ .chora-section .st-stats div:nth-child(n+4){border-top:1px solid var(--d-border)}}
+@media (max-width:520px){§ .chora-section .st-stats{grid-template-columns:repeat(2,minmax(0,1fr))}§ .chora-section .st-stats div{border-left:0!important;border-top:1px solid var(--d-border)}§ .chora-section .st-stats div:nth-child(-n+2){border-top:0}§ .chora-section .st-stats div:nth-child(even){border-left:1px solid var(--d-border)!important}§ .chora-section .st-head h1{font-size:26px}§ .chora-section :is(.st-sub,.st-edit){min-height:44px}§ .chora-section .st-co{min-height:44px}}
+@media (prefers-reduced-motion:reduce){§ .chora-section .st-prod summary h2::before{transition:none}}
+§ .chora-section .st-macros{align-items:start}
+§ .chora-section .st .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+§ .chora-section .st-emps,.chora-section .st-prods{list-style:none;margin:0;padding:0;border:1px solid var(--d-border);border-radius:var(--d-radius,14px);background:var(--d-surface);overflow:hidden}
+§ .chora-section .st-emp{display:grid;grid-template-columns:minmax(200px,1.2fr) repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:start;padding:14px 16px;border-top:1px solid var(--d-border)}
+§ .chora-section .st-emp:first-child,.chora-section .st-prods li:first-child{border-top:0}
+§ .chora-section .st-emp-id{display:grid;gap:2px;min-width:0}
+§ .chora-section .st-emp-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+§ .chora-section .st-f{min-width:0}
+§ .chora-section .st-f>span{display:block;font:500 12px/1.3 var(--d-font);color:var(--d-muted)}
+§ .chora-section .st-f>p{margin:3px 0 0;font:400 14px/1.4 var(--d-font);color:var(--d-text)}
+§ .chora-section .st-emp-edit{min-height:40px}
+§ .chora-section .st-prods li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--d-border)}
+@media (max-width:900px){§ .chora-section .st-emp{grid-template-columns:1fr 1fr}§ .chora-section .st-emp-id{grid-column:1/-1}§ .chora-section .st-emp-edit{grid-column:1/-1;justify-self:start;min-height:44px}}
+@media (max-width:520px){§ .chora-section .st-emp{grid-template-columns:1fr;gap:10px}§ .chora-section .st-prods li{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}}
+§ .chora-section .st :is(.st-edit,.st-sub,.st-co,.st-add .ch-button,.st-emp-edit){min-height:44px!important;min-width:44px}
+§ .chora-section .st-subs,.chora-section .st-cos{gap:8px}

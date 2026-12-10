@@ -2197,12 +2197,37 @@ function architecture(){return `${head('','Arquitectura empresarial','')}<div cl
 function marketOverview(){return `${head('','Mercado','')}<div class="oken-strategy-path">${navBtn('Macronicho','macronicho')}${navBtn('Nicho','nicho')}${navBtn('Producto','producto')}</div>${card('Mercados identificados',registry.macros.length?`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Macronicho</th><th>Mercado / descripción</th><th>Nichos</th><th>Estado</th></tr></thead><tbody>${registry.macros.map(m=>`<tr><td>${e(m.name)}</td><td>${e(m.description||'—')}</td><td>${registry.niches.filter(n=>n.parent===m.id).length}</td><td>${badge(m.stage)}</td></tr>`).join('')}</tbody></table></div>`:empty('Sin mercados','Crea un macronicho para comenzar.'))}`;}
 function taxonomyPage(type,title){const def=tableDefs[type];const rows=registry[type].filter(x=>[x.name,x.description,node(def.parent||'macros',x.parent||x.subId)?.name,node('companies',x.companyId)?.name].join(' ').toLowerCase().includes(searchTerm.toLowerCase()));const cells=x=>type==='macros'?[e(x.name),e(x.description),registry.niches.filter(n=>n.parent===x.id).length,badge(x.stage)]:type==='niches'?[e(x.name),e(node('macros',x.parent)?.name||'—'),e(x.description),registry.subs.filter(n=>n.parent===x.id).length,badge(x.stage)]:type==='subs'?[e(x.name),e(node('niches',x.parent)?.name||'—'),e(x.description),registry.products.filter(p=>p.subId===x.id).length,badge(x.stage)]:[e(x.name),e(node('companies',x.companyId)?.name||'—'),e(node('subs',x.subId)?.name||'—'),money(num(x.price)),fmt(num(x.targetStock)),badge(x.stage)];return `${head('',title,'',aBtn('Nuevo '+def.singular.toLowerCase(),'taxonomy-edit',`data-type="${type}"`,true))}${view==='nicho'?`<div class="ch-tabs">${[['niches','Nichos'],['subs','Especializaciones']].map(([id,label])=>`<button type="button" class="${type===id?'active':''}" data-chora="market-tab" data-type="${id}">${label}</button>`).join('')}</div>`:''}<section class="ch-card"><div class="ch-filter"><input id="ch-search" aria-label="Buscar registros" placeholder="Buscar" value="${e(searchTerm)}"></div><div class="ch-scroll"><table class="ch-table"><thead><tr>${def.columns.map(x=>`<th>${e(x)}</th>`).join('')}<th>Acción</th></tr></thead><tbody>${rows.length?rows.map(x=>`<tr>${cells(x).map(c=>`<td>${c}</td>`).join('')}<td>${aBtn('Editar','taxonomy-edit',`data-type="${type}" data-id="${e(x.id)}"`)}</td></tr>`).join(''):`<tr><td colspan="${def.columns.length+1}">${empty('Sin registros','Añade una entrada.')}</td></tr>`}</tbody></table></div></section>`;}
 function productPage(){const rows=registry.companies.flatMap(c=>(operational(snapshots[c.id])?.data.catalogo||[]).filter(p=>p.activo!==false).map(p=>({c,p})));return taxonomyPage('products','Producto')+card('Catálogo operativo',rows.length?`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Empresa</th><th>Producto</th><th>SKU</th><th>Precio</th></tr></thead><tbody>${rows.map(({c,p})=>`<tr><td>${e(c.name)}</td><td>${e(p.nombre)}</td><td>${e(p.sku||'—')}</td><td>${money(num(p.precio))}</td></tr>`).join('')}</tbody></table></div>`:empty('Sin productos operativos','Consulta las empresas.'));}
+/* Öken 17 · Estrategia en una sola página: mapa de mercado (macronicho › nicho › especialización › empresas), posición y propuesta de cada empresa, y productos previstos. Las rutas antiguas abren esta misma página en su apartado. */
+const ST_ANCHOR={producto:'st-productos',experiencia:'st-empresas'};
+function strategy(){
+ const R=registry,co=R.companies,opProducts=c=>(operational(snapshots[c.id])?.data.catalogo||[]).filter(p=>p.activo!==false).length;
+ const done=c=>!!(c.customer&&c.promise),complete=co.filter(done).length;
+ const muted=t=>`<span class="st-muted">${e(t)}</span>`;
+ const edit=(type,id,label)=>`<button type="button" class="st-edit" data-chora="taxonomy-edit" data-type="${type}" data-id="${e(id)}" aria-label="Editar ${e(label)}">Editar</button>`;
+ const coChip=c=>`<button type="button" class="st-co" data-chora="company-open" data-id="${e(c.id)}"><span>${e(c.name)}</span>${badge(c.stage)}</button>`;
+ const stats=[['Macronichos',R.macros.length],['Nichos',R.niches.length],['Especializaciones',R.subs.length],['Empresas',co.length],['Productos previstos',R.products.length],['Estrategia definida',co.length?`${complete} de ${co.length}`:'—']];
+ const nicheBlock=n=>{const subs=R.subs.filter(x=>x.parent===n.id),cs=co.filter(c=>c.nicheId===n.id);return `<li class="st-niche"><div class="st-row"><div class="st-name"><span class="st-lvl">Nicho</span><strong>${e(n.name)}</strong>${badge(n.stage)}</div>${edit('niches',n.id,n.name)}</div>${subs.length?`<div class="st-subs"><span class="st-lvl">Especializaciones</span>${subs.map(x=>`<button type="button" class="st-sub" data-chora="taxonomy-edit" data-type="subs" data-id="${e(x.id)}">${e(x.name)}</button>`).join('')}</div>`:''}<div class="st-cos">${cs.length?cs.map(coChip).join(''):muted('Sin empresas en este nicho')}</div></li>`;};
+ const map=R.macros.length?R.macros.map(m=>{const ns=R.niches.filter(n=>n.parent===m.id),cs=co.filter(c=>ns.some(n=>n.id===c.nicheId));return `<article class="st-macro"><header class="st-row"><div class="st-name"><span class="st-lvl">Macronicho</span><h3>${e(m.name)}</h3>${badge(m.stage)}</div><div class="st-meta"><span>${ns.length} ${ns.length===1?'nicho':'nichos'} · ${cs.length} ${cs.length===1?'empresa':'empresas'}</span>${edit('macros',m.id,m.name)}</div></header>${m.description?`<p class="st-desc">${e(m.description)}</p>`:''}${ns.length?`<ul class="st-niches">${ns.map(nicheBlock).join('')}</ul>`:muted('Sin nichos todavía')}</article>`}).join(''):empty('Sin mercados','Crea un macronicho para comenzar.');
+ const loose=co.filter(c=>!R.niches.some(n=>n.id===c.nicheId));
+ const looseHtml=loose.length?`<p class="st-loose"><span>Sin clasificar:</span> ${loose.map(coChip).join('')}</p>`:'';
+ const cell=v=>v?e(v):muted('Por definir');
+ const field=(k,v)=>`<div class="st-f"><span>${k}</span><p>${cell(v)}</p></div>`;
+ const rows=co.map(c=>{const path=lineage(c),plan=R.products.filter(p=>p.companyId===c.id).length,op=opProducts(c);return `<li class="st-emp"><div class="st-emp-id"><strong class="st-strong">${e(c.name)}</strong><small class="st-path">${e(path.join(' › ')||'Sin clasificar')}</small><span class="st-emp-tags">${badge(c.stage)}<span class="st-muted">${op} operativos · ${plan} previstos</span></span></div>${field('Cliente objetivo',c.customer)}${field('Propuesta de valor',c.promise)}${field('Próxima validación',c.next)}<button type="button" class="ch-button st-emp-edit" data-chora="company-edit" data-id="${e(c.id)}" aria-label="Editar estrategia de ${e(c.name)}">Editar</button></li>`}).join('');
+ const table=co.length?`<ul class="st-emps">${rows}</ul>`:empty('Sin empresas','Crea una empresa para definir su estrategia.');
+ const prods=R.products.length?`<ul class="st-prods">${R.products.map(x=>`<li><div><strong class="st-strong">${e(x.name)}</strong><small class="st-path">${e(node('companies',x.companyId)?.name||'—')} · ${e(node('subs',x.subId)?.name||'—')}</small></div><span class="st-num">${money(num(x.price))}</span>${badge(x.stage)}${edit('products',x.id,x.name)}</li>`).join('')}</ul>`:muted('Sin productos previstos.');
+ const add=[['macros','Macronicho'],['niches','Nicho'],['subs','Especialización'],['products','Producto']].map(([t,l])=>`<button type="button" class="ch-button" data-chora="taxonomy-edit" data-type="${t}">${icon('plus',15)}${l}</button>`).join('');
+ return `<div class="st"><header class="st-head"><div><h1>Estrategia</h1><p>Dónde compite cada empresa, a quién sirve y qué le promete.</p></div><div class="st-add" role="group" aria-label="Añadir">${add}</div></header>
+ <dl class="st-stats">${stats.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+ <section class="st-sec" id="st-mapa" aria-labelledby="st-mapa-h"><h2 id="st-mapa-h">Mapa de mercado</h2><div class="st-macros">${map}</div>${looseHtml}</section>
+ <section class="st-sec" id="st-empresas" aria-labelledby="st-emp-h"><h2 id="st-emp-h">Posición y propuesta por empresa</h2>${table}</section>
+ <details class="st-sec st-prod" id="st-productos" ${view==='producto'?'open':''}><summary><h2>Productos previstos <span class="st-count">${R.products.length}</span></h2></summary>${prods}<p class="st-note">El catálogo operativo de cada empresa se gestiona en su Inventario.</p></details></div>`;
+}
 function experience(){return profilePage('Experiencia',[['Cliente objetivo','customer'],['Necesidad','need'],['Emoción','emotion'],['Propuesta de valor','promise'],['Sostenibilidad','sustain']]);}
 function validation(){return profilePage('Validación',[['Evidencia y aprendizajes','evidence'],['Próxima validación','next']]);}
 function profilePage(title,fields){return `${head('',title,'')}<div class="ch-grid two">${registry.companies.map(c=>card(c.name,`<div class="ch-exp-items">${fields.map(([k,v])=>`<div><span>${e(k)}</span><strong>${e(c[v]||'Por definir')}</strong></div>`).join('')}</div><div class="ch-company-foot">${badge(c.stage)}${aBtn('Editar','company-edit',`data-id="${e(c.id)}"`)}</div>`)).join('')}</div>`;}
 function synergies(){return `${head('RED INTERCONECTADA','Recursos compartidos','Identifica oportunidades para colaborar sin perder la autonomía de cada empresa.',aBtn('Nuevo recurso','resource-edit','',true))}<div class="ch-kpis">${kpi('Recursos',fmt(registry.resources.length),'Iniciativas compartidas','sinergias')}${kpi('Empresas vinculadas',fmt(new Set(registry.resources.flatMap(r=>r.companies||[])).size),'Unidades participantes','empresas')}${kpi('En uso',fmt(registry.resources.filter(r=>r.stage==='En uso').length),'Recursos implementados','check')}${kpi('Planificados',fmt(registry.resources.filter(r=>r.stage==='Planificado').length),'Por ejecutar','spark')}</div>${card('Cartera de sinergias',registry.resources.length?`<div class="ch-scroll"><table class="ch-table"><thead><tr><th>Recurso</th><th>Área</th><th>Empresas</th><th>Objetivo</th><th>Estado</th><th></th></tr></thead><tbody>${registry.resources.map(r=>`<tr><td>${e(r.name)}</td><td>${e(r.area)}</td><td>${e((r.companies||[]).map(id=>node('companies',id)?.name).filter(Boolean).join(', '))}</td><td>${e(r.description)}</td><td>${badge(r.stage)}</td><td>${aBtn('Editar','resource-edit',`data-id="${e(r.id)}"`)}</td></tr>`).join('')}</tbody></table></div>`:empty('Sin recursos compartidos','Registra colaboraciones de marketing, logística, distribución o tecnología.'),'Las sinergias son planes estratégicos; no generan movimientos financieros automáticos.')}`;}
 function philosophy(){return `${head('IDENTIDAD','Filosofía de Öken','Construir una red de empresas que resuelvan necesidades reales y creen vínculos emocionales significativos.') }<section class="ch-philosophy"><span>PROPÓSITO CENTRAL</span><h2>Comprender al consumidor.<br>Innovar con intención.<br>Crecer con responsabilidad<span>.</span></h2><p>Crear negocios rentables y sostenibles que ofrezcan soluciones personalizadas y experiencias memorables, conectando necesidades tangibles y emociones.</p></section><div class="ch-grid two">${[['Visión','Una red interconectada de empresas especializadas, autónomas y capaces de innovar continuamente.'],['Propósito','Identificar nichos y desarrollar oportunidades de negocio rentables, sostenibles y responsables.'],['Comprensión del cliente','Entender sus motivaciones, deseos y necesidades antes de diseñar el producto.'],['Innovación emocional','Crear soluciones que aporten valor funcional y una experiencia que resuene con el consumidor.'],['Diversificación','Construir fuentes de ingresos diferentes y reducir la dependencia de una sola actividad.'],['Experiencia del cliente','Cuidar todo el recorrido: descubrimiento, compra, uso, servicio y relación posterior.'],['Flexibilidad','Validar, ajustar o pivotar un negocio sin comprometer la autonomía de los demás.'],['Impacto y sostenibilidad','Crecer de forma ética, responsable con las comunidades, consumidores y medio ambiente.']].map(([t,d])=>card(t,`<p class="ch-body">${d}</p>`)).join('')}</div>${card('La estrategia de crecimiento','<div class="ch-hierarchy"><div><span>01</span><strong>Identificar</strong><small>Oportunidades y nichos</small></div><div><span>02</span><strong>Validar</strong><small>Necesidad y emoción</small></div><div><span>03</span><strong>Operar</strong><small>Empresa autónoma</small></div><div><span>04</span><strong>Escalar</strong><small>Sinergia sostenible</small></div></div>')}`;}
- const pages={chora:overview,empresas:companies,arquitectura:architecture,mercado:marketOverview,macronicho:()=>taxonomyPage('macros','Macronicho'),nicho:()=>taxonomyPage(marketTab==='subs'?'subs':'niches','Nicho'),producto:productPage,experiencia:experience,validacion:validation};
+ const pages={chora:overview,empresas:companies,arquitectura:strategy,mercado:strategy,macronicho:strategy,nicho:strategy,producto:strategy,experiencia:strategy,validacion:validation};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-home]');if(!b)return;try{localStorage.setItem(HOME_GUIDE_KEY,b.dataset.home==='hide-guide'?'1':'0')}catch(_){}paint();if(b.dataset.home==='show-guide')requestAnimationFrame(()=>document.getElementById('home-guide-h')?.scrollIntoView({block:'start'}));});
 function paint(){if(!groupView())return;registry=choraRead();const root=document.getElementById('view-'+view);if(!root)return;root.innerHTML=`<div class="ch-content">${CHORA_DEMO?'<div class="ch-demo"><span>DEMO · Empresas y cifras ficticias para explorar Öken.</span> <a href="'+location.pathname+'">Ir a mis datos reales</a></div>':''}${pages[view]()}</div>`;
 
@@ -2210,7 +2235,7 @@ function paint(){if(!groupView())return;registry=choraRead();const root=document
 }
 const legacyRender=render;
 render=function(){if(groupView()){paint();refresh();}else{legacyRender();}};
-const legacyGo=go;go=function(id){if(['metas','sinergias','filosofia'].includes(id))id='chora';if(id!==view){searchTerm='';if(id==='nicho')marketTab='niches';}legacyGo(id);};
+const legacyGo=go;go=function(id){if(['metas','sinergias','filosofia'].includes(id))id='chora';if(id!==view){searchTerm='';if(id==='nicho')marketTab='niches';}legacyGo(id);if(['mercado','arquitectura','macronicho','nicho','producto','experiencia'].includes(id)){const a=ST_ANCHOR[id];requestAnimationFrame(()=>{const el=a&&document.getElementById(a);if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0);});}};
 function openCompany(id,route='dashboard'){if(!registry.companies.some(c=>c.id===id))return;if(id===choraActive.id){go(route);return;}if(commitBusy){toast('Finaliza la operación antes de cambiar de empresa.',true);return;}try{sessionStorage.setItem(CHORA_SESSION,id);sessionStorage.setItem(CHORA_ROUTE,route);location.reload();}catch(_){toast('No fue posible cambiar el contexto de empresa.',true);}}
 function editDialog(title,body,save){const existing=document.getElementById('chora-dialog');if(existing)existing.remove();const dialog=document.createElement('dialog');dialog.id='chora-dialog';dialog.className='ch-dialog';dialog.innerHTML=`<form id="chora-form"><header><div><span class="ch-kicker">Öken / GESTIÓN</span><h2>${e(title)}</h2></div><button type="button" class="ch-close" aria-label="Cerrar">×</button></header><div class="ch-form-content">${body}<p class="ch-form-error" role="alert"></p></div><footer><button type="button" class="ch-button ch-cancel">Cancelar</button><button type="submit" class="ch-button primary">Guardar</button></footer></form>`;document.body.append(dialog);dialog.querySelector('.ch-close').onclick=dialog.querySelector('.ch-cancel').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelector('form').addEventListener('submit',ev=>{ev.preventDefault();try{save(new FormData(ev.currentTarget));dialog.close();registry=choraRead();renderNav();render();toast('Información guardada');}catch(err){dialog.querySelector('.ch-form-error').textContent=err.message;}});dialog.showModal();}
 const field=(name,label,value='',required=false,type='text')=>`<label class="ch-field"><span>${e(label)}${required?' *':''}</span><input name="${name}" type="${type}" ${type==='number'?'min="0" step="any"':''} value="${e(value)}" ${required?'required':''} maxlength="180"></label>`;
@@ -4047,6 +4072,71 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 .oken-demo-loading>div{display:grid;gap:6px;max-width:360px;margin:16px;padding:22px 24px;border-radius:16px;background:#fff;color:#14181f;font:15px/1.45 system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .oken-demo-loading strong{font-size:17px}
 :root:root body:not(#ok-x) #view-chora a[data-home-demo]{text-decoration:none}
+/* Öken 17 · Estrategia en una sola página */
+:root:root body:not(#ok-x) .chora-section .st{display:grid;gap:28px;min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+:root:root body:not(#ok-x) .chora-section .st-head h1{margin:0;font:700 30px/1.15 var(--d-font);letter-spacing:-.02em;color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-head p{margin:6px 0 0;font:400 15px/1.45 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) .chora-section .st-add{display:flex;flex-wrap:wrap;gap:8px}
+:root:root body:not(#ok-x) .chora-section .st-add .ch-button{min-height:40px;gap:6px}
+:root:root body:not(#ok-x) .chora-section .st-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0;border:1px solid var(--d-border);border-radius:var(--d-radius,14px);background:var(--d-surface);overflow:hidden}
+:root:root body:not(#ok-x) .chora-section .st-stats div{padding:14px 16px;border-left:1px solid var(--d-border);min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-stats div:first-child{border-left:0}
+:root:root body:not(#ok-x) .chora-section .st-stats dt{font:500 12px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .chora-section .st-stats dd{margin:4px 0 0;font:650 22px/1.15 var(--d-font);font-variant-numeric:tabular-nums;color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-sec{display:grid;gap:12px;min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-sec h2{margin:0;font:650 19px/1.25 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-macros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+:root:root body:not(#ok-x) .chora-section .st-macro{display:grid;gap:10px;align-content:start;padding:18px;border:1px solid var(--d-border);border-radius:var(--d-radius,14px);background:var(--d-surface);min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+:root:root body:not(#ok-x) .chora-section .st-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-name h3{margin:0;font:650 17px/1.25 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-name strong{font:600 15px/1.3 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-lvl{flex-basis:100%;font:600 11px/1 var(--d-font);letter-spacing:.06em;text-transform:uppercase;color:var(--d-muted)}
+:root:root body:not(#ok-x) .chora-section .st-meta{display:flex;align-items:center;gap:8px;font:500 13px/1.3 var(--d-font);color:var(--d-muted);white-space:nowrap}
+:root:root body:not(#ok-x) .chora-section .st-desc{margin:0;font:400 14px/1.45 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) .chora-section .st-niches{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) .chora-section .st-niche{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--d-border)}
+:root:root body:not(#ok-x) .chora-section .st-niche:last-child{border-bottom:0;padding-bottom:0}
+:root:root body:not(#ok-x) .chora-section .st-subs,.chora-section .st-cos,.chora-section .st-loose{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+:root:root body:not(#ok-x) .chora-section .st-subs .st-lvl{flex-basis:auto;margin-right:4px}
+:root:root body:not(#ok-x) .chora-section .st-sub{min-height:32px;padding:0 10px;border:1px solid var(--d-border);border-radius:99px;background:transparent;font:500 13px/1 var(--d-font);color:var(--d-text-2);cursor:pointer}
+:root:root body:not(#ok-x) .chora-section .st-co{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 6px 4px 12px;border:1px solid var(--d-border);border-radius:10px;background:var(--d-subtle);font:600 14px/1.2 var(--d-font);color:var(--d-text);cursor:pointer}
+:root:root body:not(#ok-x) .chora-section :is(.st-co,.st-sub,.st-edit):hover{border-color:var(--d-border-strong)}
+:root:root body:not(#ok-x) .chora-section :is(.st-co,.st-sub,.st-edit,.st-prod summary):focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+:root:root body:not(#ok-x) .chora-section .st-edit{min-height:32px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;font:550 13px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent));cursor:pointer}
+:root:root body:not(#ok-x) .chora-section .st-muted{font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .chora-section .st-loose>span{font:500 13px/1 var(--d-font);color:var(--d-muted);margin-right:4px}
+:root:root body:not(#ok-x) .chora-section .st-table td{vertical-align:top}
+:root:root body:not(#ok-x) .chora-section .st-strong{display:block;font:600 14px/1.3 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-path{display:block;margin-top:3px;font:400 12px/1.35 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .chora-section .st-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .chora-section .st-num small{color:var(--d-muted)}
+:root:root body:not(#ok-x) .chora-section .st-prod summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}
+:root:root body:not(#ok-x) .chora-section .st-prod summary::-webkit-details-marker{display:none}
+:root:root body:not(#ok-x) .chora-section .st-prod summary h2::before{content:"▸";display:inline-block;width:18px;color:var(--d-muted);transition:transform .15s}
+:root:root body:not(#ok-x) .chora-section .st-prod[open] summary h2::before{transform:rotate(90deg)}
+:root:root body:not(#ok-x) .chora-section .st-count{font:500 14px/1 var(--d-font);color:var(--d-muted);margin-left:6px}
+:root:root body:not(#ok-x) .chora-section .st-note{margin:0;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+@media (max-width:900px){:root:root body:not(#ok-x) .chora-section .st-stats{grid-template-columns:repeat(3,minmax(0,1fr))}:root:root body:not(#ok-x) .chora-section .st-stats div:nth-child(4){border-left:0}:root:root body:not(#ok-x) .chora-section .st-stats div:nth-child(n+4){border-top:1px solid var(--d-border)}}
+@media (max-width:520px){:root:root body:not(#ok-x) .chora-section .st-stats{grid-template-columns:repeat(2,minmax(0,1fr))}:root:root body:not(#ok-x) .chora-section .st-stats div{border-left:0!important;border-top:1px solid var(--d-border)}:root:root body:not(#ok-x) .chora-section .st-stats div:nth-child(-n+2){border-top:0}:root:root body:not(#ok-x) .chora-section .st-stats div:nth-child(even){border-left:1px solid var(--d-border)!important}:root:root body:not(#ok-x) .chora-section .st-head h1{font-size:26px}:root:root body:not(#ok-x) .chora-section :is(.st-sub,.st-edit){min-height:44px}:root:root body:not(#ok-x) .chora-section .st-co{min-height:44px}}
+@media (prefers-reduced-motion:reduce){:root:root body:not(#ok-x) .chora-section .st-prod summary h2::before{transition:none}}
+:root:root body:not(#ok-x) .chora-section .st-macros{align-items:start}
+:root:root body:not(#ok-x) .chora-section .st .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+:root:root body:not(#ok-x) .chora-section .st-emps,.chora-section .st-prods{list-style:none;margin:0;padding:0;border:1px solid var(--d-border);border-radius:var(--d-radius,14px);background:var(--d-surface);overflow:hidden}
+:root:root body:not(#ok-x) .chora-section .st-emp{display:grid;grid-template-columns:minmax(200px,1.2fr) repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:start;padding:14px 16px;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) .chora-section .st-emp:first-child,.chora-section .st-prods li:first-child{border-top:0}
+:root:root body:not(#ok-x) .chora-section .st-emp-id{display:grid;gap:2px;min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-emp-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+:root:root body:not(#ok-x) .chora-section .st-f{min-width:0}
+:root:root body:not(#ok-x) .chora-section .st-f>span{display:block;font:500 12px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .chora-section .st-f>p{margin:3px 0 0;font:400 14px/1.4 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .chora-section .st-emp-edit{min-height:40px}
+:root:root body:not(#ok-x) .chora-section .st-prods li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--d-border)}
+@media (max-width:900px){:root:root body:not(#ok-x) .chora-section .st-emp{grid-template-columns:1fr 1fr}:root:root body:not(#ok-x) .chora-section .st-emp-id{grid-column:1/-1}:root:root body:not(#ok-x) .chora-section .st-emp-edit{grid-column:1/-1;justify-self:start;min-height:44px}}
+@media (max-width:520px){:root:root body:not(#ok-x) .chora-section .st-emp{grid-template-columns:1fr;gap:10px}:root:root body:not(#ok-x) .chora-section .st-prods li{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}}
+:root:root body:not(#ok-x) .chora-section .st :is(.st-edit,.st-sub,.st-co,.st-add .ch-button,.st-emp-edit){min-height:44px!important;min-width:44px}
+:root:root body:not(#ok-x) .chora-section .st-subs,.chora-section .st-cos{gap:8px}
 </style>
 <style id="oken-analytics-css">
 /* Öken 17 · Analítica avanzada — Corporate Intelligence.
@@ -6358,12 +6448,12 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
 const ROUTES={
  chora:{label:'Inicio',short:'Inicio',title:'Inicio',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
  empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'portafolio compañías negocios'},
- arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización'},
- mercado:{label:'Mercado',title:'Mercado',icon:'target',keys:'mercados segmentos'},
- macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos'},
- nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización'},
- producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio'},
- experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'propuesta de valor cliente emoción'},
+ arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización',parent:'mercado'},
+ mercado:{label:'Estrategia',title:'Estrategia',icon:'target',keys:'mercado mercados segmentos macronicho nicho producto experiencia propuesta'},
+ macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos',parent:'mercado'},
+ nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización',parent:'mercado'},
+ producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio',parent:'mercado'},
+ experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'propuesta de valor cliente emoción',parent:'mercado'},
  inteligencia:{label:'Analítica avanzada',short:'Analítica',title:'Analítica avanzada',icon:'trend',keys:'inteligencia financiera comercial mercado predictiva ejecutiva reportes'},
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
@@ -6385,9 +6475,7 @@ const ROUTES={
 const CONTEXTS={
  group:{name:'Grupo',home:'chora',
   sections:[
-   {id:'direccion',label:'Dirección',items:['chora','empresas','arquitectura']},
-   {id:'estrategia',label:'Estrategia',items:['mercado','macronicho','nicho']},
-   {id:'desarrollo',label:'Desarrollo de negocio',items:['producto','experiencia']},
+   {id:'direccion',label:'Dirección',items:['chora','empresas','mercado']},
    {id:'inteligencia',label:'Inteligencia',items:['inteligencia']}
   ]},
  company:{name:'Empresa',home:'dashboard',
@@ -6402,8 +6490,8 @@ const CONTEXTS={
 /* Móvil: cuatro accesos. Cada uno agrupa los módulos de su contexto (submenú contextual bajo la cabecera). */
 const TABS=[
  {id:'inicio',label:'Inicio',icon:'home',route:'chora',group:['chora'],company:[]},
- {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas','arquitectura'],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
- {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado','macronicho','nicho','producto','experiencia'],company:[]},
+ {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas'],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
+ {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado'],company:[]},
  {id:'analitica',label:'Analítica',icon:'trend',route:'inteligencia',group:['inteligencia'],company:['inteligencia','analitica','intelligence','estratega']}
 ];
 const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia']);

@@ -61,12 +61,12 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
 const ROUTES={
  chora:{label:'Inicio',short:'Inicio',title:'Inicio',icon:'home',keys:'grupo inicio resumen ingresos egresos neto'},
  empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'portafolio compañías negocios'},
- arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización'},
- mercado:{label:'Mercado',title:'Mercado',icon:'target',keys:'mercados segmentos'},
- macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos'},
- nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización'},
- producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio'},
- experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'propuesta de valor cliente emoción'},
+ arquitectura:{label:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organización',parent:'mercado'},
+ mercado:{label:'Estrategia',title:'Estrategia',icon:'target',keys:'mercado mercados segmentos macronicho nicho producto experiencia propuesta'},
+ macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos',parent:'mercado'},
+ nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización',parent:'mercado'},
+ producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio',parent:'mercado'},
+ experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'propuesta de valor cliente emoción',parent:'mercado'},
  inteligencia:{label:'Analítica avanzada',short:'Analítica',title:'Analítica avanzada',icon:'trend',keys:'inteligencia financiera comercial mercado predictiva ejecutiva reportes'},
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
@@ -88,9 +88,7 @@ const ROUTES={
 const CONTEXTS={
  group:{name:'Grupo',home:'chora',
   sections:[
-   {id:'direccion',label:'Dirección',items:['chora','empresas','arquitectura']},
-   {id:'estrategia',label:'Estrategia',items:['mercado','macronicho','nicho']},
-   {id:'desarrollo',label:'Desarrollo de negocio',items:['producto','experiencia']},
+   {id:'direccion',label:'Dirección',items:['chora','empresas','mercado']},
    {id:'inteligencia',label:'Inteligencia',items:['inteligencia']}
   ]},
  company:{name:'Empresa',home:'dashboard',
@@ -105,8 +103,8 @@ const CONTEXTS={
 /* Móvil: cuatro accesos. Cada uno agrupa los módulos de su contexto (submenú contextual bajo la cabecera). */
 const TABS=[
  {id:'inicio',label:'Inicio',icon:'home',route:'chora',group:['chora'],company:[]},
- {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas','arquitectura'],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
- {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado','macronicho','nicho','producto','experiencia'],company:[]},
+ {id:'empresas',label:'Empresas',icon:'building',route:'empresas',group:['empresas'],company:['dashboard','ventas','finanzas','inventario','compras','proveedores','crm','agenda','campanas','configuracion','integridad']},
+ {id:'estrategia',label:'Estrategia',icon:'target',route:'mercado',group:['mercado'],company:[]},
  {id:'analitica',label:'Analítica',icon:'trend',route:'inteligencia',group:['inteligencia'],company:['inteligencia','analitica','intelligence','estratega']}
 ];
 const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia']);
