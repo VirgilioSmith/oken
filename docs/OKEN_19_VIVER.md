@@ -171,3 +171,14 @@ Cambios:
   - 6/6 suites en verde y auditoría completa con 0 hallazgos.
   - `enterprise-ui` pasa de 536 a 520 comprobaciones porque deja de visitar la ruta retirada `empresas`.
   - `navigation` comprueba la nueva barra móvil.
+
+## 12. Öken 19.7 · «Tus empresas» más limpia
+
+A petición del usuario:
+- **Fila «Estado»:** se quita.
+- **Encabezados de empresa:** se quitan los enlaces, las iniciales y la marca «Activa». Cada encabezado muestra solo el nombre, y el mercado aparece al pasar el cursor.
+- **Abrir una empresa:** se hace desde el organigrama de Estrategia o desde el selector del grupo.
+
+Para cumplir WCAG, la tabla desplazable recibe `tabindex="0"`, `role="region"` y una etiqueta. Al quitar los enlaces ya no quedaba ningún elemento enfocable para desplazarla con teclado; axe lo detectó y se corrigió.
+
+**Verificación:** 6/6 suites y auditoría completa con 0 hallazgos.
