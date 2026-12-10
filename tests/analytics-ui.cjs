@@ -99,7 +99,7 @@ async function run() {
     });
 
     await check('filtros · excluir una empresa la quita del consolidado y del rango; «Todas» la restablece', async () => {
-      await setState(p, { section: 'panorama', period: 'ytd' });
+      await setState(p, { section: 'consolidacion', period: 'ytd' });
       const all = await p.evaluate(() => OkenAnalytics.build(OkenEnterprise.groupRows()).cos.length);
       await p.locator('[data-ax-co="demo-movil"]').click();
       assert.equal(await p.locator('[data-ax-co="demo-movil"]').getAttribute('aria-pressed'), 'false');
@@ -214,7 +214,7 @@ async function run() {
       await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
       await p.evaluate(t => OkenNav.setTheme(t), theme);
       const found = [];
-      for (const [section, subs] of [['panorama'], ['estados', ['resultados', 'balance', 'flujo', 'patrimonio']], ['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento', 'eficiencia']], ['capital', ['liquidez', 'asignacion']], ['comercial', ['comercial', 'mercado']], ['escenarios', ['riesgos', 'proyecciones']], ['inteligencia'], ['informes', ['informe', 'cierres', 'notas']]]) {
+      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento', 'eficiencia']], ['capital', ['liquidez', 'asignacion']], ['comercial', ['comercial', 'mercado']], ['escenarios', ['riesgos', 'proyecciones']], ['inteligencia'], ['informes', ['informe', 'cierres', 'notas']]]) {
         for (const sub of subs || [null]) {
           await setState(p, { section, sub: sub ? { [section]: sub } : {} }); await p.evaluate(() => window.scrollTo(0, 0)); await p.mouse.move(1, 1);
           const v = await p.evaluate(async () => (await axe.run(document.querySelector('#view-inteligencia'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ':' + v.nodes.map(n => n.target.join(' ')).slice(0, 2).join(' | ')));
@@ -232,8 +232,8 @@ async function run() {
       await check('móvil · selector de sección visible y pestañas de escritorio ocultas', async () => {
         assert.ok(await p.locator('#ax-sec-select').isVisible());
         assert.equal(await p.locator('.ax-tabs').isVisible(), false);
-        await p.selectOption('#ax-sec-select', 'estados'); await p.waitForTimeout(150);
-        assert.equal(await p.evaluate(() => OkenAnalytics.state.section), 'estados');
+        await p.selectOption('#ax-sec-select', 'capital'); await p.waitForTimeout(150);
+        assert.equal(await p.evaluate(() => OkenAnalytics.state.section), 'capital');
       });
       await check('móvil · ninguna sección desborda el ancho de la pantalla', async () => {
         const bad = [];
@@ -249,7 +249,7 @@ async function run() {
         assert.deepEqual(bad, []);
       });
       await check('móvil · objetivos táctiles de filtros y secciones ≥ 44 px', async () => {
-        await setState(p, { section: 'estados' });
+        await setState(p, { section: 'capital' });
         const small = await p.$$eval('#view-inteligencia :is(.ax-filters select,.ax-filters input,#ax-sec-select,.ax-sub button)', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => (e.id || e.textContent) + ' ' + e.getBoundingClientRect().height));
         assert.deepEqual(small, []);
       });

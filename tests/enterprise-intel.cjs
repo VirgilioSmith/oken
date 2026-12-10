@@ -62,9 +62,9 @@ async function run() {
           const home = (await p.locator('#view-dashboard .ent-figure strong').allTextContents()).slice(0, 3).map(cents);
           assert.deepEqual(home, [ind.collected, ind.spent, ind.net], 'Resumen de empresa');
           // Analítica avanzada (devengo) concilia con Inicio (caja): cobros + reembolsos del flujo de efectivo = ingresos cobrados.
-          await p.evaluate(() => { OkenEnterprise.setScope('company'); const r = dateRange(period) || { start: '2000-01-01', end: today() }; Object.assign(OkenAnalytics.state, { period: 'custom', from: r.start, to: r.end > today() ? today() : r.end, section: 'estados' }); OkenAnalytics.state.sub.estados = 'flujo'; OkenAnalytics.reset(); go('inteligencia'); }); await p.waitForTimeout(250);
-          const line = async l => { const row = p.locator('#ax-panel table.ax-st tbody tr').filter({ has: p.locator('th', { hasText: new RegExp('^' + l + '$') }) }); return (await row.count()) ? cents(await row.first().locator('td').first().textContent()) : 0; };
-          assert.equal(await line('Cobros a clientes') + await line('Reembolsos a clientes'), ind.collected, 'Analítica · flujo de efectivo');
+          await p.evaluate(() => { OkenEnterprise.setScope('company'); const r = dateRange(period) || { start: '2000-01-01', end: today() }; Object.assign(OkenAnalytics.state, { period: 'custom', from: r.start, to: r.end > today() ? today() : r.end }); OkenAnalytics.reset(); go('inteligencia'); }); await p.waitForTimeout(250);
+          const flow = await p.evaluate(() => { const M = OkenAnalytics.build(OkenEnterprise.groupRows()); const op = M.st.cashFlow.lines.op; const v = l => (op.find(x => x[0] === l) || [0, 0])[1]; return v('Cobros a clientes') + v('Reembolsos a clientes'); });
+          assert.equal(flow, ind.collected, 'Analítica · flujo de efectivo');
           const api = await p.evaluate(() => { const t = OkenEnterprise.totals(state, dateRange(period)); return [t.collected, t.spent, t.net]; });
           assert.deepEqual(api, [ind.collected, ind.spent, ind.net], 'OkenEnterprise.totals');
         });
@@ -84,11 +84,11 @@ async function run() {
         await p.fill('#ent-sales-q', ''); await p.waitForTimeout(200);
         assert.equal(await p.locator('#view-ventas .ent-table--sales tbody tr').count(), all);
       });
-      await check(`${w}: las 9 secciones y sus subsecciones se dibujan en grupo y empresa sin desbordes`, async () => {
+      await check(`${w}: las 7 secciones y sus subsecciones se dibujan en grupo y empresa sin desbordes`, async () => {
         for (const scope of ['group', 'company']) {
           await p.evaluate(s => { OkenEnterprise.setScope(s); Object.assign(OkenAnalytics.state, { period: 'ytd', from: '', to: '' }); OkenAnalytics.reset(); go('inteligencia'); }, scope); await p.waitForTimeout(150);
           const secs = await p.evaluate(() => OkenAnalytics.sections);
-          assert.deepEqual(secs, ['panorama', 'estados', 'consolidacion', 'rendimiento', 'capital', 'comercial', 'escenarios', 'inteligencia', 'informes']);
+          assert.deepEqual(secs, ['consolidacion', 'rendimiento', 'capital', 'comercial', 'escenarios', 'inteligencia', 'informes']);
           for (const sec of secs) {
             await p.evaluate(x => { OkenAnalytics.state.section = x; OkenEnterprise.renderIntel(); }, sec);
             const subs = await p.$$eval('[data-ax-sub]', x => x.map(e => e.dataset.axSub));
@@ -100,18 +100,12 @@ async function run() {
           }
         }
       });
-      await check(`${w}: los estados financieros cuadran al céntimo (7 conciliaciones en RD$ 0,00)`, async () => {
-        await p.evaluate(() => { OkenEnterprise.setScope('company'); Object.assign(OkenAnalytics.state, { section: 'estados', period: 'all' }); OkenAnalytics.state.sub.estados = 'resultados'; OkenAnalytics.reset(); OkenEnterprise.renderIntel(); });
+      await check(`${w}: las conciliaciones cuadran al céntimo (7 en RD$ 0,00, visibles en Notas y metodología)`, async () => {
+        await p.evaluate(() => { OkenEnterprise.setScope('company'); Object.assign(OkenAnalytics.state, { section: 'informes', period: 'all' }); OkenAnalytics.state.sub.informes = 'notas'; OkenAnalytics.reset(); OkenEnterprise.renderIntel(); });
         assert.equal(await p.locator('#ax-panel .ax-checks li').count(), 7);
         assert.equal(await p.locator('#ax-panel .ax-checks .is-bad').count(), 0);
-      });
-      await check(`${w}: la profundización suma exactamente la línea del estado`, async () => {
-        const row = p.locator('#ax-panel table.ax-st tbody tr').filter({ has: p.locator('[data-ax-drill="cogs"]') });
-        const shown = cents(await row.locator('td').first().textContent());
-        await row.locator('[data-ax-drill]').click(); await p.waitForSelector('.ax-dialog[open]');
-        const head = await p.locator('.ax-dialog header p').last().textContent();
-        assert.equal(cents(head.split('total')[1].split('·')[0]), Math.abs(shown));
-        await p.locator('.ax-dialog [data-ax="close-dlg"]').click(); assert.equal(await p.locator('.ax-dialog').count(), 0);
+        const st = await p.evaluate(() => OkenAnalytics.build(OkenEnterprise.groupRows()).st.checks.map(c => c.diff));
+        assert.deepEqual(st, st.map(() => 0));
       });
       await check(`${w}: las proyecciones exigen 6 meses completos y marcan lo estimado`, async () => {
         await p.evaluate(() => { OkenAnalytics.state.section = 'escenarios'; OkenAnalytics.state.sub.escenarios = 'proyecciones'; OkenEnterprise.renderIntel(); });

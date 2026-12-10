@@ -39,13 +39,11 @@ src/oken-analytics.css — diseño editorial, claro/oscuro/negro, escritorio y m
 - `src/oken-enterprise.js` conserva el alcance (Grupo / Empresa) y la lectura de cada empresa (`groupRows`). Su función `renderIntel` delega en `OkenAnalytics.render`.
 - `tools/build.cjs` inserta ambos módulos en `index.html`, que sigue siendo un único archivo que funciona sin conexión.
 
-## 3 · Secciones (las 15 dimensiones pedidas, agrupadas en 9)
+## 3 · Secciones (7)
 
 | Sección | Subsecciones | Dimensiones que cubre |
 | --- | --- | --- |
-| Panorama | — | 1 Panorama ejecutivo |
-| Estados financieros | Resultados · Situación patrimonial · Flujo de efectivo · Cambios en el patrimonio | 2 Resultados, 6 Flujo, 7 Situación patrimonial |
-| Consolidación | — | 3 Consolidación (eliminaciones, vínculos intragrupo, participaciones) |
+| Consolidación | — | 3 Consolidación (suma → eliminaciones → consolidado, vínculos intragrupo, participaciones) |
 | Rentabilidad y crecimiento | Rentabilidad · Crecimiento · Eficiencia operativa | 4, 5, 8 |
 | Efectivo y capital | Liquidez y efectivo · Asignación de capital | 6 (liquidez), 11 |
 | Comercial y mercado | Inteligencia comercial · Mercado y posicionamiento | 9, 10 |
@@ -63,7 +61,7 @@ src/oken-analytics.css — diseño editorial, claro/oscuro/negro, escritorio y m
 - moneda;
 - tasa de referencia, solo en Asignación de capital.
 
-**Profundización.** Cada línea de los estados financieros abre los asientos que la originan, con empresa, origen y registro. La suma del detalle es exactamente la línea: lo comprueba una prueba.
+**Cambio posterior (a petición del usuario).** Se retiraron de la interfaz las secciones Panorama y Estados financieros y la tabla «Operaciones intragrupo» de Consolidación. El motor sigue calculando los cuatro estados y las eliminaciones: el consolidado ya las descuenta, las 7 conciliaciones siguen visibles en Informes › Notas y metodología, y el informe corporativo conserva el estado de resultados y el balance.
 
 ## 4 · Fórmulas certificadas
 

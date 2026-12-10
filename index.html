@@ -4267,9 +4267,6 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .ax-line2-pt{stroke:var(--v3)}
 :root:root body:not(#ok-x) .ax-chart svg:hover .ax-line-pt,:root:root body:not(#ok-x) .ax-chart svg:hover .ax-line2-pt,:root:root body:not(#ok-x) .ax-line-pt:focus,:root:root body:not(#ok-x) .ax-line2-pt:focus{opacity:1}
 :root:root body:not(#ok-x) .ax-band{fill:var(--v2);opacity:.14}
-:root:root body:not(#ok-x) .ax-wf.is-total{fill:var(--v1)}
-:root:root body:not(#ok-x) .ax-wf.is-up{fill:var(--ax-pos);opacity:.6}
-:root:root body:not(#ok-x) .ax-wf.is-down{fill:var(--ax-neg);opacity:.8}
 :root:root body:not(#ok-x) .ax-dot{stroke:var(--d-surface);stroke-width:2;opacity:.9}
 :root:root body:not(#ok-x) .ax-chart [data-tip]{cursor:default;outline:none}
 :root:root body:not(#ok-x) .ax-chart rect[data-tip]:hover,:root:root body:not(#ok-x) .ax-chart rect[data-tip]:focus{opacity:.8}
@@ -5616,7 +5613,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Oken
 /* Öken 17 · Analítica avanzada — Corporate Intelligence
    Interfaz de lectura sobre OkenFinance (motor único). Ninguna fórmula financiera vive aquí: esta capa
    solo filtra, ordena, presenta y explica lo que devuelve el motor.
-   Secciones: Panorama · Estados financieros · Consolidación · Rentabilidad y crecimiento ·
+   Secciones: Consolidación · Rentabilidad y crecimiento ·
    Efectivo y capital · Comercial y mercado · Riesgos y escenarios · Inteligencia · Informes. */
 (function(){
 'use strict';
@@ -5637,8 +5634,6 @@ const sevOrder={alta:0,media:1,baja:2,info:3};
 
 /* ───────── Estado de la vista ───────── */
 const SECTIONS=[
- ['panorama','Panorama',null],
- ['estados','Estados financieros',[['resultados','Resultados'],['balance','Situación patrimonial'],['flujo','Flujo de efectivo'],['patrimonio','Cambios en el patrimonio']]],
  ['consolidacion','Consolidación',null],
  ['rendimiento','Rentabilidad y crecimiento',[['rentabilidad','Rentabilidad'],['crecimiento','Crecimiento'],['eficiencia','Eficiencia operativa']]],
  ['capital','Efectivo y capital',[['liquidez','Liquidez y efectivo'],['asignacion','Asignación de capital']]],
@@ -5647,7 +5642,7 @@ const SECTIONS=[
  ['inteligencia','Inteligencia',null],
  ['informes','Informes',[['informe','Informe corporativo'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
 ];
-const S={section:'panorama',sub:{estados:'resultados',rendimiento:'rentabilidad',capital:'liquidez',comercial:'comercial',escenarios:'riesgos',informes:'informe'},
+const S={section:'consolidacion',sub:{rendimiento:'rentabilidad',capital:'liquidez',comercial:'comercial',escenarios:'riesgos',informes:'informe'},
  period:'ytd',from:'',to:'',compare:'prev',selected:null,macro:'ALL',niche:'ALL',rate:12,report:'consolidado',showFilters:false};
 let MODEL=null,MODEL_KEY='';
 
@@ -5744,13 +5739,6 @@ function chart(months,{bars=null,line=null,line2=null,title,height=200,proj=0,ba
  return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${ticks}${zero}${bandPath}${cols}${line?path(line.values,'ax-line',n-proj):''}${line2?path(line2.values,'ax-line2',n-proj):''}${labels}</svg><figcaption>${legend}</figcaption><details class="ax-data"><summary>Ver datos</summary>${table(['Mes',...[bars,line,line2].filter(Boolean).map(s=>s.label)],dataRows,{num:[1,2,3],caption:title})}</details></figure>`;
 }
 /* Cascada: del ingreso neto al beneficio neto. */
-function waterfall(steps,title){
- const W=CW(),H=230,L=12,R=12,T=16,B=46,n=steps.length;let run=0;const bars=[];
- for(const s of steps){if(s.total){bars.push({...s,from:0,to:s.value});run=s.value}else{bars.push({...s,from:run,to:run+s.value});run+=s.value}}
- let mx=Math.max(0,...bars.flatMap(b=>[b.from,b.to])),mn=Math.min(0,...bars.flatMap(b=>[b.from,b.to]));if(mx===mn)mx=1;
- const y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn)),step=(W-L-R)/n,bw=Math.min(54,step*.62);
- return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" class="ax-z"/>${bars.map((b,i)=>{const x=L+step*i+(step-bw)/2,top=Math.min(y(b.from),y(b.to)),h=Math.max(1,Math.abs(y(b.from)-y(b.to)));return `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="ax-wf ${b.total?'is-total':b.value<0?'is-down':'is-up'}"${tip(b.label+': '+money(b.value))}/>${step>=72||b.total?`<text x="${(x+bw/2).toFixed(1)}" y="${(top-4).toFixed(1)}" class="ax-wf-v" text-anchor="middle">${esc(moneyShort(b.value))}</text>`:''}<text x="${(x+bw/2).toFixed(1)}" y="${H-28+(step<72&&i%2?14:0)}" class="ax-xl" text-anchor="middle">${esc(b.short||b.label)}</text>`}).join('')}</svg><details class="ax-data"><summary>Ver datos</summary>${table(['Concepto','Importe'],steps.map(s=>[esc(s.label),money(s.value)]),{num:[1],caption:title})}</details></figure>`;
-}
 /* Treemap (franjas por orden de tamaño): composición de un total positivo. */
 function treemap(items,title){
  const pos=items.filter(x=>x.value>0).sort((a,b)=>b.value-a.value),t=pos.reduce((a,x)=>a+x.value,0);if(!t)return empty('Sin valores positivos para componer.');
@@ -5799,7 +5787,7 @@ function filterBar(M){
  </div>${chips}<p class="ax-range"><strong>${esc(rangeTxt)}</strong> <span>${esc(cmpTxt)}</span> · ${intTxt(M.cos.length)} ${M.cos.length===1?'empresa':'empresas'} con datos${M.links.length?` · ${intTxt(M.links.length)} vínculo${M.links.length===1?'':'s'} intragrupo`:''}<span id="ax-cur-note" class="ax-sr">Todas las empresas registran en RD$; no hay importes en otras monedas que convertir.</span></p>`;
 }
 
-/* ───────── 1 · Panorama ───────── */
+/* ───────── Resumen narrativo (usado por el informe corporativo) ───────── */
 function narrative(M){
  const i=M.st.income,p=M.stP?.income,cf=M.st.cashFlow,b=M.st.balance;
  const parts=[];
@@ -5812,28 +5800,7 @@ function narrative(M){
  if(i.netIncome>0&&cf.operating<0)s+=' El beneficio contable no se está convirtiendo en efectivo.';
  return s;
 }
-function headline(M){
- const i=M.st.income,p=M.stP?.income,cf=M.st.cashFlow,pc=M.stP?.cashFlow;
- const f=(l,v,pv,o={})=>`<div class="ax-fig"><span>${l}</span><strong class="${v<0?'is-neg':''}">${money(v)}</strong>${pv!==undefined?delta(v,pv,o):''}</div>`;
- return `<div class="ax-figs">${f('Ingresos netos',i.netRevenue,p?.netRevenue)}${f('Beneficio neto',i.netIncome,p?.netIncome)}${f('Flujo operativo',cf.operating,pc?.operating)}${f('Efectivo al cierre',M.st.balance.cash,M.stP?.balance.cash)}</div>`;
-}
-function wfSteps(i){return[{label:'Ingresos netos',short:'Ingresos',value:i.netRevenue,total:true},{label:'Costos directos',short:'Costos',value:-i.directCosts},{label:'Ventas y marketing',short:'V. y mkt',value:-i.sm},{label:'Generales y administrativos',short:'Generales',value:-i.ga},...(i.rd?[{label:'Investigación y desarrollo',short:'I+D',value:-i.rd}]:[]),{label:'Depreciación y amortización',short:'D&A',value:-i.da},{label:'Resultado financiero y otros',short:'Financ.',value:i.finIncome-i.finExpense+i.other},{label:'Impuesto sobre la renta',short:'Impuestos',value:-i.tax},{label:'Beneficio neto',short:'Beneficio',value:i.netIncome,total:true}];}
-function panorama(M){
- const months=lastMonths(M.asOf,13),ser=monthly(M,months);
- const per=M.per.slice().sort((a,b)=>b.st.income.netRevenue-a.st.income.netRevenue);
- const totRev=per.reduce((a,x)=>a+Math.max(0,x.st.income.netRevenue),0);
- const conc=F.hhi(per.map(x=>x.st.income.netRevenue));
- const contrib=M.cos.length>1?sec('Contribución por empresa',`<div class="ax-two"><div><h3 class="ax-h3">Ingresos netos</h3>${hbars(per.map(x=>({label:x.co.name,value:x.st.income.netRevenue,dot:colorOf(x.co.id),extra:pctTxt(F.share(x.st.income.netRevenue,totRev))})),{label:'Ingresos netos por empresa'})}</div><div><h3 class="ax-h3">Beneficio neto</h3>${hbars(per.slice().sort((a,b)=>b.st.income.netIncome-a.st.income.netIncome).map(x=>({label:x.co.name,value:x.st.income.netIncome,dot:colorOf(x.co.id)})),{label:'Beneficio neto por empresa'})}</div></div>`,{lead:`Concentración de ingresos (HHI): <strong>${conc??'—'}</strong>${conc!=null?` · ${conc>2500?'alta':conc>1500?'moderada':'baja'}`:''}. Haz clic en una empresa del filtro superior para aislarla.`,aside:`<button type="button" class="ax-link" data-ax-go="consolidacion">Ver consolidación</button>`}):'';
- const comp=M.cos.length>1?sec('Composición del grupo',treemap(per.map(x=>({label:x.co.name,value:x.st.income.netRevenue,dot:colorOf(x.co.id)})),'Composición de ingresos netos por empresa'),{lead:'Peso de cada empresa en los ingresos netos del período.'}):'';
- const inicio=M.st.cashFlow.lines.op.find(x=>x[0]==='Cobros a clientes')?.[1]||0;
- return `<p class="ax-lede">${narrative(M)}</p>${headline(M)}
- ${sec('Evolución de 13 meses',chart(months,{bars:{label:'Ingresos netos',values:ser.map(x=>x.i.netRevenue)},line:{label:'Beneficio neto',values:ser.map(x=>x.i.netIncome)},title:'Ingresos netos y beneficio neto por mes'}),{lead:'Devengado: ventas en su fecha, gastos en su fecha. El mes en curso está incompleto.'})}
- <div class="ax-cols">${sec('Del ingreso al beneficio',waterfall(wfSteps(M.st.income),'Cascada del estado de resultados'),{aside:`<button type="button" class="ax-link" data-ax-go="estados:resultados">Ver estado de resultados</button>`})}</div>
- ${contrib}${comp}
- ${note(`Inicio muestra <strong>cobros</strong> (efectivo recibido) y gastos pagados; aquí se analiza por <strong>devengo</strong>. Conciliación: cobros a clientes del flujo de efectivo = ${money(inicio)}${M.links.length?' (sin cobros intragrupo, que se eliminan)':''}.`)}`;
-}
-
-/* ───────── 2 · Estados financieros ───────── */
+/* ───────── Líneas de estados (usadas por el informe corporativo y la profundización) ───────── */
 const ACC_DRILL={revenueGross:['revGross'],shipping:['ship'],discounts:['disc'],returns:['ret'],salesTax:['salesTax'],icElim:['icElim'],cogs:['cogs'],shrink:['shrink'],rd:['rd'],sm:['sm'],ga:['ga'],da:['da'],finIncome:['finInc'],finExpense:['finExp'],other:['other'],tax:['incTax'],
  cash:['cash'],ar:['ar','arIc'],inv:['inv'],ppe:['ppe','ppeDep'],intangibles:['intang','intangAm'],ap:['ap','apIc'],taxPay:['taxPay'],debt:['debt'],capital:['capital'],distributions:['dist']};
 function stmtRows(lines,cur,prev,{drill=true,balance=false}={}){
@@ -5847,41 +5814,11 @@ function stmtRows(lines,cur,prev,{drill=true,balance=false}={}){
 }
 const INCOME_LINES=[['revenueGross','Ingresos brutos'],['shipping','Ingresos por envíos'],['discounts','Descuentos','',-1],['returns','Devoluciones','',-1],['salesTax','ITBIS incluido en el precio','',-1],['icElim','Eliminaciones intragrupo','',-1],['netRevenue','Ingresos netos','sub'],['cogs','Costo de ventas (FIFO)','',-1],['shrink','Mermas y ajustes de inventario','',-1],['grossProfit','Beneficio bruto','sub'],['rd','Investigación y desarrollo','',-1],['sm','Ventas y marketing','',-1],['ga','Generales y administrativos','',-1],['ebitda','EBITDA','sub'],['da','Depreciación y amortización','',-1],['ebit','Resultado operativo (EBIT)','sub'],['finIncome','Ingresos financieros'],['finExpense','Gastos financieros','',-1],['other','Otros resultados'],['ebt','Beneficio antes de impuestos','sub'],['tax','Impuesto sobre la renta','',-1],['netIncome','Beneficio neto','total']];
 function incomeLines(i){return INCOME_LINES.filter(([k])=>!(['shipping','icElim','rd','salesTax','shrink','finIncome','other'].includes(k))||i[k]!==0)}
-function statementIncome(M){
- const i=M.st.income,p=M.stP?.income;
- const lines=incomeLines(i).concat(i.nciIncome?[['nciIncome','Atribuible a participaciones no controladoras'],['netIncomeOwners','Atribuible a los propietarios','total']]:[]);
- const m=M.metrics,mp=M.metricsP;
- const ratios=table(['Indicador','Actual','Comparable','Variación'],[['Margen bruto',m.grossMargin,mp?.grossMargin],['Margen EBITDA',m.ebitdaMargin,mp?.ebitdaMargin],['Margen operativo',m.operatingMargin,mp?.operatingMargin],['Margen neto',m.netMargin,mp?.netMargin]].map(([l,a,b])=>[l,pctTxt(a),pctTxt(b),a!=null&&b!=null?delta(a,b,{unit:'pp'}):'—']),{num:[1,2,3],caption:'Márgenes'});
- return sec('Estado de resultados',table(['Concepto',M.range.complete?'Período':'Período (en curso)','Comparable','Variación'],stmtRows(lines,i,p),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'}),{lead:'Haz clic en una línea para ver los registros que la originan.',aside:exportBtn('resultados')})+sec('Márgenes',ratios)+checksBlock(M);
-}
-function statementBalance(M){
- const b=M.st.balance,bp=M.stP?.balance;
- const L=[['','Activos','head'],['cash','Efectivo y equivalentes'],['ar','Cuentas por cobrar'],['inv','Inventarios'],['currentAssets','Activos corrientes','sub'],['ppe','Propiedades y equipos (neto)'],['intangibles','Activos intangibles (neto)'],['nonCurrentAssets','Activos no corrientes','sub'],['totalAssets','Activos totales','total'],['','Pasivos','head'],['ap','Cuentas por pagar'],['taxPay','ITBIS por pagar'],['debtCurrent','Obligaciones financieras corrientes'],['currentLiabilities','Pasivos corrientes','sub'],['debtNonCurrent','Obligaciones financieras no corrientes'],['nonCurrentLiabilities','Pasivos no corrientes','sub'],['totalLiabilities','Pasivos totales','total'],['','Patrimonio','head'],['capital','Capital aportado'],['retained','Resultados acumulados'],...(b.nci?[['equityOwners','Patrimonio atribuible a los propietarios','sub'],['nci','Participaciones no controladoras']]:[]),['equity','Patrimonio','sub'],['liabilitiesAndEquity','Pasivos + Patrimonio','total']];
- const m=M.metrics;
- const ratios=table(['Indicador','Valor','Lectura'],[['Capital de trabajo',money(m.workingCapital),m.workingCapital<0?'Negativo: los pasivos corrientes superan a los activos corrientes':'Positivo'],['Razón corriente',xTxt(m.currentRatio),m.currentRatio==null?'Sin pasivos corrientes':m.currentRatio<1?'Por debajo de 1':'Cubre los pasivos corrientes'],['Prueba ácida',xTxt(m.quickRatio),'Sin contar inventarios'],['Deuda / patrimonio',xTxt(m.debtToEquity),'Apalancamiento financiero'],['Patrimonio / activos',pctTxt(m.equityRatio),'Autonomía financiera']].map(r=>[r[0],r[1],esc(r[2])]),{num:[1],caption:'Indicadores de balance'});
- return sec(`Situación patrimonial al ${dateTxt(M.range.effectiveEnd)}`,table(['Concepto','Cierre','Comparable','Variación'],stmtRows(L.map(x=>x[0]?x:['_','',x[2]].map((v,i)=>i===1?x[1]:v)),b,bp,{balance:true}),{num:[1,2,3],caption:'Balance general',cls:'ax-st'}),{lead:`Activos ${money(b.totalAssets)} = Pasivos ${money(b.totalLiabilities)} + Patrimonio ${money(b.equity)} · diferencia ${money(b.difference)}.`,aside:exportBtn('balance')})+sec('Indicadores de balance',ratios);
-}
-function statementCash(M){
- const f=M.st.cashFlow,fp=M.stP?.cashFlow;
- const row=(l,v,pv,cls='')=>Object.assign([esc(l),money(v),pv==null?'—':money(pv),pv==null?'—':money(v-pv)],{_cls:cls});
- const sub=(k,label)=>{const pm=new Map(fp?.lines[k]||[]);const keys=[...new Set([...f.lines[k].map(x=>x[0]),...(fp?.lines[k]||[]).map(x=>x[0])])];return keys.map(x=>row(x,(f.lines[k].find(y=>y[0]===x)||[0,0])[1],fp?(pm.get(x)||0):null))};
- const rows=[row('Efectivo al inicio',f.begin,fp?.begin,'is-sub'),Object.assign(['<span class="ax-st-head">Actividades de operación</span>','','',''],{_cls:'is-head'}),...sub('op'),row('Flujo de operación',f.operating,fp?.operating,'is-sub'),Object.assign(['<span class="ax-st-head">Actividades de inversión</span>','','',''],{_cls:'is-head'}),...sub('inv'),row('Flujo de inversión',f.investing,fp?.investing,'is-sub'),Object.assign(['<span class="ax-st-head">Actividades de financiación</span>','','',''],{_cls:'is-head'}),...sub('fin'),row('Flujo de financiación',f.financing,fp?.financing,'is-sub'),row('Efecto cambiario',f.fx,fp?.fx),row('Variación del efectivo',f.change,fp?.change,'is-sub'),row('Efectivo al cierre',f.end,fp?.end,'is-total'),row('CAPEX',f.capex,fp?.capex),row('Flujo de caja libre (operación − CAPEX)',f.freeCashFlow,fp?.freeCashFlow,'is-total')];
- const ind=M.st.indirect;
- return sec('Estado de flujo de efectivo',table(['Concepto','Período','Comparable','Variación'],rows,{num:[1,2,3],caption:'Flujo de efectivo (método directo)',cls:'ax-st'}),{lead:'Método directo a partir de los movimientos de efectivo registrados. Efecto cambiario: 0, todas las operaciones están en RD$.',aside:exportBtn('flujo')})+
-  sec('Conciliación con el resultado (método indirecto)',table(['Partida','Importe'],[...ind.rows.map(r=>[esc(r[0]),money(r[1])]),Object.assign(['Flujo de operación',money(ind.total)],{_cls:'is-total'})],{num:[1],caption:'Método indirecto'}),{lead:'Beneficio no es efectivo: esta tabla explica la diferencia.'});
-}
-function statementEquity(M){
- const q=M.st.equity;
- const rows=[['Patrimonio al inicio',q.open],['Aportes de capital',q.contributions],['Distribuciones a propietarios',-q.distributions],['Beneficio neto del período',q.netIncome],['Patrimonio al cierre',q.close]].map(([l,v],i,a)=>Object.assign([esc(l),money(v)],{_cls:i===a.length-1?'is-total':i===0?'is-sub':''}));
- const nci=M.st.balance.nci?sec('Participaciones no controladoras',table(['Concepto','Importe'],[['Al inicio',money(q.nciOpen)],['Al cierre',money(q.nciClose)],['Resultado atribuido en el período',money(M.st.income.nciIncome)]],{num:[1],caption:'Participaciones no controladoras'})):'';
- return sec('Estado de cambios en el patrimonio',table(['Movimiento','Importe'],rows,{num:[1],caption:'Cambios en el patrimonio'}),{lead:`Capital aportado al cierre ${money(M.st.balance.capital)} · resultados acumulados ${money(M.st.balance.retained)}.`})+nci;
-}
 function checksBlock(M){
  const c=M.st.checks;const ok=c.every(x=>x.ok);
  return sec('Conciliaciones automáticas',`<ul class="ax-checks">${c.map(x=>`<li class="${x.ok?'is-ok':'is-bad'}"><span aria-hidden="true">${x.ok?'✓':'!'}</span>${esc(x.name)} <strong>${x.ok?'RD$ 0,00':'diferencia '+money(x.diff)}</strong></li>`).join('')}</ul>`,{lead:ok?'Todos los estados cuadran entre sí al céntimo.':'Hay diferencias: revisa las incidencias de datos en Informes › Notas.'});
 }
 const exportBtn=k=>`<button type="button" class="ax-link" data-ax-export="${k}">Descargar CSV</button>`;
-function estados(M){const s=S.sub.estados;return s==='balance'?statementBalance(M):s==='flujo'?statementCash(M):s==='patrimonio'?statementEquity(M):statementIncome(M)}
 
 /* ───────── 3 · Consolidación ───────── */
 function consolidacion(M){
@@ -5892,14 +5829,8 @@ function consolidacion(M){
  const keys=[['Ingresos netos',s=>s.income.netRevenue],['Beneficio bruto',s=>s.income.grossProfit],['EBIT',s=>s.income.ebit],['Beneficio neto',s=>s.income.netIncome],['Activos totales',s=>s.balance.totalAssets],['Pasivos totales',s=>s.balance.totalLiabilities],['Patrimonio',s=>s.balance.equity],['Efectivo',s=>s.balance.cash]];
  const cols=['Concepto',...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
  const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>money(f(x.st))),money(sum),money(cons-sum),`<strong>${money(cons)}</strong>`]});
- const el=M.book.eliminations;
- const elTot=el.reduce((a,x)=>({r:a.r+x.revenue,c:a.c+x.cost,u:a.u+x.unrealized}),{r:0,c:0,u:0});
- const nameOf=id=>M.cos.find(c=>c.id===id)?.name||id;
- const inRange=el.filter(x=>x.date>=M.range.start&&x.date<=M.range.effectiveEnd);
- const elims=inRange.length?table(['Venta','Fecha','Vendedor → comprador','Ingreso eliminado','Costo','Beneficio no realizado'],inRange.slice(0,50).map(x=>[esc(x.sale),dateTxt(x.date),esc(nameOf(x.seller)+' → '+nameOf(x.buyer)),money(x.revenue),money(x.cost),money(x.unrealized)]),{num:[3,4,5],caption:'Operaciones intragrupo eliminadas'}):empty('No hay ventas intragrupo en el período.');
  return `<p class="ax-lede">El grupo no es la suma de sus empresas: se eliminan las ventas, costos, saldos y cobros entre ellas, y el beneficio que todavía no se ha realizado fuera del grupo.</p>
  ${sec('De la suma de empresas al consolidado',table(cols,rows,{num:cols.map((_,i)=>i).slice(1),caption:'Consolidación'}),{lead:'Columnas individuales antes de eliminaciones. Eliminaciones = consolidado − suma.',aside:exportBtn('consolidacion')})}
- ${sec('Operaciones intragrupo',elims,{lead:`Desde el inicio: ingresos eliminados ${money(elTot.r)}, costo ${money(elTot.c)}, beneficio no realizado ${money(elTot.u)}. Cuando el comprador no registró la compra, Öken genera su asiento espejo (inventario a precio intragrupo y cuenta por pagar) para no duplicar ni perder saldos.`})}
  ${linkEditor(M)}${participationEditor(M)}
  ${note('Gastos corporativos compartidos: Öken no los reparte automáticamente; regístralos en la empresa que los paga. Monedas: todas las empresas operan en RD$, sin conversión.')}`;
 }
@@ -6275,7 +6206,7 @@ function exportData(kind,el){
 }
 
 /* ───────── Render ───────── */
-const RENDER={panorama,estados,consolidacion,rendimiento,capital:capitalSec,comercial:comercialSec,escenarios,inteligencia,informes};
+const RENDER={consolidacion,rendimiento,capital:capitalSec,comercial:comercialSec,escenarios,inteligencia,informes};
 function nav(){
  const top=`<nav class="ax-nav" aria-label="Secciones de Analítica avanzada"><div class="ax-tabs" role="tablist">${SECTIONS.map(([id,l])=>`<button type="button" role="tab" id="ax-tab-${id}" aria-selected="${S.section===id}" aria-controls="ax-panel" tabindex="${S.section===id?0:-1}" data-ax-sec="${id}">${esc(l)}</button>`).join('')}</div><label class="ax-f ax-nav-m"><span>Sección</span><select id="ax-sec-select">${SECTIONS.map(([id,l])=>`<option value="${id}"${S.section===id?' selected':''}>${esc(l)}</option>`).join('')}</select></label></nav>`;
  const cur=SECTIONS.find(x=>x[0]===S.section),subs=cur?.[2];
