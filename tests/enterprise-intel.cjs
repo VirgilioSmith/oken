@@ -145,7 +145,7 @@ async function run() {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.goto(base + '/index.html?edicion=demo');
-      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v3') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
+      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v4') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
       await ready(p); await p.waitForSelector('#view-chora .home-co-figs');
       const data = await p.evaluate(async () => {
         const out = []; const r = dateRange();

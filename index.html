@@ -6698,7 +6698,7 @@ render();
 (function(){
 'use strict';
 if(typeof CHORA_DEMO==='undefined'||!CHORA_DEMO)return;
-const FLAG='oken.demo.group.v3',OFF='oken.demo.autoseed';
+const FLAG='oken.demo.group.v4',OFF='oken.demo.autoseed';
 const DAY=864e5;
 const pad=v=>String(v).padStart(2,'0');
 const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -6706,13 +6706,13 @@ const r2=v=>Math.round(v*100)/100;
 
 /* ── Grupo: mercados, nichos, especializaciones y empresas ── */
 function registryDemo(){
- const macros=[['m1','Equipamiento táctico y outdoor'],['m2','Tecnología móvil'],['m3','Alimentación y bebidas'],['m4','Salud y bienestar'],['m5','Ropa y deporte']].map(([id,name])=>({id,name,description:'Mercado de demostración',stage:'Activo'}));
- const niches=[['n1','m1','Accesorios tácticos'],['n2','m2','Teléfonos móviles'],['n3','m2','Accesorios para móviles'],['n4','m3','Café de especialidad'],['n5','m4','Suplementos nutricionales'],['n6','m5','Ropa deportiva'],['n7','m2','Gadgets de viaje']].map(([id,parent,name])=>({id,parent,name,description:'Nicho de demostración',stage:'Activo'}));
- const subs=[['s1','n1','Gorras tácticas'],['s2','n1','Mochilas y equipo táctico'],['s3','n2','Smartphones'],['s4','n3','Fundas y cargadores'],['s5','n4','Café en grano y molido'],['s6','n5','Proteínas y suplementos'],['s7','n6','Ropa para correr'],['s8','n7','Cargadores portátiles']].map(([id,parent,name])=>({id,parent,name,description:'Especialización de demostración',stage:'Activo'}));
- const companies=COMPANIES.map(c=>({id:c.id,name:c.name,participacion:c.own||100,nicheId:c.niche,subId:c.sub,stage:c.stage,description:c.description,customer:c.customer||'',need:c.need||'',emotion:c.emotion||'',promise:c.promise||'',evidence:c.evidence||'',next:c.next||'',sustain:c.sustain||'',shared:'',owner:c.owner||''}));
- const products=COMPANIES.flatMap(c=>(c.products||[]).slice(0,3).map((p,i)=>({id:'p-'+c.id+'-'+i,companyId:c.id,subId:c.sub,name:p[0],description:p[3]+' · '+p[4],price:p[1],targetStock:p[6]||40,stage:c.stage==='Operativa'?'En venta':'En validación'})));
- products.push({id:'p-horizonte-0',companyId:'demo-viaje',subId:'s8',name:'Batería de viaje 20 000 mAh',description:'Idea en estudio',price:2690,targetStock:30,stage:'Idea'});
- const resources=[{id:'r1',name:'Marketing compartido',area:'Marketing',companies:['base','demo-ruta'],description:'Campañas y contenidos tácticos para SSS Tactical y Ruta Táctica',stage:'En uso'},{id:'r2',name:'Logística de envíos',area:'Logística',companies:['demo-movil','demo-carga'],description:'Un solo mensajero para teléfonos y accesorios',stage:'En uso'},{id:'r3',name:'Contabilidad del grupo',area:'Finanzas',companies:COMPANIES.map(c=>c.id),description:'Cierre mensual común',stage:'Planificado'}];
+ const macros=[['m1','Equipamiento táctico y outdoor'],['m2','Tecnología móvil'],['m3','Alimentación y bebidas'],['m4','Salud y bienestar'],['m5','Ropa y deporte']].map(([id,name])=>({id,name,description:'Mercado de demostración: '+name.toLowerCase()+' en República Dominicana',stage:'Activo'}));
+ const niches=[['n1','m1','Accesorios tácticos'],['n2','m2','Teléfonos móviles'],['n3','m2','Accesorios para móviles'],['n4','m3','Café de especialidad'],['n5','m4','Suplementos nutricionales'],['n6','m5','Ropa deportiva'],['n7','m2','Gadgets de viaje']].map(([id,parent,name])=>({id,parent,name,description:'Nicho de demostración dentro del mercado: '+name.toLowerCase(),stage:'Activo'}));
+ const subs=[['s1','n1','Gorras tácticas'],['s2','n1','Mochilas y equipo táctico'],['s3','n2','Smartphones'],['s4','n3','Fundas y cargadores'],['s5','n4','Café en grano y molido'],['s6','n5','Proteínas y suplementos'],['s7','n6','Ropa para correr'],['s8','n7','Cargadores portátiles']].map(([id,parent,name])=>({id,parent,name,description:'Especialización de demostración: '+name.toLowerCase(),stage:'Activo'}));
+ const OWNERS=['Virgilio (director general)','Laura Peña','Marcos Díaz','Sara Gil','Tomás Rey','Inés Mora','Diego Luna','Paula Vega'];
+ const companies=COMPANIES.map((c0,i)=>({...c0,evidence:c0.evidence||'Ventas de prueba y comentarios de los primeros clientes',sustain:c0.sustain||'Proveedores locales y empaques reutilizables',next:c0.next||'Medir la recompra a 60 días',promise:c0.promise||'Calidad comprobada y entrega rápida',owner:c0.owner||OWNERS[i%OWNERS.length]})).map(c=>({id:c.id,name:c.name,participacion:c.own||100,nicheId:c.niche,subId:c.sub,stage:c.stage,description:c.description,customer:c.customer||'',need:c.need||'',emotion:c.emotion||'',promise:c.promise||'',evidence:c.evidence||'',next:c.next||'',sustain:c.sustain||'',shared:c.shared||'Marketing, logística y contabilidad del grupo',owner:c.owner||''}));
+ const products=COMPANIES.flatMap(c=>(c.products||[]).map((p,i)=>({id:'p-'+c.id+'-'+i,companyId:c.id,subId:c.sub,name:p[0],description:p[3]+' · '+p[4],price:p[1],targetStock:p[6]||40,stage:c.stage==='Operativa'?'En venta':'En validación'})));
+  const resources=[{id:'r1',name:'Marketing compartido',area:'Marketing',companies:['base','demo-ruta'],description:'Campañas y contenidos tácticos para SSS Tactical y Ruta Táctica',stage:'En uso'},{id:'r2',name:'Logística de envíos',area:'Logística',companies:['demo-movil','demo-carga'],description:'Un solo mensajero para teléfonos y accesorios',stage:'En uso'},{id:'r3',name:'Contabilidad del grupo',area:'Finanzas',companies:COMPANIES.map(c=>c.id),description:'Cierre mensual común',stage:'Planificado'}];
  return{version:1,companies,macros,niches,subs,products,resources};
 }
 
@@ -6767,7 +6767,13 @@ const COMPANIES=[
   suppliers:[['Confecciones Norte (ficticio)',15]],
   clients:[['Club de Corredores Malecón',1],['Sofía Reyes',0]],
   expenses:[['Diseño y muestras','Operativo',12000],['Publicidad','Marketing',9500]]},
- {id:'demo-viaje',name:'Horizonte',niche:'n7',sub:'s8',stage:'Idea',description:'Gadgets de viaje',customer:'Viajeros frecuentes',need:'Energía portátil',emotion:'Tranquilidad y libertad',promise:'Viajar sin interrupciones',next:'Probar interés y disposición a pagar'}
+ {id:'demo-viaje',name:'Horizonte',niche:'n7',sub:'s8',stage:'Validación',description:'Gadgets de viaje',customer:'Viajeros frecuentes',need:'Energía portátil',emotion:'Tranquilidad y libertad',promise:'Viajar sin interrupciones',next:'Probar interés y disposición a pagar',
+  corp:{capital:90000,assets:[],taxRate:0},
+  months:2,daily:1.2,growth:.9,lines:2,clientShare:.3,credit:.2,overdue:.2,
+  products:[['Batería de viaje 20 000 mAh','2690','1450','Energía','Energía',4,20,1],['Adaptador universal de enchufe','990','420','Adaptadores','Viaje',3,30,2],['Organizador de cables','590','220','Accesorios','Viaje',2,30,2],['Candado TSA','690','260','Accesorios','Seguridad',2,25,1]],
+  suppliers:[['Viajes Import (ficticio)',10]],
+  clients:[['Agencia de Viajes Sol Caribe',1],['Valeria Medina',0]],
+  expenses:[['Publicidad en redes','Marketing',8000],['Muestras y empaque','Operativo',5000]]}
 ];
 
 /* ── Generación de una empresa ── */
@@ -6781,7 +6787,9 @@ function generate(cfg,endIso){
   categoriasGastos:(typeof categories!=='undefined'?categories:['Operativo','Marketing','Logística','Nómina','Servicios Públicos','Mantenimiento','Software','Comisiones','Financiero','Otros']).slice(),
   settings:{fx:62,company:cfg.name,balanceInicial:0,stockMin:5,itbis:{activo:false,tasa:18},okenLeadDays:7},createdAt:new Date(start).toISOString(),demo:true};
  s.proveedores=cfg.suppliers.map(([nombre,plazo])=>({id:id('PRV'),nombre,plazo,contacto:'Proveedor de demostración'}));
- s.clientes=cfg.clients.map(([nombre,b2b,grupo])=>({id:id('CLI'),nombre,contacto:'Cliente de demostración',limite:b2b?150000:0,b2b:!!b2b,...(grupo?{grupoEmpresaId:grupo}:{})}));
+ const slug=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'');
+ const CONTACTS=['Ana','Luis','Carmen','Rafael','Patricia','Héctor','Yolanda','Ramón','Elena','Julio'];
+ s.clientes=cfg.clients.map(([nombre,b2b,grupo],i)=>({id:id('CLI'),nombre,contacto:b2b?CONTACTS[(i*3+short.length)%CONTACTS.length]+' (compras)':nombre,telefono:'809-555-'+String(1000+((i*731+short.charCodeAt(0)*17)%9000)).padStart(4,'0'),email:slug(nombre)+'@ejemplo.do',limite:b2b?150000:0,credito:b2b?150000:0,b2b:!!b2b,estado:'Activo',notas:b2b?'Cuenta empresarial ficticia · paga por transferencia':'Cliente frecuente ficticio',...(grupo?{grupoEmpresaId:grupo}:{})}));
  const prods=cfg.products.map(([nombre,precio,costo,categoria,grupo,weight,lot,maxQ],i)=>({id:id('PRD'),nombre,sku:'DEMO-'+short+'-'+pad(i+1),nicho:cfg.description,grupo,categoria,precio:+precio,costo:+costo,descuentoMax:10,minStock:Math.max(2,Math.round(lot/5)),activo:true,_w:weight,_lot:lot,_max:maxQ,_sup:i%s.proveedores.length}));
  const lots=new Map(prods.map(p=>[p.id,[]]));
  const buy=(p,dayIso,progress)=>{const q=Math.round(p._lot*(.8+rnd()*.5));const c={id:id('CMP'),productoId:p.id,fecha:dayIso,cantidad:q,cantidad_restante:q,costo:r2(p.costo*(1+.06*progress)*(.97+rnd()*.06)),moneda:'DOP',proveedor:s.proveedores[p._sup].nombre};s.compras.push(c);lots.get(p.id).push(c);return c};
@@ -6790,6 +6798,12 @@ function generate(cfg,endIso){
  const choose=()=>{let x=rnd()*totalW;for(const p of prods){x-=p._w;if(x<=0)return p}return prods[0]};
  const b2b=s.clientes.filter(c=>c.b2b),people=s.clientes.filter(c=>!c.b2b);
  const span=end-start.getTime();
+ /* Campañas y anuncios: cada una cubre una ventana del historial; las ventas de esa ventana pueden atribuirse a un anuncio. */
+ const CAMP=cfg.campaigns||[['Lanzamiento '+cfg.name,'Dar a conocer la marca',['Meta','Instagram']],['Temporada alta','Aumentar ventas de diciembre',['Google','Meta']],['Clientes frecuentes','Recompra de clientes actuales',['WhatsApp','Correo']]];
+ const nC=CAMP.length;
+ CAMP.forEach(([nombre,objetivo,plats],k)=>{const from=start.getTime()+span*k/nC,to=start.getTime()+span*(k+1)/nC;const c={id:id('MKT'),nombre,objetivo,estado:k===nC-1?'Activa':k===0?'Archivada':'Pausada',horas:20+Math.round(rnd()*60),notas:'Campaña de demostración',_from:iso(from),_to:iso(to),_ads:[]};s.campanas.push(c);plats.forEach((pl,j)=>{const a={id:id('ADS'),campanaId:c.id,nombre:nombre+' · '+pl+(j?' (variante)':''),estado:c.estado==='Activa'?'Activo':c.estado==='Pausada'?'Pausado':'Archivado',plataforma:pl,notas:'Anuncio de demostración'};s.anuncios.push(a);c._ads.push(a)})});
+ const campAt=dayIso=>s.campanas.find(c=>dayIso>=c._from&&dayIso<=c._to);
+ const RIDERS=['Mensajero Juan','Mensajero Pedro','Envío por agencia'];
  for(const p of prods)buy(p,iso(start.getTime()),0);
  for(let t=start.getTime();t<=end;t+=DAY){
   const dayIso=iso(t),d=new Date(t),wd=d.getDay(),progress=(t-start.getTime())/Math.max(span,1);
@@ -6822,7 +6836,10 @@ function generate(cfg,endIso){
    }else pagos.push({id:id('PAG'),fecha:dayIso,ts,monto:total,metodo});
    const paidC=pagos.reduce((a,x)=>a+Math.round(x.monto*100),0);
    const estado=paidC>=totalC?'Pagada':paidC>0?'Parcialmente pagada':'Pendiente de cobro';
-   s.ventas.push({id:vid,fecha:dayIso,ts,clienteId:client?.id||'',cliente:client?.nombre||'',detalle:det,total,costo_fifo:det.reduce((a,x)=>a+Math.round(x.costo_fifo*100),0)/100,costoEnvio:0,cobrado:paidC/100,metodoPago:metodo,pagos,estado,campanaId:'',anuncioId:'',is_agendada:false,estado_entrega:'Entregada',demo:true});
+   const camp=campAt(dayIso),attr=camp&&rnd()<.22?camp:null,ad=attr?pick(attr._ads):null;
+   const deliver=!!client&&rnd()<.3,dDay=t+(1+Math.floor(rnd()*3))*DAY,dIso=iso(dDay);
+   const entrega=!deliver?{is_agendada:false,estado_entrega:'Entregada'}:{is_agendada:true,fecha_entrega:dIso,hora_entrega:pad(9+Math.floor(rnd()*8))+':00',repartidor:pick(RIDERS),prioridad:rnd()<.2?'Alta':'Normal',estado_entrega:dIso<endIso?'Entregada':dIso===endIso?(rnd()<.5?'En ruta':'Pendiente'):'Pendiente'};
+   s.ventas.push({id:vid,fecha:dayIso,ts,clienteId:client?.id||'',cliente:client?.nombre||'',detalle:det,total,costo_fifo:det.reduce((a,x)=>a+Math.round(x.costo_fifo*100),0)/100,costoEnvio:0,cobrado:paidC/100,metodoPago:metodo,pagos,estado,campanaId:attr?.id||'',anuncioId:ad?.id||'',...entrega,demo:true});
    for(const x of det)for(const a of x.asignaciones)s.stockMovements.push({id:id('MOV'),fecha:dayIso,productoId:x.productoId,loteId:a.loteId,ventaId:vid,tipo:'Venta FIFO',cantidad:-a.cantidad,costo:a.costo});
   }
   /* Gastos: fijos el día 1 y el 15 (nómina en dos quincenas); variables a mitad de mes. */
@@ -6831,7 +6848,8 @@ function generate(cfg,endIso){
    const payroll=cat==='Nómina';
    if(payroll?(dom===1||dom===15):dom===(cat==='Marketing'||cat==='Comisiones'||cat==='Logística'?20:3)){
     const amount=r2((payroll?monto/2:monto)*(cat==='Marketing'||cat==='Comisiones'||cat==='Logística'?.8+rnd()*.4:1)*(1+.04*progress));
-    s.egresos.push({id:id('EGR'),fecha:dayIso,concepto:payroll?concepto+(dom===1?' · 1.ª quincena':' · 2.ª quincena'):concepto,categoria_gasto:cat,monto:amount,notas:'Gasto de demostración'});
+    const mc=cat==='Marketing'?campAt(dayIso):null,mad=mc?pick(mc._ads):null;
+    s.egresos.push({id:id('EGR'),fecha:dayIso,concepto:payroll?concepto+(dom===1?' · 1.ª quincena':' · 2.ª quincena'):concepto,categoria_gasto:cat,monto:amount,notas:'Gasto de demostración',...(mc?{campanaId:mc.id,anuncioId:mad.id,concepto:concepto+' · '+mc.nombre}:{})});
    }
   }
   if(rnd()<.015)s.egresos.push({id:id('EGR'),fecha:dayIso,concepto:pick(['Reparación de aire acondicionado','Mantenimiento de equipos','Pintura del local']),categoria_gasto:'Mantenimiento',monto:r2(2500+rnd()*9000),notas:'Gasto de demostración'});
@@ -6845,6 +6863,17 @@ function generate(cfg,endIso){
  if(K.dividend){const [monto,every,after]=K.dividend;for(let k=after;k<=cfg.months;k+=every)mk(addM(startIso,k).slice(0,8)+'28','distribucion',monto,'Dividendo a los socios');}
  if(K.taxRate){/* Anticipo mensual del impuesto sobre la renta: % de lo cobrado el mes anterior. */const byMonth=new Map();for(const v of s.ventas)for(const p of v.pagos)byMonth.set(p.fecha.slice(0,7),(byMonth.get(p.fecha.slice(0,7))||0)+p.monto);for(const [m,v] of byMonth){const due=addM(m+'-15',1);if(v>0)mk(due,'impuesto',v*K.taxRate,'Anticipo del impuesto sobre la renta ('+m+')');}}
  s.finanzasCorp=fc.sort((a,b)=>a.fecha<b.fecha?-1:1);
+ /* Agenda: actividades con clientes en los últimos 45 días y los próximos 30. */
+ s.agendaEventos=[];
+ const ACT=[['Llamada','Llamar para confirmar el próximo pedido'],['Seguimiento','Seguimiento de cotización enviada'],['Reunión','Reunión para presentar nuevos productos'],['Cobro','Recordar factura pendiente'],['Visita','Visita al cliente para tomar pedido']];
+ for(let k=-45;k<=30;k+=1+Math.floor(rnd()*3)){if(!s.clientes.length)break;const d0=end+k*DAY,c=pick(s.clientes),[tipo,titulo]=pick(ACT);s.agendaEventos.push({id:id('AGE'),tipo,fecha:iso(d0),hora:pad(9+Math.floor(rnd()*8))+':'+(rnd()<.5?'00':'30'),clienteId:c.id,contacto:c.contacto,telefono:c.telefono,titulo:titulo+' · '+c.nombre,estado:k<0?(rnd()<.85?'Completada':'Pendiente'):'Pendiente',notas:'Actividad de demostración',updatedAt:new Date(end).toISOString()});}
+ if(s.clientes.length){const c=s.clientes[0];s.agendaEventos.push({id:id('AGE'),tipo:'Llamada',fecha:endIso,hora:'10:00',clienteId:c.id,contacto:c.contacto,telefono:c.telefono,titulo:'Llamada de hoy · '+c.nombre,estado:'Pendiente',notas:'Actividad de demostración',updatedAt:new Date(end).toISOString()});}
+ /* Metas mensuales: objetivo cercano a lo vendido (algunos meses se cumplen y otros no), más el mes en curso y el siguiente. */
+ const byM=new Map();for(const v of s.ventas){const m=v.fecha.slice(0,7),e=byM.get(m)||{t:0,u:0};e.t+=v.total;e.u+=v.detalle.reduce((a,x)=>a+x.cantidad,0);byM.set(m,e)}
+ const months=[...byM.keys()].sort(),lastM=months[months.length-1];
+ s.metas=months.map((m,i)=>{const e=byM.get(m),f=m===lastM?1.05:.9+rnd()*.25,prev=i?byM.get(months[i-1]):e;const base=m===lastM?prev.t:e.t;return{id:id('OBJ'),periodo:m,tipo:'global',objetivo:Math.max(1000,Math.round(base*f/1000)*1000),unidades:Math.round((m===lastM?prev.u:e.u)*f)}});
+ if(lastM){const nx=addM(lastM+'-15',1).slice(0,7),e=byM.get(lastM);s.metas.push({id:id('OBJ'),periodo:nx,tipo:'global',objetivo:Math.round(e.t*1.15/1000)*1000||1000,unidades:Math.round(e.u*1.15)})}
+ for(const c of s.campanas){delete c._from;delete c._to;delete c._ads}
  for(const p of prods){delete p._w;delete p._lot;delete p._max;delete p._sup}
  s.catalogo=prods;
  s.audit.unshift({id:id('AUD'),fecha:new Date().toISOString(),action:'Datos de demostración generados',type:'demo',ref:cfg.id,extra:''});
@@ -6865,7 +6894,7 @@ function writeCompany(name,data){
   };
  });
 }
-function overlay(){const el=document.createElement('div');el.className='oken-demo-loading';el.setAttribute('role','status');el.innerHTML='<div><strong>Preparando la demostración…</strong><span>Creando 8 empresas ficticias con 14 meses de ventas, compras y gastos.</span></div>';document.body.append(el);return el}
+function overlay(){const el=document.createElement('div');el.className='oken-demo-loading';el.setAttribute('role','status');el.innerHTML='<div><strong>Preparando la demostración…</strong><span>Creando 8 empresas ficticias con ventas, compras, gastos, clientes, campañas, agenda, metas y finanzas.</span></div>';document.body.append(el);return el}
 
 async function seedGroup(){
  const el=overlay();

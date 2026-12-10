@@ -25,7 +25,7 @@ async function openDemo(browser, viewport) {
   const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 768, serviceWorkers: 'block', acceptDownloads: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(p.baseURL || globalThis.BASE + '/index.html?edicion=demo');
-  await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v3') && window.OkenAnalytics && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 90000 });
+  await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v4') && window.OkenAnalytics && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 90000 });
   await p.waitForTimeout(600);
   await p.evaluate(() => go('analitica-grupo'));
   await p.waitForSelector('#view-inteligencia .ax-page', { timeout: 30000 });
@@ -39,9 +39,9 @@ async function run() {
   try {
     const { ctx, p, errs } = await openDemo(browser, { width: 1440, height: 900 });
 
-    await check('grupo · 7 empresas con datos, 1 vínculo intragrupo y sin incidencias', async () => {
+    await check('grupo · 8 empresas con datos, 1 vínculo intragrupo y sin incidencias', async () => {
       const m = await p.evaluate(() => { const M = OkenAnalytics.build(OkenEnterprise.groupRows()); return { n: M.cos.length, links: M.links.length, issues: M.book.issues.length }; });
-      assert.deepEqual(m, { n: 7, links: 1, issues: 0 });
+      assert.deepEqual(m, { n: 8, links: 1, issues: 0 });
     });
 
     // Conciliaciones del motor para cada empresa y para el grupo, en todos los tipos de período.
