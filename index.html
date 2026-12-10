@@ -4191,8 +4191,8 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .ax-tm{position:relative;height:260px;border-radius:12px;overflow:hidden}
 :root:root body:not(#ok-x) .ax-tm-c{position:absolute;box-shadow:inset 0 0 0 1px var(--d-surface);display:flex;align-items:flex-end;padding:10px;color:#fff;overflow:hidden}
 :root:root body:not(#ok-x) .ax-tm-c span{display:flex;flex-direction:column;padding:4px 7px;border-radius:6px;background:rgba(0,0,0,.62);color:#fff;font:600 12.5px/1.25 var(--d-font)}
-:root:root body:not(#ok-x) .ax-tm-c :is(span,b){color:#fff!important}
-:root:root body:not(#ok-x) .ax-tm-c b{font:700 16px/1.2 var(--d-font)}
+:root:root body:not(#ok-x) .ax-page .ax-tm .ax-tm-c>span,:root:root body:not(#ok-x) .ax-page .ax-tm .ax-tm-c .ax-tm-p{color:#fff!important}
+:root:root body:not(#ok-x) .ax-tm-c .ax-tm-p{font:700 16px/1.2 var(--d-font);font-style:normal}
 :root:root body:not(#ok-x) .ax-hm th,:root:root body:not(#ok-x) .ax-hm td{padding:9px 10px;border-bottom:1px solid var(--d-border);text-align:center;white-space:nowrap;font:500 12.5px/1 var(--d-font)}
 :root:root body:not(#ok-x) .ax-hm thead th{color:var(--d-muted);background:var(--d-subtle);font-weight:600}
 :root:root body:not(#ok-x) .ax-hm tbody th{text-align:left;position:sticky;left:0;background:var(--d-surface);font-weight:600}
@@ -5661,7 +5661,7 @@ function treemap(items,title){
  /* Algoritmo de franjas alternas: divide el área restante en horizontal/vertical. */
  let x=0,y=0,w=100,h=100,left=t;const cells=[];
  pos.forEach((it,i)=>{const share=it.value/left;if(i===pos.length-1){cells.push({...it,x,y,w,h});return}if(w>=h){const cw=w*share;cells.push({...it,x,y,w:cw,h});x+=cw;w-=cw}else{const ch=h*share;cells.push({...it,x,y,w,h:ch});y+=ch;h-=ch}left-=it.value;});
- return `<figure class="ax-chart"><div class="ax-tm" role="img" aria-label="${esc(title)}">${cells.map(c=>`<div class="ax-tm-c" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${c.dot||'var(--v1)'}"${tip(c.label+': '+money(c.value)+' · '+pctTxt(c.value/t*100))}>${c.w*c.h>(innerWidth<761?600:220)?`<span>${esc(c.label)}<b>${pctTxt(c.value/t*100,0)}</b></span>`:''}</div>`).join('')}</div><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación'],pos.map(c=>[esc(c.label),money(c.value),pctTxt(c.value/t*100)]),{num:[1,2],caption:title})}</details></figure>`;
+ return `<figure class="ax-chart"><div class="ax-tm" role="img" aria-label="${esc(title)}">${cells.map(c=>`<div class="ax-tm-c" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${c.dot||'var(--v1)'}"${tip(c.label+': '+money(c.value)+' · '+pctTxt(c.value/t*100))}>${c.w*c.h>(innerWidth<761?600:220)?`<span>${esc(c.label)}<i class="ax-tm-p">${pctTxt(c.value/t*100,0)}</i></span>`:''}</div>`).join('')}</div><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación'],pos.map(c=>[esc(c.label),money(c.value),pctTxt(c.value/t*100)]),{num:[1,2],caption:title})}</details></figure>`;
 }
 /* Matriz crecimiento × margen (dispersión). Máximo tres colores por regla del sistema: aquí la identidad va en la etiqueta. */
 function matrix(points,title,{xLabel,yLabel}){
