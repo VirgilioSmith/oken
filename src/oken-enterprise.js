@@ -108,7 +108,7 @@ const periodName=()=>{try{return doc.querySelector('#period-select')?.selectedOp
 const bar=(v,max)=>`<span class="ent-bar" aria-hidden="true"><i style="width:${max>0?Math.max(2,Math.round(100*Math.max(0,v)/max)):0}%"></i></span>`;
 
 /* ───────── 4 · Ventas y cobros (sustituye al punto de venta y a Caja) ───────── */
-let salesTab='registro',salesQuery='';
+let salesTab='registro',salesQuery='',salesLimit=50;
 function renderSales(){
  const root=doc.getElementById('view-ventas');if(!root||!state)return;
  const r=dateRange(),t=totals(state,r),pending=receivables(state).sort((a,b)=>b.age-a.age),pendingC=pending.reduce((a,x)=>a+x.due,0);
@@ -118,8 +118,8 @@ function renderSales(){
  const body=salesTab==='cobros'
   ?(pending.length?tableOf(['Fecha','Documento','Cliente','Antigüedad','Saldo',''],pending.map(({s,due,age})=>[dateText(s.fecha),`<strong>${esc(s.id.slice(0,15))}</strong>`,esc(s.cliente||'Consumidor final'),`${intTxt(age)} días${age>30?' <span class="ent-flag">Vencida</span>':''}`,money(due),`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(s.id)}">Registrar cobro</button>`]),{caption:'Cartera por cobrar',numeric:[4]}):empty('No hay facturas con saldo pendiente.'))
   :`<label class="ent-search"><span class="ent-sr">Buscar ventas</span>${ICO('search')}<input type="search" id="ent-sales-q" placeholder="Buscar por cliente, documento o estado" value="${esc(salesQuery)}" autocomplete="off"></label>
-   ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,200).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?` <button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
-   ${list.length>200?`<p class="ent-note">Se muestran las 200 más recientes. Exporta el CSV para ver todas.</p>`:''}`;
+   ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,salesLimit).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<span class="ent-acts"><button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}</span>`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
+   ${list.length>salesLimit?`<div class="ent-more"><span>${intTxt(Math.min(salesLimit,list.length))} de ${intTxt(list.length)} ventas</span><button type="button" class="ent-btn" data-ent="sales-more">Mostrar ${intTxt(Math.min(50,list.length-salesLimit))} más</button></div>`:''}`;
  root.innerHTML=`<div class="ent-page">${pageHead('Ventas y cobros',{actions:btn('Exportar CSV','data-action="export-sales"')+btn(ICO('plus')+'<span>Registrar venta</span>','data-ent="new-sale"',true)})}
   <div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>
   <div class="ent-tabs" role="tablist" aria-label="Ventas">${tabs.map(([id,l])=>`<button type="button" role="tab" id="ent-st-${id}" aria-selected="${salesTab===id}" aria-controls="ent-sales-panel" data-ent-sales-tab="${id}">${l}${id==='cobros'&&pending.length?` <span class="ent-count">${pending.length}</span>`:''}</button>`).join('')}</div>
@@ -182,7 +182,8 @@ go=function(id,...rest){
 doc.addEventListener('click',e=>{
  const t=e.target.closest('[data-ent],[data-ent-sales-tab],[data-ent-scope],[data-ent-open],[data-ent-go]');if(!t)return;
  if(t.dataset.ent==='new-sale'){openSaleForm();return}
- if(t.dataset.entSalesTab){salesTab=t.dataset.entSalesTab;renderSales();doc.getElementById('ent-st-'+salesTab)?.focus();return}
+ if(t.dataset.ent==='sales-more'){salesLimit+=50;renderSales();return}
+ if(t.dataset.entSalesTab){salesTab=t.dataset.entSalesTab;salesLimit=50;renderSales();doc.getElementById('ent-st-'+salesTab)?.focus();return}
   if(t.dataset.entScope){scope=t.dataset.entScope;renderIntel();if(window.OkenNav)OkenNav.render();return}
  if(t.dataset.entOpen){openCompanyAt(t.dataset.entOpen,'inteligencia');return}
  if(t.dataset.entGo){const g=t.dataset.entGo;if(g.startsWith('view:'))go(g.slice(5));else if(g.startsWith('open:'))openCompanyAt(g.slice(5),'dashboard');else if(g.startsWith('inteligencia-')){renderIntel();}}
@@ -193,7 +194,7 @@ function openCompanyAt(id,route){
 }
 /* Teclado en pestañas: flechas izquierda/derecha */
 doc.addEventListener('keydown',e=>{const tab=e.target.closest?.('.ent-tabs [role=tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const all=[...tab.parentElement.querySelectorAll('[role=tab]')];let i=all.indexOf(tab);i=e.key==='Home'?0:e.key==='End'?all.length-1:(i+(e.key==='ArrowRight'?1:-1)+all.length)%all.length;all[i].click();});
-doc.addEventListener('input',e=>{if(e.target.id==='ent-sales-q'){salesQuery=e.target.value;const pos=e.target.selectionStart;renderSales();const q=doc.getElementById('ent-sales-q');if(q){q.focus();q.setSelectionRange(pos,pos)}}});
+doc.addEventListener('input',e=>{if(e.target.id==='ent-sales-q'){salesQuery=e.target.value;salesLimit=50;const pos=e.target.selectionStart;renderSales();const q=doc.getElementById('ent-sales-q');if(q){q.focus();q.setSelectionRange(pos,pos)}}});
 /* Cambiar el período vuelve a dibujar la analítica (los datos de otras empresas ya están en memoria). */
 doc.addEventListener('change',e=>{if(e.target.id==='period-select'&&view==='inteligencia')setTimeout(renderIntel,0)});
 /* Registrar operación: la venta abre el formulario empresarial. */

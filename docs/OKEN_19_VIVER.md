@@ -198,3 +198,17 @@ Para cumplir WCAG, la tabla desplazable recibe `tabindex="0"`, `role="region"` y
 - **Verificación:**
   - 6/6 suites en verde y auditoría completa con 0 hallazgos.
   - En `enterprise-intel`, la comprobación de Ventas ahora abre Ventas antes de elegir el período, porque el selector ya no se muestra en Informes.
+
+## 14. Öken 19.9 · Inventario y Ventas
+
+- **Inventario · Detalle de inventario:** pasa de 10 a 7 columnas. Se quitan:
+  - «Costo prom.» y «PVP unit.» como columnas: pasan a ser un dato secundario («c/u») bajo «Valor FIFO» y «Venta potencial»;
+  - el nicho repetido bajo la categoría;
+  - el botón «Detalle ↗», porque el nombre del producto ya abre el mismo detalle.
+
+  Las cifras ya no se parten en dos líneas («RD$» arriba y el número abajo).
+- **Inventario en móvil:** las tarjetas tenían una altura fija de 42 px por campo y el dato secundario se montaba sobre la etiqueta siguiente; ahora cada campo crece con su contenido.
+- **Ventas · Registro:** muestra 50 ventas y un botón «Mostrar 50 más», con el contador «50 de 126 ventas». Antes dibujaba hasta 200 filas: la página medía ~5 900 px a 1440 y ahora ~2 800. La búsqueda y el cambio de pestaña vuelven a 50.
+- **Ventas · acciones:** «Ver» y «Cobrar» quedan separados; antes se leían como «Ver Cobrar».
+- Sin cambios en datos ni cálculos.
+- **Verificación:** 6/6 suites y auditoría completa con 0 hallazgos.

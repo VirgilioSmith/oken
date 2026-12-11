@@ -1315,7 +1315,7 @@ function eb5InvCategories(all,selected){
   return `<section class="eb5-card eb5-category-panel"><div class="eb5-card-head"><div><span class="eb5-tiny-label">COMPOSICIÓN DEL INVENTARIO</span><h3>Stock por categoría</h3><p>Haz clic para filtrar el detalle y consultar el Kardex correspondiente.</p></div><span class="eb5-soft-tag">${groups.length} categorías</span></div><div class="eb5-categories">${groups.length?groups.map(c=>`<button type="button" class="eb5-category ${eb5InvFilter.categoria===c.name?'active':''}" data-eb-action="inv-category" data-value="${safe(c.name)}"><div class="eb5-category-title"><strong>${safe(c.name)}</strong><small>${c.n} SKU · ${eb5Num(c.units)} uds.</small></div><div class="eb5-category-money"><b>${mon(c.value)}</b><small>A PVP: ${mon(c.pvp)}</small></div><div class="eb5-prog"><i style="width:${(100*c.value/mx).toFixed(1)}%"></i></div></button>`).join(''):eb5NoRows('No hay categorías','Crea un producto para empezar.')}</div></section>`;
 }
 function eb5InvRows(items){
-  return items.map(p=>{const pvp=p.qty*n(p.precio),unitCost=p.qty?p.value/p.qty:0,margin=pvp-p.value;return `<tr><td><button type="button" class="eb5-tablelink" data-eb-action="inv-product" data-id="${safe(p.id)}"><span class="eb5-product-monogram">${safe(p.nombre.slice(0,2).toUpperCase())}</span><span><strong>${safe(p.nombre)}</strong><small>${safe(p.sku||'Sin SKU')} · ${safe(p.marca||p.grupo||'')}</small></span></button></td><td><span class="eb5-cat-pill">${safe(p.categoria||'Sin categoría')}</span><small class="eb5-table-sub">${safe(p.nicho||'General')}</small></td><td class="num"><b>${eb5Num(p.qty)}</b><small class="eb5-table-sub">Mín. ${eb5Num(p.minStock)}</small></td><td class="num">${mon(unitCost)}</td><td class="num"><strong>${mon(p.value)}</strong></td><td class="num">${mon(p.precio)}</td><td class="num"><strong>${mon(pvp)}</strong></td><td class="num"><span class="${margin>=0?'eb5-positive':'eb5-negative'}">${mon(margin)}</span></td><td><span class="eb5-status ${p.qty<=n(p.minStock)?'warn':'ok'}">${p.qty===0?'Sin stock':p.qty<=n(p.minStock)?'Crítico':'Disponible'}</span></td><td><button class="eb5-tiny-button" data-eb-action="inv-product" data-id="${safe(p.id)}">Detalle ↗</button></td></tr>`}).join('');
+  return items.map(p=>{const pvp=p.qty*n(p.precio),unitCost=p.qty?p.value/p.qty:0,margin=pvp-p.value;return `<tr><td><button type="button" class="eb5-tablelink" data-eb-action="inv-product" data-id="${safe(p.id)}"><span class="eb5-product-monogram">${safe(p.nombre.slice(0,2).toUpperCase())}</span><span><strong>${safe(p.nombre)}</strong><small>${safe(p.sku||'Sin SKU')}</small></span></button></td><td><span class="eb5-cat-pill">${safe(p.categoria||'Sin categoría')}</span></td><td class="num"><b>${eb5Num(p.qty)}</b><small class="eb5-table-sub">Mín. ${eb5Num(p.minStock)}</small></td><td class="num"><strong>${mon(p.value)}</strong><small class="eb5-table-sub">${mon(unitCost)} c/u</small></td><td class="num"><strong>${mon(pvp)}</strong><small class="eb5-table-sub">${mon(p.precio)} c/u</small></td><td class="num"><span class="${margin>=0?'eb5-positive':'eb5-negative'}">${mon(margin)}</span></td><td><span class="eb5-status ${p.qty<=n(p.minStock)?'warn':'ok'}">${p.qty===0?'Sin stock':p.qty<=n(p.minStock)?'Crítico':'Disponible'}</span></td></tr>`}).join('');
 }
 function eb5InvDetail(scope){
   const f=eb5InvFilter,seen=scope.selectedIds,filtered=scope.selected;
@@ -1327,7 +1327,7 @@ function eb5InvDetail(scope){
     const lots=state.compras.filter(c=>seen.has(c.productoId)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
     return `<section class="eb5-card"><div class="eb5-card-head"><div><span class="eb5-tiny-label">COSTOS HISTÓRICOS</span><h3>Lotes de compra · FIFO</h3><p>Cantidad original, unidades consumidas y valor restante a costo real.</p></div>${eb5Btn('↓ CSV','inv-export','ghost')}</div><div class="eb5-scroll"><table class="eb5-table"><thead><tr><th>Recepción</th><th>Artículo</th><th>Categoría</th><th>Proveedor</th><th class="num">Inicial</th><th class="num">Consumidas</th><th class="num">Restante</th><th class="num">Costo unit.</th><th class="num">Valorización</th></tr></thead><tbody>${lots.map(x=>{const p=product(x.productoId);return `<tr><td>${dateText(x.fecha)}<small class="eb5-table-sub eb5-mono">${safe(x.id.slice(0,14))}</small></td><td><strong>${safe(p?.nombre||'Producto histórico')}</strong></td><td>${safe(p?.categoria||'—')}</td><td>${safe(x.proveedor||x.origen||'—')}</td><td class="num">${eb5Num(x.cantidad)}</td><td class="num">${eb5Num(n(x.cantidad)-n(x.cantidad_restante))}</td><td class="num"><b>${eb5Num(x.cantidad_restante)}</b></td><td class="num">${mon(x.costo)}</td><td class="num"><strong>${mon(n(x.cantidad_restante)*n(x.costo))}</strong></td></tr>`}).join('')||`<tr><td colspan="9">${eb5NoRows('Sin lotes','No hay recepciones para los artículos filtrados.')}</td></tr>`}</tbody></table></div></section>`;
   }
-  return `<section class="eb5-card eb5-inv-tablecard"><div class="eb5-card-head"><div><span class="eb5-tiny-label">MAESTRO DE EXISTENCIAS</span><h3>Detalle de inventario</h3><p>${filtered.length} de ${scope.all.length} referencias · Abre un producto para consultar costos y lotes.</p></div><div class="eb5-head-actions">${eb5Btn('↓ CSV','inv-export','ghost')}${eb5Btn('＋ Ajustar stock','inv-adjust','ghost')}</div></div><div class="eb5-scroll"><table class="eb5-table"><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th class="num">Costo prom.</th><th class="num">Valor FIFO</th><th class="num">PVP unit.</th><th class="num">Venta potencial</th><th class="num">Margen potencial</th><th>Estado</th><th></th></tr></thead><tbody>${eb5InvRows(filtered)||`<tr><td colspan="10">${eb5NoRows('No hay productos','Cambia los filtros o registra inventario nuevo.')}</td></tr>`}</tbody></table></div></section>`;
+  return `<section class="eb5-card eb5-inv-tablecard"><div class="eb5-card-head"><div><span class="eb5-tiny-label">MAESTRO DE EXISTENCIAS</span><h3>Detalle de inventario</h3><p>${filtered.length} de ${scope.all.length} referencias · Abre un producto para consultar costos y lotes.</p></div><div class="eb5-head-actions">${eb5Btn('↓ CSV','inv-export','ghost')}${eb5Btn('＋ Ajustar stock','inv-adjust','ghost')}</div></div><div class="eb5-scroll"><table class="eb5-table"><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th class="num">Valor FIFO</th><th class="num">Venta potencial</th><th class="num">Margen potencial</th><th>Estado</th></tr></thead><tbody>${eb5InvRows(filtered)||`<tr><td colspan="7">${eb5NoRows('No hay productos','Cambia los filtros o registra inventario nuevo.')}</td></tr>`}</tbody></table></div></section>`;
 }
 function eb5RenderInventario(){
   const scope=eb5InvScope(),{all,selected,intermediate}=scope,qty=sum(all,p=>p.qty),cost=sum(all,p=>p.value),retail=sum(all,p=>p.qty*n(p.precio)),gross=retail-cost,critical=all.filter(p=>p.activo!==false&&p.qty<=n(p.minStock)),filterCost=sum(selected,p=>p.value),filterPvp=sum(selected,p=>p.qty*n(p.precio));
@@ -4856,6 +4856,21 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .ent-row:not(#rf){grid-template-columns:auto minmax(0,1fr) 18px}
 :root:root body:not(#ok-x) .ent-row:not(#rf)>span:first-child{white-space:nowrap}
 :root:root body:not(#ok-x) .ent-row:not(#rf) small{min-width:0}
+
+/* ── Öken 19.9 · Tablas operativas sin cifras partidas ── */
+:root:root body:not(#ok-x) .eb5-table:not(#rf) :is(td,th).num{white-space:nowrap}
+:root:root body:not(#ok-x) .eb5-table:not(#rf) td.num .eb5-table-sub{display:block;white-space:nowrap}
+:root:root body:not(#ok-x) .eb5-table:not(#rf) .eb5-tablelink strong{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;display:block}
+:root:root body:not(#ok-x) .eb5-table:not(#rf) td .eb5-table-sub{white-space:nowrap}
+:root:root body:not(#ok-x) .eb5-scroll{overflow-x:auto}
+/* Ventas: acciones separadas y paginación */
+:root:root body:not(#ok-x) .ent-acts{display:inline-flex;gap:14px;align-items:center;white-space:nowrap}
+:root:root body:not(#ok-x) .ent-more{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px 2px;font:500 13px/1.3 var(--d-font);color:var(--d-muted)}
+/* Inventario en tarjetas (móvil): la cifra y su detalle van juntos en la columna de valores */
+@media (max-width:760px){
+ :root:root body:not(#ok-x) .eb5-table:not(#rf) tbody td{height:auto!important;min-height:0!important}
+ :root:root body:not(#ok-x) .eb5-table:not(#rf) td .eb5-table-sub{white-space:normal}
+}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -5519,7 +5534,7 @@ const periodName=()=>{try{return doc.querySelector('#period-select')?.selectedOp
 const bar=(v,max)=>`<span class="ent-bar" aria-hidden="true"><i style="width:${max>0?Math.max(2,Math.round(100*Math.max(0,v)/max)):0}%"></i></span>`;
 
 /* ───────── 4 · Ventas y cobros (sustituye al punto de venta y a Caja) ───────── */
-let salesTab='registro',salesQuery='';
+let salesTab='registro',salesQuery='',salesLimit=50;
 function renderSales(){
  const root=doc.getElementById('view-ventas');if(!root||!state)return;
  const r=dateRange(),t=totals(state,r),pending=receivables(state).sort((a,b)=>b.age-a.age),pendingC=pending.reduce((a,x)=>a+x.due,0);
@@ -5529,8 +5544,8 @@ function renderSales(){
  const body=salesTab==='cobros'
   ?(pending.length?tableOf(['Fecha','Documento','Cliente','Antigüedad','Saldo',''],pending.map(({s,due,age})=>[dateText(s.fecha),`<strong>${esc(s.id.slice(0,15))}</strong>`,esc(s.cliente||'Consumidor final'),`${intTxt(age)} días${age>30?' <span class="ent-flag">Vencida</span>':''}`,money(due),`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(s.id)}">Registrar cobro</button>`]),{caption:'Cartera por cobrar',numeric:[4]}):empty('No hay facturas con saldo pendiente.'))
   :`<label class="ent-search"><span class="ent-sr">Buscar ventas</span>${ICO('search')}<input type="search" id="ent-sales-q" placeholder="Buscar por cliente, documento o estado" value="${esc(salesQuery)}" autocomplete="off"></label>
-   ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,200).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?` <button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
-   ${list.length>200?`<p class="ent-note">Se muestran las 200 más recientes. Exporta el CSV para ver todas.</p>`:''}`;
+   ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,salesLimit).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<span class="ent-acts"><button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}</span>`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
+   ${list.length>salesLimit?`<div class="ent-more"><span>${intTxt(Math.min(salesLimit,list.length))} de ${intTxt(list.length)} ventas</span><button type="button" class="ent-btn" data-ent="sales-more">Mostrar ${intTxt(Math.min(50,list.length-salesLimit))} más</button></div>`:''}`;
  root.innerHTML=`<div class="ent-page">${pageHead('Ventas y cobros',{actions:btn('Exportar CSV','data-action="export-sales"')+btn(ICO('plus')+'<span>Registrar venta</span>','data-ent="new-sale"',true)})}
   <div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>
   <div class="ent-tabs" role="tablist" aria-label="Ventas">${tabs.map(([id,l])=>`<button type="button" role="tab" id="ent-st-${id}" aria-selected="${salesTab===id}" aria-controls="ent-sales-panel" data-ent-sales-tab="${id}">${l}${id==='cobros'&&pending.length?` <span class="ent-count">${pending.length}</span>`:''}</button>`).join('')}</div>
@@ -5593,7 +5608,8 @@ go=function(id,...rest){
 doc.addEventListener('click',e=>{
  const t=e.target.closest('[data-ent],[data-ent-sales-tab],[data-ent-scope],[data-ent-open],[data-ent-go]');if(!t)return;
  if(t.dataset.ent==='new-sale'){openSaleForm();return}
- if(t.dataset.entSalesTab){salesTab=t.dataset.entSalesTab;renderSales();doc.getElementById('ent-st-'+salesTab)?.focus();return}
+ if(t.dataset.ent==='sales-more'){salesLimit+=50;renderSales();return}
+ if(t.dataset.entSalesTab){salesTab=t.dataset.entSalesTab;salesLimit=50;renderSales();doc.getElementById('ent-st-'+salesTab)?.focus();return}
   if(t.dataset.entScope){scope=t.dataset.entScope;renderIntel();if(window.OkenNav)OkenNav.render();return}
  if(t.dataset.entOpen){openCompanyAt(t.dataset.entOpen,'inteligencia');return}
  if(t.dataset.entGo){const g=t.dataset.entGo;if(g.startsWith('view:'))go(g.slice(5));else if(g.startsWith('open:'))openCompanyAt(g.slice(5),'dashboard');else if(g.startsWith('inteligencia-')){renderIntel();}}
@@ -5604,7 +5620,7 @@ function openCompanyAt(id,route){
 }
 /* Teclado en pestañas: flechas izquierda/derecha */
 doc.addEventListener('keydown',e=>{const tab=e.target.closest?.('.ent-tabs [role=tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const all=[...tab.parentElement.querySelectorAll('[role=tab]')];let i=all.indexOf(tab);i=e.key==='Home'?0:e.key==='End'?all.length-1:(i+(e.key==='ArrowRight'?1:-1)+all.length)%all.length;all[i].click();});
-doc.addEventListener('input',e=>{if(e.target.id==='ent-sales-q'){salesQuery=e.target.value;const pos=e.target.selectionStart;renderSales();const q=doc.getElementById('ent-sales-q');if(q){q.focus();q.setSelectionRange(pos,pos)}}});
+doc.addEventListener('input',e=>{if(e.target.id==='ent-sales-q'){salesQuery=e.target.value;salesLimit=50;const pos=e.target.selectionStart;renderSales();const q=doc.getElementById('ent-sales-q');if(q){q.focus();q.setSelectionRange(pos,pos)}}});
 /* Cambiar el período vuelve a dibujar la analítica (los datos de otras empresas ya están en memoria). */
 doc.addEventListener('change',e=>{if(e.target.id==='period-select'&&view==='inteligencia')setTimeout(renderIntel,0)});
 /* Registrar operación: la venta abre el formulario empresarial. */
