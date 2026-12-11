@@ -30,3 +30,20 @@ archivo y volver a ejecutar `node tools/build.cjs`.
 - Modo oscuro y negro con sus propios valores de la tarjeta principal.
 
 Capturas: `docs/oken20/inicio-claro.png`, `docs/oken20/inicio-oscuro.png`.
+
+## Öken 20.1 · Estrategia y Ventas y cobros
+
+| Zona | Cambio |
+| --- | --- |
+| Estrategia · cifras | Seis fichas separadas con número grande; «Estrategia definida» destacada en verde. |
+| Organigrama | Nodo Grupo en verde profundo. Nichos en verde suave con filete de acento (antes verde sólido). Especializaciones en blanco con punto de acento. Empresas como tarjetas con avatar verde. Leyenda actualizada. |
+| Posición y propuesta | De filas densas a una cuadrícula de tarjetas por empresa: nombre, ruta y etapa arriba, «Editar» a la derecha, y Cliente objetivo / Propuesta de valor / Próxima validación separados. |
+| Ventas · pestañas | Control segmentado (Registro / Por cobrar). |
+| Ventas · tabla | Estado en píldora con punto (Pagada en verde, Pendiente/Parcial en ámbar, Anulada atenuada). «Ver» y «Cobrar» como botones; «Cobrar» en color de acento. Fila resaltada al pasar el cursor. |
+| Ventas · buscador | Campo con fondo propio y ancho máximo de 440 px. |
+| Cifras de empresa | Se quitó la marca de acento de la esquina (en la captura parecía una línea suelta). |
+
+Objetivos táctiles: pestañas y acciones a 44 px por debajo de 1024 px (la auditoría
+marcó 36 px en la primera versión y se corrigió).
+
+Capturas: `docs/oken20/estrategia-organigrama.png`, `docs/oken20/estrategia-tarjetas.png`, `docs/oken20/ventas-oscuro.png`.
