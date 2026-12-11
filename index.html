@@ -2195,17 +2195,17 @@ function overview(){
  /* Öken 19.5 · «Tus empresas» como tabla con una columna por empresa (como «De la suma de empresas al consolidado») */
  const sorted=d.rows.slice().sort((a,b)=>(b.t?.collected||0)-(a.t?.collected||0));
  const coHead=x=>`<th scope="col" class="home-co" title="${e(lineage(x.c).join(' › ')||'Sin mercado asignado')}"><span class="home-co-name">${e(x.c.name)}</span></th>`;
- const cell=(x,f,cls='')=>`<td class="home-num ${cls}">${x.ok?f(x):`<span class="home-co-missing">${x.s?'—':'…'}</span>`}</td>`;
+ const nr=v=>cMoney(v).replace(/RD\$\s?/,'');const cell=(x,f,cls='')=>`<td class="home-num ${cls}">${x.ok?f(x):`<span class="home-co-missing">${x.s?'—':'…'}</span>`}</td>`;
  const shareOf=x=>totalInc?Math.max(0,x.t.collected)/totalInc*100:0;
  const rowsDef=[
-  ['Ingresos',x=>cell(x,y=>cMoney(y.t.collected)),`<td class="home-num">${cMoney(d.cur.collected)}</td>`],
-  ['Egresos',x=>cell(x,y=>cMoney(y.t.spent)),`<td class="home-num">${cMoney(d.cur.spent)}</td>`],
-  ['Neto',x=>cell(x,y=>cMoney(y.t.net),x.ok&&x.t.net<0?'is-negative':''),`<td class="home-num ${d.cur.net<0?'is-negative':''}">${cMoney(d.cur.net)}</td>`,'is-strong'],
+  ['Ingresos',x=>cell(x,y=>nr(y.t.collected)),`<td class="home-num">${nr(d.cur.collected)}</td>`],
+  ['Egresos',x=>cell(x,y=>nr(y.t.spent)),`<td class="home-num">${nr(d.cur.spent)}</td>`],
+  ['Neto',x=>cell(x,y=>nr(y.t.net),x.ok&&x.t.net<0?'is-negative':''),`<td class="home-num ${d.cur.net<0?'is-negative':''}">${nr(d.cur.net)}</td>`,'is-strong'],
   ['Participación',x=>cell(x,y=>`<span class="home-share"><i aria-hidden="true"><b style="width:${shareOf(y).toFixed(1)}%"></b></i><small>${shareOf(y).toLocaleString('es-DO',{maximumFractionDigits:1})} %</small></span>`),`<td class="home-num">${totalInc?'100 %':'—'}</td>`]];
- const list=n?`<div class="home-co-wrap" tabindex="0" role="region" aria-label="Tus empresas · tabla desplazable"><table class="home-co-table"><caption class="sr-only">Resultado por empresa en el período</caption><thead><tr><th scope="col" class="home-concept">Concepto</th>${sorted.map(coHead).join('')}<th scope="col" class="home-num home-total">Total del grupo</th></tr></thead><tbody>${rowsDef.map(([l,f,tot,cls])=>`<tr class="${cls||''}"><th scope="row">${l}</th>${sorted.map(f).join('')}${ready&&tot?tot.replace('<td class="','<td class="home-total '):'<td class="home-total"></td>'}</tr>`).join('')}</tbody></table></div>`:`<div class="home-empty"><strong>Todavía no hay empresas</strong><p>Crea tu primera empresa. Cada empresa tiene su propia operación (ventas, inventario, finanzas) y se resume aquí.</p>${aBtn('Crear empresa','company-edit','',true)}</div>`;
- const att=[];for(const x of d.rows){if(!x.ok)continue;if(x.t.net<0)att.push(['alta',`${x.c.name}: neto negativo de ${cMoney(x.t.net)}`,'Sus egresos superan sus ingresos en este período.',x.c.id,'finanzas','Ver finanzas']);if(x.old.length)att.push(['media',`${x.c.name}: ${cMoney(x.old.reduce((a,y)=>a+y.due,0))} por cobrar con más de 30 días`,`${x.old.length} ${x.old.length===1?'factura vencida':'facturas vencidas'}.`,x.c.id,'ventas','Ver cobros']);if(!x.c.customer||!x.c.promise)att.push(['info',`${x.c.name}: estrategia incompleta`,'Falta definir cliente objetivo o propuesta de valor.',x.c.id,'experiencia','Completar']);}
- const order={alta:0,media:1,info:2};att.sort((a,b)=>order[a[0]]-order[b[0]]);
- const attention=`<section class="home-section" aria-labelledby="home-att-h"><header class="home-sh"><h2 id="home-att-h">Requiere atención</h2></header>${att.length?`<ul class="home-att">${att.slice(0,5).map(([sev,t,why,id,route,label])=>`<li data-sev="${sev}"><div><strong>${e(t)}</strong><p>${e(why)}</p></div>${route==='experiencia'?`<button type="button" class="ch-button" data-view="experiencia">${e(label)}</button>`:`<button type="button" class="ch-button" data-chora="company-open" data-id="${e(id)}" data-route="${route}">${e(label)}</button>`}</li>`).join('')}</ul>`:`<p class="home-ok">${ready?'Todo en orden: ninguna empresa presenta alertas en este período.':'Revisando…'}</p>`}</section>`;
+ const list=n?`<div class="home-co-wrap" tabindex="0" role="region" aria-label="Tus empresas · tabla desplazable"><table class="home-co-table"><caption class="sr-only">Resultado por empresa en el período, en pesos dominicanos (RD$)</caption><thead><tr><th scope="col" class="home-concept">Cifras en RD$</th>${sorted.map(coHead).join('')}<th scope="col" class="home-num home-total">Total del grupo</th></tr></thead><tbody>${rowsDef.map(([l,f,tot,cls])=>`<tr class="${cls||''}"><th scope="row">${l}</th>${sorted.map(f).join('')}${ready&&tot?tot.replace('<td class="','<td class="home-total '):'<td class="home-total"></td>'}</tr>`).join('')}</tbody></table></div>`:`<div class="home-empty"><strong>Todavía no hay empresas</strong><p>Crea tu primera empresa. Cada empresa tiene su propia operación (ventas, inventario, finanzas) y se resume aquí.</p>${aBtn('Crear empresa','company-edit','',true)}</div>`;
+ const att=[];for(const x of d.rows){if(!x.ok)continue;if(x.t.net<0)att.push({sev:'alta',co:x.c.name,fig:cMoney(x.t.net),what:'Neto negativo en el período',id:x.c.id,route:'finanzas',label:'Ver finanzas'});if(x.old.length)att.push({sev:'media',co:x.c.name,fig:cMoney(x.old.reduce((a,y)=>a+y.due,0)),what:`Vencido +30 días · ${x.old.length} ${x.old.length===1?'factura':'facturas'}`,id:x.c.id,route:'ventas',label:'Ver cobros'});if(!x.c.customer||!x.c.promise)att.push({sev:'info',co:x.c.name,fig:'',what:'Estrategia incompleta',id:x.c.id,route:'experiencia',label:'Completar'});}
+ const order={alta:0,media:1,info:2};att.sort((a,b)=>order[a.sev]-order[b.sev]);
+ const attention=`<section class="home-section" aria-labelledby="home-att-h"><header class="home-sh"><h2 id="home-att-h">Requiere atención</h2></header>${att.length?`<ul class="home-att">${att.slice(0,5).map(x=>`<li data-sev="${x.sev}"><div class="home-att-main"><span class="home-att-co">${e(x.co)}</span>${x.fig?`<strong>${e(x.fig)}</strong>`:''}<small>${e(x.what)}</small></div>${x.route==='experiencia'?`<button type="button" class="home-att-go" data-view="experiencia" aria-label="${e(x.label+' · '+x.co)}">${e(x.label)}${icon('arrow',14)}</button>`:`<button type="button" class="home-att-go" data-chora="company-open" data-id="${e(x.id)}" data-route="${x.route}" aria-label="${e(x.label+' · '+x.co)}">${e(x.label)}${icon('arrow',14)}</button>`}</li>`).join('')}</ul>`:`<p class="home-ok">${ready?'Todo en orden: ninguna empresa presenta alertas en este período.':'Revisando…'}</p>`}</section>`;
  let hidden=false;try{hidden=localStorage.getItem(HOME_GUIDE_KEY)==='1'}catch(_){}
  const guide=hidden?'':`<section class="home-guide" aria-labelledby="home-guide-h"><header class="home-sh"><h2 id="home-guide-h">Cómo funciona Öken</h2><button type="button" class="home-link" data-home="hide-guide">Ocultar</button></header><ol><li><span>1</span><div><strong>Grupo</strong><p>Aquí ves el resultado de todas tus empresas juntas y dónde enfocarte.</p></div></li><li><span>2</span><div><strong>Estrategia</strong><p>Define en qué mercado, nicho y producto compite cada empresa.</p><button type="button" class="home-link" data-view="mercado">Ir a Estrategia</button></div></li><li><span>3</span><div><strong>Empresa</strong><p>Entra a una empresa para operar: ventas, cobros, inventario, compras y gastos.</p></div></li><li><span>4</span><div><strong>Informes</strong><p>Compara períodos y empresas, y recibe lecturas con posibles decisiones.</p><button type="button" class="home-link" data-view="inteligencia">Ir a Informes</button></div></li></ol></section>`;
  return `<div class="home"><header class="home-head"><div><span class="home-kicker">Grupo · ${e(per)}</span><h1>Inicio</h1><p>${n} ${n===1?'empresa':'empresas'}${(()=>{const k=d.rows.filter(x=>x.ok).length;return ready&&k<n?` · ${k} con datos, ${n-k} sin registros todavía`:' · resultado consolidado'})()}</p></div><div class="home-actions">${hidden?'<button type="button" class="ch-button" data-home="show-guide">Cómo funciona</button>':''}${CHORA_DEMO?'':`<a class="ch-button" href="${location.pathname}?edicion=demo" data-home-demo>Ver demostración</a>`}${aBtn('Nueva empresa','company-edit','',true)}</div></header>${(!CHORA_DEMO&&ready&&!d.rows.some(x=>x.ok&&((x.s.data.ventas||[]).length||(x.s.data.egresos||[]).length)))?`<aside class="home-demo" aria-label="Demostración"><div><strong>¿Quieres ver Öken funcionando?</strong><p>Tus empresas aún no tienen registros. Abre la demostración: 8 empresas ficticias (gorras tácticas SSS Tactical, teléfonos móviles, accesorios, café, suplementos…) con 14 meses de ventas, compras y gastos simulados. Tus datos reales no se tocan.</p></div><a class="ch-button primary" href="${location.pathname}?edicion=demo">Abrir demostración</a></aside>`:''}${hero}<section class="home-section" aria-labelledby="home-cos-h"><header class="home-sh"><h2 id="home-cos-h">Tus empresas</h2><button type="button" class="home-link" data-view="empresas">Gestionar</button></header>${list}</section><div class="home-cols">${attention}${guide}</div></div>`;
@@ -4810,6 +4810,52 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:root body:not(#ok-x) .chora-section .st-sec{scroll-margin-top:84px}
 
 :root:root body:not(#ok-x) #view-chora .home-co-wrap:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px;border-radius:12px}
+
+/* ── Öken 19.8 · Pulido general ── */
+/* Requiere atención: empresa, cifra y motivo en tres niveles; acción discreta */
+:root:root body:not(#ok-x) #view-chora .home-att:not(#rf){border-top:0}
+:root:root body:not(#ok-x) #view-chora .home-att:not(#rf) li{display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 0 12px 14px}
+:root:root body:not(#ok-x) #view-chora .home-att:not(#rf) li:last-child{border-bottom:0}
+:root:root body:not(#ok-x) #view-chora .home-att li::before{top:12px!important;bottom:12px!important}
+:root:root body:not(#ok-x) #view-chora .home-att li[data-sev="info"]::before{background:var(--d-border-strong)!important}
+:root:root body:not(#ok-x) #view-chora .home-att-main{display:grid;gap:2px;min-width:0;flex:1}
+:root:root body:not(#ok-x) #view-chora .home-att-co{font:600 12px/1.3 var(--d-font);color:var(--d-muted);letter-spacing:.01em}
+:root:root body:not(#ok-x) #view-chora .home-att-main strong{font:700 17px/1.25 var(--d-font)!important;font-variant-numeric:tabular-nums;color:var(--d-text)}
+:root:root body:not(#ok-x) #view-chora .home-att-main small{font:400 13px/1.35 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) #view-chora .home-att-go{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:0;border-radius:999px;background:var(--d-subtle);color:var(--d-text);font:600 13px/1 var(--d-font);cursor:pointer;transition:background-color .18s var(--rf-ease,ease)}
+:root:root body:not(#ok-x) #view-chora .home-att-go:hover{background:var(--d-hover)}
+:root:root body:not(#ok-x) #view-chora .home-att-go:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+@media (max-width:760px){:root:root body:not(#ok-x) #view-chora .home-att-go{min-height:44px}}
+/* Tus empresas: cifras sin prefijo repetido */
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) thead th.home-concept{color:var(--d-muted);font-weight:500}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) :is(th,td){padding:12px 12px}
+/* Informes: filtros repartidos en una fila en PC */
+@media (min-width:761px){
+ :root:root body:not(#ok-x) .ax-filters .ax-f:not(.ax-f-inline){flex:1 1 170px}
+ :root:root body:not(#ok-x) .ax-filters .ax-f select{width:100%}
+}
+@media (min-width:761px){
+ :root:root body:not(#ok-x) .ax-filters .ax-f:not(.ax-f-inline){flex:1 1 auto!important}
+}
+@media (max-width:1599px){
+ :root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) :is(th,td){padding:11px 9px}
+ :root:root body:not(#ok-x) #view-chora .home-co-name{font-size:13.5px}
+}
+@media (min-width:1180px){
+ :root:root body:not(#ok-x) .ax-filters:not(#rf){display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));align-items:end;gap:12px 14px}
+ :root:root body:not(#ok-x) .ax-filters:not(#rf) .ax-f{min-width:0}
+}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) .home-share i{width:32px}
+:root:root body:not(#ok-x) #view-chora .home-co-table:not(#rf) .home-share{gap:6px}
+@media (min-width:1180px){:root:root body:not(#ok-x) .ax-filters:not(#rf) .ax-f select{font-size:14px;padding-left:12px;padding-right:26px}}
+/* Barra móvil: columnas según el número de accesos (3 en el grupo, 4 en una empresa) */
+@media (max-width:1020px){
+ :root:root body:not(#ok-x) #mobile-nav.on-dock{grid-template-columns:repeat(var(--dock-n,4),minmax(0,124px))!important;justify-content:space-evenly!important}
+}
+/* Resumen de empresa: filas de operación sin solaparse */
+:root:root body:not(#ok-x) .ent-row:not(#rf){grid-template-columns:auto minmax(0,1fr) 18px}
+:root:root body:not(#ok-x) .ent-row:not(#rf)>span:first-child{white-space:nowrap}
+:root:root body:not(#ok-x) .ent-row:not(#rf) small{min-width:0}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -5508,7 +5554,7 @@ function renderCompanyHome(){
  const path=[lin.macro&&['macronicho',lin.macro.name],lin.niche&&['nicho',lin.niche.name],lin.sub&&['nicho',lin.sub.name]].filter(Boolean);
  const strategic=[['Cliente objetivo',c.customer],['Necesidad',c.need],['Propuesta de valor',c.promise],['Próxima validación',c.next]];
  const ops=[['ventas','Ventas y cobros',pending>0?money(pending)+' por cobrar':'Sin saldos pendientes'],['inventario','Inventario',intTxt(productsActive.length)+' productos activos · '+(low?intTxt(low)+' bajo el mínimo':'sin alertas de stock')],['compras','Compras',intTxt((state.compras||[]).length)+' recepciones'],['crm','Clientes',intTxt((state.clientes||[]).length)+' cuentas'],['finanzas','Finanzas',intTxt((state.egresos||[]).filter(x=>within(r,x.fecha)).length)+' gastos en el período']].filter(([id])=>doc.getElementById('view-'+id));
- root.innerHTML=`<div class="ent-page">${pageHead(c.name||'Empresa',{kicker:'Empresa',sub:path.length?path.map(([route,name])=>`<button type="button" class="ent-crumb" data-view="${route}">${esc(name)}</button>`).join('<span aria-hidden="true"> / </span>'):'<button type="button" class="ent-crumb" data-view="empresas">Sin clasificar en el mercado</button>',actions:`<span class="ent-stage">${esc(c.stage||'Sin etapa')}</span>`+btn(ICO('trend')+'<span>Analítica</span>','data-view="inteligencia"')})}
+ root.innerHTML=`<div class="ent-page">${pageHead(c.name||'Empresa',{kicker:'Empresa',sub:path.length?path.map(([route,name])=>`<button type="button" class="ent-crumb" data-view="${route}">${esc(name)}</button>`).join('<span aria-hidden="true"> / </span>'):'<button type="button" class="ent-crumb" data-view="empresas">Sin clasificar en el mercado</button>',actions:`<span class="ent-stage">${esc(c.stage||'Sin etapa')}</span>`+btn(ICO('trend')+'<span>Informes</span>','data-view="inteligencia"')})}
   <div class="ent-figures ent-figures-3" aria-label="Resultado del período · ${esc(periodName())}">${figure('Ingresos',t.collected,{prev:p?.collected})}${figure('Egresos',t.spent,{prev:p?.spent,goodUp:false})}${figure('Neto',t.net,{prev:p?.net,neg:true})}</div>
   <div class="ent-split">
    ${section('Estrategia',`<dl class="ent-dl">${strategic.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${v?esc(v):'<span class="ent-muted">Por definir</span>'}</dd></div>`).join('')}</dl><div class="ent-chips">${[['mercado','Mercado'],['producto','Productos'],['experiencia','Experiencia']].map(([id,l])=>`<button type="button" class="ent-chip" data-view="${id}">${l}</button>`).join('')}</div>`)}
@@ -6172,7 +6218,7 @@ function filterBar(M){
   ${S.period==='custom'?`<label class="ax-f"><span>Desde</span><input type="date" id="ax-from" value="${esc(S.from||M.range.start)}"></label><label class="ax-f"><span>Hasta</span><input type="date" id="ax-to" value="${esc(S.to||M.range.end)}"></label>`:''}
   <label class="ax-f ax-more"><span>Comparar con</span><select id="ax-compare"><option value="prev"${S.compare==='prev'?' selected':''}>Período anterior</option><option value="yoy"${S.compare==='yoy'?' selected':''}>Mismo período del año anterior</option></select></label>
   ${scope==='group'?`<label class="ax-f ax-more"><span>Mercado</span><select id="ax-macro">${macroOpts}</select></label><label class="ax-f ax-more"><span>Nicho</span><select id="ax-niche">${nicheOpts}</select></label>`:''}
-  <label class="ax-f ax-more"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ · moneda funcional</option></select></label>
+  <label class="ax-f ax-more"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ (funcional)</option></select></label>
  <button type="button" class="ax-more-toggle" data-ax="filters" aria-expanded="${!!S.showFilters}">${S.showFilters?'Menos filtros':'Más filtros'}</button>
  </div>${chips}<p class="ax-range"><strong>${esc(rangeTxt)}</strong> <span>${esc(cmpTxt)}</span> · ${intTxt(M.cos.length)} ${M.cos.length===1?'empresa':'empresas'} con datos${M.links.length?` · ${intTxt(M.links.length)} vínculo${M.links.length===1?'':'s'} intragrupo`:''}<span id="ax-cur-note" class="ax-sr">Todas las empresas registran en RD$; no hay importes en otras monedas que convertir.</span></p>`;
 }
@@ -6215,8 +6261,10 @@ function consolidacion(M){
  const per=M.per;
  const sumOf=f=>per.reduce((a,x)=>a+f(x.st),0);
  const keys=[['Ingresos netos',s=>s.income.netRevenue],['Beneficio bruto',s=>s.income.grossProfit],['EBIT',s=>s.income.ebit],['Beneficio neto',s=>s.income.netIncome],['Activos totales',s=>s.balance.totalAssets],['Pasivos totales',s=>s.balance.totalLiabilities],['Patrimonio',s=>s.balance.equity],['Efectivo',s=>s.balance.cash]];
- const cols=['Concepto',...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
- const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>money(f(x.st))),money(sum),money(cons-sum),`<strong>${money(cons)}</strong>`]});
+ /* La moneda va una sola vez en el encabezado: las celdas muestran solo la cifra para que quepan todas las empresas. */
+ const sym=money(0).replace(/[\d.,\s−-]/g,'')||'RD$',bare=v=>money(v).replace(sym,'').replace(/^(−|-)?\s+/,'$1').trim();
+ const cols=[`Concepto (${sym})`,...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
+ const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>bare(f(x.st))),bare(sum),bare(cons-sum),`<strong>${bare(cons)}</strong>`]});
  return `<p class="ax-lede">El grupo no es la suma de sus empresas: se eliminan las ventas, costos, saldos y cobros entre ellas, y el beneficio que todavía no se ha realizado fuera del grupo.</p>
  ${sec('De la suma de empresas al consolidado',table(cols,rows,{num:cols.map((_,i)=>i).slice(1),caption:'Consolidación'}),{lead:'Columnas individuales antes de eliminaciones. Eliminaciones = consolidado − suma.',aside:exportBtn('consolidacion')})}`;
 }
@@ -6656,7 +6704,7 @@ const TABS=[
 ];
 const GROUP_ROUTES=new Set(['chora','arquitectura','mercado','macronicho','nicho','producto','experiencia']);
 /* Vistas que usan el filtro de período global */
-const PERIOD_VIEWS=new Set(['chora','dashboard','ventas','finanzas','campanas','analitica','intelligence','inteligencia']);
+const PERIOD_VIEWS=new Set(['chora','dashboard','ventas','finanzas','campanas','analitica','intelligence']);
 /* Permisos: una ruta solo se ofrece si el motor la conoce y su vista existe. */
 const can=id=>!!ROUTES[id]&&!!doc.getElementById('view-'+id);
 
@@ -6758,7 +6806,7 @@ function renderDock(ctx='group'){
  if(host.dataset.onSig!==sig){
   host.className='on-dock';host.setAttribute('role','navigation');host.setAttribute('aria-label','Navegación principal');
   host.innerHTML=tabs.map(t=>`<button type="button" class="on-dock-item" data-view="${t.route}" data-on-tab="${t.id}"><span class="on-dock-ico">${svg(t.icon,22)}</span><span class="on-dock-label">${esc(t.label)}</span></button>`).join('');
-  host.dataset.onSig=sig;
+  host.dataset.onSig=sig;host.style.setProperty('--dock-n',tabs.length);
  }
 }
 /* Submenú contextual (solo móvil y tableta): los módulos del acceso activo, sin listas largas. */

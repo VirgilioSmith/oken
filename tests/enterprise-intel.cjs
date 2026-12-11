@@ -70,7 +70,7 @@ async function run() {
         });
       }
       await check(`${w}: Ventas y cobros cuadra (facturado, cobrado y cartera)`, async () => {
-        await setPeriod(p, 'all'); await p.evaluate(() => go('ventas')); await p.waitForTimeout(200);
+        await p.evaluate(() => go('ventas')); await setPeriod(p, 'all'); await p.waitForTimeout(200);
         const shown = (await p.locator('#view-ventas .ent-figure strong').allTextContents()).map(cents);
         const exp = await p.evaluate(() => { const ok = state.ventas.filter(v => v.estado !== 'Anulada'); const C = x => Math.round(Number(x || 0) * 100); return [ok.reduce((a, v) => a + C(v.total), 0), ok.reduce((a, v) => a + (v.pagos || []).reduce((b, x) => b + C(x.monto), 0), 0), OkenEnterprise.receivables(state).reduce((a, x) => a + x.due, 0)]; });
         assert.deepEqual(shown, exp);

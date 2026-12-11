@@ -182,3 +182,19 @@ A petición del usuario:
 Para cumplir WCAG, la tabla desplazable recibe `tabindex="0"`, `role="region"` y una etiqueta. Al quitar los enlaces ya no quedaba ningún elemento enfocable para desplazarla con teclado; axe lo detectó y se corrigió.
 
 **Verificación:** 6/6 suites y auditoría completa con 0 hallazgos.
+
+## 13. Öken 19.8 · Pulido general
+
+- **Inicio · Requiere atención:** cada alerta se muestra en tres niveles (empresa, cifra destacada y motivo corto, p. ej. «Vencido +30 días · 38 facturas»), con una acción discreta.
+- **Inicio · Tus empresas:** la moneda se indica una sola vez («Cifras en RD$»), en lugar de repetir «RD$» en cada celda; la barra de participación es más corta. A 1440 px caben las 8 empresas y el total, sin desplazamiento.
+- **Informes:**
+  - **Filtros:** van en una sola fila en PC; la moneda se muestra como «RD$ (funcional)».
+  - **Período:** el selector «Este mes» de la barra superior se oculta aquí, porque Informes tiene su propio período y mostrar los dos confundía.
+  - **Tabla de consolidado:** muestra la moneda en el encabezado («Concepto (RD$)») y solo cifras en las celdas. Las 8 empresas caben a 1440 px. La moneda se toma del formato activo, así que funciona también con USD.
+- **Resumen de empresa:**
+  - el botón «Analítica» pasa a «Informes»;
+  - en móvil, las filas de «Operación» ya no se solapan (antes «Inventario» chocaba con su descripción).
+- **Barra móvil:** se adapta al número de accesos (3 en el grupo, 4 en una empresa) y queda centrada.
+- **Verificación:**
+  - 6/6 suites en verde y auditoría completa con 0 hallazgos.
+  - En `enterprise-intel`, la comprobación de Ventas ahora abre Ventas antes de elegir el período, porque el selector ya no se muestra en Informes.

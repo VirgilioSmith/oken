@@ -156,7 +156,7 @@ function filterBar(M){
   ${S.period==='custom'?`<label class="ax-f"><span>Desde</span><input type="date" id="ax-from" value="${esc(S.from||M.range.start)}"></label><label class="ax-f"><span>Hasta</span><input type="date" id="ax-to" value="${esc(S.to||M.range.end)}"></label>`:''}
   <label class="ax-f ax-more"><span>Comparar con</span><select id="ax-compare"><option value="prev"${S.compare==='prev'?' selected':''}>Período anterior</option><option value="yoy"${S.compare==='yoy'?' selected':''}>Mismo período del año anterior</option></select></label>
   ${scope==='group'?`<label class="ax-f ax-more"><span>Mercado</span><select id="ax-macro">${macroOpts}</select></label><label class="ax-f ax-more"><span>Nicho</span><select id="ax-niche">${nicheOpts}</select></label>`:''}
-  <label class="ax-f ax-more"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ · moneda funcional</option></select></label>
+  <label class="ax-f ax-more"><span>Moneda</span><select id="ax-currency" aria-describedby="ax-cur-note"><option>RD$ (funcional)</option></select></label>
  <button type="button" class="ax-more-toggle" data-ax="filters" aria-expanded="${!!S.showFilters}">${S.showFilters?'Menos filtros':'Más filtros'}</button>
  </div>${chips}<p class="ax-range"><strong>${esc(rangeTxt)}</strong> <span>${esc(cmpTxt)}</span> · ${intTxt(M.cos.length)} ${M.cos.length===1?'empresa':'empresas'} con datos${M.links.length?` · ${intTxt(M.links.length)} vínculo${M.links.length===1?'':'s'} intragrupo`:''}<span id="ax-cur-note" class="ax-sr">Todas las empresas registran en RD$; no hay importes en otras monedas que convertir.</span></p>`;
 }
@@ -199,8 +199,10 @@ function consolidacion(M){
  const per=M.per;
  const sumOf=f=>per.reduce((a,x)=>a+f(x.st),0);
  const keys=[['Ingresos netos',s=>s.income.netRevenue],['Beneficio bruto',s=>s.income.grossProfit],['EBIT',s=>s.income.ebit],['Beneficio neto',s=>s.income.netIncome],['Activos totales',s=>s.balance.totalAssets],['Pasivos totales',s=>s.balance.totalLiabilities],['Patrimonio',s=>s.balance.equity],['Efectivo',s=>s.balance.cash]];
- const cols=['Concepto',...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
- const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>money(f(x.st))),money(sum),money(cons-sum),`<strong>${money(cons)}</strong>`]});
+ /* La moneda va una sola vez en el encabezado: las celdas muestran solo la cifra para que quepan todas las empresas. */
+ const sym=money(0).replace(/[\d.,\s−-]/g,'')||'RD$',bare=v=>money(v).replace(sym,'').replace(/^(−|-)?\s+/,'$1').trim();
+ const cols=[`Concepto (${sym})`,...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
+ const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>bare(f(x.st))),bare(sum),bare(cons-sum),`<strong>${bare(cons)}</strong>`]});
  return `<p class="ax-lede">El grupo no es la suma de sus empresas: se eliminan las ventas, costos, saldos y cobros entre ellas, y el beneficio que todavía no se ha realizado fuera del grupo.</p>
  ${sec('De la suma de empresas al consolidado',table(cols,rows,{num:cols.map((_,i)=>i).slice(1),caption:'Consolidación'}),{lead:'Columnas individuales antes de eliminaciones. Eliminaciones = consolidado − suma.',aside:exportBtn('consolidacion')})}`;
 }

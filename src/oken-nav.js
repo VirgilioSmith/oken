@@ -107,7 +107,7 @@ const TABS=[
 ];
 const GROUP_ROUTES=new Set(['chora','arquitectura','mercado','macronicho','nicho','producto','experiencia']);
 /* Vistas que usan el filtro de período global */
-const PERIOD_VIEWS=new Set(['chora','dashboard','ventas','finanzas','campanas','analitica','intelligence','inteligencia']);
+const PERIOD_VIEWS=new Set(['chora','dashboard','ventas','finanzas','campanas','analitica','intelligence']);
 /* Permisos: una ruta solo se ofrece si el motor la conoce y su vista existe. */
 const can=id=>!!ROUTES[id]&&!!doc.getElementById('view-'+id);
 
@@ -209,7 +209,7 @@ function renderDock(ctx='group'){
  if(host.dataset.onSig!==sig){
   host.className='on-dock';host.setAttribute('role','navigation');host.setAttribute('aria-label','Navegación principal');
   host.innerHTML=tabs.map(t=>`<button type="button" class="on-dock-item" data-view="${t.route}" data-on-tab="${t.id}"><span class="on-dock-ico">${svg(t.icon,22)}</span><span class="on-dock-label">${esc(t.label)}</span></button>`).join('');
-  host.dataset.onSig=sig;
+  host.dataset.onSig=sig;host.style.setProperty('--dock-n',tabs.length);
  }
 }
 /* Submenú contextual (solo móvil y tableta): los módulos del acceso activo, sin listas largas. */
