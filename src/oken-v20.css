@@ -1,0 +1,91 @@
+/* ===================================================================
+   Öken 20 · nuevo lenguaje visual
+   Capa revertible: se carga la última. Solo presentación; no cambia
+   datos, fórmulas, rutas ni comportamiento.
+   =================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+:root{
+ --v20-hero-a:#0a3324;--v20-hero-b:#0e4f35;--v20-hero-c:#14714c;
+ --v20-hero-ink:#ffffff;--v20-hero-ink-2:rgba(255,255,255,.82);--v20-hero-line:rgba(255,255,255,.16);
+ --v20-hero-in:#9ff0c6;--v20-hero-out:rgba(255,255,255,.55);--v20-hero-bad:#ffc2b8;
+ --v20-ring:0 0 0 1px rgba(17,38,28,.06);
+ --v20-lift:0 1px 2px rgba(17,38,28,.04),0 12px 32px -16px rgba(17,38,28,.16);
+}
+:root[data-oken-theme="dark"]{--v20-hero-a:#0a2a1d;--v20-hero-b:#0d4a32;--v20-hero-c:#11613f;--v20-ring:0 0 0 1px rgba(255,255,255,.06);--v20-lift:0 0 0 1px rgba(255,255,255,.06)}
+:root[data-oken-theme="black"]{--v20-hero-a:#06170f;--v20-hero-b:#0b3a27;--v20-hero-c:#0f5236;--v20-ring:0 0 0 1px rgba(255,255,255,.07);--v20-lift:0 0 0 1px rgba(255,255,255,.07)}
+§{--d-canvas:#f2f4f1;--d-shadow:var(--v20-ring),0 1px 2px rgba(17,38,28,.03),0 10px 28px -18px rgba(17,38,28,.14);--rf-r:20px}
+:root[data-oken-theme="dark"] body:not(#ok-x){--d-canvas:#0b0d0c;--d-shadow:var(--v20-ring)}
+:root[data-oken-theme="black"] body:not(#ok-x){--d-canvas:#000;--d-shadow:var(--v20-ring)}
+
+/* ---------- 2. Tipografía de página ---------- */
+§ :is(.ent-head,.ax-head,.st-head) h1:not(#v20),§ #view-chora .home-head h1:not(#v20){font:720 34px/1.12 var(--d-font)!important;letter-spacing:-.032em!important}
+@media (max-width:760px){§ :is(.ent-head,.ax-head,.st-head) h1:not(#v20),§ #view-chora .home-head h1:not(#v20){font-size:28px!important}}
+§ :is(.home-section,.ent-section,.chora-section) :is(h2,h3):not(#v20){letter-spacing:-.015em}
+
+/* ---------- 3. Barra lateral ---------- */
+§ #sidebar.on-side .on-item:not(#v20){position:relative;transition:background-color .18s var(--rf-ease),color .18s var(--rf-ease)}
+§ #sidebar.on-side .on-item:not(#v20):hover{background:var(--d-hover)!important}
+§ #sidebar.on-side .on-item.active:not(#v20){background:var(--d-surface)!important;color:var(--d-accent-text)!important;box-shadow:var(--d-shadow)!important}
+§ #sidebar.on-side .on-item.active:not(#v20)::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--d-accent)}
+§ #sidebar.on-side .on-item.active:not(#v20) .on-item-ico{color:var(--d-accent-text)!important}
+:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body #sidebar.on-side .on-item.active:not(#v20){background:var(--d-subtle)!important}
+
+/* ---------- 4. Botones primarios con profundidad ---------- */
+§ :is(.btn.primary,.ent-btn.is-primary,.nav-register.top-register,.ch-button.primary,.ax-btn.is-primary):not(#v20){box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 1px 2px rgba(10,40,25,.18),0 6px 14px -6px rgba(10,60,38,.45)!important}
+§ :is(.btn.primary,.ent-btn.is-primary,.nav-register.top-register,.ch-button.primary,.ax-btn.is-primary):not(#v20):hover{transform:translateY(-1px)}
+:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body :is(.btn.primary,.ent-btn.is-primary,.nav-register.top-register,.ch-button.primary,.ax-btn.is-primary):not(#v20){box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){§ :is(.btn.primary,.ent-btn.is-primary,.nav-register.top-register):not(#v20):hover{transform:none}}
+
+/* ---------- 5. Encabezados de tabla ligeros ---------- */
+§ :is(.ent-table,.eb5-table,.ax-table,.home-co-table) thead th:not(#v20){font-size:11.5px!important;font-weight:650!important;letter-spacing:.04em!important;text-transform:uppercase!important;color:var(--d-muted)!important}
+§ #view-chora .home-co-table thead th.home-co:not(#v20){text-transform:none!important;letter-spacing:-.005em!important;font-size:13.5px!important;color:var(--d-text)!important}
+
+/* ---------- 6. Inicio · tarjeta principal ---------- */
+§ #view-chora .home>.home-hero:not(#v20){position:relative;overflow:hidden;isolation:isolate;color:var(--v20-hero-ink);background:var(--v20-hero-b)!important;box-shadow:0 1px 2px rgba(6,30,20,.2),0 24px 48px -24px rgba(6,40,26,.55)!important}
+§ #view-chora .home-hero:not(#v20) .home-fig>span{color:var(--v20-hero-ink-2)!important;font-weight:550}
+§ #view-chora .home-hero:not(#v20) .home-fig>strong{color:var(--v20-hero-ink)!important}
+§ #view-chora .home-hero:not(#v20) .home-net>strong{font-weight:750!important;letter-spacing:-.035em!important}
+§ #view-chora .home-hero:not(#v20) .home-fig.is-negative>strong{color:var(--v20-hero-bad)!important}
+§ #view-chora .home-hero:not(#v20) .home-delta,§ #view-chora .home-hero:not(#v20) .home-delta span{color:var(--v20-hero-ink-2)!important}
+§ #view-chora .home-hero:not(#v20) .home-delta.is-good{color:var(--v20-hero-in)!important}
+§ #view-chora .home-hero:not(#v20) .home-delta.is-bad{color:var(--v20-hero-bad)!important}
+§ #view-chora .home-hero:not(#v20) .home-delta:is(.is-good,.is-bad){display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;width:max-content;max-width:100%;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.10)}
+§ #view-chora .home-hero:not(#v20) .home-bar{background:rgba(255,255,255,.14)!important}
+§ #view-chora .home-hero:not(#v20) .home-bar b{background:var(--v20-hero-in)!important}
+§ #view-chora .home-hero:not(#v20) .home-fig.is-out .home-bar b{background:var(--v20-hero-out)!important}
+§ #view-chora .home-hero:not(#v20) .home-flow{padding-top:22px;border-top:1px solid var(--v20-hero-line)}
+§ #view-chora .home-hero:not(#v20) .home-note{color:var(--v20-hero-ink-2)!important}
+§ #view-chora .home-hero:not(#v20) .home-trend figcaption{color:var(--v20-hero-ink)!important}
+§ #view-chora .home-hero:not(#v20) .home-tr-key{color:var(--v20-hero-ink-2)!important}
+§ #view-chora .home-hero:not(#v20) .home-trend .is-in{background:var(--v20-hero-in)!important}
+§ #view-chora .home-hero:not(#v20) .home-trend .is-out{background:var(--v20-hero-out)!important}
+§ #view-chora .home-hero:not(#v20) .home-tr-plot{border-bottom-color:var(--v20-hero-line)!important}
+§ #view-chora .home-hero:not(#v20) .home-tr-col span{color:var(--v20-hero-ink-2)!important}
+§ #view-chora .home-hero:not(#v20) .home-tr-col:hover .home-tr-bars i{filter:brightness(1.15)}
+§ #view-chora .home-hero:not(#v20) :focus-visible{outline-color:#fff!important}
+
+/* ---------- 7. Inicio · Requiere atención y empresas ---------- */
+§ #view-chora .home-att-go:not(#v20):hover{background:var(--d-accent-soft)!important;color:var(--d-accent-text)!important}
+§ #view-chora .home-co-table tbody tr:not(#v20){transition:background-color .15s var(--rf-ease)}
+§ #view-chora .home-co-table tbody tr:not(#v20):hover>*{background:var(--d-subtle)}
+
+/* ---------- 8. Empresa · cifras ---------- */
+§ .ent-figures:not(#v20){position:relative;overflow:hidden}
+§ .ent-figures:not(#v20)::before{content:"";position:absolute;left:0;top:0;width:64px;height:3px;border-radius:0 0 3px 0;background:var(--d-accent)}
+§ .ent-figure strong:not(#v20){letter-spacing:-.03em!important}
+
+/* ---------- 9. Barra superior más aireada ---------- */
+§ .topbar:not(#v20){background:color-mix(in srgb,var(--d-canvas) 82%,transparent)!important;backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);border-bottom-color:transparent!important;box-shadow:0 1px 0 var(--d-border)}
+
+/* ---------- 10. Entrada suave de las vistas ---------- */
+@media (prefers-reduced-motion:no-preference){
+ § .section.active>:is(.home,.ent,.ax,.chora-section):not(#v20){animation:v20-in .32s var(--rf-ease) both}
+ @keyframes v20-in{from{opacity:.001;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+
+/* ---------- 11. Móvil: deltas compactos en la tarjeta principal ---------- */
+@media (max-width:600px){
+ § #view-chora .home-hero:not(#v20) .home-flow .home-delta:is(.is-good,.is-bad){display:block;width:auto;padding:0;background:none;white-space:normal}
+ § #view-chora .home-hero:not(#v20) .home-flow .home-delta span{display:block}
+}
