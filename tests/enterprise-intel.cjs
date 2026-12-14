@@ -41,7 +41,7 @@ async function run() {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch();
   try {
-    for (const [w, h] of [[1440, 900], [390, 844]]) {
+    for (const [w, h] of [[1440, 900], [1280, 800]]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 768, serviceWorkers: 'block' });
       // Sin el grupo de demostración automático: aquí se comprueba una sola empresa con datos sembrados.
       await ctx.addInitScript(() => localStorage.setItem('oken.demo.autoseed', 'off'));
@@ -61,7 +61,7 @@ async function run() {
           await p.evaluate(() => go('dashboard')); await p.waitForTimeout(200);
           const home = (await p.locator('#view-dashboard .ent-figure strong').allTextContents()).slice(0, 3).map(cents);
           assert.deepEqual(home, [ind.collected, ind.spent, ind.net], 'Resumen de empresa');
-          // Analítica avanzada (devengo) concilia con Inicio (caja): cobros + reembolsos del flujo de efectivo = ingresos cobrados.
+          // Analítica avanzada (devengo) concilia con Visión global (caja): cobros + reembolsos del flujo de efectivo = ingresos cobrados.
           await p.evaluate(() => { OkenEnterprise.setScope('company'); const r = dateRange(period) || { start: '2000-01-01', end: today() }; Object.assign(OkenAnalytics.state, { period: 'custom', from: r.start, to: r.end > today() ? today() : r.end }); OkenAnalytics.reset(); go('inteligencia'); }); await p.waitForTimeout(250);
           const flow = await p.evaluate(() => { const M = OkenAnalytics.build(OkenEnterprise.groupRows()); const op = M.st.cashFlow.lines.op; const v = l => (op.find(x => x[0] === l) || [0, 0])[1]; return v('Cobros a clientes') + v('Reembolsos a clientes'); });
           assert.equal(flow, ind.collected, 'Analítica · flujo de efectivo');
@@ -129,12 +129,12 @@ async function run() {
       await ctx.close();
     }
 
-    // Grupo de demostración automático: varias empresas ficticias, cada una íntegra y sumada al céntimo en Inicio.
+    // Grupo de demostración automático: varias empresas ficticias, cada una íntegra y sumada al céntimo en Visión global.
     {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.goto(base + '/index.html?edicion=demo');
-      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v4') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
+      await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v5') && window.OkenEnterprise && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 60000 });
       await ready(p); await p.waitForSelector('#view-chora .home-co-table');
       const data = await p.evaluate(async () => {
         const out = []; const r = dateRange();
@@ -157,7 +157,7 @@ async function run() {
       await check('demo · cada empresa pasa todos los controles de integridad', async () => {
         assert.deepEqual(data.filter(x => !x.empty && x.bad.length).map(x => x.name + ': ' + x.bad.join(',')), []);
       });
-      await check('demo · Inicio suma las empresas al céntimo', async () => {
+      await check('demo · Visión global suma las empresas al céntimo', async () => {
         const fig = async l => cents(await p.locator('#view-chora .home-hero .home-fig').filter({ has: p.locator(':scope > span', { hasText: new RegExp('^' + l + '$') }) }).locator(':scope > strong').textContent());
         const inc = data.reduce((a, x) => a + (x.collected || 0), 0), out = data.reduce((a, x) => a + (x.spent || 0), 0);
         assert.deepEqual([await fig('Ingresos'), await fig('Egresos'), await fig('Neto')], [inc, out, inc - out]);
@@ -171,7 +171,7 @@ async function run() {
     {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
       const p = await ctx.newPage(); await p.goto(base + '/index.html'); await ready(p);
-      await check('real vacía · Inicio ofrece abrir la demostración', async () => {
+      await check('real vacía · Visión global ofrece abrir la demostración', async () => {
         await p.evaluate(() => go('chora')); const a = p.locator('#view-chora .home-demo a'); await a.waitFor();
         assert.match(await a.getAttribute('href'), /edicion=demo$/);
       });

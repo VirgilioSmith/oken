@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
 });
 const kind=process.env.BROWSER||'chromium';
 const engine=({chromium,firefox,webkit,edge:chromium})[kind];
-const sizes=(process.env.SIZES?JSON.parse(process.env.SIZES):null)||[[320,568],[360,800],[375,812],[390,844],[430,932],[568,320],[768,1024],[820,1180],[1020,768],[1021,768],[1024,768],[1279,800],[1280,800],[1440,900],[1920,1080],[2560,1440]];
+const sizes=(process.env.SIZES?JSON.parse(process.env.SIZES):null)||[[1024,768],[1280,800],[1366,768],[1440,900],[1920,1080],[2560,1440]];
 const results=[];
 async function run(){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -34,7 +34,7 @@ async function run(){
    const label=kind+'-'+width+'x'+height;
    const check=async(name,fn)=>{try{await fn();results.push({device:label,test:name,pass:true});}catch(e){results.push({device:label,test:name,pass:false,error:String(e.message).slice(0,500)});}};
    try{
-    await page.goto(base+'/index.html');await page.waitForFunction(()=>document.querySelector('#mobile-nav .on-dock-item')&&window.OkenNav&&document.querySelector('.section.active')?.textContent.trim(),{},{timeout:15000});
+    await page.goto(base+'/index.html');await page.waitForFunction(()=>document.querySelector('#sidebar [data-on-route]')&&window.OkenNav&&document.querySelector('.section.active')?.textContent.trim(),{},{timeout:15000});
     await check('Öken branding and theme persistence',async()=>{
      assert.equal(await page.title(),'Öken');
      assert.equal(await page.locator('#sidebar .brand h1').textContent(),'Öken');
@@ -46,11 +46,11 @@ async function run(){
       await control.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},mode);
       assert.equal(await page.locator('html').getAttribute('data-oken-theme'),mode);
       if(mode==='black')assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 0, 0)');
-      if([390,1440].includes(width))await page.screenshot({path:path.join(out,label+'-theme-'+mode+'.png'),animations:'disabled'});
+      if([1280,1440].includes(width))await page.screenshot({path:path.join(out,label+'-theme-'+mode+'.png'),animations:'disabled'});
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','arquitectura','mercado','macronicho','nicho','producto','experiencia','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','validacion','bancos','arquitectura','mercado','macronicho','nicho','producto','experiencia','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
@@ -66,7 +66,7 @@ async function run(){
        const labels=await page.locator(route==='chora'?sel+' > span':sel+' .ent-figure-label').allTextContents();
        assert.deepEqual(labels.map(x=>x.trim()).sort(),['Egresos','Ingresos','Neto'],'Solo Ingresos, Egresos y Neto');
       }
-      if([390,1440].includes(width))await page.screenshot({path:path.join(out,label+'-'+route+'.png'),animations:'disabled'});
+      if([1280,1440].includes(width))await page.screenshot({path:path.join(out,label+'-'+route+'.png'),animations:'disabled'});
      });
     }
     await check('sales register fits the viewport without POS structures',async()=>{
@@ -76,16 +76,16 @@ async function run(){
      const box=await page.locator('#view-ventas [data-ent="new-sale"]').boundingBox();
      assert.ok(box&&box.x>=0&&box.x+box.width<=width+1&&box.height>=40,'Registrar venta visible y táctil '+JSON.stringify(box));
     });
-    if([390,1440].includes(width))await check('live resize keeps navigation and business state',async()=>{
+    if([1280,1440].includes(width))await check('live resize keeps navigation and business state',async()=>{
      await page.evaluate(()=>go('ventas'));
      const before=await page.evaluate(()=>JSON.stringify({cart,company:state.settings.company}));
-     for(const w of [1020,1021,1280,390,width]){
+     for(const w of [1280,1440,1920,width]){
       await page.setViewportSize({width:w,height});
       await page.waitForFunction(w=>document.documentElement.clientWidth===w,w);
       await page.waitForTimeout(120);
-      const state=await page.evaluate(()=>({route:view,mobile:getComputedStyle(document.getElementById('mobile-nav')).display!=='none'}));
+      const state=await page.evaluate(()=>({route:view,side:!!document.getElementById('sidebar').getClientRects().length}));
       assert.equal(state.route,'ventas');
-      assert.equal(state.mobile,w<=1020);
+      assert.ok(state.side,'Barra lateral visible');
       assert.equal(await page.evaluate(()=>JSON.stringify({cart,company:state.settings.company})),before);
      }
     });
@@ -104,20 +104,13 @@ async function run(){
      assert.ok(geometry.left>=0&&geometry.right<=width,'Period selector overflows header');
      assert.ok(geometry.width>=geometry.label+32,'Period label is clipped');
      await period.selectOption('month');
-     if(width<=1020){
-      const register=page.locator('#quick-register');
-      const box=await register.boundingBox();
-      assert.ok(box&&box.width>=44&&box.height>=44&&box.x+box.width<=width,'Mobile register button is clipped');
-      const insideHeader=await register.evaluate(el=>el.closest('.topbar').contains(el)&&!document.getElementById('eb6-mobile-add'));
-      assert.ok(insideHeader,'The register action must not float over content');
-     }
     });
     await check('global command open and close',async()=>{
      await page.locator('#command-trigger').click();await page.locator('#v3-command-input').fill('inventario');
      assert.ok(await page.locator('#v3-command-back').evaluate(e=>e.classList.contains('open')));
      await page.locator('.ae-command-close').click();assert.ok(await page.locator('#v3-command-back').evaluate(e=>!e.classList.contains('open')));
     });
-    if([390,1440].includes(width))await check('global search across group and company',async()=>{
+    if([1280,1440].includes(width))await check('global search across group and company',async()=>{
      await page.evaluate(()=>go('dashboard'));
      const trigger=page.locator('#command-trigger');
      const search=page.locator('#v3-command-input');
@@ -145,7 +138,7 @@ async function run(){
      assert.equal(await page.locator('#p-name').inputValue(),'Producto QA');
      await page.evaluate(()=>closeModal());
     });
-    if([390,1440].includes(width))await check('create product and persist IndexedDB after reload',async()=>{
+    if([1280,1440].includes(width))await check('create product and persist IndexedDB after reload',async()=>{
      await page.evaluate(()=>{go('catalogo');formProduct(null);});
      const fixture='Café QA '+width;
      for(const [id,value] of Object.entries({'p-name':fixture,'p-sku':'QA-'+width,'p-niche':'QA','p-group':'Pruebas','p-category':'Temporal','p-price':'125','p-cost':'75','p-initial':'5'}))await page.locator('#'+id).fill(value);
@@ -166,18 +159,10 @@ async function run(){
      const filters=inventory.locator('#oken-inventory-filters');
      const search=inventory.locator('#eb5-inv-search');
      const stockRows=inventory.locator('.eb5-inv-tablecard tbody');
-     assert.equal(await filters.evaluate(el=>el.open),width!==390);
+     assert.equal(await filters.evaluate(el=>el.open),true);
      await search.fill('  cafe qa '+width+'  ');
      await stockRows.getByText(fixture,{exact:true}).waitFor();
      assert.ok(await search.evaluate(el=>document.activeElement===el));
-     if(width===390){
-      const toggle=inventory.locator('.eb5-inv-tablecard .ae-record-toggle');
-      assert.equal(await toggle.innerText(),'Ver como tabla');
-      await toggle.click();
-      assert.equal(await toggle.innerText(),'Ver como tarjetas');
-      await toggle.click();
-      await filters.locator('summary').click();
-     }
      const availability=inventory.locator('#eb5-inv-state');
      await availability.selectOption('empty');
      assert.ok(await availability.evaluate(el=>document.activeElement===el));
@@ -192,7 +177,7 @@ async function run(){
      await inventory.getByRole('button',{name:'Existencias',exact:true}).click();
      await filters.getByRole('button',{name:'Restablecer filtros'}).click();
      assert.equal(await search.inputValue(),'');
-     if(width===390){
+     if(width===1280){
       await page.evaluate(()=>go('ventas'));
       await page.locator('#view-ventas [data-ent="new-sale"]').click();
       await page.locator('#s-product').waitFor({state:'visible'});
@@ -221,44 +206,6 @@ async function run(){
      await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
      const audit=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,help:v.help})),passes:r.passes.length};});
      fs.writeFileSync(path.join(out,label+'-accessibility.json'),JSON.stringify(audit,null,2));
-    });
-    if(width<=1020)await check('mobile company submenu keeps the company context',async()=>{
-     await page.evaluate(()=>go('ventas'));
-     const sub=page.locator('#on-subnav');await sub.waitFor({state:'visible'});
-     assert.equal(await sub.locator('[data-on-route="ventas"][aria-current="page"]').count(),1);
-     await sub.locator('[data-on-route="finanzas"]').click();await page.waitForFunction(()=>view==='finanzas');
-     assert.equal(await page.locator('#mobile-nav [data-on-tab="empresas"][aria-current="page"]').count(),1);
-     await page.evaluate(()=>go('dashboard'));
-     await page.locator('#view-dashboard .ent-row[data-view="compras"]').click();await page.waitForFunction(()=>view==='compras');
-     await page.locator('#on-prefs').click();
-     await page.locator('#on-more').waitFor({state:'visible'});
-     await page.locator('#on-more [data-on="search"]').click();
-     await page.locator('#v3-command-input').waitFor({state:'visible'});
-     await page.locator('#on-more').waitFor({state:'hidden'});
-     await page.keyboard.press('Escape');
-     await page.evaluate(()=>go('inventario'));
-    });
-    if(width<=1020)await check('mobile dock stays within viewport',async()=>{
-     const b=await page.locator('#mobile-nav').boundingBox();assert.ok(b&&b.y+b.height<=height+1&&b.x>=0&&b.x+b.width<=width+1,'Dock outside viewport');
-     await page.evaluate(()=>go('dashboard'));
-     const buttons=await page.locator('#mobile-nav button').all();assert.equal(buttons.length,4);
-     for(const btn of buttons){const box=await btn.boundingBox();assert.ok(box&&box.width>=44&&box.height>=44,'Small dock target');}
-     assert.ok(b.width<=width+1&&b.height<=58,'Dock should be compact');
-     const items=await page.locator('#mobile-nav .on-dock-item').evaluateAll(n=>n.map(e=>e.getBoundingClientRect().width));assert.ok(Math.max(...items)<=124,'Dock items stay thumb-sized and centred');
-     assert.equal(await page.locator('#mobile-nav [aria-current="page"]').count(),1);
-     const active=page.locator('#mobile-nav [aria-current="page"] .on-dock-ico');
-     assert.equal(await active.count(),1);
-     await page.evaluate(()=>document.body.classList.add('ae-keyboard'));
-     await page.locator('#mobile-nav').waitFor({state:'hidden'});
-     await page.evaluate(()=>document.body.classList.remove('ae-keyboard'));
-     await page.locator('#mobile-nav').waitFor({state:'visible'});
-     await page.locator('#on-prefs').click();
-     const sheet=page.locator('#on-more');await sheet.waitFor({state:'visible'});
-     assert.equal(await sheet.locator('.on-sheet').getAttribute('aria-modal'),'true');
-     const sb=await sheet.boundingBox();assert.ok(sb.y+sb.height<=height+1,'Sheet outside viewport');
-     await page.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
-     await page.locator('#mobile-nav').waitFor({state:'visible'});
-
     });
     await check('navigation timing recorded',async()=>{
      const perf=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domInteractive:n?.domInteractive,loadEventEnd:n?.loadEventEnd};});

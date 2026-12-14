@@ -129,32 +129,9 @@
 .ok-keys kbd{font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--ok-raised);border:1px solid var(--ok-border);border-bottom-width:2px;border-radius:7px;padding:3px 8px;white-space:nowrap;color:var(--ok-text)}
 .ok-sim .formgrid{margin-bottom:12px}
 :root[data-oken-edition="demo"] .brand h1::after{content:" DEMO";font-size:.45em;letter-spacing:.1em;color:var(--ok-warn);vertical-align:middle}
-@media (max-width:1020px){
- .ok-two{grid-template-columns:1fr}
- 
- 
- 
- .ok-head{align-items:flex-start}.ok-head-actions{width:100%}.ok-head-actions .btn{flex:1;min-height:44px}
- .ok-strategy summary{grid-template-columns:auto 1fr;grid-template-areas:"pri type" "title title" "pill pill"}
- .ok-strategy summary .ok-pri{grid-area:pri;justify-self:start}.ok-strategy summary .ok-type{grid-area:type}.ok-strategy summary h3{grid-area:title}.ok-strategy summary .ok-impact-pill{grid-area:pill}
- .ok-strategy-actions .btn{flex:1 1 160px;min-height:44px}
- .ok-coverage{margin-left:0;width:100%}
- .ok-filter{max-width:none;width:100%}
- .ok-panel-head{flex-wrap:wrap}
-}
-@media (max-width:620px){
- .ok-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .ok-kpi{padding:12px}
- 
- .ok-panel{padding:14px}
- .ok-table thead{display:none}
- .ok-table,.ok-table tbody,.ok-table tr,.ok-table td{display:block;width:100%}
- .ok-table tr{border:1px solid var(--ok-border);border-radius:12px;padding:8px 12px;margin-bottom:8px}
- .ok-table td{border:0!important;padding:4px 0!important;text-align:right!important;display:flex;justify-content:space-between;gap:12px}
- .ok-table td:first-child{display:block;text-align:left!important;font-weight:700}
- .ok-table td[data-label]::before{content:attr(data-label);color:var(--ok-muted);font-weight:600;text-align:left}
-}
-@media (max-width:380px){.ok-kpis{grid-template-columns:1fr}}
+
+
+
 @media (prefers-reduced-motion:reduce){.ok-strategy summary,.ok-chipbtn{transition:none}}
 @media print{.ok-head-actions,.ok-strategy-actions,.ok-chips{display:none}}
 /* Accesibilidad WCAG 2.2 AA: correcciones globales de contraste y tamaño de objetivo sobre capas heredadas (solo tema claro). */
@@ -179,7 +156,7 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 :root:not([data-oken-theme="dark"]):not([data-oken-theme="black"]) .exec-decision-index{color:#9b2335!important}
 
 /* POS enfocado en escritorio: catálogo y ticket visibles sin desplazamiento; los indicadores pasan a una franja compacta. */
-@media (min-width:1021px){
+
  body[data-ok-view="ventas"] #eb-contextbar{display:none!important}
  body[data-ok-view="ventas"] #view-ventas>.os-page-head{margin:0 0 10px!important;padding:0!important;min-height:0!important;align-items:center!important}
  body[data-ok-view="ventas"] #view-ventas>.os-page-head h1{font-size:26px!important;margin:0!important;line-height:1.1!important}
@@ -191,7 +168,7 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
  
  
  
-}
+
 
 
 
@@ -202,7 +179,7 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 .ok-home-list li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--ok-border);border-left:4px solid var(--ok-warn);border-radius:12px}
 .ok-home-list li.sev-alta{border-left-color:var(--ok-bad)}
 .ok-home-list b{font-size:14px;color:var(--ok-text);min-width:0}
-@media (max-width:620px){.ok-home-list li{grid-template-columns:1fr auto;grid-template-areas:"area act" "title title" "tag tag"}.ok-home-list .ok-area{grid-area:area}.ok-home-list b{grid-area:title}.ok-home-list .ok-nature{grid-area:tag;justify-self:start}.ok-home-list .act{grid-area:act}}
+
 
 /* Tema oscuro y negro: superficies coherentes en navegación, barra de contexto y tarjetas ejecutivas. */
 :root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body :is(#sidebar.sidebar.glass,.sidetray .sidebar.glass,#eb-contextbar,.eb-contextbar){background:var(--oken-surface)!important;background-image:none!important;border-color:var(--oken-border)!important;color:var(--oken-text)!important;box-shadow:none!important}

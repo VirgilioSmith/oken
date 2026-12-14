@@ -1,7 +1,7 @@
 // Öken 17 · Analítica avanzada (Corporate Intelligence) en el navegador, sobre el grupo de demostración de 8 empresas.
 // Verifica contra el motor y contra cálculos independientes: conciliaciones al céntimo por empresa y del grupo,
 // consolidación (suma − eliminaciones = consolidado), movimientos patrimoniales, cierres de período protegidos,
-// exportación, filtros, móvil y accesibilidad WCAG 2.2 AA en claro y oscuro.
+// exportación, filtros, escritorio y accesibilidad WCAG 2.2 AA en claro y oscuro.
 // Ejecutar: node tests/analytics-ui.cjs   (edición de demostración aislada; no toca datos reales)
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -25,7 +25,7 @@ async function openDemo(browser, viewport) {
   const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 768, serviceWorkers: 'block', acceptDownloads: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(p.baseURL || globalThis.BASE + '/index.html?edicion=demo');
-  await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v4') && window.OkenAnalytics && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 90000 });
+  await p.waitForFunction(() => localStorage.getItem('oken.demo.group.v5') && window.OkenAnalytics && typeof state !== 'undefined' && state && state.ventas.length > 0, {}, { timeout: 90000 });
   await p.waitForTimeout(600);
   await p.evaluate(() => go('analitica-grupo'));
   await p.waitForSelector('#view-inteligencia .ax-page', { timeout: 30000 });
@@ -224,16 +224,10 @@ async function run() {
     });
     await ctx.close();
 
-    // Móvil: navegación por selector de sección, sin desbordes horizontales en ninguna sección.
+    // Escritorio de 1280 px: ninguna sección ni subsección desborda el ancho.
     {
-      const { ctx, p, errs } = await openDemo(browser, { width: 390, height: 844 });
-      await check('móvil · secciones como píldoras desplazables (selector redundante oculto)', async () => {
-        assert.ok(await p.locator('.ax-tabs').isVisible());
-        assert.equal(await p.locator('#ax-sec-select').isVisible(), false);
-        await p.click('#ax-tab-informes'); await p.waitForTimeout(150);
-        assert.equal(await p.evaluate(() => OkenAnalytics.state.section), 'informes');
-      });
-      await check('móvil · ninguna sección desborda el ancho de la pantalla', async () => {
+      const { ctx, p, errs } = await openDemo(browser, { width: 1280, height: 800 });
+      await check('1280 px · ninguna sección desborda el ancho de la pantalla', async () => {
         const bad = [];
         for (const section of await p.evaluate(() => OkenAnalytics.sections)) {
           await setState(p, { section });
@@ -246,12 +240,7 @@ async function run() {
         }
         assert.deepEqual(bad, []);
       });
-      await check('móvil · objetivos táctiles de filtros y secciones ≥ 44 px', async () => {
-        await setState(p, { section: 'informes' });
-        const small = await p.$$eval('#view-inteligencia :is(.ax-filters select,.ax-filters input,.ax-tabs [role=tab],.ax-sub button)', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => (e.id || e.textContent) + ' ' + e.getBoundingClientRect().height));
-        assert.deepEqual(small, []);
-      });
-      await check('móvil · sin errores de ejecución', async () => assert.deepEqual(errs, []));
+      await check('1280 px · sin errores de ejecución', async () => assert.deepEqual(errs, []));
       await ctx.close();
     }
   } finally { await browser.close(); server.close(); }

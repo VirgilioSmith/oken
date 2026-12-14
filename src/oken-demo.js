@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 if(typeof CHORA_DEMO==='undefined'||!CHORA_DEMO)return;
-const FLAG='oken.demo.group.v4',OFF='oken.demo.autoseed';
+const FLAG='oken.demo.group.v5',OFF='oken.demo.autoseed';
 const DAY=864e5;
 const pad=v=>String(v).padStart(2,'0');
 const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -173,6 +173,32 @@ function generate(cfg,endIso){
  if(K.dividend){const [monto,every,after]=K.dividend;for(let k=after;k<=cfg.months;k+=every)mk(addM(startIso,k).slice(0,8)+'28','distribucion',monto,'Dividendo a los socios');}
  if(K.taxRate){/* Anticipo mensual del impuesto sobre la renta: % de lo cobrado el mes anterior. */const byMonth=new Map();for(const v of s.ventas)for(const p of v.pagos)byMonth.set(p.fecha.slice(0,7),(byMonth.get(p.fecha.slice(0,7))||0)+p.monto);for(const [m,v] of byMonth){const due=addM(m+'-15',1);if(v>0)mk(due,'impuesto',v*K.taxRate,'Anticipo del impuesto sobre la renta ('+m+')');}}
  s.finanzasCorp=fc.sort((a,b)=>a.fecha<b.fecha?-1:1);
+ /* Bancos (Öken 21): nombres ficticios. Cobros no en efectivo → cuenta corriente; efectivo sin cuenta con
+    depósitos mensuales; gastos de Marketing, Software y Comisiones → tarjeta (pagada cada mes desde la cuenta);
+    movimientos de capital → cuenta corriente; ahorro y certificado se fondean con traspasos internos. */
+ {
+  const NAMES=['Banco Atlántico','Banco del Valle','Banca Cordillera','Banco Insular'];const i0=Math.floor(rnd()*NAMES.length);
+  const num=()=>String(1000+Math.floor(rnd()*9000));
+  const P=(tipo,nombre,extra={})=>({id:id('BKP'),tipo,nombre,numero:num(),saldoInicial:0,fechaInicial:startIso,limite:'',tasa:'',beneficio:'',vencimiento:'',prestamoRef:'',...extra});
+  const chk=P('cuenta','Cuenta corriente'),card=P('tarjeta','Tarjeta empresarial',{beneficio:1.5}),sav=P('cuenta','Cuenta de ahorro');
+  const tr=[],T=(fecha,o,d,monto,concepto)=>{if(fecha<=endIso&&monto>0)tr.push({id:id('TRF'),fecha,origenId:o,destinoId:d,monto:r2(monto),concepto})};
+  const CARD=new Set(['Marketing','Software','Comisiones']),cardBy=new Map(),cashBy=new Map(),inBy=new Map();
+  for(const v of s.ventas)for(const p of v.pagos||[]){const m=p.fecha.slice(0,7);if(p.metodo==='Efectivo')cashBy.set(m,(cashBy.get(m)||0)+p.monto);else{p.cuentaId=chk.id;inBy.set(m,(inBy.get(m)||0)+p.monto)}}
+  for(const e of s.egresos){if(CARD.has(e.categoria_gasto)){e.cuentaId=card.id;const m=e.fecha.slice(0,7);cardBy.set(m,(cardBy.get(m)||0)+e.monto)}else e.cuentaId=chk.id}
+  for(const m of s.finanzasCorp)m.cuentaId=chk.id;
+  const monthsAll=[...new Set([...cashBy.keys(),...cardBy.keys(),...inBy.keys()])].sort();
+  const maxCard=Math.max(0,...cardBy.values());card.limite=Math.max(50000,Math.ceil(maxCard*1.6/5000)*5000);
+  for(const m of monthsAll){
+   T(m+'-28','',chk.id,(cashBy.get(m)||0)*.85,'Depósito de efectivo');
+   const nx=addM(m+'-10',1);T(nx,chk.id,card.id,cardBy.get(m)||0,'Pago de tarjeta '+m);
+   T(m+'-20',chk.id,sav.id,Math.round((inBy.get(m)||0)*.04/100)*100,'Ahorro mensual');
+  }
+  const banksOut=[{id:id('BNK'),nombre:NAMES[i0],notas:'Banco de demostración',productos:[chk,card]},{id:id('BNK'),nombre:NAMES[(i0+1)%NAMES.length],notas:'Banco de demostración',productos:[sav]}];
+  if(monthsAll.length>3){const f=addM(startIso,2).slice(0,8)+'05',amt=Math.round(((K.capital||200000)*.15)/1000)*1000;const cd=P('certificado','Certificado a 12 meses',{tasa:7.25,fechaInicial:f,vencimiento:addM(f,12)});T(f,chk.id,cd.id,amt,'Apertura de certificado');banksOut[1].productos.push(cd)}
+  const loan=s.finanzasCorp.find(m=>m.tipo==='prestamo');
+  if(loan&&K.loan)banksOut[0].productos.push(P('prestamo',loan.concepto,{prestamoRef:loan.id,tasa:K.loan[2]||'',fechaInicial:loan.fecha,vencimiento:loan.vencimiento||''}));
+  s.bancos=banksOut;s.bancoTransferencias=tr.sort((a,b)=>a.fecha<b.fecha?-1:1);
+ }
  /* Agenda: actividades con clientes en los últimos 45 días y los próximos 30. */
  s.agendaEventos=[];
  const ACT=[['Llamada','Llamar para confirmar el próximo pedido'],['Seguimiento','Seguimiento de cotización enviada'],['Reunión','Reunión para presentar nuevos productos'],['Cobro','Recordar factura pendiente'],['Visita','Visita al cliente para tomar pedido']];

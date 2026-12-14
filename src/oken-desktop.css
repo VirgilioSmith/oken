@@ -1,0 +1,78 @@
+/* ===================================================================
+   Öken 21 · sistema común de escritorio
+   Una sola web de escritorio (≥ 1280 px de referencia). Componentes del
+   recorrido estratégico (gx-*), tablas con encabezado fijo, filtros junto
+   a los datos y panel lateral de detalle. Se carga después de oken-v20.css.
+   =================================================================== */
+:root{--x-top:56px;--x-gap:20px;--x-r:16px}
+html{min-width:1024px}
+
+/* ---------- Página ---------- */
+§ .gx:not(#x){display:grid;gap:var(--x-gap);min-width:0}
+§ .gx .gx-head:not(#x){align-items:center}
+§ .gx-lead:not(#x){margin:-8px 0 0;max-width:72ch;font:400 15px/1.5 var(--d-font);color:var(--d-text-2)}
+§ .gx .gx-stats:not(#x){grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+§ .gx .gx-stats:not(#x)>div:last-child{background:var(--d-surface)!important;box-shadow:var(--d-shadow)!important}
+§ .gx .gx-stats:not(#x)>div:last-child dt{color:var(--d-muted)!important}
+§ .gx .gx-stats:not(#x)>div:last-child dd{color:var(--d-text)!important}
+
+/* ---------- Ruta de navegación ---------- */
+§ .gx-crumbs:not(#x) ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;padding:0;list-style:none;font:500 13.5px/1.3 var(--d-font);color:var(--d-muted)}
+§ .gx-crumbs:not(#x) li{display:inline-flex;align-items:center;gap:4px}
+§ .gx-crumbs:not(#x) li+li::before{content:"›";color:var(--d-muted);padding:0 2px}
+§ .gx-crumbs:not(#x) .gx-crumb{min-height:32px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--d-accent-text);font:inherit;font-weight:600;cursor:pointer}
+§ .gx-crumbs:not(#x) .gx-crumb:hover{background:var(--d-accent-soft)}
+§ .gx-crumbs:not(#x) [aria-current="page"]{padding:0 8px;color:var(--d-text);font-weight:600}
+
+/* ---------- Secciones ---------- */
+§ .gx-sec:not(#x){display:grid;gap:12px;min-width:0}
+§ .gx-sh:not(#x){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+§ .gx-sh:not(#x) h2{margin:0;font:650 17px/1.25 var(--d-font);letter-spacing:-.01em;color:var(--d-text)}
+§ .gx-tools:not(#x){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+§ .gx-meta:not(#x){font:500 13px/1.3 var(--d-font);color:var(--d-muted)}
+§ .gx-muted:not(#x){color:var(--d-muted)}
+§ .gx-sub:not(#x){display:block;margin-top:2px;font:400 12.5px/1.35 var(--d-font);color:var(--d-muted)}
+§ .gx-sub.is-negative:not(#x),§ .gx .is-negative:not(#x){color:var(--d-danger)}
+§ .gx-empty:not(#x){padding:28px;border-radius:var(--x-r);background:var(--d-surface);box-shadow:var(--d-shadow);color:var(--d-text-2)}
+§ .gx-empty:not(#x) p{margin:0}
+
+/* ---------- Filtros junto a los datos ---------- */
+§ .gx-search:not(#x){display:inline-flex;align-items:center;gap:8px;height:40px;min-width:260px;padding:0 14px;border-radius:999px;background:var(--d-surface);box-shadow:var(--d-shadow);color:var(--d-muted)}
+§ .gx-search:not(#x) input{flex:1;min-width:0;height:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;font:500 14px/1 var(--d-font);color:var(--d-text);outline:none}
+§ .gx-search:not(#x):focus-within{box-shadow:0 0 0 2px var(--d-accent)}
+§ .gx-switch:not(#x){display:inline-flex;align-items:center;gap:8px;font:600 12px/1 var(--d-font);letter-spacing:.03em;text-transform:uppercase;color:var(--d-muted)}
+§ .gx-switch:not(#x) select{height:40px;min-width:200px;max-width:340px;padding:0 34px 0 14px!important;border-radius:999px!important;border:0!important;background-color:var(--d-surface)!important;box-shadow:var(--d-shadow)!important;font:600 14px/1 var(--d-font);letter-spacing:0;text-transform:none;color:var(--d-text)}
+
+/* ---------- Tablas legibles con encabezado fijo ---------- */
+§ .gx-tw:not(#x){border-radius:var(--x-r);background:var(--d-surface);box-shadow:var(--d-shadow);overflow-x:clip;overflow-y:visible}
+§ .gx-table:not(#x){width:100%;border-collapse:separate;border-spacing:0;font:400 14px/1.4 var(--d-font);color:var(--d-text)}
+§ .gx-table:not(#x) thead th{position:sticky;top:var(--x-top);z-index:2;padding:12px 16px;background:var(--d-subtle);text-align:left;font:650 11.5px/1.2 var(--d-font);letter-spacing:.04em;text-transform:uppercase;color:var(--d-muted);white-space:nowrap;border-bottom:1px solid var(--d-border)}
+§ .gx-table:not(#x) thead th:first-child{border-top-left-radius:var(--x-r)}
+§ .gx-table:not(#x) thead th:last-child{border-top-right-radius:var(--x-r)}
+§ .gx-table:not(#x) td{padding:12px 16px;vertical-align:middle;border-bottom:1px solid var(--d-border)}
+§ .gx-table:not(#x) tbody tr:last-child td{border-bottom:0}
+§ .gx-table:not(#x) tbody tr:hover td{background:var(--d-subtle)}
+§ .gx-table:not(#x) .is-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+§ .gx-table:not(#x) td:last-child{text-align:right;white-space:nowrap}
+§ .gx-link:not(#x){display:inline;padding:0;border:0;background:none;color:var(--d-text);font:inherit;text-align:left;cursor:pointer}
+§ .gx-link:not(#x) strong{font-weight:650}
+§ .gx-link:not(#x):hover strong{color:var(--d-accent-text);text-decoration:underline;text-underline-offset:3px}
+§ .gx-acts:not(#x){display:inline-flex;gap:6px;justify-content:flex-end}
+§ .gx-btn:not(#x){display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--d-subtle);color:var(--d-text);font:600 13px/1 var(--d-font);cursor:pointer;white-space:nowrap}
+§ .gx-btn:not(#x):hover{background:var(--d-hover)}
+§ .gx-btn.is-primary:not(#x){background:var(--d-accent);color:var(--d-on-accent)}
+§ .gx-btn.is-primary:not(#x):hover{background:var(--d-accent-hover)}
+§ .gx-table:not(#x) :focus-visible,§ .gx-crumbs:not(#x) :focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+
+/* ---------- Experiencia: recorrido ---------- */
+§ .gx-journey:not(#x){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none;counter-reset:none}
+§ .gx-journey:not(#x) li{position:relative;display:grid;align-content:start;gap:4px;padding:18px;border-radius:var(--x-r);background:var(--d-surface);box-shadow:var(--d-shadow)}
+§ .gx-journey:not(#x) li:not(:last-child)::after{content:"";position:absolute;top:31px;right:-12px;width:12px;border-top:2px solid var(--d-border-strong)}
+§ .gx-journey:not(#x) .gx-step{display:grid;place-items:center;width:28px;height:28px;margin-bottom:6px;border-radius:50%;background:var(--d-subtle);color:var(--d-muted);font:700 13px/1 var(--d-font)}
+§ .gx-journey:not(#x) li.is-set .gx-step{background:var(--d-accent);color:var(--d-on-accent)}
+§ .gx-journey:not(#x) small{font:600 11.5px/1.2 var(--d-font);letter-spacing:.04em;text-transform:uppercase;color:var(--d-muted)}
+§ .gx-journey:not(#x) strong{font:650 15px/1.3 var(--d-font);color:var(--d-text)}
+§ .gx-journey:not(#x) p{margin:4px 0 0;font:400 14px/1.45 var(--d-font);color:var(--d-text-2)}
+
+/* ---------- Organigrama dentro de Arquitectura ---------- */
+§ .gx .st-mname h3 .gx-link:not(#x){font:inherit}

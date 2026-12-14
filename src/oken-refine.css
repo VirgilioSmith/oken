@@ -43,9 +43,9 @@
 § .ch-demo{border:0!important;border-radius:var(--rf-r-sm)!important}
 
 /* ───────── 3 · Tipografía: títulos firmes, cifras protagonistas ───────── */
-@media (min-width:1021px){
+
  § :is(.ch-heading,.eb5-heading,.hero,.os-page-head,.ok-head,.ent-head,.ax-head,.st-head,.home-head,.eb9-config-hero) h1{font-size:30px!important;font-weight:700!important;letter-spacing:-.025em!important;line-height:1.1!important}
-}
+
 § :is(.home-net>strong,.ent-figure strong,.kpi-value,.ok-kpi strong,.eb5-kpi strong,.home-fig strong){font-weight:700!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums}
 § :is(.home-sh h2,.ent-section-head h2,.ent-section-head h3,.panelhead h2,.panelhead h3,.eb5-card-head h3,.ok-panel-head h3,.st-sec>h2,.ax-sec-h h2,.ax-sec-h h3){font-size:17px!important;font-weight:650!important;letter-spacing:-.01em!important}
 
@@ -75,42 +75,28 @@
 § :is(.ax-chip,.ent-chip,.st-chip){border-radius:var(--rf-pill)!important;border-color:transparent!important;background:var(--d-subtle)!important}
 
 /* ───────── 6 · Navegación de escritorio: lienzo continuo, selección en píldora ───────── */
-@media (min-width:1021px){
+
  § #sidebar.on-side{background:var(--d-canvas)!important;border-right:0!important}
  § #sidebar.on-side :is(.on-item,.on-ws-btn){border-radius:var(--rf-r-sm)!important}
  § #sidebar.on-side .on-item.active{background:var(--d-surface)!important;color:var(--d-accent-text)!important;box-shadow:var(--d-shadow)!important;font-weight:600!important}
  § .topbar{background:color-mix(in srgb,var(--d-canvas) 82%,transparent)!important;border-bottom:0!important;backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px)}
  § .topbar :is(.search-command,.period-picker select,#period-select){border-radius:var(--rf-pill)!important;border-color:transparent!important;background-color:var(--d-surface)!important;box-shadow:var(--d-shadow)!important}
-}
+
 
 /* ───────── 7 · Móvil: barra flotante y cabecera ligera ───────── */
-@media (max-width:1020px){
- § #mobile-nav.on-dock{left:12px!important;right:12px!important;bottom:max(10px,env(safe-area-inset-bottom))!important;width:auto!important;border:0!important;border-radius:28px!important;background:var(--rf-glass)!important;backdrop-filter:saturate(1.5) blur(24px);-webkit-backdrop-filter:saturate(1.5) blur(24px);box-shadow:0 10px 30px -8px rgba(10,30,20,.28),0 0 0 1px var(--d-border)!important;padding:4px!important}
- § #mobile-nav.on-dock .on-dock-item{border-radius:22px!important}
- § #mobile-nav.on-dock .on-dock-item.active{background:transparent!important;color:var(--d-accent-text)!important}
- § .workspace{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
- § .topbar{background:color-mix(in srgb,var(--d-canvas) 86%,transparent)!important;border-bottom:0!important;backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px)}
- § .topbar #top-title{font-size:22px!important;font-weight:700!important;letter-spacing:-.02em!important}
- § .topbar .period-picker{justify-self:start}
- § .topbar .period-picker select{width:auto!important;min-width:0!important;border-radius:var(--rf-pill)!important;background-color:var(--d-surface)!important;border-color:transparent!important;box-shadow:var(--d-shadow)!important;padding-inline:16px 34px!important;font-weight:600!important}
- § :is(.home-hero,.home-section,.home-guide,.ent-figures,.ent-section,.ax-filters){padding:16px!important}
- § .ax-nav-m{display:none!important}
- § .ax-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
- § .ax-tabs [role=tab]{flex:none;min-height:44px!important}
- § .topbar .period-picker select:not(#rf){width:auto!important;min-width:0!important;max-width:60vw;border-radius:var(--rf-pill)!important;background-color:var(--d-surface)!important;border-color:transparent!important;box-shadow:var(--d-shadow)!important;padding-inline:16px 34px!important;font-weight:600!important}
-}
+
 
 /* ───────── 8 · Menos texto: solo lo que ayuda a decidir ───────── */
 § :is(.home-note,.eb5-disclaimer,.os-info,.purchase-intro,.ax-lede,.os-page-head>div>p,.hero>div>p,.ok-head>div>p,.eb5-heading>div>p,.ch-heading p,.panelhead p,.eb5-card-head p,.eb8-reorder-head p,.eb6-card-top p,.ok-panel-head p,.kpi-sub,.kpi-foot,.ax-sec-h p,.ax-sec>p.ax-lead,.eb9-config-hero p){display:none!important}
 
 /* ───────── 9 · Microinteracciones ───────── */
-§ :is(button,a.ch-button,.on-dock-item){transition:transform .12s var(--rf-ease),background-color .18s var(--rf-ease),color .18s var(--rf-ease),box-shadow .18s var(--rf-ease)}
-§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn,.on-dock-item,.nav-register):active{transform:scale(.97)}
-@media (prefers-reduced-motion:reduce){§ :is(.btn,.ent-btn,.ch-button,.eb5-btn,.ok-btn,.ax-btn,.on-dock-item,.nav-register):active{transform:none!important}}
+
+
+@media (prefers-reduced-motion:reduce){}
 § :is(.topbar,.on-top){border-bottom:0!important;box-shadow:none!important}
 /* Etiquetas superiores redundantes: el título y el contexto ya lo dicen */
 § :is(.ax-head .ax-kicker,.ent-head .ent-kicker,.panelhead .overline,.home-head .home-kicker){display:none!important}
-@media (max-width:1020px){§ .ent-head .ent-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
+
 /* Contraste AA de piezas pequeñas sobre las nuevas superficies */
 § .ent-tabs .ent-count{background:var(--d-hover)!important;color:var(--d-text)!important}
 § .ok-legend .ok-nature:not(#rf){color:var(--d-text-2)!important}
@@ -119,7 +105,7 @@
 § #view-campanas.active{display:flex!important;flex-direction:column}
 § #view-campanas>.eb8-campaign-center{order:2;margin-top:var(--rf-gap)!important}
 /* Inicio móvil: dentro de la tarjeta, Ingresos y Egresos no deben tocarse */
-@media (max-width:480px){§ #view-chora .home-flow{gap:14px!important}§ #view-chora .home-flow .home-fig{min-width:0}§ #view-chora .home-flow .home-fig strong{font-size:clamp(15px,4.4vw,20px)!important;white-space:nowrap}}
+
 
 /* ───────── 10 · Segunda pasada de texto (Öken 19.1): notas que explican lo evidente ───────── */
 § :is(.home-guide,[data-home="show-guide"],.st-note,.eb7-kardex-head p,.eb5-inv-lead>p,.eb5-inv-commercial small,.eb6-day-interval small,.eb6-market-hero-main>p,.eb6-smallnote,.eb5-dark-card>small,.ok-sim .subnote){display:none!important}
@@ -132,12 +118,12 @@
 § .ok-switch input[type=checkbox]:not(#rf):focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:-4px}
 
 /* ───────── 11 · Web PC (Öken 19.2): ancho útil y rejilla de tablero, como viver ───────── */
-@media (min-width:1021px){
+
  § .workspace>.section{max-width:1680px!important}
  § :is(.ent-page,#view-chora .home,.ax-page,.st,.ch-content){max-width:none!important}
  § #view-chora .home{gap:var(--rf-gap)!important}
  § #view-chora .home-head{margin-bottom:8px}
-}
+
 /* Inicio: resultado y atención lado a lado; empresas a todo el ancho */
 @media (min-width:1280px){
  § #view-chora .home{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);grid-auto-flow:row dense;align-items:start}
@@ -219,11 +205,7 @@
 § .chora-section .st-n-id{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
 § .chora-section .st-n-id strong{font:650 14px/1.25 var(--d-font)}
 § .chora-section .st-av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--d-surface);font:700 15px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent))}
-@media (max-width:640px){
- § .chora-section .st-mcol::after{display:none}
- § .chora-section .st-mcols{gap:0}
- § .chora-section .st-tree ul{margin-left:6px}
-}
+
 /* 19.3 ajustes: sangría compacta y raíz legible */
 § .chora-section .st-tree ul{margin-left:8px}
 § .chora-section .st-tree li{padding-left:18px}
@@ -232,17 +214,17 @@
 § .chora-section .st-node.st-n-group:not(#rf) :is(strong,small,svg){color:var(--d-surface)!important}
 § .chora-section .st-n-niche:not(#rf),§ .chora-section .st-n-niche:not(#rf) strong{color:var(--d-on-accent,#fff)!important}
 /* PC: todos los macronichos en una sola fila bajo el grupo, como un organigrama; desplazamiento horizontal si no caben */
-@media (min-width:1021px){
+
  § .chora-section .st-org{overflow-x:auto;justify-items:stretch;padding-bottom:8px;scrollbar-width:thin}
  § .chora-section .st-root{justify-self:center}
  § .chora-section .st-mcols{grid-template-columns:repeat(var(--n,3),minmax(232px,1fr))}
-}
-@media (min-width:1021px){
+
+
  § .chora-section .st-org{display:block}
  § .chora-section :is(.st-root,.st-mcols){min-width:calc(var(--n,3) * 232px + (var(--n,3) - 1) * 16px)}
  § .chora-section .st-root{text-align:center}
  § .chora-section .st-root::after{left:calc(50% - .75px)}
-}
+
 
 /* ── Öken 19.5 · Inicio: «Tus empresas» como tabla, una columna por empresa ── */
 § #view-chora .home-co-wrap{overflow-x:auto;max-width:100%;min-width:0;scrollbar-width:thin}
@@ -265,10 +247,7 @@
 /* primera columna fija al desplazar */
 § #view-chora .home-co-table:not(#rf) :is(thead,tbody) th:first-child{position:sticky;left:0;z-index:1}
 § #view-chora .home-co-table:not(#rf) tbody th:first-child{background:var(--d-surface)}
-@media (max-width:760px){
- § #view-chora .home-co-table:not(#rf) :is(th,td){padding:10px 12px}
- § #view-chora .home-co-table:not(#rf) td.home-num{font-size:13.5px}
-}
+
 § #view-chora .home-co-name{display:inline-flex;flex-direction:column;align-items:flex-end;text-align:right}
 § #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{background:var(--d-surface)!important}
 § #view-chora .home-co-table:not(#rf) thead th{vertical-align:middle}
@@ -276,10 +255,7 @@
 § #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:sticky;right:0;z-index:1}
 § #view-chora .home-co-table:not(#rf):not(#rf2) tbody td.home-total{background:var(--d-surface)!important;box-shadow:inset 1px 0 0 var(--d-border)!important}
 § #view-chora .home-co-table:not(#rf):not(#rf2) thead th.home-total{background:var(--d-subtle)!important}
-@media (max-width:760px){
- § #view-chora .home-co-table:not(#rf):not(#rf2) .home-total{position:static}
- § #view-chora .home-co-table:not(#rf):not(#rf2) tbody th:first-child{white-space:normal;min-width:96px;max-width:110px;box-shadow:inset -1px 0 0 var(--d-border)!important}
-}
+
 /* Öken 19.6 · «Gestionar empresas» lleva a Estrategia › empresas sin quedar bajo la barra superior */
 § .chora-section .st-sec{scroll-margin-top:84px}
 
@@ -299,18 +275,18 @@
 § #view-chora .home-att-go{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:0;border-radius:999px;background:var(--d-subtle);color:var(--d-text);font:600 13px/1 var(--d-font);cursor:pointer;transition:background-color .18s var(--rf-ease,ease)}
 § #view-chora .home-att-go:hover{background:var(--d-hover)}
 § #view-chora .home-att-go:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
-@media (max-width:760px){§ #view-chora .home-att-go{min-height:44px}}
+
 /* Tus empresas: cifras sin prefijo repetido */
 § #view-chora .home-co-table:not(#rf) thead th.home-concept{color:var(--d-muted);font-weight:500}
 § #view-chora .home-co-table:not(#rf) :is(th,td){padding:12px 12px}
 /* Informes: filtros repartidos en una fila en PC */
-@media (min-width:761px){
+
  § .ax-filters .ax-f:not(.ax-f-inline){flex:1 1 170px}
  § .ax-filters .ax-f select{width:100%}
-}
-@media (min-width:761px){
+
+
  § .ax-filters .ax-f:not(.ax-f-inline){flex:1 1 auto!important}
-}
+
 @media (max-width:1599px){
  § #view-chora .home-co-table:not(#rf) :is(th,td){padding:11px 9px}
  § #view-chora .home-co-name{font-size:13.5px}
@@ -323,9 +299,7 @@
 § #view-chora .home-co-table:not(#rf) .home-share{gap:6px}
 @media (min-width:1180px){§ .ax-filters:not(#rf) .ax-f select{font-size:14px;padding-left:12px;padding-right:26px}}
 /* Barra móvil: columnas según el número de accesos (3 en el grupo, 4 en una empresa) */
-@media (max-width:1020px){
- § #mobile-nav.on-dock{grid-template-columns:repeat(var(--dock-n,4),minmax(0,124px))!important;justify-content:space-evenly!important}
-}
+
 /* Resumen de empresa: filas de operación sin solaparse */
 § .ent-row:not(#rf){grid-template-columns:auto minmax(0,1fr) 18px}
 § .ent-row:not(#rf)>span:first-child{white-space:nowrap}
@@ -341,7 +315,4 @@
 § .ent-acts{display:inline-flex;gap:14px;align-items:center;white-space:nowrap}
 § .ent-more{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px 2px;font:500 13px/1.3 var(--d-font);color:var(--d-muted)}
 /* Inventario en tarjetas (móvil): la cifra y su detalle van juntos en la columna de valores */
-@media (max-width:760px){
- § .eb5-table:not(#rf) tbody td{height:auto!important;min-height:0!important}
- § .eb5-table:not(#rf) td .eb5-table-sub{white-space:normal}
-}
+

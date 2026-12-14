@@ -189,41 +189,7 @@
 § .ax-tip{position:absolute;z-index:20;max-width:300px;padding:7px 10px;border-radius:8px;background:var(--d-text);color:var(--d-surface);font:500 12px/1.35 var(--d-font);pointer-events:none;font-variant-numeric:tabular-nums}
 
 /* Móvil: diseño propio, no una reducción */
-@media (max-width:760px){
- § .ax-page{gap:16px;padding:4px 0 28px}
- § .ax-head h1{font-size:25px}
- § .ax-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
- § .ax-filters .ax-scope{grid-column:1/-1;justify-self:start}
- § .ax-f select,§ .ax-f input{width:100%;min-height:44px}
- § .ax-cos{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
- § .ax-chip{flex:none;min-height:36px}
- § .ax-tabs{display:none}
- § .ax-nav{padding:10px 0;border-bottom:0;background:var(--d-canvas)}
- § .ax-nav-m{display:flex}
- § .ax-nav-m select{min-height:46px!important;height:46px!important;font-weight:650;font-size:15px!important}
- § .ax-page .ax-f :is(select,input),§ .ax-page .ax-form :is(select,input){min-height:44px!important;height:44px!important}
- § .ax-sub{display:flex;overflow-x:auto;flex-wrap:nowrap;align-self:stretch;scrollbar-width:none}
- § .ax-sub button{flex:none;min-height:40px}
- § .ax-lede{font-size:16px}
- § .ax-figs,§ .ax-figs-3{grid-template-columns:1fr 1fr}
- § .ax-fig{padding:14px 12px 14px 0}
- § .ax-fig+.ax-fig{padding-left:12px}
- § .ax-fig:nth-child(odd){padding-left:0;border-left:0}
- § .ax-fig:nth-child(n+3){border-top:1px solid var(--d-border)}
- § .ax-fig strong{font-size:clamp(14px,4.3vw,19px);white-space:nowrap;overflow-wrap:normal}
- § .ax-two{grid-template-columns:1fr}
- § .ax-hb li{grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
- § .ax-hb-bar{grid-column:1/-1;grid-row:2}
- § .ax-t th,§ .ax-t td{padding:9px 10px;font-size:13px}
- § .ax-form .ax-wide{grid-column:auto}
- § .ax-page table.ax-t tbody th{white-space:normal!important;min-width:132px;max-width:44vw}
- § .ax-report{padding:20px 16px}
- § .ax-risks li,§ .ax-ins li{flex-wrap:wrap;gap:8px 12px}
- § .ax-ins li .ax-link{min-height:40px}
- § .ax-imp{width:100%}
- § .ax-tm{height:200px}
- § .ax-btn{min-height:44px}
-}
+
 
 /* Impresión del informe corporativo */
 @media print{
@@ -251,10 +217,7 @@
 § .ax-page table.ax-hm td.ax-hm-p{background:color-mix(in srgb,var(--ax-pos) calc(var(--k)*100%),var(--ax-mid))!important}
 § .ax-page table.ax-hm td.ax-hm-n{background:color-mix(in srgb,var(--ax-neg) calc(var(--k)*100%),var(--ax-mid))!important}
 § .ax-page table.ax-hm td.ax-hm-na{color:var(--d-muted)!important;background:var(--d-subtle)!important}
-@media (max-width:760px){§ .ax-page table :is(th,td){padding:9px 10px!important;font-size:13px!important}}
+
 /* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
 § .ax-more-toggle{display:none}
-@media (max-width:760px){
- § .ax-page:not(.show-filters) .ax-more{display:none!important}
- § .ax-more-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--d-border);border-radius:10px;background:var(--d-surface);font:600 14px/1 var(--d-font);color:var(--d-accent-text,var(--d-accent));cursor:pointer;align-self:end}
-}
+

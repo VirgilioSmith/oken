@@ -155,7 +155,7 @@ async function run() {
     await ctx.close();
 
     // 2 · Intelligence y Estratega con datos de demostración aislados
-    for (const [w, h] of [[1440, 900], [390, 844]]) {
+    for (const [w, h] of [[1440, 900], [1280, 800]]) {
       const c2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 768, serviceWorkers: 'block' });
       await c2.addInitScript(() => localStorage.setItem('oken.demo.autoseed', 'off'));
       const p2 = await c2.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(e.message));

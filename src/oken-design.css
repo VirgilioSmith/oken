@@ -49,9 +49,9 @@
 § .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 /* ───────── 3 · Armazón: ver src/oken-nav.css (Öken 15) ───────── */
-@media (min-width:1021px){
+
  § .workspace>.section{max-width:1480px;margin-inline:auto!important}
-}
+
 
 
 /* Barra superior */
@@ -149,15 +149,7 @@
 
 
 /* ───────── 12 · Móvil (la barra inferior vive en src/oken-nav.css) ───────── */
-@media (max-width:1020px){
- § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head){margin:0 0 14px!important;align-items:flex-start!important}
- § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head) :is(h1,h2){font-size:20px!important}
- § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head)>div:first-child>p{display:none!important}
- § :is(.ch-kicker,.exec-overline,.eb5-eyebrow,.eb9-overline,.hero .overline,.os-page-head .overline,.ok-head .ok-kicker){display:none!important}
- § :is(.panel,.eb5-card,.eb6-card,.eb9-lux-panel,.ok-panel,.ch-card,.exec-focus-card,.os-records,.eb5-filter-panel,.eb5-inv-tablecard){padding:14px!important}
- 
- 
-}
+
 
 /* ───────── 13 · POS ───────── */
 
@@ -184,13 +176,7 @@
 § :is(.cash-hero,.exec-lead) :is(strong,b,.exec-big,.cash-total){letter-spacing:-.02em!important}
 
 /* ───────── 14 · Móvil: una sola cabecera ───────── */
-@media (max-width:1020px){
- § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head)>div:first-child>:is(h1,h2){display:none!important}
- § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head)>div:first-child:not(:has(>:not(h1):not(h2):not(p):not(.overline):not(.ch-kicker):not(.exec-overline):not(.eb5-eyebrow):not(.eb9-overline):not(.ok-kicker))){display:none!important}
- § #view-ventas .os-head-actions .btn[data-view="caja"]{display:none!important}
- 
- 
-}
+
 
 /* ───────── 15 · Superficies heredadas con color fijo (claro y oscuro coherentes) ───────── */
 § :is(.eb-flow,.exec-decision,.exec-quickline,.eb6-day-kpis>div,.eb6-agtools,.eb5-icon-btn,.eb5-ag-main,.eb5-cal-day,.eb5-inv-commercial,.exec-lenses,[class*="toggles"]>.active,.eb5-tiny-button,.eb9-config-actionlist>button,.eb6-light-action){background:var(--d-surface)!important;background-image:none!important;border-color:var(--d-border)!important;color:var(--d-text)!important;box-shadow:none!important}
@@ -272,10 +258,10 @@
 /* Barra superior */
 
 /* Cabeceras con jerarquía */
-@media (min-width:1021px){
+
  § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head){margin:8px 0 24px!important}
  § :is(.ch-heading,.eb5-heading,.exec-heading,.eb9-config-hero,.hero,.os-page-head,.ok-head) :is(h1,h2){font-size:28px!important;font-weight:700!important;letter-spacing:-.03em!important;margin-bottom:6px!important}
-}
+
 
 /* Tarjetas con relieve y aire */
 § :is(.panel,.card,.eb5-card,.eb5-pane,.eb6-card,.eb7-card,.eb9-lux-panel,.eb9-data-card,.ok-panel,.ok-kpi,.ok-finding,.ok-strategy,.kpi,.eb5-kpi,.ch-card,.ch-company,.ch-kpi,.exec-focus-card,.exec-smallstat,.exec-panel,.os-records,.eb8-reorder,.eb8-campaign-center,.eb6-radar,.eb6-cash-home,.eb5-filter-panel,.eb5-inv-tablecard,.eb5-chart-card,.eb6-viz-card,.ch-section,.exec-side,.eb9-panel,.eb9-setting-card,.cash-hero,.ch-hero,.exec-hero,.eb6-market-hero,.exec-result,.exec-lead,.eb5-dark-card,.purchase-intro,.eb5-inv-lead){border-color:var(--d-border)!important;box-shadow:var(--d-shadow)!important}
@@ -313,15 +299,7 @@
 
 
 /* Móvil */
-@media (max-width:1020px){
- 
- § #view-ventas .os-page-head{margin:0 0 10px!important}
- 
- 
- 
- 
- 
-}
+
 
 § :where(.section,.modal) :where(span,small,label,p,div,b,th,button,summary,li){letter-spacing:0!important}
 /* Bloque protagonista en tinta de marca (uno por pantalla) */
