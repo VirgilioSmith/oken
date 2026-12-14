@@ -23,12 +23,12 @@ const SECTIONS=[
  ['consolidacion','Consolidación',null],
  ['rendimiento','Rentabilidad y crecimiento',[['rentabilidad','Rentabilidad'],['crecimiento','Crecimiento']]],
  ['mercado','Mercado y posicionamiento',null],
- ['informes','Informe y cierres',[['informe','Informe corporativo'],['capital','Movimientos de capital'],['cierres','Cierres de período'],['notas','Notas y metodología']]]
+ ['informes','Informes',[['informe','Informe corporativo'],['notas','Notas y metodología']]]
 ];
 /* Con una sola empresa en el alcance no hay nada que consolidar: la pestaña se oculta. */
 const secs=()=>(window.OkenEnterprise?.scope?.()||'group')==='company'?SECTIONS.filter(x=>x[0]!=='consolidacion'):SECTIONS;
 const S={section:'consolidacion',sub:{rendimiento:'rentabilidad',informes:'informe'},
- period:'ytd',from:'',to:'',compare:'prev',selected:null,macro:'ALL',niche:'ALL',rate:12,report:'consolidado',showFilters:false};
+ period:'ytd',from:'',to:'',compare:'prev',selected:null,macro:'ALL',niche:'ALL',rate:12,showFilters:false};
 let MODEL=null,MODEL_KEY='';
 
 /* ───────── Datos ───────── */
@@ -101,10 +101,6 @@ function table(cols,rows,{num=[],caption='',cls='',foot=null,first=true}={}){
  return `<div class="ax-tw" role="region" tabindex="0" aria-label="${esc(caption||cols[0])}"><table class="ax-t ${cls}${first?' has-sticky':''}"><caption class="ax-sr">${esc(caption||cols[0])}</caption><thead><tr>${cols.map((c,i)=>`<th scope="col"${n(i)}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r._cls?` class="${r._cls}"`:''}>${r.map((v,i)=>i===0?`<th scope="row">${v}</th>`:`<td${n(i)} data-label="${esc(cols[i]||'')}">${v}</td>`).join('')}</tr>`).join('')}</tbody>${foot?`<tfoot><tr>${foot.map((v,i)=>i===0?`<th scope="row">${v}</th>`:`<td${n(i)}>${v}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
 }
 const tip=(t)=>` data-tip="${esc(t)}" tabindex="0"`;
-function hbars(items,{fmt=moneyShort,max=null,label='Valor'}={}){
- if(!items.length)return '';const m=max??Math.max(1,...items.map(x=>Math.abs(x.value)));
- return `<ul class="ax-hb" aria-label="${esc(label)}">${items.map(x=>`<li><span class="ax-hb-l">${x.dot?`<i style="background:${x.dot}" aria-hidden="true"></i>`:''}${esc(x.label)}</span><span class="ax-hb-bar"><b class="${x.value<0?'is-neg':''}" style="width:${Math.max(1,Math.round(100*Math.abs(x.value)/m))}%;${x.dot&&x.value>=0?`background:${x.dot}`:''}"${tip(x.label+': '+fmt(x.value))}></b></span><span class="ax-hb-v">${fmt(x.value)}${x.extra?` <small>${x.extra}</small>`:''}</span></li>`).join('')}</ul>`;
-}
 /* Ancho real del panel: los gráficos se dibujan a escala 1:1 para que el texto conserve su tamaño. */
 const CW=()=>{const el=doc.getElementById('view-inteligencia');const w=el?el.clientWidth-(innerWidth<761?0:8):720;return Math.max(300,Math.min(1240,Math.round(w||720)))};
 /* Serie temporal: columnas (una medida) + línea (otra medida en la misma unidad, mismo eje). */
@@ -123,23 +119,12 @@ function chart(months,{bars=null,line=null,line2=null,title,height=200,proj=0,ba
  const dataRows=months.map((m,i)=>[mLabel(m)+(i>=n-proj?' (proy.)':''),...[bars,line,line2].filter(Boolean).map(s=>Number.isFinite(s.values[i])?money(Math.round(s.values[i])):'—')]);
  return `<figure class="ax-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${ticks}${zero}${bandPath}${cols}${line?path(line.values,'ax-line',n-proj):''}${line2?path(line2.values,'ax-line2',n-proj):''}${labels}</svg><figcaption>${legend}</figcaption><details class="ax-data"><summary>Ver datos</summary>${table(['Mes',...[bars,line,line2].filter(Boolean).map(s=>s.label)],dataRows,{num:[1,2,3],caption:title})}</details></figure>`;
 }
-/* Cascada: del ingreso neto al beneficio neto. */
-/* Treemap (franjas por orden de tamaño): composición de un total positivo. */
-function treemap(items,title){
- const pos=items.filter(x=>x.value>0).sort((a,b)=>b.value-a.value),t=pos.reduce((a,x)=>a+x.value,0);if(!t)return empty('Sin valores positivos para componer.');
- /* Algoritmo de franjas alternas: divide el área restante en horizontal/vertical. */
- let x=0,y=0,w=100,h=100,left=t;const cells=[];
- pos.forEach((it,i)=>{const share=it.value/left;if(i===pos.length-1){cells.push({...it,x,y,w,h});return}if(w>=h){const cw=w*share;cells.push({...it,x,y,w:cw,h});x+=cw;w-=cw}else{const ch=h*share;cells.push({...it,x,y,w,h:ch});y+=ch;h-=ch}left-=it.value;});
- return `<figure class="ax-chart"><div class="ax-tm" role="img" aria-label="${esc(title)}">${cells.map(c=>`<div class="ax-tm-c" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${c.dot||'var(--v1)'}"${tip(c.label+': '+money(c.value)+' · '+pctTxt(c.value/t*100))}>${c.w*c.h>(innerWidth<761?600:220)?`<span>${esc(c.label)}<i class="ax-tm-p">${pctTxt(c.value/t*100,0)}</i></span>`:''}</div>`).join('')}</div><details class="ax-data"><summary>Ver datos</summary>${table(['Elemento','Importe','Participación'],pos.map(c=>[esc(c.label),money(c.value),pctTxt(c.value/t*100)]),{num:[1,2],caption:title})}</details></figure>`;
-}
-/* Matriz crecimiento × margen (dispersión). Máximo tres colores por regla del sistema: aquí la identidad va en la etiqueta. */
 /* Mapa de calor: filas × meses, escala divergente (azul crece, rojo cae, gris sin cambio). */
 function heatmap(rows,months,title,{fmt=pctTxt}={}){
  const all=rows.flatMap(r=>r.values).filter(Number.isFinite),m=Math.max(1,...all.map(Math.abs));
  const cell=v=>{if(!Number.isFinite(v))return `<td class="ax-hm-na">—</td>`;const k=Math.min(1,Math.abs(v)/m);return `<td style="--k:${(k*0.85+0.08).toFixed(2)}" class="${v>=0?'ax-hm-p':'ax-hm-n'}"${tip(fmt(v))}><span>${fmt(v)}</span></td>`};
  return `<div class="ax-tw" role="region" tabindex="0" aria-label="${esc(title)}"><table class="ax-hm has-sticky"><caption class="ax-sr">${esc(title)}</caption><thead><tr><th scope="col">Empresa</th>${months.map(x=>`<th scope="col">${mLabel(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${esc(r.label)}</th>${r.values.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-/* Pareto: participación individual (barras) y acumulada (línea), ambas en %. */
 /* ───────── Barra de filtros universal ───────── */
 function filterBar(M){
  const r=M.r,scope=window.OkenEnterprise?.scope?.()||'group',a=(()=>{try{return choraActive}catch(_){return{name:''}}})();
@@ -166,7 +151,7 @@ function narrative(M){
  const i=M.st.income,p=M.stP?.income,cf=M.st.cashFlow,b=M.st.balance;
  const parts=[];
  const g=p?F.growth(i.netRevenue,p.netRevenue):null;
- parts.push(`Ingresos netos de <strong>${money(i.netRevenue)}</strong>${g?.value!=null?` (${g.value>=0?'+':'−'}${pctTxt(Math.abs(g.value))} ${S.compare==='yoy'?'interanual':'frente al período anterior'})`:''}`);
+ parts.push(`Ingresos de <strong>${money(i.netRevenue)}</strong>${g?.value!=null?` (${g.value>=0?'+':'−'}${pctTxt(Math.abs(g.value))} ${S.compare==='yoy'?'interanual':'frente al período anterior'})`:''}`);
  parts.push(`beneficio neto de <strong>${money(i.netIncome)}</strong>${F.pct(i.netIncome,i.netRevenue)!=null?` (margen ${pctTxt(F.pct(i.netIncome,i.netRevenue))})`:''}`);
  parts.push(`flujo operativo de <strong>${money(cf.operating)}</strong> y efectivo al cierre de <strong>${money(b.cash)}</strong>`);
  let s=parts[0]+', '+parts[1]+' y '+parts[2]+'.';
@@ -184,7 +169,7 @@ function stmtRows(lines,cur,prev){
   return Object.assign([lab,money(v),pv===null?'—':money(pv),pv===null?'—':money(v-pv)+(g&&g.value!==null?` <small>${pctTxt(g.value)}</small>`:'')],{_cls:kind==='total'?'is-total':kind==='sub'?'is-sub':kind==='neg'?'':''});
  });
 }
-const INCOME_LINES=[['revenueGross','Ingresos brutos'],['shipping','Ingresos por envíos'],['discounts','Descuentos','',-1],['returns','Devoluciones','',-1],['salesTax','ITBIS incluido en el precio','',-1],['icElim','Eliminaciones intragrupo','',-1],['netRevenue','Ingresos netos','sub'],['cogs','Costo de ventas (FIFO)','',-1],['shrink','Mermas y ajustes de inventario','',-1],['grossProfit','Beneficio bruto','sub'],['rd','Investigación y desarrollo','',-1],['sm','Ventas y marketing','',-1],['ga','Generales y administrativos','',-1],['ebitda','EBITDA','sub'],['da','Depreciación y amortización','',-1],['ebit','Resultado operativo (EBIT)','sub'],['finIncome','Ingresos financieros'],['finExpense','Gastos financieros','',-1],['other','Otros resultados'],['ebt','Beneficio antes de impuestos','sub'],['tax','Impuesto sobre la renta','',-1],['netIncome','Beneficio neto','total']];
+const INCOME_LINES=[['revenueGross','Ingresos brutos'],['shipping','Ingresos por envíos'],['discounts','Descuentos','',-1],['returns','Devoluciones','',-1],['salesTax','ITBIS incluido en el precio','',-1],['icElim','Eliminaciones intragrupo','',-1],['netRevenue','Ingresos','sub'],['cogs','Costo de ventas (FIFO)','',-1],['shrink','Mermas y ajustes de inventario','',-1],['grossProfit','Beneficio bruto','sub'],['rd','Investigación y desarrollo','',-1],['sm','Ventas y marketing','',-1],['ga','Generales y administrativos','',-1],['da','Depreciación y amortización','',-1],['ebit','Beneficio operativo','sub'],['finIncome','Ingresos financieros'],['finExpense','Gastos financieros','',-1],['other','Otros resultados'],['ebt','Beneficio antes de impuestos','sub'],['tax','Impuesto sobre la renta','',-1],['netIncome','Beneficio neto','total']];
 function incomeLines(i){return INCOME_LINES.filter(([k])=>!(['shipping','icElim','rd','salesTax','shrink','finIncome','other'].includes(k))||i[k]!==0)}
 function checksBlock(M){
  const c=M.st.checks;const ok=c.every(x=>x.ok);
@@ -193,18 +178,23 @@ function checksBlock(M){
 const exportBtn=k=>`<button type="button" class="ax-link" data-ax-export="${k}">Descargar CSV</button>`;
 
 /* ───────── 3 · Consolidación ───────── */
+function consolidationTable(M){
+ const keys=[['Ingresos',s=>s.income.netRevenue],['Beneficio bruto',s=>s.income.grossProfit],['Beneficio operativo',s=>s.income.ebit],['Beneficio neto',s=>s.income.netIncome],['Activos totales',s=>s.balance.totalAssets],['Pasivos totales',s=>s.balance.totalLiabilities],['Patrimonio',s=>s.balance.equity],['Efectivo',s=>s.balance.cash]];
+ const columns=[...M.per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
+ const rows=keys.map(([label,read])=>{
+  const amounts=M.per.map(x=>read(x.st));
+  const sum=amounts.reduce((total,value)=>total+value,0),consolidated=read(M.st);
+  return [label,...amounts,sum,consolidated-sum,consolidated];
+ });
+ return {columns,rows};
+}
 function consolidacion(M){
- const scope=window.OkenEnterprise?.scope?.()||'group';
- if(scope==='company'||M.cos.length<2)return empty('La consolidación necesita al menos dos empresas en el alcance. Cambia a «Grupo».');
- const per=M.per;
- const sumOf=f=>per.reduce((a,x)=>a+f(x.st),0);
- const keys=[['Ingresos netos',s=>s.income.netRevenue],['Beneficio bruto',s=>s.income.grossProfit],['EBIT',s=>s.income.ebit],['Beneficio neto',s=>s.income.netIncome],['Activos totales',s=>s.balance.totalAssets],['Pasivos totales',s=>s.balance.totalLiabilities],['Patrimonio',s=>s.balance.equity],['Efectivo',s=>s.balance.cash]];
- /* La moneda va una sola vez en el encabezado: las celdas muestran solo la cifra para que quepan todas las empresas. */
- const sym=money(0).replace(/[\d.,\s−-]/g,'')||'RD$',bare=v=>money(v).replace(sym,'').replace(/^(−|-)?\s+/,'$1').trim();
- const cols=[`Concepto (${sym})`,...per.map(x=>x.co.name),'Suma','Eliminaciones','Consolidado'];
- const rows=keys.map(([l,f])=>{const sum=sumOf(f),cons=f(M.st);return[esc(l),...per.map(x=>bare(f(x.st))),bare(sum),bare(cons-sum),`<strong>${bare(cons)}</strong>`]});
- return `<p class="ax-lede">El grupo no es la suma de sus empresas: se eliminan las ventas, costos, saldos y cobros entre ellas, y el beneficio que todavía no se ha realizado fuera del grupo.</p>
- ${sec('De la suma de empresas al consolidado',table(cols,rows,{num:cols.map((_,i)=>i).slice(1),caption:'Consolidación'}),{lead:'Columnas individuales antes de eliminaciones. Eliminaciones = consolidado − suma.',aside:exportBtn('consolidacion')})}`;
+ const {columns,rows}=consolidationTable(M);
+ const sym=money(0).replace(/[\d.,\s−-]/g,'')||'RD$',bare=v=>money(v).replace(sym,'').replace(/^(−|-)\s+/,'$1').trim();
+ const display=rows.map(([label,...amounts])=>[esc(label),...amounts.map((value,i)=>i===amounts.length-1?`<strong>${bare(value)}</strong>`:bare(value))]);
+ const balanced=M.st.checks.every(check=>check.ok);
+ return sec('De la suma de empresas al consolidado',table([`Concepto (${sym})`,...columns],display,{num:columns.map((_,i)=>i+1),caption:'Consolidación'}),{lead:'El consolidado descuenta las operaciones entre empresas del grupo. Activos, pasivos, patrimonio y efectivo se muestran al cierre del período.',aside:exportBtn('consolidacion')})+
+  (balanced?'':note('Hay diferencias en las cifras. <button type="button" class="ax-link" data-ax-go="informes:notas">Ver conciliaciones</button>'));
 }
 /* ───────── 4 · Rentabilidad, crecimiento y eficiencia ───────── */
 function productLines(M,from,to){
@@ -215,87 +205,77 @@ function productLines(M,from,to){
 }
 function rentabilidad(M){
  const per=M.per.slice().sort((a,b)=>b.st.income.netRevenue-a.st.income.netRevenue);
- const rows=per.map(x=>{const i=x.st.income,m=x.m;return[`<span class="ax-dotl"><i style="background:${colorOf(x.co.id)}"></i>${esc(x.co.name)}</span>`,money(i.netRevenue),pctTxt(m.grossMargin),pctTxt(m.operatingMargin),pctTxt(m.netMargin),pctTxt(m.ebitdaMargin),pctTxt(m.roa),pctTxt(m.roe),pctTxt(m.roic),m.breakEvenRevenue==null?'—':money(m.breakEvenRevenue)]});
+ const rows=per.map(x=>{const i=x.st.income,m=x.m;return[`<span class="ax-dotl"><i style="background:${colorOf(x.co.id)}"></i>${esc(x.co.name)}</span>`,money(i.netRevenue),pctTxt(m.grossMargin),pctTxt(m.operatingMargin),pctTxt(m.netMargin),pctTxt(m.roa),pctTxt(m.roe),pctTxt(m.roic),m.breakEvenRevenue==null?'—':money(m.breakEvenRevenue)]});
  const g=M.metrics;
- const foot=['Grupo',money(M.st.income.netRevenue),pctTxt(g.grossMargin),pctTxt(g.operatingMargin),pctTxt(g.netMargin),pctTxt(g.ebitdaMargin),pctTxt(g.roa),pctTxt(g.roe),pctTxt(g.roic),g.breakEvenRevenue==null?'—':money(g.breakEvenRevenue)];
- return `${sec('Rentabilidad por empresa',table(['Empresa','Ingresos netos','Margen bruto','Margen operativo','Margen neto','Margen EBITDA','ROA','ROE','ROIC','Punto de equilibrio'],rows,{num:[1,2,3,4,5,6,7,8,9],caption:'Rentabilidad por empresa',foot}),{lead:'Márgenes del grupo = cocientes de las sumas consolidadas, nunca promedios de porcentajes. ROA, ROE y ROIC usan saldos promedio (inicio y cierre del período).'})}`;
+ const foot=[(window.OkenEnterprise?.scope?.()==='company'?'Total':'Grupo'),money(M.st.income.netRevenue),pctTxt(g.grossMargin),pctTxt(g.operatingMargin),pctTxt(g.netMargin),pctTxt(g.roa),pctTxt(g.roe),pctTxt(g.roic),g.breakEvenRevenue==null?'—':money(g.breakEvenRevenue)];
+ return `${sec('Rentabilidad por empresa',table(['Empresa','Ingresos','Margen bruto','Margen operativo','Margen neto','Rentabilidad de activos','Rentabilidad del patrimonio','Rentabilidad del capital','Punto de equilibrio'],rows,{num:[1,2,3,4,5,6,7,8],caption:'Rentabilidad por empresa',foot}),{lead:'Los márgenes del grupo se calculan con las cifras consolidadas. La rentabilidad de activos, patrimonio y capital usa los saldos promedio del período.'})}`;
 }
 function crecimiento(M){
- const asOf=M.asOf,comp=completeMonths(M,24),cur=asOf.slice(0,7);
- const ser=monthly(M,[...comp,cur]);const byM=new Map(ser.map(x=>[x.month,x]));
- const sumRange=(a,b,f)=>ser.filter(x=>x.month>=a&&x.month<=b).reduce((s,x)=>s+f(x),0);
- const metricsList=[['Ingresos netos',x=>x.i.netRevenue],['Beneficio bruto',x=>x.i.grossProfit],['EBIT',x=>x.i.ebit],['Beneficio neto',x=>x.i.netIncome]];
+ const asOf=M.asOf,comp=completeMonths(M,24);
+ const byM=new Map(monthly(M,comp).map(x=>[x.month,x]));
+ const metricsList=[['Ingresos',x=>x.i.netRevenue],['Beneficio bruto',x=>x.i.grossProfit],['Beneficio operativo',x=>x.i.ebit],['Beneficio neto',x=>x.i.netIncome]];
  const last=comp[comp.length-1],prevM=comp[comp.length-2],yAgo=U.addMonths(last+'-01',-12).slice(0,7);
- const q1=comp.slice(-3),q0=comp.slice(-6,-3),qy=comp.slice(-15,-12);
+ const q1=comp.slice(-3),q0=comp.slice(-6,-3);
  const ttm=comp.slice(-12),ttmP=comp.slice(-24,-12);
  const ytdNow=[...comp.filter(m=>m.slice(0,4)===asOf.slice(0,4))],ytdPrev=ytdNow.map(m=>U.addMonths(m+'-01',-12).slice(0,7));
  const S_=(ms,f)=>ms.reduce((a,m)=>a+(byM.has(m)?f(byM.get(m)):0),0);
  const full=ms=>ms.length&&ms.every(m=>byM.has(m)&&m>=M.first.slice(0,7));
  const gr=(a,b,ok)=>ok?F.growth(a,b):{value:null,reason:'Historial insuficiente'};
  const rows=metricsList.map(([l,f])=>{const cells=[gr(S_([last],f),S_([prevM],f),full([prevM])),gr(S_(q1,f),S_(q0,f),full(q0)),gr(S_([last],f),S_([yAgo],f),full([yAgo])),gr(S_(ytdNow,f),S_(ytdPrev,f),full(ytdPrev)),gr(S_(ttm,f),S_(ttmP,f),full(ttmP))];return[esc(l),money(S_(ttm,f)),...cells.map(c=>c.value===null?`<span class="ax-muted" title="${esc(c.reason)}">—</span>`:`<span class="${c.value>=0?'ax-pos':'ax-neg'}">${c.value>=0?'+':'−'}${pctTxt(Math.abs(c.value))}</span>`)]});
- /* CAGR: años completos del historial. */
- const years=[...new Set(ser.map(x=>x.month.slice(0,4)))].filter(y=>comp.filter(m=>m.startsWith(y)).length===12&&y+'-01'>=M.first.slice(0,7));
- const yRev=years.map(y=>sumRange(y+'-01',y+'-12',x=>x.i.netRevenue));
- const cg=years.length>=2?F.cagr(yRev[0],yRev[yRev.length-1],years.length-1):null;
- const valid=comp.filter(m=>m>=M.first.slice(0,7));
- const revs=valid.map(m=>byM.get(m).i.netRevenue);
- const hi=valid.length?valid[revs.indexOf(Math.max(...revs))]:null,lo=valid.length?valid[revs.indexOf(Math.min(...revs))]:null;
- const acc=q1.length===3&&full(q0)&&full(comp.slice(-9,-6))?[F.growth(S_(q1,x=>x.i.netRevenue),S_(q0,x=>x.i.netRevenue)).value,F.growth(S_(q0,x=>x.i.netRevenue),S_(comp.slice(-9,-6),x=>x.i.netRevenue)).value]:null;
- /* Estacionalidad: requiere 24 meses completos. */
- const season=valid.length>=24?MONTHS.map((n,mi)=>{const vs=valid.filter(m=>+m.slice(5)===mi+1).map(m=>byM.get(m).i.netRevenue);const avg=revs.reduce((a,b)=>a+b,0)/revs.length;return{n,idx:vs.length&&avg?vs.reduce((a,b)=>a+b,0)/vs.length/avg*100:null}}):null;
- /* Mapa de calor: crecimiento interanual por empresa y mes (si hay 13+ meses), si no, mensual. */
- const hmMonths=comp.slice(-12),byCo=monthlyByCompany(M,[...new Set([...hmMonths,...hmMonths.map(m=>U.addMonths(m+'-01',-12).slice(0,7)),...hmMonths.map(m=>U.addMonths(m+'-01',-1).slice(0,7))])]);
- const useYoY=valid.length>=13;
- const hmRows=M.cos.map(co=>({label:co.name,values:hmMonths.map(m=>{const ref=useYoY?U.addMonths(m+'-01',-12).slice(0,7):U.addMonths(m+'-01',-1).slice(0,7);const a=F.incomeFrom(byCo.get(co.id).get(m)||{}).netRevenue,b=F.incomeFrom(byCo.get(co.id).get(ref)||{}).netRevenue;return F.growth(a,b).value})}));
- /* Descomposición precio / volumen / composición (empresas existentes vs nuevas). */
- const dec=M.cmp?decomposition(M):null;
- return `${sec('Crecimiento por horizonte',table(['Métrica','Últimos 12 meses','Mensual (MoM)','Trimestral (QoQ)','Interanual (YoY)','Acumulado del año (YTD)','TTM vs TTM anterior'],rows,{num:[1,2,3,4,5,6],caption:'Crecimiento'}),{lead:`Meses completos hasta ${mLabel(last)}; el mes en curso se excluye. «—» indica base inexistente, cero o negativa.`})}
- <div class="ax-figs ax-figs-3"><div class="ax-fig"><span>CAGR de ingresos</span><strong>${cg==null?'—':pctTxt(cg)}</strong><span class="ax-d">${years.length>=2?esc(years[0]+'–'+years[years.length-1]):'Requiere 2 años completos'}</span></div><div class="ax-fig"><span>Máximo histórico mensual</span><strong>${hi?money(byM.get(hi).i.netRevenue):'—'}</strong><span class="ax-d">${hi?mLabel(hi):''}</span></div><div class="ax-fig"><span>Mínimo histórico mensual</span><strong>${lo?money(byM.get(lo).i.netRevenue):'—'}</strong><span class="ax-d">${lo?mLabel(lo):''}</span></div></div>
- ${acc?note(`Ritmo trimestral: ${pctTxt(acc[0])} en el último trimestre frente a ${pctTxt(acc[1])} en el anterior → <strong>${acc[0]>acc[1]?'aceleración':'desaceleración'}</strong>.`):''}
- ${M.cos.length?sec(useYoY?'Crecimiento interanual por empresa':'Crecimiento mensual por empresa',heatmap(hmRows,hmMonths,'Mapa de calor de crecimiento'),{lead:'Azul: crece. Rojo: cae. «—»: sin base comparable.'}):''}
- ${dec?sec('Qué explica la variación de ingresos',dec,{lead:'Frente al período comparable. Efecto precio = (precio actual − precio anterior) × unidades actuales; efecto volumen = (unidades actuales − anteriores) × precio anterior; productos nuevos o retirados aparte. Sin efecto cambiario: una sola moneda.'}):''}
- ${season?sec('Estacionalidad',hbars(season.filter(s=>s.idx!=null).map(s=>({label:s.n,value:Math.round(s.idx*100)})),{fmt:v=>pctTxt(v/100,0),label:'Índice estacional'}),{lead:'Índice = promedio del mes / promedio mensual × 100.'}):note('Estacionalidad: requiere al menos 24 meses completos de historial.')}`;
-}
-function decomposition(M){
- const cur=productLines(M,M.range.start,M.range.effectiveEnd),prev=productLines(M,M.cmp.start,M.cmp.end);
- const pm=new Map(prev.map(p=>[p.key,p]));let price=0,vol=0,news=0,gone=0;
- for(const c of cur){const p=pm.get(c.key);if(!p||!p.units){news+=c.revenue;continue}const p0=p.revenue/p.units,p1=c.units?c.revenue/c.units:0;price+=(p1-p0)*c.units;vol+=(c.units-p.units)*p0;}
- for(const p of prev)if(!cur.some(c=>c.key===p.key))gone-=p.revenue;
- const tot=cur.reduce((a,x)=>a+x.revenue,0)-prev.reduce((a,x)=>a+x.revenue,0);
- const newCo=M.per.filter(x=>x.prev&&x.prev.income.netRevenue===0&&x.st.income.netRevenue>0);
- const rows=[['Efecto precio',Math.round(price)],['Efecto volumen',Math.round(vol)],['Productos nuevos',news],['Productos sin ventas ahora',gone]];
- const resid=tot-rows.reduce((a,r)=>a+r[1],0);
- return table(['Factor','Importe'],[...rows,['Redondeo',resid]].filter(r=>r[1]!==0||r[0]!=='Redondeo').map(r=>[esc(r[0]),money(r[1])]),{num:[1],caption:'Descomposición de la variación',foot:['Variación de ventas de productos',money(tot)]})+(newCo.length?note(`Empresas nuevas en el período (crecimiento no orgánico del grupo): ${newCo.map(x=>esc(x.co.name)).join(', ')}.`):note('Todo el crecimiento proviene de empresas que ya vendían en el período comparable (orgánico).'));
+ const hmMonths=comp.slice(-12);
+ const previousYear=month=>U.addMonths(month+'-01',-12).slice(0,7);
+ const byCo=monthlyByCompany(M,[...hmMonths,...hmMonths.map(previousYear)]);
+ const hmRows=M.cos.map(co=>{
+  const companyMonths=byCo.get(co.id);
+  return {label:co.name,values:hmMonths.map(month=>{
+   const current=F.incomeFrom(companyMonths.get(month)).netRevenue;
+   const previous=F.incomeFrom(companyMonths.get(previousYear(month))).netRevenue;
+   return F.growth(current,previous).value;
+  })};
+ });
+ return `${sec('Crecimiento por horizonte',table(['Métrica','Últimos 12 meses','Mensual','Trimestral','Interanual','Acumulado del año','Últimos 12 meses frente a los anteriores'],rows,{num:[1,2,3,4,5,6],caption:'Crecimiento'}),{lead:`Meses completos hasta ${mLabel(last)}; el mes en curso se excluye. «—» indica base inexistente, cero o negativa.`})}
+ ${sec('Crecimiento interanual por empresa',heatmap(hmRows,hmMonths,'Crecimiento interanual de ingresos por empresa'),{lead:'Cada mes se compara con el mismo mes del año anterior. Azul indica crecimiento, rojo indica caída y «—» indica que falta una base comparable.'})}`;
 }
 function rendimiento(M){const s=S.sub.rendimiento;return s==='crecimiento'?crecimiento(M):rentabilidad(M)}
 
-/* ───────── Movimientos de capital y financiación (Informes) ───────── */
-function corpForm(M){
+/* ───────── Movimientos de capital y financiación ───────── */
+function corpForm(asOf){
  const a=(()=>{try{return choraActive}catch(_){return{name:''}}})();
  const types=Object.entries(F.CORP_TYPES).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join('');
  const loans=(typeof state!=='undefined'&&state?.finanzasCorp||[]).filter(m=>m.tipo==='prestamo').map(l=>`<option value="${esc(l.id)}">${esc(l.concepto||'Préstamo')} · ${money(U.C(l.monto))}</option>`).join('');
  const recent=(typeof state!=='undefined'&&state?.finanzasCorp||[]).slice().sort((x,y)=>x.fecha<y.fecha?1:-1).slice(0,8);
  return sec(`Movimientos de capital y financiación · ${a.name}`,`${recent.length?table(['Fecha','Tipo','Concepto','Importe'],recent.map(m=>[dateTxt(m.fecha),esc(F.CORP_TYPES[m.tipo]?.label||m.tipo),esc(m.concepto||''),money(U.C(m.monto))]),{num:[3],caption:'Movimientos recientes'}):empty('Sin movimientos de capital registrados en esta empresa.')}
- <form class="ax-form" data-ax-form="corp"><label><span>Tipo</span><select name="tipo" id="ax-corp-tipo">${types}</select></label><label><span>Fecha</span><input type="date" name="fecha" required value="${esc(M.asOf)}"></label><label><span>Importe (RD$)</span><input type="number" name="monto" min="0.01" step="0.01" required></label><label class="ax-wide"><span>Concepto</span><input name="concepto" maxlength="120" required></label><label data-for="activo"><span>Vida útil (meses)</span><input type="number" name="vida" min="1" step="1" value="60"></label><label data-for="activo"><span>Clase</span><select name="clase"><option value="ppe">Propiedades y equipos</option><option value="intangible">Intangible</option></select></label><label data-for="prestamo"><span>Vencimiento</span><input type="date" name="vencimiento"></label><label data-for="amortizacion"><span>Préstamo</span><select name="prestamo">${loans||'<option value="">Sin préstamos</option>'}</select></label><button type="submit" class="ax-btn is-primary">Registrar</button></form>`,{lead:'Aportes, distribuciones, préstamos, activos, intereses e impuestos: completan el balance, el flujo de efectivo y el patrimonio. Se guardan en la empresa activa.'});
+ <form class="ax-form" data-ax-form="corp"><label><span>Tipo</span><select name="tipo" id="ax-corp-tipo">${types}</select></label><label><span>Fecha</span><input type="date" name="fecha" required value="${esc(asOf)}"></label><label><span>Importe (RD$)</span><input type="number" name="monto" min="0.01" step="0.01" required></label><label class="ax-wide"><span>Concepto</span><input name="concepto" maxlength="120" required></label><label hidden data-for="activo"><span>Vida útil (meses)</span><input type="number" name="vida" min="1" step="1" value="60"></label><label hidden data-for="activo"><span>Clase</span><select name="clase"><option value="ppe">Propiedades y equipos</option><option value="intangible">Intangible</option></select></label><label hidden data-for="prestamo"><span>Vencimiento</span><input type="date" name="vencimiento"></label><label hidden data-for="amortizacion"><span>Préstamo</span><select name="prestamo">${loans||'<option value="">Sin préstamos</option>'}</select></label><button type="submit" class="ax-btn is-primary">Registrar</button></form>`,{lead:'Aportes, distribuciones, préstamos, activos, intereses e impuestos: completan el balance, el flujo de efectivo y el patrimonio. Se guardan en la empresa activa.'});
 }
 
 /* ───────── Mercado y posicionamiento ───────── */
 function mercado(M){
- const r=M.r,tree=new Map();
- const prevOf=x=>x.prev?.income||null;
- for(const x of M.per){const l=x.lin;const mk=l.macro?.name||'Sin mercado',nk=l.niche?.name||'Sin nicho',sk=l.sub?.name||'Sin subnicho';
-  const node=(m,k)=>{if(!m.has(k))m.set(k,{rev:0,gp:0,net:0,prev:0,hasPrev:false,cos:[],kids:new Map()});return m.get(k)};
-  const a=node(tree,mk),b=node(a.kids,nk),c=node(b.kids,sk);
-  for(const n of [a,b,c]){n.rev+=x.st.income.netRevenue;n.gp+=x.st.income.grossProfit;n.net+=x.st.income.netIncome;if(prevOf(x)){n.prev+=prevOf(x).netRevenue;n.hasPrev=true}}
-  c.cos.push(x);}
- const tot=M.st.income.netRevenue+M.st.income.icElim;
+ const node=name=>({name,rev:0,gp:0,net:0,prev:0,hasPrev:false,kids:new Map()});
+ const market=node('Mercado');
+ const child=(parent,key,name)=>{
+  if(!parent.kids.has(key))parent.kids.set(key,node(name));
+  return parent.kids.get(key);
+ };
+ for(const x of M.per){
+  const {macro,niche}=x.lin;
+  const m=child(market,macro?.id,macro?.name||'Sin macronicho');
+  const n=child(m,niche?.id,niche?.name||'Sin nicho');
+  const company=child(n,x.co.id,x.co.name);
+  const current=x.st.income,previous=x.prev?.income;
+  for(const level of [market,m,n,company]){
+   level.rev+=current.netRevenue;
+   level.gp+=current.grossProfit;
+   level.net+=current.netIncome;
+   if(previous){level.prev+=previous.netRevenue;level.hasPrev=true;}
+  }
+ }
  const rows=[];
- const add=(name,n,lvl)=>rows.push(Object.assign([`<span class="ax-lvl ax-lvl-${lvl}">${esc(name)}</span>`,money(n.rev),money(n.gp),pctTxt(F.pct(n.gp,n.rev)),money(n.net),n.hasPrev?pctTxt(F.growth(n.rev,n.prev).value):'—',pctTxt(F.share(n.rev,tot))],{_cls:lvl===0?'is-sub':''}));
- for(const [mk,a] of [...tree].sort((x,y)=>y[1].rev-x[1].rev)){add(mk,a,0);for(const [nk,b] of [...a.kids].sort((x,y)=>y[1].rev-x[1].rev)){add(nk,b,1);for(const [sk,c] of b.kids){add(sk,c,2);for(const x of c.cos)add(x.co.name,{rev:x.st.income.netRevenue,gp:x.st.income.grossProfit,net:x.st.income.netIncome,prev:x.prev?.income.netRevenue||0,hasPrev:!!x.prev},3);}}}
- const prods=productLines(M,M.range.start,M.range.effectiveEnd);
- return `${sec('Mercado › macronicho › nicho › empresa',table(['Nivel','Ingresos netos','Beneficio bruto','Margen bruto','Beneficio neto','Crecimiento','Participación'],rows,{num:[1,2,3,4,5,6],caption:'Desempeño por mercado'}),{lead:'Cada nivel suma a su superior. Las ventas intragrupo se presentan en la empresa vendedora; la participación usa los ingresos antes de eliminaciones.'})}
- ${sec('Composición por mercado',treemap([...tree].map(([k,v],i)=>({label:k,value:v.rev,dot:color(i)})),'Ingresos por mercado'))}
- ${sec('Productos y servicios',table(['Producto','Categoría','Unidades','Ingresos','Margen bruto','Clientes'],prods.sort((a,b)=>b.revenue-a.revenue).slice(0,15).map(p=>[esc(p.name),esc(p.category),intTxt(p.units),money(p.revenue),pctTxt(F.pct(p.revenue-p.cost,p.revenue)),intTxt(p.clients.size)]),{num:[2,3,4,5],caption:'Productos'})||empty('Sin ventas.'),{aside:`<button type="button" class="ax-link" data-view="mercado">Editar arquitectura de mercado</button>`})}`;
+ function add(level,depth){
+  rows.push(Object.assign([`<span class="ax-lvl ax-lvl-${depth}">${esc(level.name)}</span>`,money(level.rev),money(level.gp),pctTxt(F.pct(level.gp,level.rev)),money(level.net),level.hasPrev?pctTxt(F.growth(level.rev,level.prev).value):'—',pctTxt(F.share(level.rev,market.rev))],{_cls:depth===0?'is-sub':''}));
+  for(const child of [...level.kids.values()].sort((a,b)=>b.rev-a.rev))add(child,depth+1);
+ }
+ add(market,0);
+ return sec('Mercado › Macronicho › Nicho › Empresas',table(['Nivel','Ingresos','Beneficio bruto','Margen bruto','Beneficio neto','Crecimiento','Participación'],rows,{num:[1,2,3,4,5,6],caption:'Desempeño por mercado'}),{lead:'Los niveles suman las cifras de sus empresas antes de eliminar las operaciones del grupo. La participación se calcula sobre ese total.'});
 }
 /* ───────── Riesgos y proyección (usados por el informe corporativo) ───────── */
 function risks(M){
@@ -368,36 +348,40 @@ function insights(M){
  return out.map(x=>({...x,period:periodTxt}));
 }
 /* ───────── 9 · Informes, cierres y notas ───────── */
-const REPORTS=[['mensual','Informe mensual','month'],['trimestral','Informe trimestral','quarter'],['semestral','Informe semestral','semester'],['anual','Informe anual','year'],['consolidado','Informe consolidado del grupo',null],['individual','Informe individual por empresa',null],['segmento','Informe por segmento (mercado)',null],['estrategico','Informe estratégico',null],['integral','Informe financiero integral',null]];
 function informe(M){
- const t=REPORTS.find(x=>x[0]===S.report)||REPORTS[4];
  const i=M.st.income,p=M.stP?.income,b=M.st.balance,f=M.st.cashFlow;
  const scopeName=(window.OkenEnterprise?.scope?.()==='company'||M.cos.length===1)?M.cos[0]?.name||'Empresa':'Grupo · '+M.cos.length+' empresas';
- const hl=[['Ingresos netos',i.netRevenue,p?.netRevenue],['Beneficio bruto',i.grossProfit,p?.grossProfit],['EBIT',i.ebit,p?.ebit],['Beneficio neto',i.netIncome,p?.netIncome],['Flujo operativo',f.operating,M.stP?.cashFlow.operating],['Flujo de caja libre',f.freeCashFlow,M.stP?.cashFlow.freeCashFlow]];
+ const hl=[['Ingresos',i.netRevenue,p?.netRevenue],['Beneficio bruto',i.grossProfit,p?.grossProfit],['Beneficio operativo',i.ebit,p?.ebit],['Beneficio neto',i.netIncome,p?.netIncome],['Flujo operativo',f.operating,M.stP?.cashFlow.operating],['Flujo de caja libre',f.freeCashFlow,M.stP?.cashFlow.freeCashFlow]];
  const segs=M.per.map(x=>[esc(x.co.name),money(x.st.income.netRevenue),money(x.st.income.ebit),pctTxt(x.m.operatingMargin)]);
+ const group=window.OkenEnterprise?.scope?.()!=='company';
+ if(group){
+  const individual=M.per.reduce((sum,x)=>({income:sum.income+x.st.income.netRevenue,profit:sum.profit+x.st.income.ebit}),{income:0,profit:0});
+  segs.push(['Eliminaciones',money(i.netRevenue-individual.income),money(i.ebit-individual.profit),'—']);
+ }
+ const segmentFoot=group?['Consolidado',money(i.netRevenue),money(i.ebit),pctTxt(M.metrics.operatingMargin)]:null;
  const R=risks(M).slice(0,5),I=insights(M).filter(x=>x.q==='evaluar'||x.q==='podria').slice(0,5);
  const fc=forecast(M);
- const sel=`<div class="ax-report-bar"><label class="ax-f"><span>Tipo de informe</span><select id="ax-report">${REPORTS.map(r=>`<option value="${r[0]}"${S.report===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></label><div class="ax-actions"><button type="button" class="ax-btn" data-ax="print">Imprimir o guardar PDF</button><button type="button" class="ax-btn" data-ax-export="informe">Excel (CSV)</button><button type="button" class="ax-btn" data-ax-export="json">Datos (JSON)</button></div></div>`;
+ const sel=`<div class="ax-report-bar"><div class="ax-actions"><button type="button" class="ax-btn" data-ax="print">Imprimir o guardar PDF</button><button type="button" class="ax-btn" data-ax-export="informe">Excel (CSV)</button><button type="button" class="ax-btn" data-ax-export="json">Datos (JSON)</button></div></div>`;
  return `${sel}<article class="ax-report" id="ax-report-doc">
- <header><p class="ax-kicker">Informe interno de gestión · No auditado</p><h2>${esc(t[1])} · ${esc(scopeName)}</h2><p>${dateTxt(M.range.start)} – ${dateTxt(M.range.effectiveEnd)}${M.cmp?` · comparado con ${dateTxt(M.cmp.start)} – ${dateTxt(M.cmp.end)}`:''} · Emitido el ${dateTxt(M.asOf)} · Cifras en RD$</p></header>
+ <header><p class="ax-kicker">Informe interno de gestión · No auditado</p><h2>Informe corporativo · ${esc(scopeName)}</h2><p>${dateTxt(M.range.start)} – ${dateTxt(M.range.effectiveEnd)}${M.cmp?` · comparado con ${dateTxt(M.cmp.start)} – ${dateTxt(M.cmp.end)}`:''} · Emitido el ${dateTxt(M.asOf)} · Cifras en RD$</p></header>
  <h3>1. Resumen ejecutivo</h3><p>${narrative(M)}</p>
  <h3>2. Resultados destacados</h3>${table(['Concepto','Período','Comparable','Variación'],hl.map(([l,v,pv])=>[esc(l),money(v),pv==null?'—':money(pv),pv==null?'—':delta(v,pv)]),{num:[1,2,3],caption:'Resultados destacados'})}
- <h3>3. Comparación histórica</h3>${chart(lastMonths(M.asOf,13),{bars:{label:'Ingresos netos',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netRevenue)},line:{label:'Beneficio neto',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netIncome)},title:'Evolución mensual'})}
+ <h3>3. Comparación histórica</h3>${chart(lastMonths(M.asOf,13),{bars:{label:'Ingresos',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netRevenue)},line:{label:'Beneficio neto',values:monthly(M,lastMonths(M.asOf,13)).map(x=>x.i.netIncome)},title:'Evolución mensual'})}
  <h3>4. Estado de resultados</h3>${table(['Concepto','Período','Comparable','Variación'],stmtRows(incomeLines(i),i,p),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'})}
- <h3>5. Balance general</h3>${table(['Concepto','Cierre'],[['Activos corrientes',b.currentAssets],['Activos no corrientes',b.nonCurrentAssets],['Activos totales',b.totalAssets],['Pasivos corrientes',b.currentLiabilities],['Pasivos no corrientes',b.nonCurrentLiabilities],['Patrimonio',b.equity],['Pasivos + patrimonio',b.liabilitiesAndEquity]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Balance'})}
+ <h3>5. Balance general</h3>${table(['Concepto','Cierre'],[['Efectivo',b.cash],['Activos corrientes',b.currentAssets],['Activos no corrientes',b.nonCurrentAssets],['Activos totales',b.totalAssets],['Pasivos corrientes',b.currentLiabilities],['Pasivos no corrientes',b.nonCurrentLiabilities],['Pasivos totales',b.totalLiabilities],['Patrimonio',b.equity],['Pasivos + patrimonio',b.liabilitiesAndEquity]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Balance'})}
  <h3>6. Flujo de efectivo</h3>${table(['Concepto','Importe'],[['Efectivo inicial',f.begin],['Operación',f.operating],['Inversión',f.investing],['Financiación',f.financing],['Efectivo final',f.end],['Flujo de caja libre',f.freeCashFlow]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Flujo'})}
- <h3>7. Resultados por segmentos</h3>${table(['Empresa','Ingresos netos','EBIT','Margen operativo'],segs,{num:[1,2,3],caption:'Segmentos'})||empty('Sin segmentos.')}
- <h3>8. Rentabilidad</h3>${table(['Indicador','Valor'],[['Margen bruto',pctTxt(M.metrics.grossMargin)],['Margen operativo',pctTxt(M.metrics.operatingMargin)],['Margen neto',pctTxt(M.metrics.netMargin)],['ROA',pctTxt(M.metrics.roa)],['ROE',pctTxt(M.metrics.roe)],['ROIC',pctTxt(M.metrics.roic)]],{num:[1],caption:'Rentabilidad'})}
- <h3>9. Asignación de capital</h3><p>Capital aportado ${money(b.capital)}; distribuciones acumuladas ${money(b.distributions)}; CAPEX del período ${money(f.capex)}; deuda financiera ${money(b.debt)}.</p>
+ <h3>7. Resultados por segmentos</h3>${table(['Empresa','Ingresos','Beneficio operativo','Margen operativo'],segs,{num:[1,2,3],caption:'Segmentos',foot:segmentFoot})||empty('Sin segmentos.')}
+ <h3>8. Rentabilidad</h3>${table(['Indicador','Valor'],[['Margen bruto',pctTxt(M.metrics.grossMargin)],['Margen operativo',pctTxt(M.metrics.operatingMargin)],['Margen neto',pctTxt(M.metrics.netMargin)],['Rentabilidad de activos',pctTxt(M.metrics.roa)],['Rentabilidad del patrimonio',pctTxt(M.metrics.roe)],['Rentabilidad del capital',pctTxt(M.metrics.roic)]],{num:[1],caption:'Rentabilidad'})}
+ <h3>9. Asignación de capital</h3><p>Capital aportado ${money(b.capital)}; distribuciones acumuladas ${money(b.distributions)}; inversión en activos del período ${money(f.capex)}; deuda financiera ${money(b.debt)}.</p>
  <h3>10. Riesgos y oportunidades</h3>${R.length?`<ul>${R.map(r=>`<li><strong>${esc(r.title)}.</strong> ${esc(r.evidence)}</li>`).join('')}</ul>`:'<p>Sin riesgos detectados con los umbrales actuales.</p>'}${I.length?`<ul>${I.map(x=>`<li>${esc(x.title)}: ${esc(x.evidence)}</li>`).join('')}</ul>`:''}
  <h3>11. Perspectivas</h3>${fc.short?'<p>Historial insuficiente para proyectar (mínimo 6 meses completos).</p>':`<p>Escenario base a 6 meses (estimado): ingresos ${money(Math.round(fc.out.base.reduce((a,x)=>a+x.r,0)))}, beneficio neto ${money(Math.round(fc.out.base.reduce((a,x)=>a+x.net,0)))}; rango ${money(Math.round(fc.out.conservador.reduce((a,x)=>a+x.r,0)))} – ${money(Math.round(fc.out.optimista.reduce((a,x)=>a+x.r,0)))} en ingresos. No es una garantía.</p>`}
  <h3>12. Notas y conciliaciones</h3><ul>${M.st.checks.map(c=>`<li>${esc(c.name)}: ${c.ok?'diferencia RD$ 0,00':'diferencia '+money(c.diff)}</li>`).join('')}</ul><p class="ax-note">Bases de preparación: ${F.METHOD.map(esc).join(' ')}</p>
  </article>`;
 }
-function cierres(M){
+function cierres(asOf){
  const a=(()=>{try{return choraActive}catch(_){return{name:''}}})();
  const c=(typeof state!=='undefined'&&state?.cierres)||[];const last=c.filter(x=>!x.reabierto).sort((x,y)=>x.hasta<y.hasta?1:-1)[0];
- const months=completeMonths(M,12).reverse();
+ const months=completeMonths({asOf},12).reverse();
  const rows=months.map(m=>{const end=m+'-'+String(U.lastDay(+m.slice(0,4),+m.slice(5)-1)).padStart(2,'0');const closed=last&&end<=last.hasta;const snap=c.find(x=>x.hasta===end&&!x.reabierto);return[mLabel(m),closed?'<span class="ax-ok">Cerrado</span>':'<span class="ax-muted">Abierto</span>',snap?money(snap.cifras.netIncome):'—',snap?esc(snap.huella.slice(0,12)):'—',closed?(snap&&last.hasta===end?`<button type="button" class="ax-link" data-ax-reopen="${esc(end)}">Reabrir</button>`:''):`<button type="button" class="ax-link" data-ax-close="${esc(end)}">Cerrar hasta aquí</button>`]});
  const hist=c.slice().reverse().slice(0,12).map(x=>[dateTxt(x.hasta),x.reabierto?`Reabierto · ${esc(x.motivoReapertura||'')}`:'Cerrado',dateTxt((x.cerradoEn||'').slice(0,10)),money(x.cifras?.netIncome||0),money(x.cifras?.equity||0)]);
  return sec(`Cierres de período · ${a.name}`,table(['Mes','Estado','Beneficio neto al cerrar','Huella','Acción'],rows,{num:[2],caption:'Cierres'}),{lead:'Un período cerrado no admite cambios en sus registros: cualquier corrección se registra como ajuste con fecha posterior o requiere reabrir con un motivo, que queda en el historial. Los cierres se guardan en la empresa activa.'})+(hist.length?sec('Cómo se presentaban los resultados al cerrar',table(['Cerrado hasta','Estado','Fecha del cierre','Beneficio neto del mes','Patrimonio'],hist,{num:[3,4],caption:'Historial de cierres'})):'');
@@ -410,7 +394,7 @@ function notas(M){
   sec('Diccionario de métricas',dict)+sec('Clasificación de gastos',map,{lead:'Las categorías no listadas se presentan en Generales y administrativos.'})+
   sec('Incidencias de datos',iss.length?table(['Empresa','Tipo','Registro','Detalle'],iss.slice(0,100).map(x=>[esc(M.cos.find(c=>c.id===x.company)?.name||x.company),esc(x.type),esc(x.ref),esc(x.detail)]),{caption:'Incidencias'}):empty('Sin incidencias: todos los registros se contabilizaron.'))+checksBlock(M);
 }
-function informes(M){const s=S.sub.informes;return s==='capital'?corpForm(M):s==='cierres'?cierres(M):s==='notas'?notas(M):informe(M)}
+function informes(M){return S.sub.informes==='notas'?notas(M):informe(M)}
 
 /* ───────── Exportación ───────── */
 function download(name,text,type){const blob=new Blob([text],{type});const a=doc.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;doc.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);}
@@ -421,9 +405,12 @@ function exportData(kind){
  const incRows=()=>[['Estado de resultados','Período','Comparable'],...INCOME_LINES.map(([k,l,,s=1])=>[l,dec(i[k]*s),M.stP?dec(M.stP.income[k]*s):''])];
  const balRows=()=>[['Balance general','Cierre'],...Object.entries({Efectivo:b.cash,'Cuentas por cobrar':b.ar,Inventarios:b.inv,'Activos corrientes':b.currentAssets,'Propiedades y equipos':b.ppe,Intangibles:b.intangibles,'Activos totales':b.totalAssets,'Cuentas por pagar':b.ap,'ITBIS por pagar':b.taxPay,'Deuda corriente':b.debtCurrent,'Pasivos corrientes':b.currentLiabilities,'Deuda no corriente':b.debtNonCurrent,'Pasivos totales':b.totalLiabilities,'Capital aportado':b.capital,'Resultados acumulados':b.retained,'Participaciones no controladoras':b.nci,Patrimonio:b.equity,'Pasivos + patrimonio':b.liabilitiesAndEquity}).map(([k,v])=>[k,dec(v)])];
  const cfRows=()=>[['Flujo de efectivo','Importe'],['Efectivo inicial',dec(f.begin)],...f.lines.op.map(x=>[x[0],dec(x[1])]),['Flujo de operación',dec(f.operating)],...f.lines.inv.map(x=>[x[0],dec(x[1])]),['Flujo de inversión',dec(f.investing)],...f.lines.fin.map(x=>[x[0],dec(x[1])]),['Flujo de financiación',dec(f.financing)],['Efectivo final',dec(f.end)],['Flujo de caja libre',dec(f.freeCashFlow)]];
- if(kind==='consolidacion')return download(`Oken_consolidacion_${tag}.csv`,csv([['Empresa','Ingresos netos','EBIT','Beneficio neto','Activos','Patrimonio'],...M.per.map(x=>[x.co.name,dec(x.st.income.netRevenue),dec(x.st.income.ebit),dec(x.st.income.netIncome),dec(x.st.balance.totalAssets),dec(x.st.balance.equity)]),['Consolidado',dec(i.netRevenue),dec(i.ebit),dec(i.netIncome),dec(b.totalAssets),dec(b.equity)]]),'text/csv;charset=utf-8');
+ if(kind==='consolidacion'){
+  const {columns,rows}=consolidationTable(M);
+  return download(`Oken_consolidacion_${tag}.csv`,csv([['Concepto (RD$)',...columns],...rows.map(([label,...amounts])=>[label,...amounts.map(dec)])]),'text/csv;charset=utf-8');
+ }
  if(kind==='informe')return download(`Oken_informe_${tag}.csv`,csv([['Öken · Informe interno de gestión (no auditado)'],[`${M.range.start} a ${M.range.effectiveEnd}`],[],...incRows(),[],...balRows(),[],...cfRows(),[],['Conciliación','Diferencia'],...M.st.checks.map(c=>[c.name,dec(c.diff)])]),'text/csv;charset=utf-8');
- if(kind==='json')return download(`Oken_informe_${tag}.json`,JSON.stringify({formato:'oken-corporate-report',version:F.version,noAuditado:true,periodo:M.range,comparable:M.cmp,moneda:'DOP',unidad:'centimos',empresas:M.cos.map(c=>({id:c.id,nombre:c.name,participacion:c.participacion})),resultados:i,balance:(({sections,...x})=>x)(b),flujo:f,patrimonio:M.st.equity,conciliaciones:M.st.checks,metricas:M.metrics,metodologia:F.METHOD},null,2),'application/json');
+ if(kind==='json')return download(`Oken_informe_${tag}.json`,JSON.stringify({formato:'oken-corporate-report',version:F.version,noAuditado:true,periodo:M.range,comparable:M.cmp,moneda:'DOP',unidad:'centimos',empresas:M.cos.map(c=>({id:c.id,nombre:c.name,participacion:c.participacion})),resultados:(({ebitda,...results})=>results)(i),balance:(({sections,...x})=>x)(b),flujo:f,patrimonio:M.st.equity,conciliaciones:M.st.checks,metricas:(({ebitdaMargin,...metrics})=>metrics)(M.metrics),metodologia:F.METHOD},null,2),'application/json');
 }
 
 /* ───────── Render ───────── */
@@ -447,9 +434,15 @@ function render(root,rows){
 }
 
 /* ───────── Eventos ───────── */
+function financeTools(){
+ const asOf=asOfDate();
+ const previous=doc.querySelector('#oken-finance-tools');
+ const opened=id=>previous?.querySelector('#'+id)?.open?' open':'';
+ return `<div id="oken-finance-tools" class="ax-page space-top"><details id="oken-capital"${opened('oken-capital')}><summary>Movimientos de capital</summary>${corpForm(asOf)}</details><details id="oken-periods"${opened('oken-periods')}><summary>Cierres de período</summary>${cierres(asOf)}</details></div>`;
+}
 const rerender=()=>{try{window.OkenEnterprise?.renderIntel?.()}catch(e){console.error(e)}};
 doc.addEventListener('click',async e=>{
- const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia'))return;
+ const t=e.target.closest('[data-ax-sec],[data-ax-sub],[data-ax-scope],[data-ax-co],[data-ax],[data-ax-go],[data-ax-export],[data-ax-close],[data-ax-reopen]');if(!t||!t.closest('#view-inteligencia, #oken-finance-tools'))return;
  const d=t.dataset;
  if(d.axSec){S.section=d.axSec;rerender();doc.getElementById('ax-tab-'+S.section)?.focus();return}
  if(d.axSub){S.sub[S.section]=d.axSub;rerender();return}
@@ -461,10 +454,10 @@ doc.addEventListener('click',async e=>{
  if(d.ax==='filters'){S.showFilters=!S.showFilters;rerender();doc.querySelector('#view-inteligencia [data-ax="filters"]')?.focus();return}
  if(d.ax==='print'){doc.body.classList.add('ax-printing');window.print();setTimeout(()=>doc.body.classList.remove('ax-printing'),300);return}
  if(d.axClose){await closePeriod(d.axClose);return}
- if(d.axReopen){const motivo=window.prompt('Motivo de la reapertura (queda en el historial):');if(!motivo||!motivo.trim())return;await change('Período reabierto','cierre',d.axReopen,()=>{const c=(state.cierres||[]).find(x=>x.hasta===d.axReopen&&!x.reabierto);if(!c)throw Error('Cierre no encontrado');c.reabierto=true;c.reabiertoEn=new Date().toISOString();c.motivoReapertura=motivo.trim()});MODEL=null;rerender();return}
+ if(d.axReopen){const motivo=window.prompt('Motivo de la reapertura (queda en el historial):');if(!motivo||!motivo.trim())return;await change('Período reabierto','cierre',d.axReopen,()=>{const c=(state.cierres||[]).find(x=>x.hasta===d.axReopen&&!x.reabierto);if(!c)throw Error('Cierre no encontrado');c.reabierto=true;c.reabiertoEn=new Date().toISOString();c.motivoReapertura=motivo.trim()});MODEL=null;renderFinanzas();return}
 });
 doc.addEventListener('change',e=>{
- const t=e.target;if(!t.closest?.('#view-inteligencia'))return;
+ const t=e.target;if(!t.closest?.('#view-inteligencia, #oken-finance-tools'))return;
  const id=t.id;
  if(id==='ax-period'){S.period=t.value;if(t.value==='custom'&&!S.from){S.from=MODEL?.range.start||'';S.to=MODEL?.range.effectiveEnd||''}}
  else if(id==='ax-compare')S.compare=t.value;
@@ -473,7 +466,6 @@ doc.addEventListener('change',e=>{
  else if(id==='ax-from')S.from=t.value;
  else if(id==='ax-to')S.to=t.value;
 
- else if(id==='ax-report'){S.report=t.value;const k=REPORTS.find(x=>x[0]===t.value);if(k?.[2])S.period=k[2];if(t.value==='individual')window.OkenEnterprise?.setScope('company');if(['consolidado','segmento','estrategico','integral'].includes(t.value))window.OkenEnterprise?.setScope('group');MODEL=null}
  else if(id==='ax-sec-select'){S.section=t.value}
  else if(id==='ax-corp-tipo'){syncCorpForm(t.form);return}
  else return;
@@ -481,7 +473,7 @@ doc.addEventListener('change',e=>{
 });
 function syncCorpForm(form){if(!form)return;const v=form.tipo.value;for(const el of form.querySelectorAll('[data-for]'))el.hidden=el.dataset.for!==v;}
 doc.addEventListener('submit',async e=>{
- const form=e.target.closest('[data-ax-form]');if(!form)return;e.preventDefault();
+ const form=e.target.closest('#oken-finance-tools [data-ax-form]');if(!form)return;e.preventDefault();
  try{
   if(form.dataset.axForm==='corp'){
    const tipo=form.tipo.value,fecha=form.fecha.value,monto=Number(form.monto.value),concepto=form.concepto.value.trim();
@@ -491,7 +483,7 @@ doc.addEventListener('submit',async e=>{
    if(tipo==='prestamo'&&form.vencimiento.value)rec.vencimiento=form.vencimiento.value;
    if(tipo==='amortizacion'){if(!form.prestamo.value)throw Error('Selecciona el préstamo');rec.prestamoId=form.prestamo.value}
    const ok=await change(F.CORP_TYPES[tipo].label+' registrado','finanzas',rec.id,()=>{if(!Array.isArray(state.finanzasCorp))state.finanzasCorp=[];state.finanzasCorp.push(rec)});
-   if(ok){MODEL=null;rerender()}
+   if(ok){MODEL=null;renderFinanzas();}
   }
  }catch(err){toast(err.message||'No se pudo guardar',true)}
 });
@@ -515,7 +507,7 @@ async function closePeriod(hasta){
  const co={id:(()=>{try{return choraActive.id}catch(_){return 'base'}})(),data:state};
  const book=F.consolidate([co],[],{asOf:hasta});const from=hasta.slice(0,8)+'01';const st=F.statements(book,[co],{from,to:hasta});
  const ok=await change('Período cerrado hasta '+hasta,'cierre',hasta,()=>{if(!Array.isArray(state.cierres))state.cierres=[];state.cierres.push({id:uid('CIE'),hasta,cerradoEn:new Date().toISOString(),usuario:'Propietario',huella:ledgerFingerprint(state,hasta),version:F.version,cifras:{netRevenue:st.income.netRevenue,netIncome:st.income.netIncome,totalAssets:st.balance.totalAssets,equity:st.balance.equity,cash:st.balance.cash}})});
- if(ok){MODEL=null;rerender()}
+ if(ok){MODEL=null;renderFinanzas();}
 }
 /* Envuelve change(): si una operación altera asientos de un período cerrado, se revierte. */
 if(typeof change==='function'){
@@ -529,5 +521,5 @@ if(typeof change==='function'){
 /* Los gráficos se redibujan al cambiar el ancho (rotación, panel lateral). */
 let rzT=0,lastW=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const w=CW();if(Math.abs(w-lastW)>40&&doc.querySelector('#view-inteligencia.active .ax-page')){lastW=w;rerender()}},200)});
 
-window.OkenAnalytics=Object.freeze({render,build:rows=>build(rows),state:S,sections:SECTIONS.map(x=>x[0]),risks,insights,forecast,ledgerFingerprint,reset(){MODEL=null}});
+window.OkenAnalytics=Object.freeze({render,financeTools,build:rows=>build(rows),state:S,sections:SECTIONS.map(x=>x[0]),risks,insights,forecast,ledgerFingerprint,reset(){MODEL=null}});
 })();

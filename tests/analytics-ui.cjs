@@ -127,8 +127,9 @@ async function run() {
 
     // Movimiento patrimonial: un aporte de capital aumenta efectivo y capital en el mismo importe; el balance sigue cuadrando.
     await check('movimientos · un aporte de RD$ 12,345.67 sube efectivo y capital al céntimo', async () => {
-      await setState(p, { section: 'informes', sub: { informes: 'capital' }, period: 'all' });
-      await p.evaluate(() => OkenEnterprise.setScope('company')); await setState(p, {});
+      await setState(p, { period: 'all' });
+      await p.evaluate(() => { OkenEnterprise.setScope('company'); go('finanzas'); });
+      await p.locator('#oken-capital > summary').click();
       const before = await p.evaluate(() => { const b = OkenAnalytics.build(OkenEnterprise.groupRows()).st.balance; return { cash: b.cash, capital: b.capital }; });
       const f = p.locator('form[data-ax-form="corp"]');
       await f.locator('select[name="tipo"]').selectOption('aporte');
@@ -153,7 +154,7 @@ async function run() {
 
     // Cierre de período: la huella protege los registros cerrados; reabrir exige motivo y queda en el historial.
     await check('cierres · un período cerrado rechaza cambios en sus registros y admite registros posteriores', async () => {
-      await setState(p, { section: 'informes', sub: { informes: 'cierres' } });
+      await p.locator('#oken-periods > summary').click();
       p.once('dialog', d => d.accept());
       const hasta = await p.locator('[data-ax-close]').first().getAttribute('data-ax-close');
       await p.locator('[data-ax-close]').first().click();
@@ -177,7 +178,7 @@ async function run() {
     });
 
     await check('exportación · JSON del informe con conciliaciones y marca de no auditado; CSV de resultados', async () => {
-      await p.evaluate(() => OkenEnterprise.setScope('group'));
+      await p.evaluate(() => { OkenEnterprise.setScope('group'); go('analitica-grupo'); });
       await setState(p, { section: 'informes', sub: { informes: 'informe' }, period: 'ytd' });
       assert.match(await p.locator('#ax-report-doc').textContent(), /Informe interno de gestión · No auditado/);
       const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-ax-export="json"]').click()]);
@@ -187,17 +188,30 @@ async function run() {
       assert.equal(j.balance.totalAssets, j.balance.liabilitiesAndEquity);
       const [dl2] = await Promise.all([p.waitForEvent('download'), p.locator('[data-ax-export="informe"]').click()]);
       const csv = fs.readFileSync(await dl2.path(), 'utf8');
-      assert.match(csv, /Ingresos netos;/); assert.match(csv, /no auditado/);
+      assert.match(csv, /Ingresos;/); assert.match(csv, /no auditado/);
     });
 
-    await check('informes · los 9 tipos de informe se generan con sus 12 apartados', async () => {
-      const kinds = await p.$$eval('#ax-report option', o => o.map(x => x.value));
-      assert.equal(kinds.length, 9);
-      for (const k of kinds) {
-        await p.selectOption('#ax-report', k); await p.waitForTimeout(120);
-        assert.equal(await p.locator('#ax-report-doc h3').count(), 12, k);
-      }
-      await p.evaluate(() => OkenEnterprise.setScope('group'));
+    await check('informes · informe corporativo único y notas con conciliaciones', async () => {
+      assert.deepEqual(await p.locator('[data-ax-sub]').allTextContents(), ['Informe corporativo', 'Notas y metodología']);
+      assert.equal(await p.locator('#ax-report').count(), 0);
+      assert.equal(await p.locator('#ax-report-doc h3').count(), 12);
+      assert.match(await p.locator('#ax-report-doc h2').textContent(), /^Informe corporativo/);
+      const segments = p.getByRole('table', { name: 'Segmentos' });
+      const totals = await segments.locator('tfoot td').allTextContents();
+      const model = await p.evaluate(() => OkenAnalytics.build(OkenEnterprise.groupRows()).st.income);
+      assert.deepEqual(totals.slice(0, 2).map(cents), [model.netRevenue, model.ebit]);
+      assert.doesNotMatch(await p.locator('#ax-panel').textContent(), /EBITDA/);
+      await p.locator('[data-ax-sub="notas"]').click();
+      assert.equal(await p.locator('.ax-checks li.is-ok').count(), 7);
+      assert.doesNotMatch(await p.locator('#ax-panel').textContent(), /EBITDA/);
+    });
+
+    await check('crecimiento y mercado · solo se muestran los bloques solicitados', async () => {
+      await setState(p, { section: 'rendimiento', sub: { rendimiento: 'crecimiento' } });
+      assert.deepEqual(await p.locator('#ax-panel h2').allTextContents(), ['Crecimiento por horizonte', 'Crecimiento interanual por empresa']);
+      await setState(p, { section: 'mercado' });
+      assert.deepEqual(await p.locator('#ax-panel h2').allTextContents(), ['Mercado › Macronicho › Nicho › Empresas']);
+      for (const level of [0, 1, 2, 3]) assert.ok(await p.locator('.ax-lvl-' + level).count());
     });
 
     await check('informe · las lecturas que usa el informe corporativo tienen evidencia', async () => {
@@ -212,7 +226,7 @@ async function run() {
       await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
       await p.evaluate(t => OkenNav.setTheme(t), theme);
       const found = [];
-      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento']], ['mercado'], ['informes', ['informe', 'capital', 'cierres', 'notas']]]) {
+      for (const [section, subs] of [['consolidacion'], ['rendimiento', ['rentabilidad', 'crecimiento']], ['mercado'], ['informes', ['informe', 'notas']]]) {
         for (const sub of subs || [null]) {
           await setState(p, { section, sub: sub ? { [section]: sub } : {} }); await p.evaluate(() => window.scrollTo(0, 0)); await p.mouse.move(1, 1);
           const v = await p.evaluate(async () => (await axe.run(document.querySelector('#view-inteligencia'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(v => v.id + ':' + v.nodes.map(n => n.target.join(' ')).slice(0, 2).join(' | ')));
