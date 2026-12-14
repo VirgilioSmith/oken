@@ -209,27 +209,66 @@ function consolidate(companies,links=[],{asOf}={}){
  const books=new Map();
  for(const co of companies){const b=companyLedger(co.data,co,{asOf});books.set(co.id,b);all.push(...b.entries);issues.push(...b.issues);}
  /* Ventas intragrupo entre empresas del alcance */
- const active=links.filter(l=>ids.has(l.seller)&&ids.has(l.buyer)&&l.seller!==l.buyer);
+ const active=[];
+ const linkedClients=new Map();
+ for(const link of links){
+  if(!ids.has(link.seller)||!ids.has(link.buyer)||link.seller===link.buyer)continue;
+  const clients=linkedClients.get(link.seller)||new Map();
+  linkedClients.set(link.seller,clients);
+  if(clients.has(link.clienteId))continue;
+  clients.set(link.clienteId,link);
+  active.push(link);
+ }
  let seq=0;
- for(const l of active){
-  const co=companies.find(c=>c.id===l.seller);
-  for(const v of (co.data?.ventas||[])){
-   if(v.estado==='Anulada'||v.clienteId!==l.clienteId)continue;
-   const date=String(v.fecha).slice(0,10),R=C(v.total)-C(v.costoEnvio)-C(v.impuestos?.itbis),Cst=C(v.costo_fifo),paid=(v.pagos||[]).filter(p=>String(p.fecha).slice(0,10)<=(asOf||'9999')).reduce((a,p)=>a+C(p.monto),0);
-   const src={type:'intragrupo',id:v.id,seller:l.seller,buyer:l.buyer};
-   const push=(d,kind,cf,company,lines)=>{const L=lines.filter(x=>x[1]!==0);if(L.length)all.push({n:1e9+(++seq),date:d,kind,cf,company,src,lines:L,elimination:true})};
-   /* Espejo implícito en el comprador: recibe mercancía a precio intragrupo y la paga. */
-   push(date,'Espejo intragrupo: compra',null,l.buyer,[['inv',R],['apIc',-R]]);
-   for(const p of v.pagos||[]){const a=C(p.monto),pd=String(p.fecha).slice(0,10);push(pd,'Eliminación de cobros intragrupo','op',l.buyer,[['apIc',a],['cash',-a]]);push(pd,'Eliminación de saldos recíprocos',null,'elim',[['ar',a],['apIc',-a]]);}
-   /* Eliminación: ingreso contra costo y beneficio no realizado; cuentas recíprocas (CxC del vendedor contra CxP espejo). */
-   push(date,'Eliminación de venta intragrupo',null,'elim',[['icElim',R],['cogs',-Cst],['inv',-(R-Cst)]]);
-   push(date,'Eliminación de saldos recíprocos',null,'elim',[['apIc',R],['ar',-R]]);
-   const tax=C(v.impuestos?.itbis),ship=C(v.costoEnvio);
-   if(tax||ship)issues.push({company:l.seller,type:'intragrupo',ref:v.id,detail:'Venta intragrupo con ITBIS o envío: solo se eliminan los bienes'});
-   elims.push({sale:v.id,seller:l.seller,buyer:l.buyer,date,revenue:R,cost:Cst,unrealized:R-Cst,paid,outstanding:C(v.total)-C(v.cobrado??v.total)});
+ for(const [seller,clients] of linkedClients){
+  const sales=new Map();
+  for(const entry of books.get(seller).entries){
+   const {type,id,venta,cliente}=entry.src;
+   if(type==='venta'&&entry.kind==='Venta'&&clients.has(cliente))sales.set(id,{entry,cost:0,events:[],link:clients.get(cliente)});
+  }
+  for(const entry of books.get(seller).entries){
+   const {type,id,venta}=entry.src;
+   if(type==='venta'&&entry.kind==='Costo de la venta'){
+    const sale=sales.get(id);
+    if(sale)sale.cost=sums([entry]).cogs;
+   }else if(venta&&sales.has(venta)){
+    sales.get(venta).events.push(entry);
+   }
+  }
+  for(const [id,sale] of sales){
+   const {entry,cost,link,events}=sale,{buyer}=link,date=entry.date;
+   if(asOf&&date>asOf)continue;
+   const posted=sums([entry]),revenue=-posted.revGross-posted.disc-posted.salesTax;
+   const src={type:'intragrupo',id,seller,buyer};
+   const push=(d,kind,cf,company,lines)=>{
+    const L=lines.filter(x=>x[1]!==0);
+    if(L.length)all.push({n:1e9+(++seq),date:d,kind,cf,company,src,lines:L,elimination:true});
+   };
+   const offset=(d,amount,itemCost)=>{
+    push(d,'Espejo intragrupo: compra',null,buyer,[['inv',amount],['apIc',-amount]]);
+    push(d,'Eliminación de venta intragrupo',null,'elim',[['icElim',amount],['cogs',-itemCost],['inv',-(amount-itemCost)]]);
+    push(d,'Eliminación de saldos recíprocos',null,'elim',[['apIc',amount],['ar',-amount]]);
+   };
+   offset(date,revenue,cost);
+   let paid=0,returned=0;
+   for(const event of events){
+    if(asOf&&event.date>asOf)continue;
+    const amounts=sums([event]);
+    if(event.src.type==='devolucion'){
+     offset(event.date,-amounts.ret,amounts.cogs);
+     returned-=amounts.ar;
+    }else if(event.src.type==='pago'){
+     const amount=amounts.cash;
+     paid+=amount;
+     push(event.date,'Eliminación de cobros intragrupo','op',buyer,[['apIc',amount],['cash',-amount]]);
+     push(event.date,'Eliminación de saldos recíprocos',null,'elim',[['ar',amount],['apIc',-amount]]);
+    }
+   }
+   if(posted.salesTax||posted.ship)issues.push({company:seller,type:'intragrupo',ref:id,detail:'Venta intragrupo con ITBIS o envío: solo se eliminan los bienes'});
+   elims.push({sale:id,seller,buyer,date,revenue,cost,unrealized:revenue-cost,paid,outstanding:posted.ar-returned-paid});
   }
  }
-  for(const co of companies){const p=Math.min(100,Math.max(0,num(co.participacion??100)));if(p<100)nciRows.push({id:co.id,name:co.name,own:p});}
+ for(const co of companies){const p=Math.min(100,Math.max(0,num(co.participacion??100)));if(p<100)nciRows.push({id:co.id,name:co.name,own:p});}
  all.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.n-b.n);
  return{entries:all,issues,eliminations:elims,nci:nciRows,books,links:active};
 }
@@ -327,7 +366,7 @@ function statements(book,companies,{from,to}){
   ['Efectivo inicial del flujo = efectivo del balance de apertura',cf.begin,balOpen.cash],
   ['Flujo operativo directo = indirecto',cf.operating,ind.total],
   ['Patrimonio final del estado de cambios = balance',eq.close,bal.equity],
-  ['EBITDA − D&A = EBIT',inc.ebitda-inc.da,inc.ebit],
+  ['Beneficio operativo = beneficio bruto − gastos operativos',inc.grossProfit-inc.opex,inc.ebit],
   ['Beneficio neto = antes de impuestos − impuestos',inc.ebt-inc.tax,inc.netIncome]
  ].map(([name,a,b])=>({name,a,b,diff:a-b,ok:a===b}));
  return{income:inc,balance:bal,balanceOpen:balOpen,cashFlow:cf,indirect:ind,equity:eq,checks};
@@ -410,15 +449,14 @@ const DICTIONARY=[
  ['netRevenue','Ingresos netos','Ventas devengadas después de descuentos, devoluciones, ITBIS incluido y eliminaciones intragrupo.','Ingresos brutos + envíos − descuentos − devoluciones − ITBIS − eliminaciones','Ventas confirmadas y devoluciones','Asiento','RD$','Sin ventas = 0','Suma'],
  ['grossProfit','Beneficio bruto','Ingresos netos menos costos directos.','Ingresos netos − (costo FIFO + mermas)','Ventas, lotes FIFO y ajustes','Asiento','RD$','—','Suma'],
  ['grossMargin','Margen bruto','Proporción de ingresos que queda tras los costos directos.','Beneficio bruto / Ingresos netos × 100','Estado de resultados','Período','%','Ingresos netos = 0 → no calculable','Cociente de sumas (nunca promedio de porcentajes)'],
- ['ebit','Resultado operativo (EBIT)','Beneficio bruto menos gastos operativos (incluye D&A).','Beneficio bruto − (I+D + ventas y marketing + generales + D&A)','Gastos por categoría y activos','Período','RD$','—','Suma'],
- ['ebitda','EBITDA','EBIT antes de depreciación y amortización.','EBIT + D&A incluidas en el EBIT','Estado de resultados','Período','RD$','—','Suma'],
+ ['ebit','Beneficio operativo','Beneficio bruto menos gastos operativos (incluye D&A).','Beneficio bruto − (I+D + ventas y marketing + generales + D&A)','Gastos por categoría y activos','Período','RD$','—','Suma'],
  ['netIncome','Beneficio neto','Resultado después de financieros, otros e impuesto sobre la renta.','Resultado antes de impuestos − impuestos','Estado de resultados','Período','RD$','—','Suma'],
  ['netMargin','Margen neto','Beneficio neto por cada peso de ingreso neto.','Beneficio neto / Ingresos netos × 100','Estado de resultados','Período','%','Ingresos netos = 0 → no calculable','Cociente de sumas'],
- ['operatingMargin','Margen operativo','EBIT por cada peso de ingreso neto.','EBIT / Ingresos netos × 100','Estado de resultados','Período','%','Ingresos netos = 0 → no calculable','Cociente de sumas'],
+ ['operatingMargin','Margen operativo','Beneficio operativo por cada peso de ingresos.','Beneficio operativo / Ingresos × 100','Estado de resultados','Período','%','Ingresos netos = 0 → no calculable','Cociente de sumas'],
  ['contributionMargin','Margen de contribución','Ingreso que queda tras costos variables (costos directos).','(Ingresos netos − costos directos) / Ingresos netos × 100','Estado de resultados','Período','%','Ingresos netos = 0 → no calculable','Cociente de sumas'],
  ['roa','ROA','Rentabilidad sobre activos promedio.','Beneficio neto / ((Activos inicio + Activos cierre)/2) × 100','Resultados y balance','Período','%','Activos promedio ≤ 0 → no calculable','Cociente de sumas'],
  ['roe','ROE','Rentabilidad sobre el patrimonio de los propietarios.','Beneficio atribuible / Patrimonio atribuible promedio × 100','Resultados y balance','Período','%','Patrimonio promedio ≤ 0 → no calculable','Cociente de sumas'],
- ['roic','ROIC','Rentabilidad sobre el capital invertido.','NOPAT / Capital invertido promedio × 100; NOPAT = EBIT × (1 − tasa efectiva); capital invertido = deuda + patrimonio − efectivo','Resultados y balance','Período','%','Capital invertido ≤ 0 → no calculable','Cociente de sumas'],
+ ['roic','ROIC','Rentabilidad sobre el capital invertido.','Beneficio operativo después de impuestos / Capital invertido promedio × 100. Capital invertido = deuda + patrimonio − efectivo','Resultados y balance','Período','%','Capital invertido ≤ 0 → no calculable','Cociente de sumas'],
  ['breakEven','Punto de equilibrio','Ingresos necesarios para cubrir los gastos operativos con el margen de contribución actual.','Gastos operativos / Margen de contribución (proporción)','Estado de resultados','Período','RD$','Margen de contribución ≤ 0 → no calculable','—'],
  ['freeCashFlow','Flujo de caja libre','Efectivo operativo menos inversiones en activos.','Flujo operativo − CAPEX','Flujo de efectivo','Período','RD$','—','Suma'],
  ['workingCapital','Capital de trabajo','Recursos corrientes netos.','Activos corrientes − Pasivos corrientes','Balance','Fecha de cierre','RD$','—','Saldo (no se suma entre períodos)'],

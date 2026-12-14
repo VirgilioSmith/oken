@@ -109,6 +109,35 @@ check('participación no controladora (40 % de B)', () => {
   assert.equal(gj.income.netIncomeOwners, gj.income.netIncome - gj.income.nciIncome);
 });
 
+check('consolidación: cada devolución intragrupo se elimina en su fecha y solo se usan ventas contabilizadas', () => {
+  const sale = {
+    ...B.ventas[0], total: 40, costo_fifo: 20, detalle: [],
+    devoluciones: [{ id: 'RET', fecha: '2026-02-05', valor: 20, costo: 10 }],
+    pagos: [{ id: 'COB', fecha: '2026-01-12', monto: 60 }, { id: 'REF', fecha: '2026-02-05', monto: -20 }]
+  };
+  const seller = { ...coB, data: { ...B, compras: [], ventas: [sale, { ...sale, id: 'USD', moneda: 'USD' }] } };
+  const buyer = { id: 'A', data: { createdAt: '2026-01-01' } };
+  const companies = [buyer, seller];
+  const book = F.consolidate(companies, [...links, ...links], { asOf: '2026-02-28' });
+  for (const [from, to, revenue, cost] of [
+    ['2026-01-01', '2026-01-31', 60, 30],
+    ['2026-02-01', '2026-02-28', -20, -10]
+  ]) {
+    const st = F.statements(book, companies, { from, to });
+    assert.equal(st.income.icElim, c(revenue));
+    assert.equal(st.income.netRevenue, 0);
+    assert.equal(st.income.cogs, 0);
+    assert.equal(st.balance.inv, 0);
+    assert.equal(st.balance.cash, c(90));
+    assert.equal(st.balance.ar, 0);
+    assert.equal(st.cashFlow.operating, c(from.includes('-02-') ? 0 : -10));
+    assert.ok(st.checks.every(check => check.ok));
+    assert.equal(book.entries.filter(entry => entry.elimination && entry.date >= from && entry.date <= to)
+      .flatMap(entry => entry.lines).filter(([account]) => account === 'cogs').reduce((sum, [, value]) => sum + value, 0), -c(cost));
+  }
+  assert.deepEqual(book.eliminations.map(elimination => elimination.sale), ['IC']);
+});
+
 /* ── 4 · Períodos ── */
 check('períodos y comparables con corte equivalente', () => {
   const m = F.periodRange('month', '2026-12-10');
