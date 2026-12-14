@@ -196,6 +196,10 @@ async function run() {
       assert.equal(await p.locator('#ax-report').count(), 0);
       assert.equal(await p.locator('#ax-report-doc h3').count(), 12);
       assert.match(await p.locator('#ax-report-doc h2').textContent(), /^Informe corporativo/);
+      const segments = p.getByRole('table', { name: 'Segmentos' });
+      const totals = await segments.locator('tfoot td').allTextContents();
+      const model = await p.evaluate(() => OkenAnalytics.build(OkenEnterprise.groupRows()).st.income);
+      assert.deepEqual(totals.slice(0, 2).map(cents), [model.netRevenue, model.ebit]);
       assert.doesNotMatch(await p.locator('#ax-panel').textContent(), /EBITDA/);
       await p.locator('[data-ax-sub="notas"]').click();
       assert.equal(await p.locator('.ax-checks li.is-ok').count(), 7);

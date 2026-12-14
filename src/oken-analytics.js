@@ -353,6 +353,12 @@ function informe(M){
  const scopeName=(window.OkenEnterprise?.scope?.()==='company'||M.cos.length===1)?M.cos[0]?.name||'Empresa':'Grupo · '+M.cos.length+' empresas';
  const hl=[['Ingresos',i.netRevenue,p?.netRevenue],['Beneficio bruto',i.grossProfit,p?.grossProfit],['Beneficio operativo',i.ebit,p?.ebit],['Beneficio neto',i.netIncome,p?.netIncome],['Flujo operativo',f.operating,M.stP?.cashFlow.operating],['Flujo de caja libre',f.freeCashFlow,M.stP?.cashFlow.freeCashFlow]];
  const segs=M.per.map(x=>[esc(x.co.name),money(x.st.income.netRevenue),money(x.st.income.ebit),pctTxt(x.m.operatingMargin)]);
+ const group=window.OkenEnterprise?.scope?.()!=='company';
+ if(group){
+  const individual=M.per.reduce((sum,x)=>({income:sum.income+x.st.income.netRevenue,profit:sum.profit+x.st.income.ebit}),{income:0,profit:0});
+  segs.push(['Eliminaciones',money(i.netRevenue-individual.income),money(i.ebit-individual.profit),'—']);
+ }
+ const segmentFoot=group?['Consolidado',money(i.netRevenue),money(i.ebit),pctTxt(M.metrics.operatingMargin)]:null;
  const R=risks(M).slice(0,5),I=insights(M).filter(x=>x.q==='evaluar'||x.q==='podria').slice(0,5);
  const fc=forecast(M);
  const sel=`<div class="ax-report-bar"><div class="ax-actions"><button type="button" class="ax-btn" data-ax="print">Imprimir o guardar PDF</button><button type="button" class="ax-btn" data-ax-export="informe">Excel (CSV)</button><button type="button" class="ax-btn" data-ax-export="json">Datos (JSON)</button></div></div>`;
@@ -364,8 +370,8 @@ function informe(M){
  <h3>4. Estado de resultados</h3>${table(['Concepto','Período','Comparable','Variación'],stmtRows(incomeLines(i),i,p),{num:[1,2,3],caption:'Estado de resultados',cls:'ax-st'})}
  <h3>5. Balance general</h3>${table(['Concepto','Cierre'],[['Efectivo',b.cash],['Activos corrientes',b.currentAssets],['Activos no corrientes',b.nonCurrentAssets],['Activos totales',b.totalAssets],['Pasivos corrientes',b.currentLiabilities],['Pasivos no corrientes',b.nonCurrentLiabilities],['Pasivos totales',b.totalLiabilities],['Patrimonio',b.equity],['Pasivos + patrimonio',b.liabilitiesAndEquity]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Balance'})}
  <h3>6. Flujo de efectivo</h3>${table(['Concepto','Importe'],[['Efectivo inicial',f.begin],['Operación',f.operating],['Inversión',f.investing],['Financiación',f.financing],['Efectivo final',f.end],['Flujo de caja libre',f.freeCashFlow]].map(([l,v])=>[esc(l),money(v)]),{num:[1],caption:'Flujo'})}
- <h3>7. Resultados por segmentos</h3>${table(['Empresa','Ingresos','Beneficio operativo','Margen operativo'],segs,{num:[1,2,3],caption:'Segmentos'})||empty('Sin segmentos.')}
- <h3>8. Rentabilidad</h3>${table(['Indicador','Valor'],[['Margen bruto',pctTxt(M.metrics.grossMargin)],['Margen operativo',pctTxt(M.metrics.operatingMargin)],['Margen neto',pctTxt(M.metrics.netMargin)],['ROA',pctTxt(M.metrics.roa)],['ROE',pctTxt(M.metrics.roe)],['ROIC',pctTxt(M.metrics.roic)]],{num:[1],caption:'Rentabilidad'})}
+ <h3>7. Resultados por segmentos</h3>${table(['Empresa','Ingresos','Beneficio operativo','Margen operativo'],segs,{num:[1,2,3],caption:'Segmentos',foot:segmentFoot})||empty('Sin segmentos.')}
+ <h3>8. Rentabilidad</h3>${table(['Indicador','Valor'],[['Margen bruto',pctTxt(M.metrics.grossMargin)],['Margen operativo',pctTxt(M.metrics.operatingMargin)],['Margen neto',pctTxt(M.metrics.netMargin)],['Rentabilidad de activos',pctTxt(M.metrics.roa)],['Rentabilidad del patrimonio',pctTxt(M.metrics.roe)],['Rentabilidad del capital',pctTxt(M.metrics.roic)]],{num:[1],caption:'Rentabilidad'})}
  <h3>9. Asignación de capital</h3><p>Capital aportado ${money(b.capital)}; distribuciones acumuladas ${money(b.distributions)}; inversión en activos del período ${money(f.capex)}; deuda financiera ${money(b.debt)}.</p>
  <h3>10. Riesgos y oportunidades</h3>${R.length?`<ul>${R.map(r=>`<li><strong>${esc(r.title)}.</strong> ${esc(r.evidence)}</li>`).join('')}</ul>`:'<p>Sin riesgos detectados con los umbrales actuales.</p>'}${I.length?`<ul>${I.map(x=>`<li>${esc(x.title)}: ${esc(x.evidence)}</li>`).join('')}</ul>`:''}
  <h3>11. Perspectivas</h3>${fc.short?'<p>Historial insuficiente para proyectar (mínimo 6 meses completos).</p>':`<p>Escenario base a 6 meses (estimado): ingresos ${money(Math.round(fc.out.base.reduce((a,x)=>a+x.r,0)))}, beneficio neto ${money(Math.round(fc.out.base.reduce((a,x)=>a+x.net,0)))}; rango ${money(Math.round(fc.out.conservador.reduce((a,x)=>a+x.r,0)))} – ${money(Math.round(fc.out.optimista.reduce((a,x)=>a+x.r,0)))} en ingresos. No es una garantía.</p>`}
