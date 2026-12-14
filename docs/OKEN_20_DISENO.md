@@ -47,3 +47,14 @@ Objetivos táctiles: pestañas y acciones a 44 px por debajo de 1024 px (la audi
 marcó 36 px en la primera versión y se corrigió).
 
 Capturas: `docs/oken20/estrategia-organigrama.png`, `docs/oken20/estrategia-tarjetas.png`, `docs/oken20/ventas-oscuro.png`.
+
+## Öken 20.2 · coherencia entre páginas de empresa
+
+| Zona | Cambio |
+| --- | --- |
+| Títulos | Finanzas, Inventario, Compras, Proveedores, Clientes, Agenda, Marketing y Ajustes usaban 28 px / 650; ahora todas usan el mismo título de 34 px / 720 que Resumen, Ventas e Informes. |
+| Fichas de cifras | Las tres familias de fichas (`.kpi`, `.ok-kpi`, `.eb5-kpi`) comparten anatomía: etiqueta en mayúsculas pequeñas y número de 28 px (22 px en móvil), radio 16 px. |
+| Tablas | Encabezados en mayúsculas pequeñas también en Clientes, Compras, Finanzas, Proveedores y Kardex; fila resaltada al pasar el cursor. |
+| Marketing | Ocupaba un ancho fijo centrado (≈1061 px) distinto del resto; ahora usa el ancho completo como las demás páginas. La cifra «Contribución después de marketing» ya no se parte en dos líneas. |
+
+Captura: `docs/oken20/paginas-empresa.png`.

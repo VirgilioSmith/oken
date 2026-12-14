@@ -151,3 +151,20 @@
 § .ent-search:not(#v20) input{background:transparent!important;box-shadow:none!important}
 § .ent-more:not(#v20) .ent-btn{min-height:40px;padding:0 18px;border-radius:999px;background:var(--d-surface);box-shadow:var(--d-shadow)}
 @media (max-width:1023px){§ .ent-tabs:not(#v20)>button:not(#rf),§ .ent-acts:not(#v20) .ent-link{min-height:44px!important}}
+
+/* ---------- 14. Coherencia entre páginas de empresa (Öken 20.2) ---------- */
+/* Un solo tamaño de título en todas las páginas */
+§ .section :is(.hero,.ok-head,.os-page-head,.eb5-heading,.eb9-config-hero) h1:not(#v20){font:720 34px/1.12 var(--d-font)!important;letter-spacing:-.032em!important;color:var(--d-text)!important}
+@media (max-width:760px){§ .section :is(.hero,.ok-head,.os-page-head,.eb5-heading,.eb9-config-hero) h1:not(#v20){font-size:28px!important}}
+/* Fichas de cifras con la misma anatomía: etiqueta pequeña en mayúsculas, número grande */
+§ .section :is(.kpi .kpi-label,.ok-kpi-top>span,.eb5-kpi .eb5-kpi-label):not(#v20){font:600 11.5px/1.3 var(--d-font)!important;letter-spacing:.04em!important;text-transform:uppercase!important;color:var(--d-muted)!important}
+§ .section :is(.kpi .kpi-value,.ok-kpi>strong,.eb5-kpi .eb5-kpi-value):not(#v20){font-size:28px!important;font-weight:720!important;letter-spacing:-.03em!important;line-height:1.1!important}
+§ .section :is(.kpi,.ok-kpi,.eb5-kpi):not(#v20){border-radius:16px!important;min-height:0!important}
+@media (max-width:520px){§ .section :is(.kpi .kpi-value,.ok-kpi>strong,.eb5-kpi .eb5-kpi-value):not(#v20){font-size:22px!important}}
+/* Encabezados de tabla iguales en todas las tablas */
+§ .section :is(.tbl,.ok-table,.eb7-k-tbl,.ch-table) thead th:not(#v20){font-size:11.5px!important;font-weight:650!important;letter-spacing:.04em!important;text-transform:uppercase!important;color:var(--d-muted)!important}
+§ .section :is(.tbl,.ok-table,.ch-table) tbody tr:not(#v20){transition:background-color .15s var(--rf-ease)}
+§ .section :is(.tbl,.ok-table,.ch-table) tbody tr:not(#v20):hover>*{background:var(--d-subtle)}
+/* Marketing: mismo ancho que el resto de páginas */
+§ #view-campanas .eb6-marketing:not(#v20){width:100%!important;max-width:100%!important;margin-inline:0!important}
+§ #view-campanas .total b:not(#v20){white-space:nowrap}
