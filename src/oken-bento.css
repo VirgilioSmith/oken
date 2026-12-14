@@ -302,3 +302,6 @@
 § #view-chora .home-att>li:not(#q){align-items:flex-start!important}
 § #view-chora .home-att>li:not(#q)::before{margin-top:7px}
 § #view-chora .home-att-go:not(#q){align-self:center}
+
+/* ---------- 14. Área táctil mínima de los botones de página (≥ 40 px sin redondeos) ---------- */
+§ .section :is(.ent-btn,.ch-button):not(#q){min-height:42px!important}

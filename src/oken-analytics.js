@@ -283,7 +283,7 @@ function corpForm(M){
 function mercado(M){
  const r=M.r,tree=new Map();
  const prevOf=x=>x.prev?.income||null;
- for(const x of M.per){const l=x.lin;const mk=l.macro?.name||'Sin mercado',nk=l.niche?.name||'Sin nicho',sk=l.sub?.name||'Sin especialización';
+ for(const x of M.per){const l=x.lin;const mk=l.macro?.name||'Sin mercado',nk=l.niche?.name||'Sin nicho',sk=l.sub?.name||'Sin subnicho';
   const node=(m,k)=>{if(!m.has(k))m.set(k,{rev:0,gp:0,net:0,prev:0,hasPrev:false,cos:[],kids:new Map()});return m.get(k)};
   const a=node(tree,mk),b=node(a.kids,nk),c=node(b.kids,sk);
   for(const n of [a,b,c]){n.rev+=x.st.income.netRevenue;n.gp+=x.st.income.grossProfit;n.net+=x.st.income.netIncome;if(prevOf(x)){n.prev+=prevOf(x).netRevenue;n.hasPrev=true}}
