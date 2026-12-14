@@ -23,13 +23,7 @@
 
 § :is(.home-section,.ent-section,.chora-section) :is(h2,h3):not(#v20){letter-spacing:-.015em}
 
-/* ---------- 3. Barra lateral ---------- */
-§ #sidebar.on-side .on-item:not(#v20){position:relative;transition:background-color .18s var(--rf-ease),color .18s var(--rf-ease)}
-§ #sidebar.on-side .on-item:not(#v20):hover{background:var(--d-hover)!important}
-§ #sidebar.on-side .on-item.active:not(#v20){background:var(--d-surface)!important;color:var(--d-accent-text)!important;box-shadow:var(--d-shadow)!important}
-§ #sidebar.on-side .on-item.active:not(#v20)::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--d-accent)}
-§ #sidebar.on-side .on-item.active:not(#v20) .on-item-ico{color:var(--d-accent-text)!important}
-:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body #sidebar.on-side .on-item.active:not(#v20){background:var(--d-subtle)!important}
+/* ---------- 3. Barra lateral: sustituida por el carril de iconos de Öken 22 (oken-bento.css) ---------- */
 
 /* ---------- 4. Botones primarios con profundidad ---------- */
 § :is(.btn.primary,.ent-btn.is-primary,.nav-register.top-register,.ch-button.primary,.ax-btn.is-primary):not(#v20){box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 1px 2px rgba(10,40,25,.18),0 6px 14px -6px rgba(10,60,38,.45)!important}
@@ -41,29 +35,7 @@
 § :is(.ent-table,.eb5-table,.ax-table,.home-co-table) thead th:not(#v20){font-size:11.5px!important;font-weight:650!important;letter-spacing:.04em!important;text-transform:uppercase!important;color:var(--d-muted)!important}
 § #view-chora .home-co-table thead th.home-co:not(#v20){text-transform:none!important;letter-spacing:-.005em!important;font-size:13.5px!important;color:var(--d-text)!important}
 
-/* ---------- 6. Inicio · tarjeta principal ---------- */
-§ #view-chora .home>.home-hero:not(#v20){position:relative;overflow:hidden;isolation:isolate;color:var(--v20-hero-ink);background:var(--v20-hero-b)!important;box-shadow:0 1px 2px rgba(6,30,20,.2),0 24px 48px -24px rgba(6,40,26,.55)!important}
-§ #view-chora .home-hero:not(#v20) .home-fig>span{color:var(--v20-hero-ink-2)!important;font-weight:550}
-§ #view-chora .home-hero:not(#v20) .home-fig>strong{color:var(--v20-hero-ink)!important}
-§ #view-chora .home-hero:not(#v20) .home-net>strong{font-weight:750!important;letter-spacing:-.035em!important}
-§ #view-chora .home-hero:not(#v20) .home-fig.is-negative>strong{color:var(--v20-hero-bad)!important}
-§ #view-chora .home-hero:not(#v20) .home-delta,§ #view-chora .home-hero:not(#v20) .home-delta span{color:var(--v20-hero-ink-2)!important}
-§ #view-chora .home-hero:not(#v20) .home-delta.is-good{color:var(--v20-hero-in)!important}
-§ #view-chora .home-hero:not(#v20) .home-delta.is-bad{color:var(--v20-hero-bad)!important}
-§ #view-chora .home-hero:not(#v20) .home-delta:is(.is-good,.is-bad){display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;width:max-content;max-width:100%;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.10)}
-§ #view-chora .home-hero:not(#v20) .home-bar{background:rgba(255,255,255,.14)!important}
-§ #view-chora .home-hero:not(#v20) .home-bar b{background:var(--v20-hero-in)!important}
-§ #view-chora .home-hero:not(#v20) .home-fig.is-out .home-bar b{background:var(--v20-hero-out)!important}
-§ #view-chora .home-hero:not(#v20) .home-flow{padding-top:22px;border-top:1px solid var(--v20-hero-line)}
-§ #view-chora .home-hero:not(#v20) .home-note{color:var(--v20-hero-ink-2)!important}
-§ #view-chora .home-hero:not(#v20) .home-trend figcaption{color:var(--v20-hero-ink)!important}
-§ #view-chora .home-hero:not(#v20) .home-tr-key{color:var(--v20-hero-ink-2)!important}
-§ #view-chora .home-hero:not(#v20) .home-trend .is-in{background:var(--v20-hero-in)!important}
-§ #view-chora .home-hero:not(#v20) .home-trend .is-out{background:var(--v20-hero-out)!important}
-§ #view-chora .home-hero:not(#v20) .home-tr-plot{border-bottom-color:var(--v20-hero-line)!important}
-§ #view-chora .home-hero:not(#v20) .home-tr-col span{color:var(--v20-hero-ink-2)!important}
-§ #view-chora .home-hero:not(#v20) .home-tr-col:hover .home-tr-bars i{filter:brightness(1.15)}
-§ #view-chora .home-hero:not(#v20) :focus-visible{outline-color:#fff!important}
+/* ---------- 6. Inicio · tarjeta principal: sustituida por la cuadrícula bento de Öken 22 (oken-bento.css) ---------- */
 
 /* ---------- 7. Inicio · Requiere atención y empresas ---------- */
 § #view-chora .home-att-go:not(#v20):hover{background:var(--d-accent-soft)!important;color:var(--d-accent-text)!important}

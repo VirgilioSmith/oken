@@ -218,7 +218,7 @@ async function run() {
         if (d.hasContext) assert.equal(d.context, 'none', 'La barra de contexto duplicada debe ocultarse');
         assert.ok(d.crumb && d.company.includes(d.crumb), 'La ruta muestra la empresa activa: ' + d.crumb); assert.equal(d.title, 'Inventario y Kardex');
         assert.equal(d.gradients, 0, 'Sin bloques con degradado');
-        if (w > 1020) assert.ok(d.side.x === 0 && d.side.y === 0 && Math.abs(d.side.height - h) < 2, 'Menú lateral fijo a toda altura');
+        if (w > 1020) assert.ok(d.side.x <= 32 && d.side.width <= 72 && d.side.bottom <= h && d.side.height > h / 2, 'Öken 22: carril de iconos fijo a la izquierda, bajo la cabecera ' + JSON.stringify(d.side));
       });
       for (const theme of ['light', 'dark', 'black']) await check(`accesibilidad WCAG 2.2 AA ${w} · tema ${theme}: cero infracciones`, async () => {
         await p2.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });

@@ -9,7 +9,7 @@
    No toca lógica de negocio: solo llama a go(), a los delegados existentes y a los datos ya expuestos. */
 (function(){
 'use strict';
-const NAV_VERSION='16.0.0';
+const NAV_VERSION='22.0.0';
 const doc=document,root=doc.documentElement;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(_){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
@@ -143,42 +143,41 @@ const appearanceMarkup=(prefix)=>`<div class="on-appearance">
 
 /* ───────── Piezas comunes ───────── */
 const itemMarkup=(id,{cls='on-item',compactLabel=false}={})=>{const r=ROUTES[id];const label=compactLabel?(r.short||r.label):r.label;
- return `<button type="button" class="${cls}" data-view="${id}" data-on-route="${id}" title="${esc(r.title)}"><span class="on-item-ico">${svg(r.icon,18)}</span><span class="on-item-label">${esc(label)}</span></button>`;};
+ return `<button type="button" class="${cls}" data-view="${id}" data-on-route="${id}" aria-label="${esc(label)}" data-q-tip="${esc(label)}"><span class="on-item-ico">${svg(r.icon,20)}</span><span class="on-item-label" aria-hidden="true">${esc(label)}</span></button>`;};
 const companyList=()=>{const active=activeCompany(),list=companies();
  return `${list.map(c=>`<button type="button" class="on-menu-row" role="menuitemradio" aria-checked="${c.id===active.id}" ${c.id===active.id?`data-view="${CONTEXTS.company.home}"`:`data-chora="company-open" data-id="${esc(c.id)}"`}><span class="on-avatar">${esc((c.name||'?').slice(0,1).toUpperCase())}</span><span class="on-menu-text">${esc(c.name)}</span>${c.id===active.id?svg('tick',16):''}</button>`).join('')}
  <div class="on-menu-sep" role="separator"></div>
  <button type="button" class="on-menu-row" role="menuitem" data-view="chora"><span class="on-avatar on-avatar-ghost">${svg('grid',14)}</span><span class="on-menu-text">Visión del grupo</span></button>
  <button type="button" class="on-menu-row" role="menuitem" data-view="empresas"><span class="on-avatar on-avatar-ghost">${svg('settings',14)}</span><span class="on-menu-text">Gestionar empresas</span></button>`;};
 
-/* ───────── Escritorio: barra lateral ───────── */
-let collapsed=store.get(OKEN_STORAGE.compactNav,'0')==='1';
+/* ───────── Escritorio: carril de iconos (Öken 22) ─────────
+   Solo iconos, agrupados en cápsulas: contexto (grupo/empresa), una cápsula por sección operativa
+   y, separada al pie, la de configuración. Los nombres se muestran como tooltips discretos. */
 let builtSig='';
 function sidebarMarkup(ctx){
  const c=CONTEXTS[ctx],active=activeCompany();
  const sections=c.sections.map(s=>{const items=s.items.filter(can);if(!items.length)return '';
   return `<div class="on-section" role="group" ${s.label?`aria-labelledby="on-sec-${s.id}"`:'aria-label="Principal"'}>${s.label?`<div class="on-section-label" id="on-sec-${s.id}">${esc(s.label)}</div>`:''}${items.map(id=>itemMarkup(id)+((c.children||{})[id]?`<div class="on-children" data-on-parent="${id}">${c.children[id].filter(can).map(k=>itemMarkup(k,{cls:'on-item on-child'})).join('')}</div>`:'')).join('')}</div>`;}).join('');
- return `<div class="on-side-top">
-  <div class="brand on-brand"><span class="on-mark" aria-hidden="true">Ö</span><h1>Öken</h1></div>
-  <button type="button" class="on-icon-btn on-collapse" data-on="collapse" aria-label="${collapsed?'Expandir':'Contraer'} menú lateral" aria-pressed="${collapsed}" title="${collapsed?'Expandir':'Contraer'} menú ([)">${svg('panel',18)}</button>
- </div>
+ const wsName=ctx==='group'?'Grupo':active.name;
+ const wsSub=ctx==='group'?companies().length+' empresas · activa: '+(active.name||'—'):'Grupo · '+companies().length+' empresas';
+ return `<div class="brand on-brand sr-only"><h1>Öken</h1></div>
  <div class="on-ws">
-  <button type="button" class="on-ws-btn" data-on="workspace" aria-haspopup="menu" aria-expanded="false" aria-controls="on-ws-menu" title="${esc(ctx==='group'?'Grupo':active.name)}">
-   <span class="on-avatar">${ctx==='group'?svg('grid',14):esc((active.name||'Ö').slice(0,1).toUpperCase())}</span>
-   <span class="on-ws-text"><strong>${esc(ctx==='group'?'Grupo':active.name)}</strong><small>${ctx==='group'?esc(companies().length+' empresas · activa: '+(active.name||'—')):'Grupo · '+esc(companies().length+' empresas')}</small></span>
-   <span class="on-ws-chev">${svg('down',16)}</span>
+  <button type="button" class="on-ws-btn" data-on="workspace" aria-haspopup="menu" aria-expanded="false" aria-controls="on-ws-menu" data-q-tip="${esc(wsName+' · '+wsSub)}">
+   <span class="on-avatar">${ctx==='group'?svg('grid',18):esc((active.name||'Ö').slice(0,1).toUpperCase())}</span>
+   <span class="on-ws-text"><strong>${esc(wsName)}</strong><small>${esc(wsSub)}</small></span>
   </button>
   <div class="on-menu" id="on-ws-menu" role="menu" aria-label="Cambiar contexto" hidden>${companyList()}</div>
+  ${ctx==='company'?`<button type="button" class="on-item on-back" data-view="chora" aria-label="Volver al grupo" data-q-tip="Volver al grupo"><span class="on-item-ico">${svg('back',20)}</span><span class="on-item-label" aria-hidden="true">Grupo</span></button>`:''}
  </div>
- ${ctx==='company'?`<button type="button" class="on-item on-back" data-view="chora"><span class="on-item-ico">${svg('back',18)}</span><span class="on-item-label">Grupo</span></button>`:''}
  <nav class="on-nav" aria-label="Navegación ${ctx==='group'?'del grupo':'de la empresa'}">${sections}</nav>
- <div class="on-side-foot">
+ <div class="on-side-foot" role="group" aria-label="Configuración">
   ${can('configuracion')?itemMarkup('configuracion')+`<div class="on-children" data-on-parent="configuracion">${can('integridad')?itemMarkup('integridad',{cls:'on-item on-child'}):''}</div>`:''}
   <div class="on-pop-wrap">
-   <button type="button" class="on-item" data-on="appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="on-appearance-pop"><span class="on-item-ico">${svg('contrast',18)}</span><span class="on-item-label">Apariencia</span></button>
+   <button type="button" class="on-item" data-on="appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="on-appearance-pop" aria-label="Apariencia" data-q-tip="Apariencia"><span class="on-item-ico">${svg('contrast',20)}</span><span class="on-item-label" aria-hidden="true">Apariencia</span></button>
    <div class="on-pop" id="on-appearance-pop" role="dialog" aria-label="Apariencia" hidden>${appearanceMarkup('side')}</div>
   </div>
-  <a class="on-item on-demo" href="${demoHref()}" data-on-demo><span class="on-item-ico">${svg('layers',18)}</span><span class="on-item-label">${demoLabel()}</span></a>
-  <div class="on-local" title="Datos guardados en este dispositivo"><i aria-hidden="true"></i><span id="local-status">Guardado local</span></div>
+  <a class="on-item on-demo" href="${demoHref()}" data-on-demo aria-label="${demoLabel()}" data-q-tip="${demoLabel()}"><span class="on-item-ico">${svg('layers',20)}</span><span class="on-item-label" aria-hidden="true">${demoLabel()}</span></a>
+  <div class="on-local" data-q-tip="Datos guardados en este dispositivo" tabindex="0"><i aria-hidden="true"></i><span id="local-status" class="sr-only">Guardado local</span></div>
  </div>`;
 }
 /* Acceso permanente a la demostración (8 empresas ficticias) o de vuelta a los datos reales. */
@@ -187,7 +186,7 @@ const demoHref=()=>isDemo()?location.pathname:location.pathname+'?edicion=demo';
 const demoLabel=()=>isDemo()?'Volver a mis datos reales':'Ver datos de demostración';
 function renderSidebar(ctx){
  const host=doc.getElementById('sidebar');if(!host)return;
- const sig=[ctx,collapsed,activeCompany().id,companies().map(c=>c.id+':'+c.name).join(','),[...Object.keys(ROUTES)].filter(can).length].join('|');
+ const sig=[ctx,activeCompany().id,companies().map(c=>c.id+':'+c.name).join(','),[...Object.keys(ROUTES)].filter(can).length].join('|');
  if(sig!==builtSig||!host.querySelector('.on-nav')){
   const status=doc.getElementById('local-status')?.textContent;
   host.className='on-side';host.removeAttribute('data-eb7-build');
@@ -196,7 +195,7 @@ function renderSidebar(ctx){
   if(status)doc.getElementById('local-status').textContent=status;
   applyAppearance();
  }
- doc.querySelector('.app')?.classList.toggle('on-collapsed',collapsed);
+ doc.querySelector('.app')?.classList.remove('on-collapsed');
 }
 
 /* ───────── Cabecera única ───────── */
@@ -207,17 +206,37 @@ function buildTopbar(){
  const head=doc.createElement('div');head.className='on-top-title';
  head.innerHTML='<span class="on-crumb" id="on-crumb"></span>';if(title)head.append(title);
  top.prepend(head);
+ /* Öken 22 · cabecera en cápsula: marca a la izquierda, secciones centradas en una cápsula secundaria. */
+ const brand=doc.createElement('button');brand.type='button';brand.className='q-brand';brand.dataset.qHome='1';brand.dataset.qTip='Inicio';
+ brand.innerHTML='<span class="q-mark" aria-hidden="true">Ö</span><span class="q-word">Öken</span>';
+ const tabs=doc.createElement('nav');tabs.className='q-tabs';tabs.id='q-tabs';tabs.setAttribute('aria-label','Secciones');
+ top.prepend(brand);brand.after(tabs);
  /* Nodos heredados que otros módulos aún consultan (#menu-open, #today-pill): se conservan ocultos. */
  top.querySelectorAll('.topbrand,#menu-open,.date-pill,.eb6-profile').forEach(el=>{el.hidden=true;el.setAttribute('aria-hidden','true');});
  const trigger=doc.getElementById('command-trigger');
- if(trigger){trigger.innerHTML=`${svg('search',16)}<span class="on-search-label">Buscar en Öken</span> <kbd>${mod}</kbd>`;trigger.setAttribute('aria-label','Buscar en Öken '+mod);trigger.title='Buscar ('+mod+')';}
- const bell=doc.getElementById('eb6-notify');if(bell){const count=bell.querySelector('#eb6-alert-count');bell.innerHTML=svg('bell',18);if(count)bell.append(count);}
+ if(trigger){trigger.innerHTML=`${svg('search',20)}<span class="on-search-label sr-only">Buscar en Öken</span> <kbd class="sr-only">${mod}</kbd>`;trigger.dataset.qTip='Buscar · '+mod;trigger.setAttribute('aria-label','Buscar en Öken '+mod);trigger.title='Buscar ('+mod+')';}
+ const bell=doc.getElementById('eb6-notify');if(bell){const count=bell.querySelector('#eb6-alert-count');bell.innerHTML=svg('bell',20);if(count)bell.append(count);bell.dataset.qTip='Alertas';}
  const reg=doc.getElementById('quick-register');if(reg){reg.innerHTML=`${svg('plus',18)}<span class="oken-register-label">Registrar</span>`;reg.setAttribute('aria-label','Registrar operación');}
  if(actions&&trigger)actions.prepend(trigger);
+ /* Período y Registrar a la derecha, después de buscar y alertas (como el selector de fechas de la referencia). */
+ const pp=top.querySelector('.period-picker');if(actions&&pp&&bell)bell.after(pp);if(actions&&reg)actions.append(reg);
 
+}
+/* Cápsula de secciones del contexto actual: cada píldora abre la primera vista de su sección. */
+const TAB_LABEL={empresa:'Resumen',gestion:'Gestión'};
+function renderTabs(id){
+ const host=doc.getElementById('q-tabs');if(!host)return;
+ const ctx=contextOf(id),c=CONTEXTS[ctx],key=ROUTES[id]?.parent||id;
+ const secs=c.sections.map(s=>({s,first:s.items.find(can)})).filter(x=>x.first);
+ const sig=ctx+'|'+secs.map(x=>x.s.id).join(',');
+ if(host.dataset.sig!==sig){host.dataset.sig=sig;host.innerHTML=secs.map(({s,first})=>`<button type="button" class="q-tab" data-view="${first}" data-q-sec="${s.id}">${esc(TAB_LABEL[s.id]||s.label||c.name)}</button>`).join('');}
+ const cur=c.sections.find(s=>s.items.includes(key))?.id;
+ for(const b of host.querySelectorAll('.q-tab')){const on=b.dataset.qSec===cur;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');}
+ const brand=doc.querySelector('.q-brand');if(brand)brand.dataset.view=c.home;
 }
 function syncTopbar(id){
  if(typeof markAlerts==='function')markAlerts();
+ renderTabs(id);
  const r=ROUTES[id];const crumb=doc.getElementById('on-crumb'),title=doc.getElementById('top-title');
  if(r){if(title&&title.textContent!==r.title)title.textContent=r.title;if(crumb){const ctx=contextOf(id);const s=ctx==='company'?activeCompany().name+(r.parent?' · '+ROUTES[r.parent].label:''):(r.parent?ROUTES[r.parent].label:sectionOf(id));crumb.textContent=s;crumb.hidden=!s||s===r.title;}}
  doc.querySelector('.topbar .period-picker')?.toggleAttribute('hidden',!PERIOD_VIEWS.has(id));
@@ -277,7 +296,6 @@ function syncCommands(){
   {label:'Registrar venta',desc:co.name+' · Ventas',icon:'◇',keys:'nueva venta factura',ent:true,run:()=>window.OkenEnterprise?.openSaleForm()},
   {label:'Datos y seguridad',desc:'Ajustes',icon:'◇',ent:true,run:()=>clickProxy({eb9Config:'datos'})},
   {label:'Cambiar tema: claro, oscuro o negro',desc:'Apariencia',icon:'◇',ent:true,run:()=>setTheme({light:'dark',dark:'black',black:'light',system:'light'}[theme])},
-  {label:'Contraer o expandir menú lateral',desc:'Apariencia',icon:'◇',ent:true,run:toggleCollapse},
   {label:isDemo()?'Volver a mis datos reales':'Ver datos de demostración (8 empresas ficticias)',desc:'Demostración',icon:'◇',ent:true,run:()=>{location.href=demoHref()}}
  ];
  commands.length=0;commands.push(...routes,...firms,...extra,...keep);
@@ -287,15 +305,21 @@ if(typeof execCommand==='function'){const baseExec=execCommand;execCommand=funct
 syncCommands();
 
 /* ───────── Interacción ───────── */
-function toggleCollapse(){collapsed=!collapsed;store.set(OKEN_STORAGE.compactNav,collapsed?'1':'0');builtSig='';render();doc.querySelector('#sidebar [data-on="collapse"]')?.focus({preventScroll:true});}
 function closeMenus(except){
  for(const btn of doc.querySelectorAll('[data-on="workspace"][aria-expanded="true"],[data-on="appearance"][aria-expanded="true"]')){
   const pop=doc.getElementById(btn.getAttribute('aria-controls'));if(pop===except)continue;btn.setAttribute('aria-expanded','false');if(pop)pop.hidden=true;
  }
 }
+/* Los menús del carril se abren a su derecha (posición fija: el carril puede desplazarse). */
+function placePop(btn,pop){
+ const r=btn.getBoundingClientRect();pop.classList.add('q-floating');
+ pop.style.left=Math.round(r.right+12)+'px';
+ const h=pop.offsetHeight,top=Math.min(r.top,innerHeight-h-12);pop.style.top=Math.max(12,Math.round(top))+'px';
+}
 function togglePop(btn){
  const pop=doc.getElementById(btn.getAttribute('aria-controls'));if(!pop)return;
  const open=pop.hidden;closeMenus(pop);pop.hidden=!open;btn.setAttribute('aria-expanded',String(open));
+ if(open&&btn.closest('#sidebar'))placePop(btn,pop);hideTip();
  if(open)(pop.querySelector('[aria-checked="true"],button,select')||pop).focus({preventScroll:true});
 }
 doc.addEventListener('click',e=>{
@@ -303,20 +327,36 @@ doc.addEventListener('click',e=>{
  if(!t){if(!e.target.closest('.on-menu,.on-pop'))closeMenus();return}
  if(t.dataset.onAccent){setAccent(t.dataset.onAccent);return}
  const a=t.dataset.on;
- if(a==='collapse'){e.preventDefault();e.stopImmediatePropagation();toggleCollapse();return}
  if(a==='workspace'||a==='appearance'){e.stopPropagation();togglePop(t);return}
  if(a==='search'){if(typeof openCommand==='function')openCommand();return}
 },true);
-/* El selector de compatibilidad de Ajustes (densidad de menú) pulsa este control. */
-doc.addEventListener('click',e=>{const t=e.target.closest('#sidebar [data-eb7-action="compact"]');if(t){e.preventDefault();e.stopImmediatePropagation();toggleCollapse();}},true);
 doc.addEventListener('change',e=>{if(e.target.matches('.oken-appearance select'))setTheme(e.target.value)});
 doc.addEventListener('keydown',e=>{
  const typing=/^(input|textarea|select)$/i.test(e.target.tagName||'')||e.target.isContentEditable;
  if(e.key==='Escape'){const open=doc.querySelector('[data-on="workspace"][aria-expanded="true"],[data-on="appearance"][aria-expanded="true"]');if(open){closeMenus();open.focus();return}}
- if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key==='['){e.preventDefault();toggleCollapse();return}
  /* Flechas dentro de menús */
  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.closest('.on-menu')){e.preventDefault();const items=[...e.target.closest('.on-menu').querySelectorAll('button')];const i=items.indexOf(doc.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();}
 });
+
+/* Öken 22 · tooltips discretos para el carril de iconos y las acciones de la cabecera. */
+let tipEl=null,tipFor=null;
+function hideTip(){if(tipEl){tipEl.hidden=true;tipFor=null;}}
+function showTip(el){
+ const text=el.dataset.qTip;if(!text)return;
+ if(el.getAttribute('aria-expanded')==='true')return;
+ if(!tipEl){tipEl=doc.createElement('div');tipEl.className='q-tip';tipEl.setAttribute('role','tooltip');tipEl.id='q-tip';tipEl.hidden=true;doc.body.append(tipEl);}
+ tipEl.textContent=text;tipEl.hidden=false;tipFor=el;
+ const r=el.getBoundingClientRect(),side=!!el.closest('#sidebar');
+ tipEl.dataset.side=side?'right':'bottom';
+ if(side){tipEl.style.left=Math.round(r.right+12)+'px';tipEl.style.top=Math.round(r.top+r.height/2-tipEl.offsetHeight/2)+'px';}
+ else{const w=tipEl.offsetWidth;tipEl.style.left=Math.round(Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)))+'px';tipEl.style.top=Math.round(r.bottom+10)+'px';}
+}
+doc.addEventListener('pointerover',e=>{const t=e.target.closest?.('[data-q-tip]');if(t&&t!==tipFor)showTip(t);else if(!t&&tipFor)hideTip();});
+doc.addEventListener('focusin',e=>{const t=e.target.closest?.('[data-q-tip]');if(t&&t.matches(':focus-visible'))showTip(t);else hideTip();});
+doc.addEventListener('focusout',hideTip);
+doc.addEventListener('scroll',e=>{hideTip();if(!e.target.closest?.('.on-menu,.on-pop'))closeMenus();},true);
+addEventListener('resize',()=>{hideTip();closeMenus();});
+doc.addEventListener('click',hideTip);
 
 /* Öken 21 · escritorio únicamente: sin barra inferior ni hojas móviles. */
 

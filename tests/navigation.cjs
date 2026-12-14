@@ -60,22 +60,29 @@ async function run() {
       await d.locator('#v3-command-input').fill('proveedores'); await d.keyboard.press('Enter');
       await d.waitForFunction(() => view === 'proveedores');
     });
-    await check('PC: contraer menú persiste tras recargar y «[» alterna', async () => {
-      await d.locator('#sidebar [data-on="collapse"]').click();
-      await d.waitForFunction(() => document.querySelector('.app').classList.contains('on-collapsed'));
-      const w = (await d.locator('#sidebar').boundingBox()).width; assert.ok(w <= 72, 'rail ' + w);
-      await d.reload(); await ready(d);
-      assert.ok(await d.evaluate(() => document.querySelector('.app').classList.contains('on-collapsed')), 'Persistencia');
-      await d.locator('body').click({ position: { x: 700, y: 600 } }); await d.keyboard.press('[');
-      await d.waitForFunction(() => !document.querySelector('.app').classList.contains('on-collapsed'));
+    await check('PC (Öken 22): carril de iconos compacto con nombres en tooltips y cabecera en cápsula', async () => {
+      await d.evaluate(() => go('dashboard'));
+      const w = (await d.locator('#sidebar').boundingBox()).width; assert.ok(w <= 72, 'carril ' + w);
+      assert.equal(await d.locator('#sidebar [data-on="collapse"]').count(), 0, 'Sin botón de contraer');
+      await d.locator('#sidebar [data-on-route="ventas"]').hover();
+      await d.locator('#q-tip').waitFor({ state: 'visible' });
+      assert.equal(await d.locator('#q-tip').textContent(), 'Ventas y cobros');
+      const tabs = await d.locator('#q-tabs .q-tab').allTextContents();
+      assert.deepEqual(tabs, ['Resumen', 'Gestión', 'Análisis']);
+      await d.evaluate(() => go('ventas'));
+      assert.equal(await d.locator('#q-tabs .q-tab.active').textContent(), 'Gestión');
+      await d.evaluate(() => go('chora'));
+      assert.deepEqual(await d.locator('#q-tabs .q-tab').allTextContents(), ['Dirección', 'Estrategia', 'Análisis']);
+      await d.locator('#q-tabs .q-tab', { hasText: 'Estrategia' }).click();
+      await d.waitForFunction(() => view === 'arquitectura');
     });
     await check('PC: color de acento cambia, persiste y se aplica al estado activo', async () => {
       await d.evaluate(() => go('dashboard'));
-      const before = await d.locator('#sidebar [data-on-route="dashboard"]').evaluate(e => getComputedStyle(e).color);
+      const before = await d.locator('#sidebar [data-on-route="dashboard"]').evaluate(e => getComputedStyle(e).backgroundColor); // Öken 22: el activo es un círculo del color de acento
       await d.locator('#sidebar [data-on="appearance"]').click();
       await d.locator('#on-appearance-pop [data-on-accent="azul"]').click();
       assert.equal(await d.locator('html').getAttribute('data-oken-accent'), 'azul');
-      const after = await d.locator('#sidebar [data-on-route="dashboard"]').evaluate(e => getComputedStyle(e).color);
+      const after = await d.locator('#sidebar [data-on-route="dashboard"]').evaluate(e => getComputedStyle(e).backgroundColor); // Öken 22: el activo es un círculo del color de acento
       assert.notEqual(before, after);
       await d.reload(); await ready(d);
       assert.equal(await d.locator('html').getAttribute('data-oken-accent'), 'azul');
