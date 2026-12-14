@@ -278,12 +278,84 @@ for(const [k] of INV_TABS){const fn='render'+(k==='inventario'?'Inventario':'Cat
 
 /* Navegación: cualquier destino cierra los menús abiertos. */
 const baseGo=go;
+let fromHistory=false,historyReady=false,userNavigated=false;
 go=function(id){
  closeMenus();
+ if(!fromHistory)userNavigated=true;
+ const prev=currentView();
  const r=baseGo.apply(this,arguments);
  try{render();syncCommands()}catch(err){console.warn('Öken nav:',err)}
+ /* Öken 22.2 · experiencia: la vista nueva empieza arriba al instante (sin animar desde el final de la anterior). */
+ const now=currentView();
+ if(now!==prev){
+  try{window.scrollTo({top:0,behavior:'instant'})}catch(_){window.scrollTo(0,0)}
+  announce(now);
+  /* Historial del navegador: «Atrás»/«Adelante» recorren las vistas y la URL enlaza a la vista actual. */
+  if(historyReady&&!fromHistory&&ROUTES[now]){try{history.pushState({okenView:now},'',hashUrl(now))}catch(_){}}
+ }
  return r;
 };
+
+/* ───────── Öken 22.2 · experiencia de navegación (sin cambios de diseño) ───────── */
+const hashUrl=id=>location.pathname+location.search+'#/'+id;
+const hashRoute=()=>{const m=/^#\/([a-z-]+)$/.exec(location.hash||'');return m&&ROUTES[m[1]]?m[1]:null;};
+/* Lectores de pantalla: anuncia la página al cambiar de vista. */
+let liveEl=null;
+function announce(id){
+ const r=ROUTES[id];if(!r)return;
+ if(!liveEl){liveEl=doc.createElement('div');liveEl.className='sr-only';liveEl.setAttribute('aria-live','polite');liveEl.setAttribute('aria-atomic','true');liveEl.id='on-route-live';doc.body.append(liveEl);}
+ liveEl.textContent='';setTimeout(()=>{if(liveEl)liveEl.textContent='Página: '+r.title;},60);
+}
+addEventListener('popstate',e=>{
+ const id=e.state?.okenView||hashRoute();
+ if(!id||id===currentView())return;
+ fromHistory=true;try{go(id)}finally{fromHistory=false}
+});
+/* Al cargar: abre la vista enlazada en la URL (o la recarga deja al usuario donde estaba).
+   No se aplica si el arranque ya trae una ruta propia (cambio de empresa) ni si el usuario navegó antes. */
+(function restoreFromUrl(){
+ const target=hashRoute();
+ let sessionRoute=false;try{sessionRoute=choraInitialRoute!=='chora'}catch(_){}
+ historyReady=true;
+ if(!target||sessionRoute||target===currentView()){try{history.replaceState({okenView:currentView()},'',hashUrl(currentView()))}catch(_){}return}
+ /* Cualquier interacción previa cancela la restauración: nunca se cambia la vista bajo el usuario. */
+ const cancel=()=>{userNavigated=true};doc.addEventListener('pointerdown',cancel,{once:true,capture:true});doc.addEventListener('keydown',cancel,{once:true,capture:true});
+ let tries=0;
+ const ready=()=>{try{return !!state&&!!doc.querySelector('.section.active')}catch(_){return false}};
+ const tick=()=>{
+  if(userNavigated)return;
+  if(!ready()&&tries++<300){setTimeout(tick,20);return}
+  if(target!==currentView()){fromHistory=true;try{go(target)}finally{fromHistory=false}}
+  try{history.replaceState({okenView:currentView()},'',hashUrl(currentView()))}catch(_){}
+ };
+ tick();
+})();
+
+/* Tablas: los encabezados de columnas numéricas se alinean con sus cifras (a la derecha). */
+const NUM_RE=/^[−\-–+]?\s*(?:RD\$|US\$|\$|€)?\s*[−\-]?[\d.,]+\s*(?:%|k|K|M|uds?\.?)?$/;
+function alignNumericHeaders(scope){
+ for(const t of (scope||doc).querySelectorAll('.section.active table')){
+  const head=t.tHead?.rows[0];if(!head||!t.tBodies[0])continue;
+  const rows=[...t.tBodies[0].rows].slice(0,25);if(!rows.length)continue;
+  [...head.cells].forEach((th,i)=>{
+   if(th.dataset.onAlign)return;
+   const cells=rows.map(r=>r.cells[i]).filter(Boolean);
+   const vals=cells.map(c=>c.textContent.trim()).filter(v=>v&&v!=='—');
+   const right=el=>el.style.setProperty('text-align','right','important');
+   if(vals.length&&vals.filter(v=>NUM_RE.test(v)).length/vals.length>=.6){
+    right(th);th.dataset.onAlign='num';
+    for(const r of t.tBodies[0].rows){const c=r.cells[i];if(c&&getComputedStyle(c).textAlign!=='right')right(c);}
+   }else if(cells.length&&cells.every(c=>{const b=[...c.querySelectorAll('button,a')].pop();if(!b||c.textContent.trim().length>24)return false;return c.getBoundingClientRect().right-b.getBoundingClientRect().right<28;})){right(th);th.dataset.onAlign='act';}
+  });
+ }
+}
+let alignTimer=0;
+new MutationObserver(()=>{clearTimeout(alignTimer);alignTimer=setTimeout(()=>alignNumericHeaders(),120);}).observe(doc.querySelector('.workspace')||doc.body,{childList:true,subtree:true});
+/* Texto recortado con «…»: al pasar el cursor se ve completo. */
+doc.addEventListener('pointerover',e=>{
+ const el=e.target;if(!(el instanceof HTMLElement)||el.title||el.closest('[data-q-tip]')||el.children.length>2)return;
+ if(el.scrollWidth>el.clientWidth+1&&getComputedStyle(el).textOverflow==='ellipsis')el.title=el.textContent.trim();
+});
 
 /* ───────── Paleta de comandos alimentada por la misma configuración ───────── */
 function syncCommands(){
