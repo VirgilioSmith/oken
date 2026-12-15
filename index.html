@@ -5149,6 +5149,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .pg-tile>span:not(#q){font:500 14px/1.3 var(--d-font);color:var(--d-muted)}
 :root:root body:not(#ok-x) .pg-tile>strong:not(#q){margin-top:auto;font:600 clamp(24px,2vw,34px)/1.1 var(--d-font);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root:root body:not(#ok-x) .pg-tile>small:not(#q){font:400 12.5px/1.35 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .pg-tile.is-name>strong:not(#q){font-size:clamp(20px,1.6vw,26px);line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 :root:root body:not(#ok-x) .pg-tile.is-neg>strong:not(#q),:root:root body:not(#ok-x) .pg-table .is-neg:not(#q){color:var(--d-danger)!important}
 /* Gráfico de barras agrupadas */
 :root:root body:not(#ok-x) .pg-legend:not(#q){display:flex;gap:14px;font:500 13px/1 var(--d-font);color:var(--d-muted);white-space:nowrap}
@@ -5310,6 +5311,53 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .pg-inv .eb5-category:not(#q){min-width:0;width:auto!important;border-radius:var(--q-r-sm)!important}
 :root:root body:not(#ok-x) .pg-inv .eb5-category strong:not(#q){white-space:nowrap}
 :root:root body:not(#ok-x) :is(.ent-tabs,.on-invtabs,.eb5-segment,.pilltabs,.ax-tabs,.q-seg)>:is(.active,[aria-pressed="true"],[aria-selected="true"]):hover:not(#q){color:var(--d-on-accent)!important}
+
+/* ---------- 19. Compras y Proveedores (Öken 22.5) ---------- */
+:root:root body:not(#ok-x) .pg-buy .pg-table td small:not(#q){display:block;margin-top:2px;font:400 12px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .pg-lot:not(#q){display:grid;grid-template-columns:minmax(70px,1fr) auto;align-items:center;gap:10px;min-width:150px}
+:root:root body:not(#ok-x) .pg-lot-bar:not(#q){height:8px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+:root:root body:not(#ok-x) .pg-lot-bar i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
+:root:root body:not(#ok-x) .pg-lot span:not(#q){font:500 12.5px/1 var(--d-font);color:var(--d-text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .pg-tile>strong:not(#q) small{font-size:.5em}
+:root:root body:not(#ok-x) .sup-layout:not(#q){display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.42fr);gap:var(--q-gap);align-items:start}
+:root:root body:not(#ok-x) .sup-ctx:not(#q){position:sticky;top:calc(var(--q-top) + 32px);gap:16px!important}
+:root:root body:not(#ok-x) .sup-filter:not(#q){width:240px;height:40px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important}
+:root:root body:not(#ok-x) .pg-sup .co-pick:not(#q){display:grid;gap:2px;padding:0;border:0;background:none;color:var(--d-text);text-align:left;font:inherit;cursor:pointer}
+:root:root body:not(#ok-x) .pg-sup .co-pick b:not(#q){font:600 14.5px/1.25 var(--d-font)}
+:root:root body:not(#ok-x) .pg-sup .co-pick:hover b:not(#q){text-decoration:underline;text-underline-offset:3px}
+:root:root body:not(#ok-x) .pg-sup .co-pick small:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .pg-sup tr.is-sel>td:not(#q){background:var(--q-acc-12)!important}
+:root:root body:not(#ok-x) .sup-share:not(#q){display:grid;grid-template-columns:minmax(60px,1fr) 52px;align-items:center;gap:10px}
+:root:root body:not(#ok-x) .sup-share>div:not(#q){height:8px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+:root:root body:not(#ok-x) .sup-share i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
+:root:root body:not(#ok-x) .sup-share span:not(#q){font:500 13px/1 var(--d-font);text-align:right;font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .sup-top:not(#q){display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px}
+:root:root body:not(#ok-x) .sup-av:not(#q){display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--q-acc-12);color:var(--d-accent-text);font:650 18px/1 var(--d-font)}
+:root:root body:not(#ok-x) .sup-top h2:not(#q){margin:0;font:600 19px/1.2 var(--d-font)!important;letter-spacing:-.02em}
+:root:root body:not(#ok-x) .sup-top p:not(#q){margin:3px 0 0;font:400 13px/1.35 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .sup-figs:not(#q){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+:root:root body:not(#ok-x) .sup-figs>div:not(#q){display:grid;gap:2px;padding:12px 14px;border-radius:var(--q-r-sm);background:var(--d-subtle)}
+:root:root body:not(#ok-x) .sup-figs dt:not(#q){font:500 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .sup-figs dd:not(#q){margin:0;font:650 16px/1.25 var(--d-font);font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .sup-figs small:not(#q){font:400 12px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .sup-terms:not(#q){margin:0;font:400 13.5px/1.45 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) .sup-terms b:not(#q){display:block;font:600 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .sup-block h3:not(#q){margin:0 0 6px;font:600 14px/1.3 var(--d-font)!important}
+:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots):not(#q){display:grid;gap:2px;margin:0;padding:0;list-style:none}
+:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) li:not(#q){display:grid;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font:400 13.5px/1.3 var(--d-font)}
+:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) li:nth-child(odd):not(#q){background:var(--q-zebra)}
+:root:root body:not(#ok-x) .sup-costs li:not(#q){grid-template-columns:minmax(0,1fr) auto 64px}
+:root:root body:not(#ok-x) .sup-lots li:not(#q){grid-template-columns:auto minmax(0,1fr) auto}
+:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) li>span:not(#q){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) .sup-lots li>span:first-child:not(#q){color:var(--d-muted);font-size:12.5px}
+:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) b:not(#q){font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+:root:root body:not(#ok-x) .sup-costs em:not(#q){font:600 12.5px/1 var(--d-font);font-style:normal;text-align:right;color:var(--d-muted)}
+:root:root body:not(#ok-x) .sup-costs em.is-up:not(#q){color:var(--d-danger)}
+:root:root body:not(#ok-x) .sup-costs em.is-down:not(#q){color:var(--d-accent-text)}
+:root:root body:not(#ok-x) .sup-acts:not(#q){display:flex;flex-wrap:wrap;gap:8px}
+:root:root body:not(#ok-x) .sup-acts .btn:not(#q){height:40px!important;min-height:40px!important;padding:0 16px!important}
+@media (max-width:1366px){:root:root body:not(#ok-x) .sup-layout:not(#q){grid-template-columns:minmax(0,1fr) 320px}:root:root body:not(#ok-x) .sup-figs:not(#q){grid-template-columns:1fr}:root:root body:not(#ok-x) .sup-figs>div:not(#q){grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;padding:10px 12px}:root:root body:not(#ok-x) .sup-figs dd:not(#q){white-space:nowrap;text-align:right}:root:root body:not(#ok-x) .sup-figs small:not(#q){grid-column:1/-1}:root:root body:not(#ok-x) .sup-share:not(#q){grid-template-columns:1fr}:root:root body:not(#ok-x) .sup-share>div:not(#q){display:none}}
+:root:root body:not(#ok-x) .pg-sup #ok-supplier-table td:nth-child(5):not(#q){white-space:nowrap}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -5500,14 +5548,37 @@ function suppliers(){
  return [...map.values()].map(x=>({...x,productCount:x.products.size,leadDays:n(x.master?.plazo)||n(state.settings.okenLeadDays)||7})).sort((a,b)=>b.spend-a.spend);
 }
 function costHistory(pid){return state.compras.filter(c=>c.productoId===pid&&c.origen!=='Ajuste'&&n(c.cantidad)>0).sort(byDate)}
+let supSel='';
+function supplierCard(x,total){
+ if(!x)return `<aside class="pg-card co-ctx sup-ctx"><div class="pg-empty"><strong>Sin proveedores</strong><span>Crea una ficha o registra una recepción con proveedor.</span></div></aside>`;
+ const m=x.master||{},share=total?100*x.spend/total:0,d90=okDateMinus(today(),89),recent=x.lots.filter(c=>c.fecha>=d90).reduce((a,c)=>a+C(n(c.cantidad)*n(c.costo)),0);
+ const costs=[...x.products].map(pid=>{const h=costHistory(pid).filter(c=>normKey(c.proveedor)===x.key),last=h.at(-1),prev=h.at(-2),p=product(pid);return {name:p?.nombre||'Producto histórico',last:last?n(last.costo):0,var:prev&&n(prev.costo)?100*(n(last.costo)-n(prev.costo))/n(prev.costo):null}}).sort((a,b)=>Math.abs(b.var??0)-Math.abs(a.var??0));
+ const lots=x.lots.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0,4);
+ const contact=[m.contacto,m.telefono,m.email].filter(Boolean).map(esc).join(' · ');
+ return `<aside class="pg-card co-ctx sup-ctx" aria-label="Ficha de ${esc(x.name)}">
+  <div class="sup-top"><span class="sup-av" aria-hidden="true">${esc((x.name||'?').trim().charAt(0).toUpperCase())}</span><div><h2>${esc(x.name)}</h2><p>${contact||(x.master?'Sin datos de contacto':'<span class="ok-chip">Sin ficha</span> Proveedor tomado de las compras')}</p></div><button type="button" class="pg-round" data-ok="supplier-edit" data-key="${esc(x.key)}" aria-label="${x.master?'Editar ficha de ':'Crear ficha de '}${esc(x.name)}" title="${x.master?'Editar ficha':'Crear ficha'}">✎</button></div>
+  <dl class="sup-figs"><div><dt>Gasto acumulado</dt><dd>${money(D(x.spend))}</dd><small>${pct(share)} del total</small></div><div><dt>Últimos 90 días</dt><dd>${money(D(recent))}</dd></div><div><dt>Lotes · productos</dt><dd>${x.lots.length} · ${x.productCount}</dd></div><div><dt>Plazo de entrega</dt><dd>${x.leadDays} días</dd><small>${x.master?.plazo?'Según ficha':'Valor por defecto'}</small></div></dl>
+  ${m.condiciones?`<p class="sup-terms"><b>Condiciones</b> ${esc(m.condiciones)}</p>`:''}
+  <div class="sup-block"><h3>Último costo por producto</h3>${costs.length?`<ul class="sup-costs">${costs.slice(0,5).map(r=>`<li><span>${esc(r.name)}</span><b>${money(r.last)}</b><em class="${r.var===null?'':r.var>0?'is-up':r.var<0?'is-down':''}">${r.var===null?'—':(r.var>0?'+':'')+pct(r.var)}</em></li>`).join('')}</ul>`:'<p class="ok-sub">Sin compras registradas.</p>'}</div>
+  <div class="sup-block"><h3>Últimas recepciones</h3>${lots.length?`<ul class="sup-lots">${lots.map(c=>`<li><span>${dateText(c.fecha)}</span><span>${esc(product(c.productoId)?.nombre||'Producto histórico')}</span><b>${money(n(c.cantidad)*n(c.costo))}</b></li>`).join('')}</ul>`:'<p class="ok-sub">Sin recepciones.</p>'}</div>
+  ${m.notas?`<p class="sup-terms"><b>Notas</b> ${esc(m.notas)}</p>`:''}
+  <div class="sup-acts"><button type="button" class="btn primary" data-action="open-purchase">Recibir mercancía</button><button type="button" class="btn" data-ok="supplier-view" data-key="${esc(x.key)}">Historial de costos</button></div>
+ </aside>`;
+}
 function renderProveedores(){
  const list=suppliers(),total=list.reduce((a,x)=>a+x.spend,0),dateRange90=okDateMinus(today(),89);
- const recent=state.compras.filter(c=>c.fecha>=dateRange90&&c.origen!=='Ajuste').reduce((a,c)=>a+C(n(c.cantidad)*n(c.costo)),0);
+ const recentLots=state.compras.filter(c=>c.fecha>=dateRange90&&c.origen!=='Ajuste'),recent=recentLots.reduce((a,c)=>a+C(n(c.cantidad)*n(c.costo)),0);
  const noSupplier=state.compras.filter(c=>!String(c.proveedor||'').trim()&&c.origen!=='Ajuste').length;
- const rows=list.map(x=>{const share=total?100*x.spend/total:0;return `<tr><td><b>${esc(x.name)}</b>${x.master?'':' <span class="ok-chip">Sin ficha</span>'}<small class="ok-sub">${esc(x.master?.contacto||x.master?.telefono||'')}</small></td><td class="num">${x.lots.length}</td><td class="num">${x.productCount}</td><td class="num">${money(D(x.spend))}</td><td class="num">${pct(share)}</td><td>${x.last?dateText(x.last):'—'}</td><td class="num">${x.leadDays} d</td><td><div class="actions"><button type="button" class="act" data-ok="supplier-view" data-key="${esc(x.key)}">Ver</button><button type="button" class="act" data-ok="supplier-edit" data-key="${esc(x.key)}">${x.master?'Editar':'Crear ficha'}</button></div></td></tr>`}).join('');
- $('view-proveedores').innerHTML=`${okHead('ABASTECIMIENTO','Proveedores','Gasto, productos, plazos y evolución de costos por proveedor. Base para negociar con evidencia.',`<button type="button" class="btn primary" data-ok="supplier-edit">＋ Proveedor</button><button type="button" class="btn soft" data-action="open-purchase">Recibir mercancía</button>`)}
- <div class="ok-kpis">${okKpi('Proveedores activos',list.length,'Con compras o ficha')}${okKpi('Compras · 90 días',money(D(recent)),'Lotes recibidos','real')}${okKpi('Concentración',list.length&&total?pct(100*list[0].spend/total):'N/D',list[0]?esc(list[0].name):'Sin compras','real')}${okKpi('Lotes sin proveedor',noSupplier,noSupplier?'Completa el proveedor al recibir':'Todo identificado',noSupplier?'warn':'')}</div>
- <section class="ok-panel"><header class="ok-panel-head"><div><span class="ok-kicker">DIRECTORIO</span><h3>Proveedores y gasto acumulado</h3></div><input class="input ok-filter" type="search" placeholder="Filtrar proveedores" aria-label="Filtrar proveedores" data-ok-filter="#ok-supplier-table"></header><div class="tablewrap"><table class="tbl ok-table" id="ok-supplier-table"><thead><tr><th>Proveedor</th><th>Lotes</th><th>Productos</th><th>Gasto</th><th>Participación</th><th>Última compra</th><th>Plazo</th><th></th></tr></thead><tbody>${rows||tdEmpty(8,'Aún no hay proveedores. Regístralos al recibir mercancía o crea una ficha.')}</tbody></table></div></section>`;
+ if(!list.some(x=>x.key===supSel))supSel=list[0]?.key||'';
+ const sel=list.find(x=>x.key===supSel),max=Math.max(1,...list.map(x=>x.spend));
+ const rows=list.map(x=>{const share=total?100*x.spend/total:0;return `<tr class="${x.key===supSel?'is-sel':''}"><td><button type="button" class="co-pick" data-ok="supplier-pick" data-key="${esc(x.key)}" aria-pressed="${x.key===supSel}"><b>${esc(x.name)}</b><small class="ok-sub">${x.master?esc(x.master.contacto||x.master.telefono||'Con ficha'):'Sin ficha'}</small></button></td><td class="num">${x.lots.length}</td><td class="num">${money(D(x.spend))}</td><td><div class="sup-share"><div aria-hidden="true"><i style="width:${Math.max(2,100*x.spend/max)}%"></i></div><span>${pct(share)}</span></div></td><td>${x.last?dateText(x.last):'—'}</td><td class="num">${x.leadDays} d</td></tr>`}).join('');
+ $('view-proveedores').innerHTML=`<div class="pg pg-sup"><header class="pg-head"><div><h1>Proveedores</h1><p>Gasto acumulado, plazos y evolución de costos por proveedor.</p></div><div class="pg-acts"><button type="button" class="btn" data-action="open-purchase">Recibir mercancía</button><button type="button" class="btn primary" data-ok="supplier-edit">＋ Proveedor</button></div></header>
+ <div class="pg-grid">
+  <div class="pg-card pg-feature pg-span2"><span>Compras · últimos 90 días</span><strong>${money(D(recent))}</strong><div class="pg-feature-foot"><span><b>${recentLots.length}</b> lote${recentLots.length===1?'':'s'} recibido${recentLots.length===1?'':'s'}</span><span><b>${list.length}</b> proveedor${list.length===1?'':'es'}</span></div></div>
+  <div class="pg-card pg-tile"><span>Concentración</span><strong>${list.length&&total?pct(100*list[0].spend/total):'N/D'}</strong><small>${list[0]?'Del gasto acumulado con '+esc(list[0].name):'Sin compras'}</small></div>
+  <div class="pg-card pg-tile ${noSupplier?'is-neg':''}"><span>Lotes sin proveedor</span><strong>${noSupplier}</strong><small>${noSupplier?'Completa el proveedor al recibir':'Todas las compras tienen proveedor'}</small></div>
+ </div>
+ <div class="co-layout sup-layout"><section class="pg-card"><div class="pg-card-h"><div><h2>Directorio</h2><p>Gasto acumulado desde el inicio · selecciona un proveedor para ver su ficha</p></div><input class="input ok-filter sup-filter" type="search" placeholder="Filtrar proveedores" aria-label="Filtrar proveedores" data-ok-filter="#ok-supplier-table"></div><div class="pg-tw"><table class="pg-table ok-table" id="ok-supplier-table"><thead><tr><th>Proveedor</th><th class="num">Lotes</th><th class="num">Gasto</th><th>Participación</th><th>Última compra</th><th class="num">Plazo</th></tr></thead><tbody>${rows||tdEmpty(6,'Aún no hay proveedores. Regístralos al recibir mercancía o crea una ficha.')}</tbody></table></div></section>${supplierCard(sel,total)}</div></div>`;
 }
 function formSupplier(key){
  const x=key?suppliers().find(s=>s.key===key):null,m=x?.master||{};
@@ -5827,6 +5898,7 @@ document.addEventListener('click',async e=>{
    case 'return':formReturn(b.dataset.id);break;
    case 'supplier-edit':formSupplier(b.dataset.key);break;
    case 'supplier-view':viewSupplier(b.dataset.key);break;
+   case 'supplier-pick':supSel=b.dataset.key||'';renderProveedores();document.querySelector('#view-proveedores [data-ok="supplier-pick"][aria-pressed="true"]')?.focus();break;
    case 'intel-area':intelArea=b.dataset.area;renderIntelligence();break;
    case 'adopt':await adopt(b.dataset.key);break;
    case 'dismiss':await change('Estrategia descartada temporalmente','estrategia',b.dataset.key,()=>{ensure();state.estrategias.push({id:uid('EST'),key:b.dataset.key,estado:'Descartada',hasta:okDateMinus(today(),-30),adoptadaEn:new Date().toISOString()})});break;
@@ -7640,8 +7712,8 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
   const pgLegend=series=>`<div class="pg-legend">${series.map(s=>`<span><i class="${s.cls}"></i>${s.name}</span>`).join('')}</div>`;
 
   /* Barras horizontales (categorías de gasto) */
-  function pgHbars(rows){
-    if(!rows.length)return pgEmpty('Sin gastos en el período','Registra un gasto para ver su distribución.');
+  function pgHbars(rows,et='Sin gastos en el período',es='Registra un gasto para ver su distribución.'){
+    if(!rows.length)return pgEmpty(et,es);
     const max=Math.max(1,...rows.map(r=>r.value)),total=rows.reduce((a,r)=>a+r.value,0)||1;
     return `<ul class="pg-hbars">${rows.slice(0,7).map(r=>`<li><span title="${safe(r.name)}">${safe(r.name)}</span><b>${mon(r.value)}</b><div><i style="width:${Math.max(2,100*r.value/max)}%"></i></div><small>${pct(100*r.value/total)}</small></li>`).join('')}</ul>`;
   }
@@ -7737,6 +7809,25 @@ ${detail}
 <div class="pg-inv-bottom${shortU?'':' is-single'}">${reorder}${eb5InvCategories(filteredBase,selected)}</div>
 <p class="pg-foot">El valor FIFO usa el costo de los lotes que quedan; la venta potencial multiplica existencias por el precio actual, sin descuentos, impuestos ni demanda futura.</p></div>`;
   }
+
+  /* ═════════ Compras ═════════ */
+  function pgCompras(){
+    const root=$('view-compras');if(!root)return;
+    const rows=state.compras.slice().sort(byDate).reverse().filter(x=>eligible(x.fecha)),unique=new Set(rows.map(x=>x.productoId)).size,units=sum(rows,x=>n(x.cantidad)),invested=sum(rows,x=>n(x.cantidad)*n(x.costo)),remaining=sum(rows,x=>n(x.cantidad_restante)*n(x.costo));
+    const bySup=Object.entries(Object.groupBy(rows,x=>String(x.proveedor||'').trim()||'Sin proveedor')).map(([name,r])=>({name,value:sum(r,x=>n(x.cantidad)*n(x.costo))})).sort((a,b)=>b.value-a.value);
+    const series=eb5FinSeries('12m'),cs=[{key:'compras',name:'Compras de stock',cls:'is-a'}];
+    const table=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Recepción</th><th>Artículo</th><th>Proveedor</th><th class="num">Unidades</th><th>Queda en lote</th><th class="num">Costo unitario</th><th class="num">Inversión</th></tr></thead><tbody>${rows.map(x=>{const q=n(x.cantidad),r=n(x.cantidad_restante),w=q>0?Math.max(0,Math.min(100,100*r/q)):0;return `<tr><td>${dateText(x.fecha)}<small>${safe(x.id.slice(0,16))}</small></td><td><strong>${safe(product(x.productoId)?.nombre||'Producto histórico')}</strong></td><td>${safe(x.proveedor||'No especificado')}</td><td class="num">${eb5Num(q)}</td><td><div class="pg-lot"><div class="pg-lot-bar" role="img" aria-label="${eb5Num(r)} de ${eb5Num(q)} unidades siguen en el lote"><i style="width:${w}%"></i></div><span>${eb5Num(r)} de ${eb5Num(q)}</span></div></td><td class="num">${mon(x.costo)}</td><td class="num"><strong>${mon(n(x.costo)*q)}</strong></td></tr>`}).join('')}</tbody></table></div>`:pgEmpty('No hay compras en este período','Registra una recepción para crear lotes FIFO.');
+    root.innerHTML=`<div class="pg pg-buy">${pgHead('Compras','Recepciones de mercancía por lote · '+safe(rangeTitle())+'. Cada compra crea un lote FIFO y actualiza stock y Kardex.',`${actionButton('Ver inventario','nav-inventory')}${actionButton('＋ Recibir compra','open-purchase','primary')}`)}
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2"><span>Invertido en mercancía</span><strong>${mon(invested)}</strong><div class="pg-feature-foot"><span><b>${rows.length}</b> recepcion${rows.length===1?'':'es'}</span><span><b>${eb5Num(units)}</b> unidades</span><span><b>${unique}</b> producto${unique===1?'':'s'}</span></div></div>
+ ${pgTile('Aún en lotes',mon(remaining),invested?`${pct(100*remaining/invested)} de lo comprado en el período sigue en stock`:'Sin compras en el período')}
+ ${pgTile('Proveedor principal',bySup.length?safe(bySup[0].name):'—',bySup.length&&invested?`${pct(100*bySup[0].value/invested)} de lo invertido en el período`:'Sin compras en el período','is-name')}
+ ${pgCard('pg-span3','Compras de stock por mes','Últimos 12 meses · costo de las recepciones',pgBars(series,cs,'Compras de stock por mes, últimos 12 meses'))}
+ ${pgCard('','Por proveedor','Período seleccionado',pgHbars(bySup,'Sin compras en el período','Las recepciones aparecerán aquí por proveedor.'))}
+ ${pgCard('pg-span4','Recepciones','Lotes recibidos en el período, del más reciente al más antiguo',table,`<span class="pg-count">${rows.length}</span>`)}
+</div>
+<p class="pg-foot">Las recepciones no son gastos del estado de resultados: su costo pasa a costo de ventas cuando una venta consume el lote. El pago al proveedor no se registra aquí.</p></div>`;
+  }
   /* «Ver» en el libro de egresos: ficha de solo lectura del registro (antes el botón no tenía acción). */
   function pgExpenseDetail(id){
     const x=(state.egresos||[]).find(r=>r.id===id);if(!x||typeof modal!=='function')return;
@@ -7747,10 +7838,11 @@ ${detail}
   document.addEventListener('click',ev=>{const b=ev.target.closest('#view-finanzas [data-action="expense-detail"]');if(!b)return;ev.preventDefault();pgExpenseDetail(b.dataset.id);});
 
   if(typeof eb5InvScope==='function'&&typeof eb5InvCategories==='function'&&typeof eb5InvDetail==='function'&&typeof invAggregate==='function')renderInventario=pgInventario;
+  if(typeof renderCompras==='function'&&typeof product==='function')renderCompras=pgCompras;
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();
 </script>
 <script id="oken-nav-js">

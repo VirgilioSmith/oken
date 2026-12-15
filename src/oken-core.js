@@ -186,14 +186,37 @@ function suppliers(){
  return [...map.values()].map(x=>({...x,productCount:x.products.size,leadDays:n(x.master?.plazo)||n(state.settings.okenLeadDays)||7})).sort((a,b)=>b.spend-a.spend);
 }
 function costHistory(pid){return state.compras.filter(c=>c.productoId===pid&&c.origen!=='Ajuste'&&n(c.cantidad)>0).sort(byDate)}
+let supSel='';
+function supplierCard(x,total){
+ if(!x)return `<aside class="pg-card co-ctx sup-ctx"><div class="pg-empty"><strong>Sin proveedores</strong><span>Crea una ficha o registra una recepción con proveedor.</span></div></aside>`;
+ const m=x.master||{},share=total?100*x.spend/total:0,d90=okDateMinus(today(),89),recent=x.lots.filter(c=>c.fecha>=d90).reduce((a,c)=>a+C(n(c.cantidad)*n(c.costo)),0);
+ const costs=[...x.products].map(pid=>{const h=costHistory(pid).filter(c=>normKey(c.proveedor)===x.key),last=h.at(-1),prev=h.at(-2),p=product(pid);return {name:p?.nombre||'Producto histórico',last:last?n(last.costo):0,var:prev&&n(prev.costo)?100*(n(last.costo)-n(prev.costo))/n(prev.costo):null}}).sort((a,b)=>Math.abs(b.var??0)-Math.abs(a.var??0));
+ const lots=x.lots.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0,4);
+ const contact=[m.contacto,m.telefono,m.email].filter(Boolean).map(esc).join(' · ');
+ return `<aside class="pg-card co-ctx sup-ctx" aria-label="Ficha de ${esc(x.name)}">
+  <div class="sup-top"><span class="sup-av" aria-hidden="true">${esc((x.name||'?').trim().charAt(0).toUpperCase())}</span><div><h2>${esc(x.name)}</h2><p>${contact||(x.master?'Sin datos de contacto':'<span class="ok-chip">Sin ficha</span> Proveedor tomado de las compras')}</p></div><button type="button" class="pg-round" data-ok="supplier-edit" data-key="${esc(x.key)}" aria-label="${x.master?'Editar ficha de ':'Crear ficha de '}${esc(x.name)}" title="${x.master?'Editar ficha':'Crear ficha'}">✎</button></div>
+  <dl class="sup-figs"><div><dt>Gasto acumulado</dt><dd>${money(D(x.spend))}</dd><small>${pct(share)} del total</small></div><div><dt>Últimos 90 días</dt><dd>${money(D(recent))}</dd></div><div><dt>Lotes · productos</dt><dd>${x.lots.length} · ${x.productCount}</dd></div><div><dt>Plazo de entrega</dt><dd>${x.leadDays} días</dd><small>${x.master?.plazo?'Según ficha':'Valor por defecto'}</small></div></dl>
+  ${m.condiciones?`<p class="sup-terms"><b>Condiciones</b> ${esc(m.condiciones)}</p>`:''}
+  <div class="sup-block"><h3>Último costo por producto</h3>${costs.length?`<ul class="sup-costs">${costs.slice(0,5).map(r=>`<li><span>${esc(r.name)}</span><b>${money(r.last)}</b><em class="${r.var===null?'':r.var>0?'is-up':r.var<0?'is-down':''}">${r.var===null?'—':(r.var>0?'+':'')+pct(r.var)}</em></li>`).join('')}</ul>`:'<p class="ok-sub">Sin compras registradas.</p>'}</div>
+  <div class="sup-block"><h3>Últimas recepciones</h3>${lots.length?`<ul class="sup-lots">${lots.map(c=>`<li><span>${dateText(c.fecha)}</span><span>${esc(product(c.productoId)?.nombre||'Producto histórico')}</span><b>${money(n(c.cantidad)*n(c.costo))}</b></li>`).join('')}</ul>`:'<p class="ok-sub">Sin recepciones.</p>'}</div>
+  ${m.notas?`<p class="sup-terms"><b>Notas</b> ${esc(m.notas)}</p>`:''}
+  <div class="sup-acts"><button type="button" class="btn primary" data-action="open-purchase">Recibir mercancía</button><button type="button" class="btn" data-ok="supplier-view" data-key="${esc(x.key)}">Historial de costos</button></div>
+ </aside>`;
+}
 function renderProveedores(){
  const list=suppliers(),total=list.reduce((a,x)=>a+x.spend,0),dateRange90=okDateMinus(today(),89);
- const recent=state.compras.filter(c=>c.fecha>=dateRange90&&c.origen!=='Ajuste').reduce((a,c)=>a+C(n(c.cantidad)*n(c.costo)),0);
+ const recentLots=state.compras.filter(c=>c.fecha>=dateRange90&&c.origen!=='Ajuste'),recent=recentLots.reduce((a,c)=>a+C(n(c.cantidad)*n(c.costo)),0);
  const noSupplier=state.compras.filter(c=>!String(c.proveedor||'').trim()&&c.origen!=='Ajuste').length;
- const rows=list.map(x=>{const share=total?100*x.spend/total:0;return `<tr><td><b>${esc(x.name)}</b>${x.master?'':' <span class="ok-chip">Sin ficha</span>'}<small class="ok-sub">${esc(x.master?.contacto||x.master?.telefono||'')}</small></td><td class="num">${x.lots.length}</td><td class="num">${x.productCount}</td><td class="num">${money(D(x.spend))}</td><td class="num">${pct(share)}</td><td>${x.last?dateText(x.last):'—'}</td><td class="num">${x.leadDays} d</td><td><div class="actions"><button type="button" class="act" data-ok="supplier-view" data-key="${esc(x.key)}">Ver</button><button type="button" class="act" data-ok="supplier-edit" data-key="${esc(x.key)}">${x.master?'Editar':'Crear ficha'}</button></div></td></tr>`}).join('');
- $('view-proveedores').innerHTML=`${okHead('ABASTECIMIENTO','Proveedores','Gasto, productos, plazos y evolución de costos por proveedor. Base para negociar con evidencia.',`<button type="button" class="btn primary" data-ok="supplier-edit">＋ Proveedor</button><button type="button" class="btn soft" data-action="open-purchase">Recibir mercancía</button>`)}
- <div class="ok-kpis">${okKpi('Proveedores activos',list.length,'Con compras o ficha')}${okKpi('Compras · 90 días',money(D(recent)),'Lotes recibidos','real')}${okKpi('Concentración',list.length&&total?pct(100*list[0].spend/total):'N/D',list[0]?esc(list[0].name):'Sin compras','real')}${okKpi('Lotes sin proveedor',noSupplier,noSupplier?'Completa el proveedor al recibir':'Todo identificado',noSupplier?'warn':'')}</div>
- <section class="ok-panel"><header class="ok-panel-head"><div><span class="ok-kicker">DIRECTORIO</span><h3>Proveedores y gasto acumulado</h3></div><input class="input ok-filter" type="search" placeholder="Filtrar proveedores" aria-label="Filtrar proveedores" data-ok-filter="#ok-supplier-table"></header><div class="tablewrap"><table class="tbl ok-table" id="ok-supplier-table"><thead><tr><th>Proveedor</th><th>Lotes</th><th>Productos</th><th>Gasto</th><th>Participación</th><th>Última compra</th><th>Plazo</th><th></th></tr></thead><tbody>${rows||tdEmpty(8,'Aún no hay proveedores. Regístralos al recibir mercancía o crea una ficha.')}</tbody></table></div></section>`;
+ if(!list.some(x=>x.key===supSel))supSel=list[0]?.key||'';
+ const sel=list.find(x=>x.key===supSel),max=Math.max(1,...list.map(x=>x.spend));
+ const rows=list.map(x=>{const share=total?100*x.spend/total:0;return `<tr class="${x.key===supSel?'is-sel':''}"><td><button type="button" class="co-pick" data-ok="supplier-pick" data-key="${esc(x.key)}" aria-pressed="${x.key===supSel}"><b>${esc(x.name)}</b><small class="ok-sub">${x.master?esc(x.master.contacto||x.master.telefono||'Con ficha'):'Sin ficha'}</small></button></td><td class="num">${x.lots.length}</td><td class="num">${money(D(x.spend))}</td><td><div class="sup-share"><div aria-hidden="true"><i style="width:${Math.max(2,100*x.spend/max)}%"></i></div><span>${pct(share)}</span></div></td><td>${x.last?dateText(x.last):'—'}</td><td class="num">${x.leadDays} d</td></tr>`}).join('');
+ $('view-proveedores').innerHTML=`<div class="pg pg-sup"><header class="pg-head"><div><h1>Proveedores</h1><p>Gasto acumulado, plazos y evolución de costos por proveedor.</p></div><div class="pg-acts"><button type="button" class="btn" data-action="open-purchase">Recibir mercancía</button><button type="button" class="btn primary" data-ok="supplier-edit">＋ Proveedor</button></div></header>
+ <div class="pg-grid">
+  <div class="pg-card pg-feature pg-span2"><span>Compras · últimos 90 días</span><strong>${money(D(recent))}</strong><div class="pg-feature-foot"><span><b>${recentLots.length}</b> lote${recentLots.length===1?'':'s'} recibido${recentLots.length===1?'':'s'}</span><span><b>${list.length}</b> proveedor${list.length===1?'':'es'}</span></div></div>
+  <div class="pg-card pg-tile"><span>Concentración</span><strong>${list.length&&total?pct(100*list[0].spend/total):'N/D'}</strong><small>${list[0]?'Del gasto acumulado con '+esc(list[0].name):'Sin compras'}</small></div>
+  <div class="pg-card pg-tile ${noSupplier?'is-neg':''}"><span>Lotes sin proveedor</span><strong>${noSupplier}</strong><small>${noSupplier?'Completa el proveedor al recibir':'Todas las compras tienen proveedor'}</small></div>
+ </div>
+ <div class="co-layout sup-layout"><section class="pg-card"><div class="pg-card-h"><div><h2>Directorio</h2><p>Gasto acumulado desde el inicio · selecciona un proveedor para ver su ficha</p></div><input class="input ok-filter sup-filter" type="search" placeholder="Filtrar proveedores" aria-label="Filtrar proveedores" data-ok-filter="#ok-supplier-table"></div><div class="pg-tw"><table class="pg-table ok-table" id="ok-supplier-table"><thead><tr><th>Proveedor</th><th class="num">Lotes</th><th class="num">Gasto</th><th>Participación</th><th>Última compra</th><th class="num">Plazo</th></tr></thead><tbody>${rows||tdEmpty(6,'Aún no hay proveedores. Regístralos al recibir mercancía o crea una ficha.')}</tbody></table></div></section>${supplierCard(sel,total)}</div></div>`;
 }
 function formSupplier(key){
  const x=key?suppliers().find(s=>s.key===key):null,m=x?.master||{};
@@ -513,6 +536,7 @@ document.addEventListener('click',async e=>{
    case 'return':formReturn(b.dataset.id);break;
    case 'supplier-edit':formSupplier(b.dataset.key);break;
    case 'supplier-view':viewSupplier(b.dataset.key);break;
+   case 'supplier-pick':supSel=b.dataset.key||'';renderProveedores();document.querySelector('#view-proveedores [data-ok="supplier-pick"][aria-pressed="true"]')?.focus();break;
    case 'intel-area':intelArea=b.dataset.area;renderIntelligence();break;
    case 'adopt':await adopt(b.dataset.key);break;
    case 'dismiss':await change('Estrategia descartada temporalmente','estrategia',b.dataset.key,()=>{ensure();state.estrategias.push({id:uid('EST'),key:b.dataset.key,estado:'Descartada',hasta:okDateMinus(today(),-30),adoptadaEn:new Date().toISOString()})});break;

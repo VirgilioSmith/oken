@@ -25,8 +25,8 @@
   const pgLegend=series=>`<div class="pg-legend">${series.map(s=>`<span><i class="${s.cls}"></i>${s.name}</span>`).join('')}</div>`;
 
   /* Barras horizontales (categorías de gasto) */
-  function pgHbars(rows){
-    if(!rows.length)return pgEmpty('Sin gastos en el período','Registra un gasto para ver su distribución.');
+  function pgHbars(rows,et='Sin gastos en el período',es='Registra un gasto para ver su distribución.'){
+    if(!rows.length)return pgEmpty(et,es);
     const max=Math.max(1,...rows.map(r=>r.value)),total=rows.reduce((a,r)=>a+r.value,0)||1;
     return `<ul class="pg-hbars">${rows.slice(0,7).map(r=>`<li><span title="${safe(r.name)}">${safe(r.name)}</span><b>${mon(r.value)}</b><div><i style="width:${Math.max(2,100*r.value/max)}%"></i></div><small>${pct(100*r.value/total)}</small></li>`).join('')}</ul>`;
   }
@@ -122,6 +122,25 @@ ${detail}
 <div class="pg-inv-bottom${shortU?'':' is-single'}">${reorder}${eb5InvCategories(filteredBase,selected)}</div>
 <p class="pg-foot">El valor FIFO usa el costo de los lotes que quedan; la venta potencial multiplica existencias por el precio actual, sin descuentos, impuestos ni demanda futura.</p></div>`;
   }
+
+  /* ═════════ Compras ═════════ */
+  function pgCompras(){
+    const root=$('view-compras');if(!root)return;
+    const rows=state.compras.slice().sort(byDate).reverse().filter(x=>eligible(x.fecha)),unique=new Set(rows.map(x=>x.productoId)).size,units=sum(rows,x=>n(x.cantidad)),invested=sum(rows,x=>n(x.cantidad)*n(x.costo)),remaining=sum(rows,x=>n(x.cantidad_restante)*n(x.costo));
+    const bySup=Object.entries(Object.groupBy(rows,x=>String(x.proveedor||'').trim()||'Sin proveedor')).map(([name,r])=>({name,value:sum(r,x=>n(x.cantidad)*n(x.costo))})).sort((a,b)=>b.value-a.value);
+    const series=eb5FinSeries('12m'),cs=[{key:'compras',name:'Compras de stock',cls:'is-a'}];
+    const table=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Recepción</th><th>Artículo</th><th>Proveedor</th><th class="num">Unidades</th><th>Queda en lote</th><th class="num">Costo unitario</th><th class="num">Inversión</th></tr></thead><tbody>${rows.map(x=>{const q=n(x.cantidad),r=n(x.cantidad_restante),w=q>0?Math.max(0,Math.min(100,100*r/q)):0;return `<tr><td>${dateText(x.fecha)}<small>${safe(x.id.slice(0,16))}</small></td><td><strong>${safe(product(x.productoId)?.nombre||'Producto histórico')}</strong></td><td>${safe(x.proveedor||'No especificado')}</td><td class="num">${eb5Num(q)}</td><td><div class="pg-lot"><div class="pg-lot-bar" role="img" aria-label="${eb5Num(r)} de ${eb5Num(q)} unidades siguen en el lote"><i style="width:${w}%"></i></div><span>${eb5Num(r)} de ${eb5Num(q)}</span></div></td><td class="num">${mon(x.costo)}</td><td class="num"><strong>${mon(n(x.costo)*q)}</strong></td></tr>`}).join('')}</tbody></table></div>`:pgEmpty('No hay compras en este período','Registra una recepción para crear lotes FIFO.');
+    root.innerHTML=`<div class="pg pg-buy">${pgHead('Compras','Recepciones de mercancía por lote · '+safe(rangeTitle())+'. Cada compra crea un lote FIFO y actualiza stock y Kardex.',`${actionButton('Ver inventario','nav-inventory')}${actionButton('＋ Recibir compra','open-purchase','primary')}`)}
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2"><span>Invertido en mercancía</span><strong>${mon(invested)}</strong><div class="pg-feature-foot"><span><b>${rows.length}</b> recepcion${rows.length===1?'':'es'}</span><span><b>${eb5Num(units)}</b> unidades</span><span><b>${unique}</b> producto${unique===1?'':'s'}</span></div></div>
+ ${pgTile('Aún en lotes',mon(remaining),invested?`${pct(100*remaining/invested)} de lo comprado en el período sigue en stock`:'Sin compras en el período')}
+ ${pgTile('Proveedor principal',bySup.length?safe(bySup[0].name):'—',bySup.length&&invested?`${pct(100*bySup[0].value/invested)} de lo invertido en el período`:'Sin compras en el período','is-name')}
+ ${pgCard('pg-span3','Compras de stock por mes','Últimos 12 meses · costo de las recepciones',pgBars(series,cs,'Compras de stock por mes, últimos 12 meses'))}
+ ${pgCard('','Por proveedor','Período seleccionado',pgHbars(bySup,'Sin compras en el período','Las recepciones aparecerán aquí por proveedor.'))}
+ ${pgCard('pg-span4','Recepciones','Lotes recibidos en el período, del más reciente al más antiguo',table,`<span class="pg-count">${rows.length}</span>`)}
+</div>
+<p class="pg-foot">Las recepciones no son gastos del estado de resultados: su costo pasa a costo de ventas cuando una venta consume el lote. El pago al proveedor no se registra aquí.</p></div>`;
+  }
   /* «Ver» en el libro de egresos: ficha de solo lectura del registro (antes el botón no tenía acción). */
   function pgExpenseDetail(id){
     const x=(state.egresos||[]).find(r=>r.id===id);if(!x||typeof modal!=='function')return;
@@ -132,8 +151,9 @@ ${detail}
   document.addEventListener('click',ev=>{const b=ev.target.closest('#view-finanzas [data-action="expense-detail"]');if(!b)return;ev.preventDefault();pgExpenseDetail(b.dataset.id);});
 
   if(typeof eb5InvScope==='function'&&typeof eb5InvCategories==='function'&&typeof eb5InvDetail==='function'&&typeof invAggregate==='function')renderInventario=pgInventario;
+  if(typeof renderCompras==='function'&&typeof product==='function')renderCompras=pgCompras;
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();
