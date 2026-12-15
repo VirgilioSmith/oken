@@ -1,0 +1,29 @@
+# Öken 22.13 · Punto de venta
+
+Página **Punto de venta** dentro de *Gestión* de cada empresa (`src/oken-pos.js`, `src/oken-pos.css`).
+No cambia reglas de negocio: confirma la venta con el mismo asiento que «Registrar venta»
+(`fifoAllocate`, ITBIS incluido, movimientos de stock) y usa `state.cajaSesiones` y las devoluciones del motor.
+
+## Flujo
+1. **Abrir caja**: fondo inicial y responsable. Una sola caja abierta por empresa.
+2. **Vender**: búsqueda por nombre/SKU/categoría, escáner (Enter), cantidad por prefijo `3*SKU`, chips de categoría.
+   Descuento por línea limitado al `descuentoMax` de cada producto (el mismo límite del formulario de venta).
+3. **Cobrar** (F9): efectivo, tarjeta, transferencia u otro, con pagos mixtos. El exceso solo se devuelve en efectivo
+   y **no** se registra como cobro. Con un cliente seleccionado se permite cobro parcial o a crédito (queda por cobrar).
+4. **Ticket**: comprobante con total, medios, cambio, ITBIS incluido si está activo; impresión de 80 mm.
+5. **Tickets del turno**: consulta y **devolución** (reutiliza el formulario existente; el reembolso queda ligado a la
+   caja abierta para el arqueo).
+6. **Movimiento de efectivo** (ingreso/retiro con motivo) y **cierre con arqueo**: esperado = fondo + cobros en efectivo
+   − reembolsos en efectivo + ingresos − retiros; conteo por denominación opcional; observaciones obligatorias si hay diferencia.
+
+## Atajos
+`F2` buscar · `Enter` agrega · `F9` cobrar · `Esc` limpia la búsqueda.
+
+## Cambios en el código existente
+- `src/oken-core.js`: `OkenCore.formReturn` expuesto; el reembolso y la devolución se etiquetan con la caja abierta (`cajaSesionId`).
+- `src/oken-nav.js`: ruta `pos` (icono, búsqueda y menú de Gestión).
+- `src/oken-nav.js` y `src/oken-bento.css` no modifican fórmulas; `tools/build.cjs` incorpora los dos archivos nuevos.
+
+## Pruebas
+`tests/desktop-flows.cjs` cubre: abrir caja, venta con descuento y cobro mixto con cambio, costo FIFO = asignaciones,
+stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa accesibilidad de la ruta.

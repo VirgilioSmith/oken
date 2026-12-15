@@ -265,6 +265,38 @@ async function run() {
         await p.screenshot({ path: path.join(out, `desktop-${w}-bancos.png`), fullPage: true });
       });
     }
+    await check('Punto de venta: abrir caja, vender con descuento y cobro mixto con cambio, devolver y cerrar la caja cuadrada', async () => {
+      await p.evaluate(() => go('pos'));
+      await p.locator('#pos-fund').fill('1000'); await p.locator('#pos-op').fill('QA');
+      await p.locator('[data-pos-form="open"] [type=submit]').click(); await p.locator('#pos-q').waitFor();
+      const before = await p.evaluate(() => ({ ventas: state.ventas.length, stock: stock('PRD-BASE-C') }));
+      await p.locator('#pos-q').fill('2*DEMO-BASE-02'); await p.locator('#pos-q').press('Enter');
+      await p.locator('[data-pos-disc="0"]').fill('5');
+      const total = await p.evaluate(() => OkenPOS.totals().totC);
+      assert.equal(total, 2 * 119000 - Math.round(2 * 119000 * 0.05), 'Total del ticket con 5 % de descuento');
+      await p.locator('[data-pos="paym"][data-m="Tarjeta"]').click(); await p.locator('[data-pos-pay="0"]').fill('500');
+      await p.locator('[data-pos="paym"][data-m="Efectivo"]').click(); await p.locator('[data-pos="tender"][data-v="2000"]').click();
+      assert.match(await p.locator('#pos-bal').innerText(), /Cambio/);
+      await p.keyboard.press('F9'); await p.locator('#pos-receipt').waitFor();
+      const v = await p.evaluate(() => { const v = state.ventas.at(-1), s = OkenPOS.openSession(); return { n: state.ventas.length, stock: stock('PRD-BASE-C'), total: v.total, cobrado: v.cobrado, estado: v.estado, ses: v.cajaSesionId === s.id, pagos: v.pagos.map(x => [x.metodo, x.monto, x.cajaSesionId === s.id]), fifo: v.costo_fifo, asg: v.detalle.reduce((a, d) => a + d.asignaciones.reduce((b, x) => b + x.costo, 0), 0) }; });
+      assert.equal(v.n, before.ventas + 1); assert.equal(v.stock, before.stock - 2, 'El stock baja por FIFO');
+      assert.deepEqual([v.estado, v.ses, v.cobrado, v.total], ['Pagada', true, v.total, 2261]);
+      assert.deepEqual(v.pagos, [['Tarjeta', 500, true], ['Efectivo', 1761, true]], 'El cambio no se registra como cobro');
+      assert.equal(Math.round(v.fifo * 100), Math.round(v.asg * 100), 'Costo FIFO = suma de asignaciones');
+      await p.locator('[data-pos="newsale"]').click();
+      await p.locator('[data-pos="tab"][data-tab="tickets"]').click();
+      await p.locator('[data-pos="return"]').first().click(); await p.locator('[data-ok-form="return"]').waitFor();
+      await p.locator('[data-ok-ret="0"]').fill('1'); await p.locator('#ok-ret-reason').fill('Prueba'); await p.locator('#ok-ret-method').selectOption('Efectivo');
+      await p.locator('[data-ok-form="return"] [type=submit]').click(); await idle(p);
+      const r = await p.evaluate(() => { const v = state.ventas.at(-1), s = OkenPOS.openSession(); return { stock: stock('PRD-BASE-C'), tag: v.pagos.at(-1).cajaSesionId === s.id, m: OkenCore.sessionSummary(s) }; });
+      assert.equal(r.stock, before.stock - 1, 'La devolución repone el stock'); assert.ok(r.tag, 'El reembolso queda en la caja abierta');
+      assert.equal(r.m.expected, 100000 + 176100 - 113050, 'Esperado = fondo + efectivo cobrado − reembolso');
+      await p.locator('[data-pos="close"]').click(); await p.locator('#pos-counted').fill(String(r.m.expected / 100));
+      assert.match(await p.locator('#pos-diff').innerText(), /cuadra/);
+      await p.locator('[data-pos-form="close"] [type=submit]').click(); await idle(p);
+      const c = await p.evaluate(() => state.cajaSesiones.at(-1)); assert.deepEqual([c.estado, c.diferencia], ['Cerrada', 0]);
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

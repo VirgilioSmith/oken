@@ -118,7 +118,7 @@ function sessionSummary(s){
  const tickets=new Set(state.ventas.filter(v=>v.cajaSesionId===s.id&&v.estado!=='Anulada').map(v=>v.id)).size;
  return {pays,byMethod,cashSales,cashRefunds,ins,outs,expected,tickets,total:pays.reduce((a,p)=>a+C(p.monto),0)};
 }
-OK.sessionSummary=sessionSummary;
+OK.sessionSummary=sessionSummary;OK.formReturn=formReturn;
 
 /* ───────────────────────── 6 · Devoluciones parciales ───────────────────────── */
 function returnable(v){return (v.detalle||[]).map((d,i)=>({i,d,max:n(d.cantidad),traceable:Array.isArray(d.asignaciones)&&d.asignaciones.length>0}))}
@@ -167,12 +167,13 @@ async function submitReturn(form){
   if(v.total_original===undefined)v.total_original=n(v.total);
   v.total=D(plan.newTotal);v.costo_fifo=D(C(v.costo_fifo)-costTotal);
   if(!Array.isArray(v.pagos)){v.pagos=[];const prior=C(v.cobrado??v.total_original);if(prior>0)v.pagos.push({id:uid('PAG'),fecha:v.fecha,ts:v.ts||v.fecha+'T12:00:00',monto:D(prior),metodo:v.metodoPago||'Otro',tipo:'Cobro histórico reconstruido',reconstruido:true})}
-  if(plan.refund>0){v.pagos.push({id:uid('PAG'),fecha:date,monto:-D(plan.refund),metodo:method,tipo:'Reembolso',devolucionId:rid});}
+  const openSessId=(state.cajaSesiones||[]).find(x=>x.estado==='Abierta')?.id||'';
+  if(plan.refund>0){v.pagos.push({id:uid('PAG'),fecha:date,monto:-D(plan.refund),metodo:method,tipo:'Reembolso',devolucionId:rid,...(openSessId?{cajaSesionId:openSessId}:{})});}
   v.cobrado=D(C(v.cobrado??v.total_original)-plan.refund);
   const due=C(v.total)-C(v.cobrado);v.estado=C(v.total)===0?'Devuelta':due<=0?'Pagada':C(v.cobrado)>0?'Parcialmente pagada':'Pendiente de cobro';
   if(v.impuestos){const rate=n(v.impuestos.tasa),goods=C(v.total)-C(v.costoEnvio),tax=Math.round(goods*rate/(100+rate));v.impuestos={...v.impuestos,base:D(goods-tax),itbis:D(tax)}}
   if(!Array.isArray(v.devoluciones))v.devoluciones=[];
-  v.devoluciones.push({id:rid,fecha:date,ts:new Date().toISOString(),lineas:detail,valor:D(plan.value),costo:D(costTotal),reembolso:D(plan.refund),metodo:method,motivo:reason,cajaSesionId:''});
+  v.devoluciones.push({id:rid,fecha:date,ts:new Date().toISOString(),lineas:detail,valor:D(plan.value),costo:D(costTotal),reembolso:D(plan.refund),metodo:method,motivo:reason,cajaSesionId:openSessId});
  });
  if(ok)closeModal();
 }
