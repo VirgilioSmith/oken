@@ -25,8 +25,17 @@ No cambia reglas de negocio: confirma la venta con el mismo asiento que «Regist
 - **Corte X** (F10): resumen del turno sin cerrar, con impresión.
 - **Referencia de pago** (tarjeta/transferencia/otro) y **nota del ticket**; se guardan en el pago (`referencia`) y la venta (`notaPOS`).
 
+## Öken 22.15
+- **Entrega y campaña** (botón junto a la nota): agenda la entrega (Pickup, Envío o Contraentrega) con fecha, hora, dirección,
+  envío facturado y repartidor; la venta aparece en la Agenda. Contraentrega permite dejar el ticket sin cobro. Atribución
+  opcional a campaña y anuncio.
+- **Descuento a todo el ticket**: porcentaje que se aplica a cada línea sin pasar el máximo de su producto.
+- **Cliente nuevo** desde el POS (mismos campos que «Registrar cliente») y resumen de saldo pendiente y límite de crédito
+  (aviso informativo, no bloquea).
+- **Último ticket** (F6), **vista lista/cuadrícula** del catálogo, **sonido** opcional y Enter en el importe para cobrar.
+
 ## Atajos
-`F2` buscar · `Enter` agrega · `F4` cliente · `F8` en espera · `F9` cobrar · `F10` corte X · `Esc` limpia la búsqueda.
+`F2` buscar · `Enter` agrega · `F4` cliente · `F6` último ticket · `F8` en espera · `F9` cobrar · `F10` corte X · `Esc` limpia la búsqueda.
 
 ## Cambios en el código existente
 - `src/oken-core.js`: `OkenCore.formReturn` expuesto; el reembolso y la devolución se etiquetan con la caja abierta (`cajaSesionId`).

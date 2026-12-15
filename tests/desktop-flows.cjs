@@ -324,6 +324,31 @@ async function run() {
       assert.equal(await p.evaluate(() => state.cajaSesiones.at(-1).diferencia), 0);
     });
 
+    await check('Punto de venta: descuento a todo, cliente nuevo, entrega contraentrega con envío y campaña, agenda y cierre cuadrado', async () => {
+      await p.evaluate(() => go('pos'));
+      await p.locator('#pos-fund').fill('1000'); await p.locator('#pos-op').fill('QA3');
+      await p.locator('[data-pos-form="open"] [type=submit]').click(); await p.locator('#pos-q').waitFor();
+      for (const sku of ['DEMO-BASE-03', 'DEMO-BASE-02']) { await p.locator('#pos-q').fill(sku); await p.locator('#pos-q').press('Enter'); }
+      await p.locator('#pos-discall').fill('8'); await p.locator('[data-pos="discall"]').click();
+      assert.deepEqual(await p.evaluate(() => OkenPOS.cart().map(l => l.disc)), [8, 8], 'Descuento dentro del máximo de cada producto');
+      await p.locator('[data-pos="newclient"]').click(); await p.locator('#pos-n-name').fill('Cliente QA Caja'); await p.locator('#pos-n-credit').fill('5000');
+      await p.locator('[data-pos-form="client"] [type=submit]').click(); await idle(p);
+      assert.ok(await p.evaluate(() => state.clientes.some(c => c.nombre === 'Cliente QA Caja')), 'El cliente nuevo se guarda');
+      await p.locator('[data-pos="opts"]').click(); await p.locator('#pos-o-deliv').check(); await p.locator('#pos-o-mode').selectOption('Contraentrega');
+      await p.locator('#pos-o-addr').fill('Calle 1 #2'); await p.locator('#pos-o-ship').fill('250'); await p.locator('#pos-o-camp').selectOption({ index: 1 });
+      await p.locator('[data-pos-form="opts"] [type=submit]').click();
+      const t = await p.evaluate(() => OkenPOS.totals());
+      assert.equal(t.totC, t.itemsC + 25000, 'El envío suma al total');
+      await p.keyboard.press('F9'); await p.locator('#pos-receipt').waitFor();
+      const v = await p.evaluate(() => { const v = state.ventas.at(-1); return { total: v.total, env: v.costoEnvio, cobrado: v.cobrado, estado: v.estado, ag: v.is_agendada, tipo: v.tipoEntrega, ee: v.estado_entrega, camp: !!v.campanaId, agenda: eb5AgendaItems().some(x => x.kind === 'delivery' && x.record.id === v.id) }; });
+      assert.deepEqual([v.env, v.cobrado, v.estado, v.ag, v.tipo, v.ee, v.camp, v.agenda], [250, 0, 'Pendiente de cobro', true, 'Contraentrega', 'Pendiente', true, true]);
+      assert.equal(v.total, t.totC / 100);
+      await p.locator('[data-pos="newsale"]').click();
+      await p.locator('[data-pos="close"]').click(); await p.locator('#pos-counted').fill('1000');
+      await p.locator('[data-pos-form="close"] [type=submit]').click(); await idle(p);
+      assert.equal(await p.evaluate(() => state.cajaSesiones.at(-1).diferencia), 0);
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }
