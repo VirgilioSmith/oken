@@ -87,6 +87,7 @@ async function run() {
       assert.equal(v.total, 1399.93); assert.equal(v.costo_fifo, 741.16); assert.equal(v.cobrado, 1399.93);
       assert.ok(v.ts, 'La venta debe guardar la hora'); assert.ok(!v.cajaSesionId, 'Sin sesión de caja');
       assert.equal(await page.evaluate(() => stock(state.catalogo[0].id)), 3);
+      await page.locator('#ent-st-registro').click();
       assert.equal(await page.locator('#view-ventas .ent-table--sales tbody tr').count(), 1, 'La venta aparece en el registro');
     });
     await check('devolución parcial repone lotes originales y reembolsa', async () => {

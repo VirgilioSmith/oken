@@ -60,6 +60,14 @@ async function run(){
       assert.ok(metrics.active.trim().length>0,'Empty route');
       assert.ok(!metrics.active.includes('Error de visualización'),'Render error');
       assert.ok(Math.max(metrics.scroll,metrics.body)<=metrics.width+2,'Page overflow '+JSON.stringify(metrics).slice(0,120));
+      if(route==='arquitectura'){
+       const layout=await page.locator('.oken-org').evaluate(el=>[...el.querySelectorAll('.oken-org-card')].slice(0,2).map(card=>card.getBoundingClientRect().left));
+       assert.ok(layout.length===2&&layout[1]>layout[0],'The organigram branches to the right');
+      }
+      if(route==='ventas'){
+       assert.equal(await page.locator('#ent-st-panel').getAttribute('aria-selected'),'true');
+       assert.equal(await page.locator('.ent-sales-kpi').count(),4);
+      }
       if(route==='chora'||route==='dashboard'){
        const sel=route==='chora'?'#view-chora .home-hero .home-fig':'#view-dashboard .ent-figure';
        await page.locator(sel).first().waitFor({state:'visible'});
