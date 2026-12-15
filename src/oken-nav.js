@@ -207,8 +207,8 @@ function buildTopbar(){
  brand.innerHTML='<span class="q-mark" aria-hidden="true">Ö</span><span class="q-word">Öken</span>';
  const tabs=doc.createElement('nav');tabs.className='q-tabs';tabs.id='q-tabs';tabs.setAttribute('aria-label','Secciones');
  top.prepend(brand);brand.after(tabs);
- /* Nodos heredados que otros módulos aún consultan (#menu-open, #today-pill): se conservan ocultos. */
- top.querySelectorAll('.topbrand,#menu-open,.date-pill,.eb6-profile').forEach(el=>{el.hidden=true;el.setAttribute('aria-hidden','true');});
+ /* Nodos heredados que otros módulos aún consultan (#today-pill): se conservan ocultos. */
+ top.querySelectorAll('.topbrand,.date-pill,.eb6-profile').forEach(el=>{el.hidden=true;el.setAttribute('aria-hidden','true');});
  const trigger=doc.getElementById('command-trigger');
  if(trigger){trigger.innerHTML=`${svg('search',20)}<span class="on-search-label sr-only">Buscar en Öken</span> <kbd class="sr-only">${mod}</kbd>`;trigger.dataset.qTip='Buscar · '+mod;trigger.setAttribute('aria-label','Buscar en Öken '+mod);trigger.title='Buscar ('+mod+')';}
  const bell=doc.getElementById('eb6-notify');if(bell){const count=bell.querySelector('#eb6-alert-count');bell.innerHTML=svg('bell',20);if(count)bell.append(count);bell.dataset.qTip='Alertas';}

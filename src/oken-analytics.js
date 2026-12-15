@@ -112,7 +112,7 @@ function table(cols,rows,{num=[],caption='',cls='',foot=null,first=true}={}){
 }
 const tip=(t)=>` data-tip="${esc(t)}" tabindex="0"`;
 /* Ancho real del panel: los gráficos se dibujan a escala 1:1 para que el texto conserve su tamaño. */
-const CW=()=>{const el=doc.getElementById('view-inteligencia');const w=el?el.clientWidth-(innerWidth<761?0:8):720;return Math.max(300,Math.min(1240,Math.round(w||720)))};
+const CW=()=>{const el=doc.getElementById('view-inteligencia');const w=el?el.clientWidth-8:720;return Math.max(300,Math.min(1240,Math.round(w||720)))};
 /* Serie temporal: columnas (una medida) + línea (otra medida en la misma unidad, mismo eje). */
 function chart(months,{bars=null,line=null,line2=null,title,height=200,proj=0,band=null}){
  const W=CW(),H=height,L=72,R=12,T=14,B=26,n=months.length;if(!n)return '';

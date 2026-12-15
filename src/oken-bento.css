@@ -305,3 +305,71 @@
 
 /* ---------- 14. Área táctil mínima de los botones de página (≥ 40 px sin redondeos) ---------- */
 § .section :is(.ent-btn,.ch-button):not(#q){min-height:42px!important}
+
+/* ---------- 15. Empresas: resumen, directorio y reparto en bento ---------- */
+§ #view-empresas .co-page:not(#q){display:grid;gap:var(--q-gap)}
+§ #view-empresas .co-page>*:not(#q){margin:0!important}
+§ #view-empresas .q-card:not(#q){position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;padding:22px 24px;border-radius:var(--q-r);background:var(--d-surface);color:var(--d-text);box-shadow:none!important;border:0!important}
+§ #view-empresas .q-card-h:not(#q){display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+§ #view-empresas .q-card-h h2:not(#q){margin:0;font:600 17px/1.25 var(--d-font)!important;letter-spacing:-.02em!important}
+§ #view-empresas .q-card-h p:not(#q){margin:3px 0 0;font:400 13.5px/1.35 var(--d-font);color:var(--d-muted)}
+§ #view-empresas .q-go:not(#q){flex:none;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:50%;background:var(--d-subtle);color:var(--d-text);cursor:pointer}
+§ #view-empresas .q-go:not(#q):hover{background:var(--d-hover)}
+/* Resumen: neto destacado con el acento + tres fichas */
+§ #view-empresas .co-top:not(#q){display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:var(--q-gap)}
+§ #view-empresas .co-top .q-card>span:not(#q){font:500 14px/1.3 var(--d-font)!important;color:var(--d-muted)!important}
+§ #view-empresas .co-top .q-card>strong:not(#q){font:600 clamp(20px,1.75vw,28px)/1.1 var(--d-font)!important;letter-spacing:-.035em!important;color:var(--d-text)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+§ #view-empresas .co-net:not(#q){justify-content:space-between;min-height:168px;background:var(--d-accent)!important;color:var(--d-on-accent)!important}
+§ #view-empresas .co-top .co-net>span:not(#q),§ #view-empresas .co-top .co-net>strong:not(#q),§ #view-empresas .co-top .co-net .co-foot i:not(#q){color:var(--d-on-accent)!important}
+§ #view-empresas .co-top .co-net>strong:not(#q){font-size:clamp(26px,2.3vw,40px)!important;margin-top:auto}
+§ #view-empresas .co-net .home-delta span:not(#q){display:none}
+§ #view-empresas .co-foot:not(#q){display:flex;align-items:center;justify-content:space-between;gap:10px;font:500 12.5px/1.3 var(--d-font);color:var(--d-on-accent)}
+§ #view-empresas .co-foot i:not(#q){font-style:normal}
+§ #view-empresas .home-delta:not(#q){display:inline-flex!important;align-items:center;gap:8px;margin:0!important;padding:0!important;background:none!important;font:500 12.5px/1.2 var(--d-font)!important;color:var(--d-muted)!important;white-space:nowrap}
+§ #view-empresas .home-delta b:not(#q){display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:var(--q-pill);background:var(--d-subtle);color:var(--d-text-2);font:600 12.5px/1 var(--d-font)}
+§ #view-empresas .home-delta.is-good b:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+§ #view-empresas .home-delta.is-bad b:not(#q){background:var(--d-danger-soft);color:var(--d-danger)}
+§ #view-empresas .co-mini .home-delta span:not(#q){display:none}
+§ #view-empresas .co-net .home-delta:not(#q),§ #view-empresas .co-net .home-delta span:not(#q){color:var(--d-on-accent)!important}
+§ #view-empresas .co-net .home-delta b:not(#q){background:var(--d-on-accent)!important;color:var(--d-accent-text)!important}
+§ #view-empresas .co-mini:not(#q){justify-content:space-between}
+§ #view-empresas .co-stagebar:not(#q){display:flex;gap:3px;height:10px}
+§ #view-empresas .co-stagebar i:not(#q){display:block;min-width:8px;border-radius:var(--q-pill);background:var(--d-muted)}
+§ #view-empresas .co-stagebar i.is-ok:not(#q){background:var(--d-accent)}
+§ #view-empresas .co-stagebar i.is-warn:not(#q){background:var(--d-warn)}
+§ #view-empresas .co-stagebar i.is-bad:not(#q){background:var(--d-danger)}
+§ #view-empresas .co-stages small:not(#q){font:500 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+/* Directorio */
+§ #view-empresas .co-tools .gx-search:not(#q){min-width:280px;height:44px}
+§ #view-empresas .co-seg:not(#q){align-self:flex-start}
+§ #view-empresas .co-count:not(#q){display:inline-grid;place-items:center;min-width:22px;height:20px;margin-left:8px;padding:0 6px;border-radius:var(--q-pill);background:color-mix(in srgb,currentColor 14%,transparent);font:600 11.5px/1 var(--d-font);font-variant-numeric:tabular-nums}
+§ #view-empresas .co-tw:not(#q){padding:0!important;background:transparent!important}
+§ #view-empresas .co-table td:first-child:not(#q){width:34%;max-width:0}
+§ #view-empresas .co-table :is(td,th).is-num:not(#q){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+§ #view-empresas .co-name:not(#q){display:flex;align-items:center;gap:12px;min-width:0}
+§ #view-empresas .co-ava:not(#q){flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--q-acc-12);color:var(--d-accent-text,var(--d-accent));font:700 13px/1 var(--d-font)}
+§ #view-empresas .co-name-t:not(#q){display:grid;min-width:0}
+§ #view-empresas .co-name-t .gx-link:not(#q){justify-self:start;padding:0;border:0;background:none;color:var(--d-text);cursor:pointer;text-align:left}
+§ #view-empresas .co-name-t .gx-link:hover strong:not(#q){text-decoration:underline;text-underline-offset:3px}
+§ #view-empresas .co-name-t small:not(#q){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+§ #view-empresas .co-share:not(#q){display:inline-flex;align-items:center;gap:10px}
+§ #view-empresas .co-share i:not(#q){display:block;width:64px;height:6px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+§ #view-empresas .co-share i b:not(#q){display:block;height:100%;border-radius:inherit;background:var(--d-accent)}
+§ #view-empresas .gx-acts:not(#q){display:inline-flex;gap:6px;justify-content:flex-end}
+/* Reparto: barras con textura y lista por mercado */
+§ #view-empresas .co-bottom:not(#q){display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:var(--q-gap)}
+§ #view-empresas .co-hbars:not(#q){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin:0;padding:0;list-style:none}
+§ #view-empresas .co-hbar:not(#q){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;width:100%;padding:8px 10px;border:0;border-radius:var(--q-r-sm);background:transparent;color:var(--d-text);text-align:left;cursor:pointer;font:500 13.5px/1.2 var(--d-font)}
+§ #view-empresas .co-hbar:not(#q):hover{background:var(--q-zebra)}
+§ #view-empresas .co-hbar>b:not(#q){font-weight:600;font-variant-numeric:tabular-nums}
+§ #view-empresas .co-hbar-l:not(#q){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+§ #view-empresas .co-hbar>i:not(#q){grid-column:1/-1;display:block;height:12px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+§ #view-empresas .co-hbar>i>b:not(#q){display:block;height:100%;border-radius:inherit;background-color:var(--q-acc-55);background-image:var(--q-hatch)}
+§ #view-empresas .co-hbar>i.is-hi>b:not(#q){background-color:var(--d-accent)}
+§ #view-empresas .co-links:not(#q){display:grid;gap:2px}
+§ #view-empresas .co-link:not(#q){display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:var(--q-r-sm);background:transparent;color:var(--d-text);font:500 14px/1.25 var(--d-font);text-align:left;cursor:pointer}
+§ #view-empresas .co-link:nth-child(even):not(#q){background:var(--q-zebra)}
+§ #view-empresas .co-link:not(.is-static):not(#q):hover{background:var(--d-subtle)}
+§ #view-empresas .co-link.is-static:not(#q){cursor:default}
+§ #view-empresas .co-link b:not(#q){font-weight:600;font-variant-numeric:tabular-nums;color:var(--d-text-2)}
+@media (max-width:1439px){§ #view-empresas .co-share i:not(#q){display:none}§ #view-empresas .co-tools .gx-search:not(#q){min-width:220px}}

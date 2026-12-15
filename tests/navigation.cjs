@@ -36,9 +36,9 @@ async function run() {
     await d.goto(base + '/index.html'); await ready(d);
     const config = await d.evaluate(() => ({ company: OkenNav.contexts.company, group: OkenNav.contexts.group, routes: Object.keys(OkenNav.routes) }));
 
-    await check('PC: barra lateral visible y bandeja antigua oculta', async () => {
+    await check('PC: barra lateral visible y sin bandeja ni menú móvil', async () => {
       assert.ok(await d.locator('#sidebar.on-side').isVisible());
-      assert.equal(await d.locator('#sidetray').isVisible(), false);
+      assert.equal(await d.locator('#sidetray, #menu-open, .ae-record-toggle, #oken-mobile-runtime-11-1, #oken-mobile-11-1').count(), 0, 'Sin bandeja ni menú móvil');
     });
     for (const ctxName of ['company', 'group']) {
       const ids = flatRoutes(config[ctxName]);
