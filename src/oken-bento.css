@@ -503,3 +503,69 @@
 § #modal-content .pg-detail dt:not(#q){color:var(--d-muted);font:500 13.5px/1.3 var(--d-font)}
 § #modal-content .pg-detail dd:not(#q){margin:0;font:600 14px/1.3 var(--d-font);text-align:right}
 § #modal-content .pg-foot:not(#q){margin:0;font:400 12.5px/1.4 var(--d-font);color:var(--d-muted)}
+
+/* ---------- 17. Ventas: panel en bento (Öken 22.4) ---------- */
+§ .ent-sales-bento:not(#q){--sales-invoiced:var(--d-accent);--sales-collected:var(--q-acc-45);gap:var(--q-gap)!important}
+§ .ent-sales-bento .ent-sales-kpis:not(#q){grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:var(--q-gap)}
+§ .ent-sales-bento .ent-sales-card:not(#q){display:flex!important;flex-direction:column;justify-content:space-between;gap:8px;min-height:150px;padding:20px 22px!important;border:0!important;border-radius:var(--q-r)!important;background:var(--d-surface)!important}
+§ .ent-sales-bento .ent-sales-kpi>span:first-child:not(#q){font:500 14px/1.3 var(--d-font);color:var(--d-muted)}
+§ .ent-sales-bento .ent-sales-kpi>strong:not(#q){margin-top:auto;font:600 clamp(24px,2vw,34px)/1.1 var(--d-font)!important;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+§ .ent-sales-bento .ent-sales-kpi>small:not(#q){font:400 12.5px/1.35 var(--d-font);color:var(--d-muted)}
+§ .ent-sales-bento .ent-sales-kpi.is-feature:not(#q){background:var(--d-accent)!important}
+§ .ent-sales-bento .ent-sales-kpi.is-feature:not(#q) :is(span,strong,b){color:var(--d-on-accent)!important}
+§ .ent-sales-bento .ent-sales-kpi.is-feature>strong:not(#q){font-size:clamp(32px,2.8vw,48px)!important;letter-spacing:-.04em}
+§ .ent-sales-pills:not(#q){display:flex;flex-wrap:wrap;gap:8px}
+§ .ent-sales-pills span:not(#q){display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--q-pill);background:color-mix(in srgb,var(--d-on-accent) 16%,transparent);font:500 13px/1 var(--d-font)}
+§ .ent-sales-bento .ent-sales-grid:not(#q){grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--q-gap)}
+§ .ent-sales-bento .ent-sales-grid>.ent-section:not(#q){padding:22px 24px!important;border:0!important;border-radius:var(--q-r)!important}
+§ .ent-sales-bento #ent-sales-trend:not(#q){grid-column:span 3}
+§ .ent-sales-bento #ent-sales-payments:not(#q){grid-column:span 1}
+§ .ent-sales-bento #ent-sales-products:not(#q){grid-column:1/-1}
+§ .ent-sales-bento .sales-area:not(#q){opacity:.14}
+§ .ent-sales-bento .sales-series-collected .sales-area:not(#q){opacity:0}
+§ .ent-sales-bento .ent-sales-track:not(#q){height:10px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+§ .ent-sales-bento .ent-sales-track i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
+§ .ent-sales-rank:not(#q){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin:0;padding:0;list-style:none}
+§ .ent-sales-rank li:not(#q){display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 8px;border-bottom:1px solid var(--q-grid)}
+§ .ent-rank-n:not(#q){display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--d-subtle);font:600 13px/1 var(--d-font);color:var(--d-text-2)}
+§ .ent-sales-rank li:first-child .ent-rank-n:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+§ .ent-rank-main:not(#q){display:grid;gap:4px;min-width:0}
+§ .ent-rank-main strong:not(#q){font:600 14.5px/1.25 var(--d-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+§ .ent-rank-main small:not(#q),§ .ent-rank-val small:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+§ .ent-rank-main .ent-sales-track:not(#q){height:6px!important;margin-top:4px}
+§ .ent-rank-val:not(#q){display:grid;justify-items:end;gap:2px}
+§ .ent-rank-val strong:not(#q){font:600 14.5px/1.2 var(--d-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+§ .ent-sales-bento .ent-sales-card:not(#q){align-items:flex-start!important;text-align:left!important}
+§ .ent-sales-bento .ent-sales-kpi>*:not(#q){text-align:left!important;justify-self:start}
+
+/* ---------- 18. Inventario en bento (Öken 22.4) ---------- */
+§ .pg-inv .eb7-inv-preview:not(#q){display:none!important}
+§ .pg-unit:not(#q){font-size:.5em;font-weight:500;color:var(--d-muted);letter-spacing:0}
+§ .pg-invfilter:not(#q){gap:10px!important;padding:14px 16px!important}
+§ .pg-invfilter-row:not(#q){display:flex;align-items:center;gap:12px}
+§ .pg-invfilter .oken-inventory-search:not(#q){flex:1 1 auto;margin:0!important}
+§ .pg-invfilter #eb5-inv-search:not(#q){width:100%;height:44px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 18px!important}
+§ .pg-invfilter details summary:not(#q){width:max-content;padding:4px 2px;font:500 13.5px/1.3 var(--d-font);color:var(--d-text-2);cursor:pointer}
+§ .pg-invfilter .eb5-inv-filters:not(#q){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;gap:10px;margin-top:8px}
+§ .pg-invfilter .eb5-inv-filters select:not(#q){height:40px;border:0!important;background:var(--d-subtle)!important}
+§ .pg-invfilter .eb5-selected-summary:not(#q){display:flex!important;padding:0!important;border:0!important;margin:0!important}
+§ .pg-inv .eb5-inv-tablecard:not(#q),§ .pg-inv>.eb7-card:not(#q),§ .pg-inv>section.eb5-card:not(#q){margin:0!important;border:0!important;border-radius:var(--q-r)!important;box-shadow:none!important}
+§ .pg-inv-bottom:not(#q){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--q-gap);align-items:start}
+§ .pg-inv-bottom.is-single:not(#q){grid-template-columns:1fr}
+§ .pg-inv-bottom>*:not(#q){margin:0!important}
+§ .pg-restock:not(#q){display:grid;gap:2px;margin:0;padding:0;list-style:none}
+§ .pg-restock li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--q-r-sm)}
+§ .pg-restock li:nth-child(odd):not(#q){background:var(--q-zebra)}
+§ .pg-restock strong:not(#q){display:block;font:600 14px/1.25 var(--d-font)}
+§ .pg-restock small:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+§ .pg-restock b:not(#q){color:var(--d-danger);font-variant-numeric:tabular-nums}
+§ .pg-restock button:not(#q),§ .pg-reorder .pg-card-h .btn:not(#q){height:34px;min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;color:var(--d-text)!important;font:500 13px/1 var(--d-font)!important;cursor:pointer}
+§ .pg-invfilter:not(#q){min-height:0!important;height:auto!important}
+§ .pg-invfilter details:not([open]):not(#q){margin:0}
+§ .pg-inv .eb5-inv-tablecard td:not(#q){font-size:14px!important}
+§ .pg-inv .eb5-inv-tablecard td :is(b,strong):not(#q){font-size:14px!important}
+§ .pg-inv .eb5-inv-tablecard td small:not(#q){font-size:12.5px!important}
+§ .pg-inv .eb5-categories:not(#q){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:12px!important}
+§ .pg-inv .eb5-category:not(#q){min-width:0;width:auto!important;border-radius:var(--q-r-sm)!important}
+§ .pg-inv .eb5-category strong:not(#q){white-space:nowrap}
+§ :is(.ent-tabs,.on-invtabs,.eb5-segment,.pilltabs,.ax-tabs,.q-seg)>:is(.active,[aria-pressed="true"],[aria-selected="true"]):hover:not(#q){color:var(--d-on-accent)!important}

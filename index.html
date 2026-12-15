@@ -5244,6 +5244,72 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #modal-content .pg-detail dt:not(#q){color:var(--d-muted);font:500 13.5px/1.3 var(--d-font)}
 :root:root body:not(#ok-x) #modal-content .pg-detail dd:not(#q){margin:0;font:600 14px/1.3 var(--d-font);text-align:right}
 :root:root body:not(#ok-x) #modal-content .pg-foot:not(#q){margin:0;font:400 12.5px/1.4 var(--d-font);color:var(--d-muted)}
+
+/* ---------- 17. Ventas: panel en bento (Öken 22.4) ---------- */
+:root:root body:not(#ok-x) .ent-sales-bento:not(#q){--sales-invoiced:var(--d-accent);--sales-collected:var(--q-acc-45);gap:var(--q-gap)!important}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpis:not(#q){grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:var(--q-gap)}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-card:not(#q){display:flex!important;flex-direction:column;justify-content:space-between;gap:8px;min-height:150px;padding:20px 22px!important;border:0!important;border-radius:var(--q-r)!important;background:var(--d-surface)!important}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi>span:first-child:not(#q){font:500 14px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi>strong:not(#q){margin-top:auto;font:600 clamp(24px,2vw,34px)/1.1 var(--d-font)!important;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi>small:not(#q){font:400 12.5px/1.35 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi.is-feature:not(#q){background:var(--d-accent)!important}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi.is-feature:not(#q) :is(span,strong,b){color:var(--d-on-accent)!important}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi.is-feature>strong:not(#q){font-size:clamp(32px,2.8vw,48px)!important;letter-spacing:-.04em}
+:root:root body:not(#ok-x) .ent-sales-pills:not(#q){display:flex;flex-wrap:wrap;gap:8px}
+:root:root body:not(#ok-x) .ent-sales-pills span:not(#q){display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--q-pill);background:color-mix(in srgb,var(--d-on-accent) 16%,transparent);font:500 13px/1 var(--d-font)}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-grid:not(#q){grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--q-gap)}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-grid>.ent-section:not(#q){padding:22px 24px!important;border:0!important;border-radius:var(--q-r)!important}
+:root:root body:not(#ok-x) .ent-sales-bento #ent-sales-trend:not(#q){grid-column:span 3}
+:root:root body:not(#ok-x) .ent-sales-bento #ent-sales-payments:not(#q){grid-column:span 1}
+:root:root body:not(#ok-x) .ent-sales-bento #ent-sales-products:not(#q){grid-column:1/-1}
+:root:root body:not(#ok-x) .ent-sales-bento .sales-area:not(#q){opacity:.14}
+:root:root body:not(#ok-x) .ent-sales-bento .sales-series-collected .sales-area:not(#q){opacity:0}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-track:not(#q){height:10px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-track i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
+:root:root body:not(#ok-x) .ent-sales-rank:not(#q){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin:0;padding:0;list-style:none}
+:root:root body:not(#ok-x) .ent-sales-rank li:not(#q){display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 8px;border-bottom:1px solid var(--q-grid)}
+:root:root body:not(#ok-x) .ent-rank-n:not(#q){display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--d-subtle);font:600 13px/1 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) .ent-sales-rank li:first-child .ent-rank-n:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+:root:root body:not(#ok-x) .ent-rank-main:not(#q){display:grid;gap:4px;min-width:0}
+:root:root body:not(#ok-x) .ent-rank-main strong:not(#q){font:600 14.5px/1.25 var(--d-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:root body:not(#ok-x) .ent-rank-main small:not(#q),:root:root body:not(#ok-x) .ent-rank-val small:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .ent-rank-main .ent-sales-track:not(#q){height:6px!important;margin-top:4px}
+:root:root body:not(#ok-x) .ent-rank-val:not(#q){display:grid;justify-items:end;gap:2px}
+:root:root body:not(#ok-x) .ent-rank-val strong:not(#q){font:600 14.5px/1.2 var(--d-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-card:not(#q){align-items:flex-start!important;text-align:left!important}
+:root:root body:not(#ok-x) .ent-sales-bento .ent-sales-kpi>*:not(#q){text-align:left!important;justify-self:start}
+
+/* ---------- 18. Inventario en bento (Öken 22.4) ---------- */
+:root:root body:not(#ok-x) .pg-inv .eb7-inv-preview:not(#q){display:none!important}
+:root:root body:not(#ok-x) .pg-unit:not(#q){font-size:.5em;font-weight:500;color:var(--d-muted);letter-spacing:0}
+:root:root body:not(#ok-x) .pg-invfilter:not(#q){gap:10px!important;padding:14px 16px!important}
+:root:root body:not(#ok-x) .pg-invfilter-row:not(#q){display:flex;align-items:center;gap:12px}
+:root:root body:not(#ok-x) .pg-invfilter .oken-inventory-search:not(#q){flex:1 1 auto;margin:0!important}
+:root:root body:not(#ok-x) .pg-invfilter #eb5-inv-search:not(#q){width:100%;height:44px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 18px!important}
+:root:root body:not(#ok-x) .pg-invfilter details summary:not(#q){width:max-content;padding:4px 2px;font:500 13.5px/1.3 var(--d-font);color:var(--d-text-2);cursor:pointer}
+:root:root body:not(#ok-x) .pg-invfilter .eb5-inv-filters:not(#q){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;gap:10px;margin-top:8px}
+:root:root body:not(#ok-x) .pg-invfilter .eb5-inv-filters select:not(#q){height:40px;border:0!important;background:var(--d-subtle)!important}
+:root:root body:not(#ok-x) .pg-invfilter .eb5-selected-summary:not(#q){display:flex!important;padding:0!important;border:0!important;margin:0!important}
+:root:root body:not(#ok-x) .pg-inv .eb5-inv-tablecard:not(#q),:root:root body:not(#ok-x) .pg-inv>.eb7-card:not(#q),:root:root body:not(#ok-x) .pg-inv>section.eb5-card:not(#q){margin:0!important;border:0!important;border-radius:var(--q-r)!important;box-shadow:none!important}
+:root:root body:not(#ok-x) .pg-inv-bottom:not(#q){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--q-gap);align-items:start}
+:root:root body:not(#ok-x) .pg-inv-bottom.is-single:not(#q){grid-template-columns:1fr}
+:root:root body:not(#ok-x) .pg-inv-bottom>*:not(#q){margin:0!important}
+:root:root body:not(#ok-x) .pg-restock:not(#q){display:grid;gap:2px;margin:0;padding:0;list-style:none}
+:root:root body:not(#ok-x) .pg-restock li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--q-r-sm)}
+:root:root body:not(#ok-x) .pg-restock li:nth-child(odd):not(#q){background:var(--q-zebra)}
+:root:root body:not(#ok-x) .pg-restock strong:not(#q){display:block;font:600 14px/1.25 var(--d-font)}
+:root:root body:not(#ok-x) .pg-restock small:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .pg-restock b:not(#q){color:var(--d-danger);font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .pg-restock button:not(#q),:root:root body:not(#ok-x) .pg-reorder .pg-card-h .btn:not(#q){height:34px;min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;color:var(--d-text)!important;font:500 13px/1 var(--d-font)!important;cursor:pointer}
+:root:root body:not(#ok-x) .pg-invfilter:not(#q){min-height:0!important;height:auto!important}
+:root:root body:not(#ok-x) .pg-invfilter details:not([open]):not(#q){margin:0}
+:root:root body:not(#ok-x) .pg-inv .eb5-inv-tablecard td:not(#q){font-size:14px!important}
+:root:root body:not(#ok-x) .pg-inv .eb5-inv-tablecard td :is(b,strong):not(#q){font-size:14px!important}
+:root:root body:not(#ok-x) .pg-inv .eb5-inv-tablecard td small:not(#q){font-size:12.5px!important}
+:root:root body:not(#ok-x) .pg-inv .eb5-categories:not(#q){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:12px!important}
+:root:root body:not(#ok-x) .pg-inv .eb5-category:not(#q){min-width:0;width:auto!important;border-radius:var(--q-r-sm)!important}
+:root:root body:not(#ok-x) .pg-inv .eb5-category strong:not(#q){white-space:nowrap}
+:root:root body:not(#ok-x) :is(.ent-tabs,.on-invtabs,.eb5-segment,.pilltabs,.ax-tabs,.q-seg)>:is(.active,[aria-pressed="true"],[aria-selected="true"]):hover:not(#q){color:var(--d-on-accent)!important}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -5936,19 +6002,22 @@ function salesPanel(r,t){
  }
  const top=[...products.values()].filter(p=>p.units||p.amount).sort((a,b)=>b.amount-a.amount||b.units-a.units).slice(0,8);
  const ticket=t.count?signedMoney(Math.round(t.invoiced/t.count)):'—';
- const mix=buyers.size?`<div class="ent-sales-mix" aria-hidden="true" style="--new:${100*fresh/buyers.size}%"></div>`:'';
- const cards=[['Facturado',signedMoney(t.invoiced),'receipt'],['Cobrado',signedMoney(t.collected),'wallet'],['Ventas',intTxt(t.count),'box'],['Clientes nuevos',intTxt(fresh),'users']];
  const channels=methodRows.length?`<ul class="ent-sales-methods">${methodRows.map(([label,value])=>`<li><div><span>${esc(label)}</span><strong>${signedMoney(value)}</strong></div><div class="ent-sales-track" aria-hidden="true"><i class="${value<0?'is-negative':''}" style="width:${100*Math.abs(value)/max}%"></i></div></li>`).join('')}</ul>`:empty('Sin cobros registrados en el período.');
- const customerMix=`${mix}<dl class="ent-sales-buyers"><div><dt>Nuevos</dt><dd>${intTxt(fresh)}</dd></div><div><dt>Recurrentes</dt><dd>${intTxt(returning)}</dd></div></dl>${anonymous?`<p class="ent-muted">${intTxt(anonymous)} ${anonymous===1?'venta sin cliente identificado':'ventas sin cliente identificado'}</p>`:''}`;
- const ranking=tableOf(['Producto','Categoría','Unidades','Ventas'],top.map(p=>[`<strong>${esc(p.name)}</strong>`,esc(p.category),intTxt(p.units),signedMoney(p.amount)]),{caption:'Productos por importe de ventas',numeric:[2,3]});
- return `<div class="ent-sales-dashboard">
-  <div class="ent-sales-kpis">${cards.map(([label,value,ico])=>`<div class="ent-sales-card ent-sales-kpi"><span>${label}</span><span class="ent-sales-icon" aria-hidden="true">${ICO(ico)}</span><strong>${value}</strong></div>`).join('')}</div>
+ const share=t.invoiced?Math.round(100*t.collected/t.invoiced):null;
+ const total=top.reduce((a,p)=>a+p.amount,0)||1,topMax=Math.max(1,...top.map(p=>p.amount));
+ const ranking=top.length?`<ol class="ent-sales-rank">${top.map((p,i)=>`<li><span class="ent-rank-n">${i+1}</span><div class="ent-rank-main"><strong>${esc(p.name)}</strong><small>${esc(p.category)} · ${intTxt(p.units)} ${p.units===1?'unidad':'unidades'}</small><div class="ent-sales-track" aria-hidden="true"><i style="width:${Math.max(2,100*p.amount/topMax)}%"></i></div></div><div class="ent-rank-val"><strong>${signedMoney(p.amount)}</strong><small>${Math.round(100*p.amount/total)} %</small></div></li>`).join('')}</ol>`:'';
+ const buyersTxt=`${intTxt(fresh)} ${fresh===1?'nuevo':'nuevos'} · ${intTxt(returning)} ${returning===1?'recurrente':'recurrentes'}${anonymous?` · ${intTxt(anonymous)} sin identificar`:''}`;
+ return `<div class="ent-sales-dashboard ent-sales-bento">
+  <div class="ent-sales-kpis">
+   <div class="ent-sales-card ent-sales-kpi is-feature"><span>Facturado</span><strong>${signedMoney(t.invoiced)}</strong><div class="ent-sales-pills"><span>${esc(periodName())}</span></div></div>
+   <div class="ent-sales-card ent-sales-kpi"><span>Cobrado</span><strong>${signedMoney(t.collected)}</strong><small>${share===null?'Sin facturación en el período':share+' % de lo facturado'}</small></div>
+   <div class="ent-sales-card ent-sales-kpi"><span>Ventas</span><strong>${intTxt(t.count)}</strong><small>Ticket promedio ${ticket}</small></div>
+   <div class="ent-sales-card ent-sales-kpi"><span>Clientes</span><strong>${intTxt(buyers.size)}</strong><small>${buyersTxt}</small></div>
+  </div>
   <div class="ent-sales-grid">
    ${section('Evolución de ventas',salesTrend(r,inRange,payments),{id:'ent-sales-trend'})}
    ${section('Cobros por medio',channels,{id:'ent-sales-payments'})}
-   ${section('Clientes',customerMix,{id:'ent-sales-buyers'})}
-   ${section('Ticket promedio',`<strong class="ent-sales-ticket">${ticket}</strong><p class="ent-muted">Facturado por venta</p>`,{id:'ent-sales-ticket'})}
-   ${section('Productos más vendidos',ranking||empty('Sin productos vendidos en el período.'),{id:'ent-sales-products',aside:top.length?'<span class="ent-muted">Por importe</span>':''})}
+   ${section('Productos más vendidos',ranking||empty('Sin productos vendidos en el período.'),{id:'ent-sales-products',aside:top.length?'<span class="ent-muted">Por importe · top '+top.length+'</span>':''})}
   </div>
  </div>`;
 }
@@ -7645,6 +7714,29 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
 <p class="pg-foot">Actividades y entregas provienen de los registros. Los horarios son planificados; no se calculan duraciones ni tiempos de traslado.</p></div>`;
   }
 
+
+  /* ═════════ Inventario ═════════ */
+  function pgInventario(){
+    const root=$('view-inventario');if(!root)return;
+    const scope=eb5InvScope(),{all,selected,intermediate}=scope,qty=sum(all,p=>p.qty),cost=sum(all,p=>p.value),retail=sum(all,p=>p.qty*n(p.precio)),gross=retail-cost,critical=all.filter(p=>p.activo!==false&&p.qty<=n(p.minStock)),empty=all.filter(x=>x.qty===0).length;
+    const nichos=[...new Set(all.map(x=>x.nicho).filter(Boolean))].sort(),grupos=[...new Set(all.filter(x=>eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho).map(x=>x.grupo).filter(Boolean))].sort(),cats=[...new Set(intermediate.map(x=>x.categoria).filter(Boolean))].sort();
+    const filteredBase=all.filter(x=>(eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho)&&(eb5InvFilter.grupo==='ALL'||x.grupo===eb5InvFilter.grupo));
+    const filtersOpen=$('oken-inventory-filters')?.open??true;
+    const activeFilters=[eb5InvFilter.nicho,eb5InvFilter.grupo,eb5InvFilter.categoria,eb5InvFilter.estado].filter(v=>v!=='ALL').length,filtering=activeFilters||String(eb5InvFilter.q||'').trim();
+    const short=all.filter(p=>p.activo!==false).map(p=>({p,u:Math.max(0,Math.ceil(n(p.minStock)-n(p.qty)))})).filter(x=>x.u>0),shortU=short.reduce((a,x)=>a+x.u,0),shortC=short.reduce((a,x)=>a+x.u*n(x.p.costo),0);
+    const detail=eb5InvDetail(scope);
+    const reorder=short.length?pgCard('pg-reorder','Para reponer',`${eb5Num(shortU)} uds. para volver al mínimo · costo de referencia ${mon(shortC)}. No es una orden de compra.`,`<ul class="pg-restock">${short.sort((a,b)=>b.u-a.u).slice(0,7).map(({p,u})=>`<li><div><strong>${safe(p.nombre)}</strong><small>${safe(p.categoria||'General')} · ${eb5Num(p.qty)} disponibles / mínimo ${eb5Num(p.minStock)}</small></div><b>+${eb5Num(u)}</b><button type="button" data-eb8-action="stock-detail" data-id="${safe(p.id)}">Kardex</button></li>`).join('')}</ul>`,`<button type="button" class="btn" data-action="open-purchase">Registrar recepción</button>`):'';
+    root.innerHTML=`<div class="pg pg-inv eb5-inv-shell">${pgHead('Inventario','Existencias, costo FIFO, precio de venta y movimientos de cada producto.',`${eb5Btn('↓ Inventario CSV','inv-export','outline')}${eb5Btn('＋ Recibir mercancía','inv-purchase','primary')}`)}
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2"><span>Valor del inventario · costo FIFO</span><strong>${mon(cost)}</strong><div class="pg-feature-foot"><span><b>${eb5Num(qty)}</b> unidades disponibles</span><span><b>${all.length}</b> referencias</span></div></div>
+ ${pgTile('Venta potencial a precio actual',mon(retail),`Margen potencial ${mon(gross)} · ${retail?pct(100*gross/retail):'—'}`)}
+ ${pgTile('Bajo el mínimo',`${critical.length} <small class="pg-unit">ref.</small>`,shortU?`Reponer ${eb5Num(shortU)} uds. · costo ref. ${mon(shortC)}`:(empty?`${empty} sin existencia`:'Todo por encima del mínimo'),critical.length?'is-neg':'')}
+</div>
+<section class="pg-card pg-invfilter eb5-filter-panel"><div class="pg-invfilter-row"><label class="oken-inventory-search"><span class="sr-only">Buscar artículo</span><input id="eb5-inv-search" type="search" autocomplete="off" class="eb5-input" value="${safe(eb5InvFilter.q)}" placeholder="Buscar por nombre, SKU o marca" aria-label="Buscar artículo"></label><div class="eb5-segment" role="group" aria-label="Vista de inventario">${[['stock','Existencias'],['kardex','Kardex'],['lotes','Lotes FIFO']].map(([id,name])=>`<button type="button" aria-pressed="${invTab===id}" data-eb-action="inv-tab" data-tab="${id}" class="${invTab===id?'active':''}">${name}</button>`).join('')}</div></div><details id="oken-inventory-filters" ${filtersOpen||activeFilters?'open':''}><summary>Filtros${activeFilters?' · '+activeFilters+' activo'+(activeFilters===1?'':'s'):''}</summary><div class="eb5-inv-filters"><label><span>Nicho</span><select id="eb5-inv-nicho" class="eb5-select">${eb5InvOptions(nichos,eb5InvFilter.nicho,'Todos los nichos')}</select></label><label><span>Grupo</span><select id="eb5-inv-grupo" class="eb5-select">${eb5InvOptions(grupos,eb5InvFilter.grupo,'Todos los grupos')}</select></label><label><span>Categoría</span><select id="eb5-inv-cat" class="eb5-select">${eb5InvOptions(cats,eb5InvFilter.categoria,'Todas las categorías')}</select></label><label><span>Disponibilidad</span><select id="eb5-inv-state" class="eb5-select"><option value="ALL">Todos</option><option value="available" ${eb5InvFilter.estado==='available'?'selected':''}>Con existencia</option><option value="critical" ${eb5InvFilter.estado==='critical'?'selected':''}>Stock crítico</option><option value="empty" ${eb5InvFilter.estado==='empty'?'selected':''}>Agotados</option></select></label>${eb5Btn('Restablecer filtros','inv-reset','ghost')}</div></details>${filtering?`<div class="eb5-selected-summary pg-chips"><span><b>${selected.length}</b> de ${all.length} referencias</span><span><b>${eb5Num(sum(selected,p=>p.qty))}</b> uds.</span><span>FIFO <b>${mon(sum(selected,p=>p.value))}</b></span><span>PVP <b>${mon(sum(selected,p=>p.qty*n(p.precio)))}</b></span></div>`:''}</section>
+${detail}
+<div class="pg-inv-bottom${shortU?'':' is-single'}">${reorder}${eb5InvCategories(filteredBase,selected)}</div>
+<p class="pg-foot">El valor FIFO usa el costo de los lotes que quedan; la venta potencial multiplica existencias por el precio actual, sin descuentos, impuestos ni demanda futura.</p></div>`;
+  }
   /* «Ver» en el libro de egresos: ficha de solo lectura del registro (antes el botón no tenía acción). */
   function pgExpenseDetail(id){
     const x=(state.egresos||[]).find(r=>r.id===id);if(!x||typeof modal!=='function')return;
@@ -7654,10 +7746,11 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
   }
   document.addEventListener('click',ev=>{const b=ev.target.closest('#view-finanzas [data-action="expense-detail"]');if(!b)return;ev.preventDefault();pgExpenseDetail(b.dataset.id);});
 
+  if(typeof eb5InvScope==='function'&&typeof eb5InvCategories==='function'&&typeof eb5InvDetail==='function'&&typeof invAggregate==='function')renderInventario=pgInventario;
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();
 </script>
 <script id="oken-nav-js">

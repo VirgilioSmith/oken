@@ -99,6 +99,29 @@
 <p class="pg-foot">Actividades y entregas provienen de los registros. Los horarios son planificados; no se calculan duraciones ni tiempos de traslado.</p></div>`;
   }
 
+
+  /* ═════════ Inventario ═════════ */
+  function pgInventario(){
+    const root=$('view-inventario');if(!root)return;
+    const scope=eb5InvScope(),{all,selected,intermediate}=scope,qty=sum(all,p=>p.qty),cost=sum(all,p=>p.value),retail=sum(all,p=>p.qty*n(p.precio)),gross=retail-cost,critical=all.filter(p=>p.activo!==false&&p.qty<=n(p.minStock)),empty=all.filter(x=>x.qty===0).length;
+    const nichos=[...new Set(all.map(x=>x.nicho).filter(Boolean))].sort(),grupos=[...new Set(all.filter(x=>eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho).map(x=>x.grupo).filter(Boolean))].sort(),cats=[...new Set(intermediate.map(x=>x.categoria).filter(Boolean))].sort();
+    const filteredBase=all.filter(x=>(eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho)&&(eb5InvFilter.grupo==='ALL'||x.grupo===eb5InvFilter.grupo));
+    const filtersOpen=$('oken-inventory-filters')?.open??true;
+    const activeFilters=[eb5InvFilter.nicho,eb5InvFilter.grupo,eb5InvFilter.categoria,eb5InvFilter.estado].filter(v=>v!=='ALL').length,filtering=activeFilters||String(eb5InvFilter.q||'').trim();
+    const short=all.filter(p=>p.activo!==false).map(p=>({p,u:Math.max(0,Math.ceil(n(p.minStock)-n(p.qty)))})).filter(x=>x.u>0),shortU=short.reduce((a,x)=>a+x.u,0),shortC=short.reduce((a,x)=>a+x.u*n(x.p.costo),0);
+    const detail=eb5InvDetail(scope);
+    const reorder=short.length?pgCard('pg-reorder','Para reponer',`${eb5Num(shortU)} uds. para volver al mínimo · costo de referencia ${mon(shortC)}. No es una orden de compra.`,`<ul class="pg-restock">${short.sort((a,b)=>b.u-a.u).slice(0,7).map(({p,u})=>`<li><div><strong>${safe(p.nombre)}</strong><small>${safe(p.categoria||'General')} · ${eb5Num(p.qty)} disponibles / mínimo ${eb5Num(p.minStock)}</small></div><b>+${eb5Num(u)}</b><button type="button" data-eb8-action="stock-detail" data-id="${safe(p.id)}">Kardex</button></li>`).join('')}</ul>`,`<button type="button" class="btn" data-action="open-purchase">Registrar recepción</button>`):'';
+    root.innerHTML=`<div class="pg pg-inv eb5-inv-shell">${pgHead('Inventario','Existencias, costo FIFO, precio de venta y movimientos de cada producto.',`${eb5Btn('↓ Inventario CSV','inv-export','outline')}${eb5Btn('＋ Recibir mercancía','inv-purchase','primary')}`)}
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2"><span>Valor del inventario · costo FIFO</span><strong>${mon(cost)}</strong><div class="pg-feature-foot"><span><b>${eb5Num(qty)}</b> unidades disponibles</span><span><b>${all.length}</b> referencias</span></div></div>
+ ${pgTile('Venta potencial a precio actual',mon(retail),`Margen potencial ${mon(gross)} · ${retail?pct(100*gross/retail):'—'}`)}
+ ${pgTile('Bajo el mínimo',`${critical.length} <small class="pg-unit">ref.</small>`,shortU?`Reponer ${eb5Num(shortU)} uds. · costo ref. ${mon(shortC)}`:(empty?`${empty} sin existencia`:'Todo por encima del mínimo'),critical.length?'is-neg':'')}
+</div>
+<section class="pg-card pg-invfilter eb5-filter-panel"><div class="pg-invfilter-row"><label class="oken-inventory-search"><span class="sr-only">Buscar artículo</span><input id="eb5-inv-search" type="search" autocomplete="off" class="eb5-input" value="${safe(eb5InvFilter.q)}" placeholder="Buscar por nombre, SKU o marca" aria-label="Buscar artículo"></label><div class="eb5-segment" role="group" aria-label="Vista de inventario">${[['stock','Existencias'],['kardex','Kardex'],['lotes','Lotes FIFO']].map(([id,name])=>`<button type="button" aria-pressed="${invTab===id}" data-eb-action="inv-tab" data-tab="${id}" class="${invTab===id?'active':''}">${name}</button>`).join('')}</div></div><details id="oken-inventory-filters" ${filtersOpen||activeFilters?'open':''}><summary>Filtros${activeFilters?' · '+activeFilters+' activo'+(activeFilters===1?'':'s'):''}</summary><div class="eb5-inv-filters"><label><span>Nicho</span><select id="eb5-inv-nicho" class="eb5-select">${eb5InvOptions(nichos,eb5InvFilter.nicho,'Todos los nichos')}</select></label><label><span>Grupo</span><select id="eb5-inv-grupo" class="eb5-select">${eb5InvOptions(grupos,eb5InvFilter.grupo,'Todos los grupos')}</select></label><label><span>Categoría</span><select id="eb5-inv-cat" class="eb5-select">${eb5InvOptions(cats,eb5InvFilter.categoria,'Todas las categorías')}</select></label><label><span>Disponibilidad</span><select id="eb5-inv-state" class="eb5-select"><option value="ALL">Todos</option><option value="available" ${eb5InvFilter.estado==='available'?'selected':''}>Con existencia</option><option value="critical" ${eb5InvFilter.estado==='critical'?'selected':''}>Stock crítico</option><option value="empty" ${eb5InvFilter.estado==='empty'?'selected':''}>Agotados</option></select></label>${eb5Btn('Restablecer filtros','inv-reset','ghost')}</div></details>${filtering?`<div class="eb5-selected-summary pg-chips"><span><b>${selected.length}</b> de ${all.length} referencias</span><span><b>${eb5Num(sum(selected,p=>p.qty))}</b> uds.</span><span>FIFO <b>${mon(sum(selected,p=>p.value))}</b></span><span>PVP <b>${mon(sum(selected,p=>p.qty*n(p.precio)))}</b></span></div>`:''}</section>
+${detail}
+<div class="pg-inv-bottom${shortU?'':' is-single'}">${reorder}${eb5InvCategories(filteredBase,selected)}</div>
+<p class="pg-foot">El valor FIFO usa el costo de los lotes que quedan; la venta potencial multiplica existencias por el precio actual, sin descuentos, impuestos ni demanda futura.</p></div>`;
+  }
   /* «Ver» en el libro de egresos: ficha de solo lectura del registro (antes el botón no tenía acción). */
   function pgExpenseDetail(id){
     const x=(state.egresos||[]).find(r=>r.id===id);if(!x||typeof modal!=='function')return;
@@ -108,8 +131,9 @@
   }
   document.addEventListener('click',ev=>{const b=ev.target.closest('#view-finanzas [data-action="expense-detail"]');if(!b)return;ev.preventDefault();pgExpenseDetail(b.dataset.id);});
 
+  if(typeof eb5InvScope==='function'&&typeof eb5InvCategories==='function'&&typeof eb5InvDetail==='function'&&typeof invAggregate==='function')renderInventario=pgInventario;
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();

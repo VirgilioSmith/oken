@@ -43,7 +43,7 @@ async function run() {
         await p.locator('#on-ws-menu').waitFor({ state: 'visible' });
         await p.locator('#on-ws-menu [role=menuitemradio]').filter({ hasText: c.name }).first().click();
         await p.waitForFunction(n => choraActive?.name === n && state?.settings, c.name, { timeout: 30000 });
-        await p.waitForFunction(() => document.querySelector('.section.active') && OkenNav.contextOf(view) === 'company', {}, { timeout: 30000 });
+        await p.waitForFunction(() => document.querySelector('.section.active') && window.OkenNav?.contextOf(view) === 'company', {}, { timeout: 30000 });
         const ws = await p.locator('#sidebar [data-on="workspace"]').innerText();
         assert.ok(ws.includes(c.name), 'Empresa activa visible: ' + ws);
         assert.ok(await p.locator('#sidebar [data-on-route="bancos"]').count() === 1, 'Gestión empresarial disponible');

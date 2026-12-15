@@ -137,19 +137,22 @@ function salesPanel(r,t){
  }
  const top=[...products.values()].filter(p=>p.units||p.amount).sort((a,b)=>b.amount-a.amount||b.units-a.units).slice(0,8);
  const ticket=t.count?signedMoney(Math.round(t.invoiced/t.count)):'—';
- const mix=buyers.size?`<div class="ent-sales-mix" aria-hidden="true" style="--new:${100*fresh/buyers.size}%"></div>`:'';
- const cards=[['Facturado',signedMoney(t.invoiced),'receipt'],['Cobrado',signedMoney(t.collected),'wallet'],['Ventas',intTxt(t.count),'box'],['Clientes nuevos',intTxt(fresh),'users']];
  const channels=methodRows.length?`<ul class="ent-sales-methods">${methodRows.map(([label,value])=>`<li><div><span>${esc(label)}</span><strong>${signedMoney(value)}</strong></div><div class="ent-sales-track" aria-hidden="true"><i class="${value<0?'is-negative':''}" style="width:${100*Math.abs(value)/max}%"></i></div></li>`).join('')}</ul>`:empty('Sin cobros registrados en el período.');
- const customerMix=`${mix}<dl class="ent-sales-buyers"><div><dt>Nuevos</dt><dd>${intTxt(fresh)}</dd></div><div><dt>Recurrentes</dt><dd>${intTxt(returning)}</dd></div></dl>${anonymous?`<p class="ent-muted">${intTxt(anonymous)} ${anonymous===1?'venta sin cliente identificado':'ventas sin cliente identificado'}</p>`:''}`;
- const ranking=tableOf(['Producto','Categoría','Unidades','Ventas'],top.map(p=>[`<strong>${esc(p.name)}</strong>`,esc(p.category),intTxt(p.units),signedMoney(p.amount)]),{caption:'Productos por importe de ventas',numeric:[2,3]});
- return `<div class="ent-sales-dashboard">
-  <div class="ent-sales-kpis">${cards.map(([label,value,ico])=>`<div class="ent-sales-card ent-sales-kpi"><span>${label}</span><span class="ent-sales-icon" aria-hidden="true">${ICO(ico)}</span><strong>${value}</strong></div>`).join('')}</div>
+ const share=t.invoiced?Math.round(100*t.collected/t.invoiced):null;
+ const total=top.reduce((a,p)=>a+p.amount,0)||1,topMax=Math.max(1,...top.map(p=>p.amount));
+ const ranking=top.length?`<ol class="ent-sales-rank">${top.map((p,i)=>`<li><span class="ent-rank-n">${i+1}</span><div class="ent-rank-main"><strong>${esc(p.name)}</strong><small>${esc(p.category)} · ${intTxt(p.units)} ${p.units===1?'unidad':'unidades'}</small><div class="ent-sales-track" aria-hidden="true"><i style="width:${Math.max(2,100*p.amount/topMax)}%"></i></div></div><div class="ent-rank-val"><strong>${signedMoney(p.amount)}</strong><small>${Math.round(100*p.amount/total)} %</small></div></li>`).join('')}</ol>`:'';
+ const buyersTxt=`${intTxt(fresh)} ${fresh===1?'nuevo':'nuevos'} · ${intTxt(returning)} ${returning===1?'recurrente':'recurrentes'}${anonymous?` · ${intTxt(anonymous)} sin identificar`:''}`;
+ return `<div class="ent-sales-dashboard ent-sales-bento">
+  <div class="ent-sales-kpis">
+   <div class="ent-sales-card ent-sales-kpi is-feature"><span>Facturado</span><strong>${signedMoney(t.invoiced)}</strong><div class="ent-sales-pills"><span>${esc(periodName())}</span></div></div>
+   <div class="ent-sales-card ent-sales-kpi"><span>Cobrado</span><strong>${signedMoney(t.collected)}</strong><small>${share===null?'Sin facturación en el período':share+' % de lo facturado'}</small></div>
+   <div class="ent-sales-card ent-sales-kpi"><span>Ventas</span><strong>${intTxt(t.count)}</strong><small>Ticket promedio ${ticket}</small></div>
+   <div class="ent-sales-card ent-sales-kpi"><span>Clientes</span><strong>${intTxt(buyers.size)}</strong><small>${buyersTxt}</small></div>
+  </div>
   <div class="ent-sales-grid">
    ${section('Evolución de ventas',salesTrend(r,inRange,payments),{id:'ent-sales-trend'})}
    ${section('Cobros por medio',channels,{id:'ent-sales-payments'})}
-   ${section('Clientes',customerMix,{id:'ent-sales-buyers'})}
-   ${section('Ticket promedio',`<strong class="ent-sales-ticket">${ticket}</strong><p class="ent-muted">Facturado por venta</p>`,{id:'ent-sales-ticket'})}
-   ${section('Productos más vendidos',ranking||empty('Sin productos vendidos en el período.'),{id:'ent-sales-products',aside:top.length?'<span class="ent-muted">Por importe</span>':''})}
+   ${section('Productos más vendidos',ranking||empty('Sin productos vendidos en el período.'),{id:'ent-sales-products',aside:top.length?'<span class="ent-muted">Por importe · top '+top.length+'</span>':''})}
   </div>
  </div>`;
 }
