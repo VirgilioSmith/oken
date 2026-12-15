@@ -431,4 +431,7 @@ doc.addEventListener('click',hideTip);
 
 window.OkenNav=Object.freeze({version:NAV_VERSION,routes:ROUTES,contexts:CONTEXTS,contextOf,render,setTheme,setAccent,icon:svg});
 render();
+/* La base local puede abrir antes de que todos los módulos terminen de cargar; esa primera pintura usa renderizadores
+   provisionales (p. ej. el Resumen de empresa aún vacío). Una única repintada con los definitivos lo evita. */
+try{const app=globalThis.render;if(typeof app==='function'&&typeof state!=='undefined'&&state)app()}catch(e){console.error(e)}
 })();

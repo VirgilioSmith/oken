@@ -721,3 +721,44 @@
  § .section .pg-tw table:not(.q-keep):not(#q){font-size:13.5px}
  § #view-chora .home:not(:has(>.home-demo)):not(#q){grid-template-areas:"head head" "net trend" "inc trend" "out trend" "tbl tbl" "line att" "guide guide"}
 }
+
+/* ── 24 · Agenda legible (Öken 22.10): calendario alto, texto de 12–14 px y dos eventos por día ── */
+§ .pg-ag .pg-cal:not(#q){display:flex;flex-direction:column;padding:0;overflow:hidden}
+§ .pg-ag .pg-cal .eb5-calendar:not(#q){flex:1;display:flex;flex-direction:column;min-height:0}
+§ .pg-ag .pg-cal .eb5-cal-grid:not(#q):not(#y){flex:1;grid-auto-rows:minmax(0,1fr)}
+§ .pg-ag .pg-aggrid:not(#q):not(#y){align-items:stretch}
+§ .pg-ag .pg-agside:not(#q):not(#y){position:static;align-content:start}
+§ .pg-ag .eb5-cal-weekdays:not(#q){background:var(--d-subtle)!important}
+§ .pg-ag .eb5-cal-weekdays span:not(#q):not(#y){padding:12px 4px!important;font:600 12.5px/1 var(--d-font)!important;letter-spacing:.04em;color:var(--d-muted)!important}
+§ .pg-ag .eb5-cal-day:not(#q):not(#y):not(.is-week){min-height:clamp(136px,calc((100vh - 340px) / 6),170px)!important;padding:10px 10px 8px!important;gap:6px!important}
+§ .pg-ag .eb5-cal-day.is-week:not(#q):not(#y){min-height:clamp(260px,calc(100vh - 360px),520px)!important;padding:12px!important;gap:8px!important}
+§ .pg-ag .eb5-day-number:not(#q){display:flex;align-items:center;justify-content:space-between;gap:6px}
+§ .pg-ag .eb5-day-number span:not(#q):not(#y){display:grid;place-items:center;height:28px!important;min-width:28px!important;padding:0 6px;border-radius:50%!important;font:600 14px/1 var(--d-font)!important;font-variant-numeric:tabular-nums}
+§ .pg-ag .eb5-day-number b:not(#q):not(#y){display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:var(--q-pill);background:var(--q-acc-12)!important;color:var(--d-text)!important;font:600 12px/1 var(--d-font)!important}
+§ .pg-ag .eb5-day-events:not(#q){display:grid;gap:4px;min-width:0}
+§ .pg-ag .eb5-cal-day:not(.is-week) .eb5-day-events .eb5-cal-pill:nth-child(n+2):not(#q):not(#y){display:-webkit-box!important}
+§ .pg-ag .eb5-cal-day:not(.is-week) .eb5-day-events .eb5-cal-pill:nth-child(n+3):not(#q):not(#y){display:none!important}
+§ .pg-ag .eb5-cal-pill:not(#q):not(#y){display:flex;align-items:center;min-width:0;padding:0 8px!important;border:solid transparent!important;border-width:4px 0!important;background-clip:border-box;border-radius:8px!important;font:500 12.5px/1.25 var(--d-font)!important;white-space:normal;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+§ .pg-ag .eb5-cal-pill.done:not(#q):not(#y){text-decoration:none!important;opacity:.7!important}
+§ .pg-ag .eb5-cal-pill.done:not(#q):not(#y) i{display:none}
+§ .pg-ag .eb5-cal-more:not(#q):not(#y){font:500 12px/1.2 var(--d-font)!important}
+§ .pg-ag .eb5-ag-legend:not(#q):not(#y){padding:14px 20px!important;gap:20px!important;font:500 13px/1 var(--d-font)!important;color:var(--d-text-2)!important}
+§ .pg-ag .eb5-ag-legend i:not(#q){width:10px;height:10px}
+/* Lista de la derecha */
+§ .pg-ag .eb6-agline:not(#q):not(#y){gap:12px;padding:12px 10px}
+§ .pg-ag .eb6-agline-time:not(#q):not(#y){font:600 14px/1.2 var(--d-font)!important;font-variant-numeric:tabular-nums}
+§ .pg-ag .eb6-agline-main strong:not(#q):not(#y){font:600 14.5px/1.3 var(--d-font)!important}
+§ .pg-ag .eb6-agline-main small:not(#q):not(#y){display:block;margin-top:2px;font:400 13px/1.35 var(--d-font)!important;color:var(--d-muted)!important}
+§ .pg-ag .eb6-ag-address:not(#q):not(#y){font:400 13px/1.35 var(--d-font)!important}
+§ .pg-ag .pg-qitem>small:not(#q):not(#y){display:block;margin:10px 0 2px;font:600 12.5px/1.2 var(--d-font)!important;color:var(--d-muted)}
+§ .pg-ag .pg-qitem>small.is-late:not(#q):not(#y){color:var(--d-danger)}
+§ .pg-ag .eb5-mini-action:not(#q):not(#y){width:36px;height:36px;font-size:15px}
+§ .pg-ag .pg-card-h p:not(#q){font-size:13px}
+§ .pg-ag .pg-foot:not(#q){font:400 13px/1.5 var(--d-font);color:var(--d-muted)}
+/* Despachos: cada columna tiene alto máximo y se desplaza por dentro (la de «Entregada» acumula toda la historia). */
+§ .pg-ag .eb5-ag-kanban:not(#q):not(#y){grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px;overflow:visible;align-items:start}
+§ .pg-ag .eb5-ag-kanban>section:not(#q):not(#y){display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 300px);min-height:560px;min-width:0;overflow:auto;padding:14px;border:0;border-radius:var(--q-r-sm);background:var(--d-subtle)}
+§ .pg-ag .eb5-kan-head:not(#q):not(#y){position:sticky;top:-14px;z-index:1;margin:-14px -14px 4px;padding:14px;background:var(--d-subtle);font:600 14px/1.2 var(--d-font)}
+§ .pg-ag .eb5-kan-head span:not(#q):not(#y){padding:3px 10px;border-radius:var(--q-pill);background:var(--q-acc-12);color:var(--d-text);font:600 12.5px/1.2 var(--d-font)}
+§ .pg-ag .eb5-ag-kanban section>p:not(#q):not(#y){font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+§ .pg-ag .eb5-ag-kanban .eb5-event:not(#q):not(#y){margin:0}
