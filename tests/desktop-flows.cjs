@@ -50,30 +50,74 @@ async function run() {
       }
     });
 
-    await check('Recorrido grupo → empresas → mercado → macronicho → nicho → producto con ruta de navegación', async () => {
+    await check('Recorrido grupo → empresas → arquitectura → macronicho → nicho → producto con ruta de navegación', async () => {
       await p.evaluate(() => go('chora'));
       await p.locator('#sidebar [data-on-route="empresas"]').click(); await p.waitForFunction(() => view === 'empresas');
       assert.ok(await p.locator('#view-empresas table tbody tr').count() >= 8, 'Directorio de empresas');
-      await p.locator('#sidebar [data-on-route="mercado"]').click(); await p.waitForFunction(() => view === 'mercado');
-      await p.locator('#view-mercado [data-chora="drill"][data-level="macro"]').first().click(); await p.waitForFunction(() => view === 'macronicho');
+      await p.locator('#sidebar [data-on-route="arquitectura"]').click(); await p.waitForFunction(() => view === 'arquitectura');
+      await p.locator('#view-arquitectura .oken-org [data-chora="drill"][data-level="macro"]').first().click(); await p.waitForFunction(() => view === 'macronicho');
       assert.ok(await p.locator('#view-macronicho .gx-crumbs').count() === 1, 'Ruta en macronicho');
       await p.locator('#view-macronicho [data-chora="drill"][data-level="niche"]').first().click(); await p.waitForFunction(() => view === 'nicho');
       const crumbs = await p.locator('#view-nicho .gx-crumbs li').allInnerTexts();
-      assert.ok(crumbs.length >= 3, 'Ruta Mercado › Macronicho › Nicho: ' + crumbs);
+      assert.ok(crumbs.length >= 3, 'Ruta Arquitectura › Macronicho › Nicho: ' + crumbs);
       await p.locator('#view-nicho [data-chora="drill"][data-level="portfolio"]').first().click(); await p.waitForFunction(() => view === 'producto');
       assert.ok(await p.locator('#view-producto .gx-crumbs').count() === 1, 'Ruta en producto');
       const first = p.locator('#view-producto .gx-crumbs .gx-crumb').first(); await first.click();
-      await p.waitForFunction(() => view === 'mercado');
+      await p.waitForFunction(() => view === 'arquitectura');
     });
 
-    await check('Visión global resume ingresos, egresos y resultado neto; Experiencia y Validación muestran contenido', async () => {
+    await check('Balance de grupo, navegación y Experiencia dentro de Arquitectura', async () => {
       await p.evaluate(() => go('chora'));
-      const txt = await p.locator('#view-chora').innerText();
-      for (const k of ['Ingresos', 'Egresos']) assert.ok(txt.includes(k), k);
-      assert.ok(/Neto|Resultado neto/.test(txt), 'Resultado neto');
-      await p.evaluate(() => go('experiencia')); assert.ok(await p.locator('#view-experiencia .gx-journey').count() === 1, 'Recorrido del cliente');
-      await p.evaluate(() => go('validacion')); assert.ok((await p.locator('#view-validacion').innerText()).length > 50);
-      await p.evaluate(() => go('arquitectura')); assert.ok(await p.locator('#view-arquitectura table').count() >= 1, 'Relaciones');
+      assert.deepEqual(await p.locator('#sidebar .on-nav [data-on-route]').evaluateAll(items=>items.map(el=>el.dataset.onRoute)),
+        ['chora','empresas','arquitectura','inteligencia']);
+      const table=p.locator('.home-co-table');
+      assert.deepEqual(await table.locator('tbody th').allInnerTexts(),['Ingresos','Egresos','Neto','Activos','Pasivos','Participación']);
+      const cutoff=await p.evaluate(() => dateRange('prev').end);
+      const checkBalance=await p.evaluate(to=>{
+        const F=OkenFinance;
+        const data={finanzasCorp:[
+          {tipo:'aporte',fecha:to,monto:800},
+          {tipo:'prestamo',fecha:to,monto:200},
+          {tipo:'prestamo',fecha:today(),monto:450}
+        ]};
+        const b=OkenAnalytics.groupBalances([{id:'test',data}],{intercompany:[]},to);
+        const stored=F.balanceFrom(F.sums(F.companyLedger(data,{id:'test'},{asOf:today()}).entries,{to}));
+        return [b.total.totalAssets,b.total.totalLiabilities,stored.totalAssets,stored.totalLiabilities];
+      },cutoff);
+      assert.deepEqual(checkBalance,[100000,20000,100000,20000]);
+      await p.evaluate(() => go('arquitectura'));
+      const arch=p.locator('#view-arquitectura');
+      assert.equal(await arch.locator('.gx-journey li').count(),5);
+      assert.deepEqual(await arch.locator('.gx-journey strong').allInnerTexts(),
+        ['Cliente objetivo','Necesidad','Emoción','Propuesta de valor','Sostenibilidad']);
+      await arch.locator('[data-gx-switch="exp"]').selectOption(companies[1].id);
+      assert.match(await arch.locator('.gx-journey').getAttribute('aria-label'),new RegExp(companies[1].name));
+      for (const old of ['mercado','experiencia','validacion']) {
+        await p.evaluate(id=>go(id),old);
+        assert.equal(await p.evaluate(()=>view),'arquitectura');
+      }
+    });
+
+    await check('Estrategia editable y aislada por empresa', async () => {
+      await p.evaluate(()=>go('empresas'));
+      await p.getByRole('button',{name:'Abrir SSS Tactical',exact:true}).click();
+      await p.waitForFunction(()=>view==='dashboard'&&choraActive.id==='base');
+      assert.deepEqual(await p.locator('.ent-matrix dt').allInnerTexts(),['Eliminar','Reducir','Incrementar','Crear']);
+      await p.getByRole('button',{name:'Editar estrategia'}).click();
+      const dialog=p.locator('#chora-dialog');
+      await dialog.locator('[name="ocean"]').selectOption('blue');
+      await dialog.locator('[name="create"]').fill('Servicio personalizado para clubes');
+      await dialog.locator('[name="promise"]').fill('Gorras a la medida para equipos');
+      await dialog.getByRole('button',{name:'Guardar'}).click();
+      await p.reload();
+      await p.waitForFunction(()=>view==='dashboard'&&document.querySelector('.ent-matrix'));
+      assert.match(await p.locator('#view-dashboard .ent-split').innerText(),/Océano azul/);
+      assert.match(await p.locator('.ent-matrix').innerText(),/Servicio personalizado para clubes/);
+      await p.evaluate(()=>go('arquitectura'));
+      await p.locator('#view-arquitectura [data-gx-switch="exp"]').selectOption('base');
+      assert.match(await p.locator('.gx-journey').innerText(),/Gorras a la medida para equipos/);
+      const companiesAfter=await p.evaluate(()=>choraRead().companies.filter(c=>c.strategy).map(c=>c.id));
+      assert.deepEqual(companiesAfter,['base']);
     });
 
     // Bancos en la primera empresa de la demostración.
@@ -192,7 +236,7 @@ async function run() {
       await check(`Anchura ${w}: rutas de grupo y empresa sin desbordes`, async () => {
         await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(150);
         const bad = [];
-        for (const r of ['bancos', 'dashboard', 'ventas', 'inventario', 'finanzas', 'chora', 'empresas', 'arquitectura', 'mercado', 'macronicho', 'nicho', 'producto', 'experiencia', 'validacion', 'inteligencia']) {
+        for (const r of ['bancos', 'dashboard', 'ventas', 'inventario', 'finanzas', 'chora', 'empresas', 'arquitectura', 'macronicho', 'nicho', 'producto', 'inteligencia']) {
           await p.evaluate(id => go(id), r); await p.waitForTimeout(120);
           const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, err: (document.querySelector('.section.active')?.innerText || '').includes('Error de visualización') }));
           if (m.sw > m.cw + 1 || m.err) bad.push(r + ' ' + JSON.stringify(m));

@@ -49,6 +49,16 @@ function linksOf(cos,r){
  for(const l of r.intercompany||[])if(!out.some(x=>x.seller===l.seller&&x.clienteId===l.clienteId))out.push({...l,source:'registro'});
  return out;
 }
+/* Saldos individuales y consolidados al corte para Visión global. */
+function groupBalances(companies,registry,to){
+ if(!companies.length)return null;
+ const book=F.consolidate(companies,linksOf(companies,registry),{asOf:asOfDate()});
+ const balance=entries=>F.balanceFrom(F.sums(entries,{to}));
+ return {
+  total:balance(book.entries),
+  companies:new Map([...book.books].map(([id,company])=>[id,balance(company.entries)]))
+ };
+}
 const asOfDate=()=>{try{return today()}catch(_){const d=new Date();return d.toISOString().slice(0,10)}};
 function build(rows){
  const r=reg(),asOf=asOfDate(),sel=scopeCompanies(rows,r);
@@ -521,5 +531,5 @@ if(typeof change==='function'){
 /* Los gráficos se redibujan al cambiar el ancho (rotación, panel lateral). */
 let rzT=0,lastW=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const w=CW();if(Math.abs(w-lastW)>40&&doc.querySelector('#view-inteligencia.active .ax-page')){lastW=w;rerender()}},200)});
 
-window.OkenAnalytics=Object.freeze({render,financeTools,build:rows=>build(rows),state:S,sections:SECTIONS.map(x=>x[0]),risks,insights,forecast,ledgerFingerprint,reset(){MODEL=null}});
+window.OkenAnalytics=Object.freeze({render,financeTools,build:rows=>build(rows),groupBalances,state:S,sections:SECTIONS.map(x=>x[0]),risks,insights,forecast,ledgerFingerprint,reset(){MODEL=null}});
 })();
