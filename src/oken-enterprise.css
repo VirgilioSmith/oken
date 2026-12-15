@@ -252,3 +252,83 @@
 
 § .chora-section .st :is(.st-edit,.st-sub,.st-co,.st-add .ch-button,.st-emp-edit){min-height:44px!important;min-width:44px}
 § .chora-section .st-subs,.chora-section .st-cos{gap:8px}
+
+/* Panel de ventas */
+§ .ent-sales-dashboard{--sales-invoiced:#326fe4;--sales-collected:#098779;display:grid;gap:16px}
+§ .ent-sales-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+§ .ent-sales-card,§ .ent-sales-grid>.ent-section{min-width:0;padding:18px;border:1px solid var(--d-border);border-radius:17px;background:var(--d-surface)}
+§ .ent-sales-kpi{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;color:var(--d-text-2)}
+§ .ent-sales-kpi strong,§ .ent-sales-ticket{font:680 clamp(20px,2.1vw,34px)/1.15 var(--d-font);color:var(--d-text);letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+§ .ent-sales-kpi strong{grid-column:1/-1}
+§ .ent-sales-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--d-subtle);color:var(--d-accent)}
+§ .ent-sales-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
+§ #ent-sales-trend{grid-column:span 8}
+§ #ent-sales-payments{grid-column:span 4}
+§ #ent-sales-buyers,§ #ent-sales-ticket{grid-column:span 3}
+§ #ent-sales-products{grid-column:span 6}
+§ .ent-sales-chart{display:block;width:100%;height:auto;min-height:155px;overflow:visible}
+§ .ent-sales-chart text{fill:var(--d-muted);font:500 12px var(--d-font)}
+§ .ent-sales-chart line{stroke:var(--d-border);stroke-dasharray:3 5}
+§ .sales-series-invoiced{--series:var(--sales-invoiced)}
+§ .sales-series-collected{--series:var(--sales-collected)}
+§ .sales-area{fill:var(--series);opacity:.1}
+§ .sales-line{fill:none;stroke:var(--series);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+§ .sales-series-collected .sales-line{stroke-dasharray:5 3}
+§ .ent-sales-chart circle{fill:var(--series);stroke:var(--d-surface);stroke-width:1}
+§ .ent-sales-legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--d-text-2)}
+§ .ent-sales-legend span::before{content:"";display:inline-block;width:12px;margin-right:6px;vertical-align:middle;border-top:3px solid var(--series)}
+§ .ent-sales-legend .sales-series-collected::before{border-top-style:dashed}
+§ .ent-sales-legend small{margin-left:auto;color:var(--d-muted)}
+§ .ent-sales-data summary{width:fit-content;color:var(--d-text-2);cursor:pointer;font-size:12px}
+§ .ent-sales-data[open] summary{margin-bottom:8px}
+§ .ent-sales-methods{list-style:none;display:grid;gap:14px;margin:4px 0 0;padding:0}
+§ .ent-sales-methods li>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;color:var(--d-text-2)}
+§ .ent-sales-methods li strong{color:var(--d-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+§ .ent-sales-track{margin-top:5px;height:6px;border-radius:4px;background:var(--d-subtle);overflow:hidden}
+§ .ent-sales-track i{display:block;height:100%;background:var(--sales-collected)}
+§ .ent-sales-track .is-negative{background:var(--d-danger,#ad405d)}
+§ .ent-sales-mix{height:12px;border-radius:6px;background:linear-gradient(to right,var(--sales-invoiced) var(--new),var(--sales-collected) var(--new))}
+§ .ent-sales-buyers{margin:0;display:grid;gap:8px}
+§ .ent-sales-buyers div{display:flex;justify-content:space-between;gap:6px;color:var(--d-text-2);font-size:13px}
+§ .ent-sales-buyers dd{margin:0;font-weight:700;color:var(--d-text)}
+§ .ent-sales-grid .ent-muted{margin:0;font-size:12px}
+§ .ent-sales-dashboard .ent-table :is(th,td){padding-inline:7px}
+@media(max-width:1100px){
+ § #ent-sales-buyers,§ #ent-sales-ticket{grid-column:span 6}
+ § #ent-sales-products{grid-column:span 12}
+}
+@media(max-width:780px){
+ § .ent-sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ § #ent-sales-trend,§ #ent-sales-payments{grid-column:span 12}
+}
+@media(max-width:430px){
+ § .ent-sales-card,§ .ent-sales-grid>.ent-section{padding:12px}
+ § .ent-sales-icon{width:25px;height:25px}
+ § .ent-sales-grid,§ .ent-sales-kpis{gap:9px}
+}
+
+/* Organigrama horizontal */
+§ .oken-org-viewport{--org-step:25px;--org-line:var(--d-border-strong);max-height:670px;overflow:auto;padding:15px 12px 20px;scrollbar-width:thin;border:1px solid var(--d-border);border-radius:15px;background:var(--d-subtle)}
+§ .oken-org,§ .oken-org-children{list-style:none;margin:0;padding:0}
+§ .oken-org{width:max-content;min-width:100%}
+§ .oken-org-branch{display:flex;align-items:center;position:relative}
+§ .oken-org-children{position:relative;display:grid;margin-left:var(--org-step);padding-left:var(--org-step)}
+§ .oken-org-children::before{content:"";position:absolute;top:50%;left:calc(-1 * var(--org-step));width:var(--org-step);border-top:1px solid var(--org-line)}
+§ .oken-org-children>.oken-org-branch{padding:6px 0}
+§ .oken-org-children>.oken-org-branch::before,§ .oken-org-children>.oken-org-branch::after{content:"";position:absolute;left:calc(-1 * var(--org-step));width:var(--org-step);pointer-events:none}
+§ .oken-org-children>.oken-org-branch::before{top:0;bottom:50%;border-left:1px solid var(--org-line);border-bottom:1px solid var(--org-line)}
+§ .oken-org-children>.oken-org-branch::after{top:50%;bottom:0;border-left:1px solid var(--org-line)}
+§ .oken-org-children>.oken-org-branch:first-child::before{border-left:0}
+§ .oken-org-children>.oken-org-branch:last-child::after{border-left:0}
+§ .oken-org-card{width:176px;min-height:66px;flex:none;display:flex;align-items:center;gap:8px;text-align:left;padding:9px 10px;border:1px solid var(--d-border);border-radius:12px;background:var(--d-surface);color:var(--d-text)}
+§ .oken-org .oken-org-group>.oken-org-card{border-color:var(--d-accent)}
+§ .oken-org button.oken-org-card:hover{border-color:var(--d-accent);color:var(--d-accent)}
+§ .oken-org-viewport:focus-visible,§ .oken-org-card:focus-visible,§ .ent-sales-data summary:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+§ .oken-org-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--d-subtle);color:var(--d-accent)}
+§ .oken-org-label{display:grid;min-width:0;gap:3px;font-size:12px;line-height:1.22}
+§ .oken-org-label strong{font-size:13px;overflow-wrap:anywhere}
+§ .oken-org-label :is(small,span){color:var(--d-text-2);font-size:11px;overflow-wrap:anywhere}
+@media(max-width:780px){
+ § .oken-org-viewport{--org-step:13px;max-height:580px}
+ § .oken-org-card{width:146px}
+}
