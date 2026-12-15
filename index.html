@@ -4609,25 +4609,17 @@ html{min-width:1024px}
 </style>
 <style id="oken-banks-css">
 /* ===================================================================
-   Öken 21 · Bancos (escritorio)
-   Rejilla: indicadores arriba; Mis bancos | Productos + Evolución | Beneficios y Consumo.
+   Öken 22.7 · Bancos (escritorio)
+   Fondo e indicadores arriba; billetera «Mis bancos»; productos en tarjetas + Evolución | Beneficios y Consumo.
    Series del gráfico validadas (paleta categórica de referencia, 3 primeras posiciones):
    claro #257de0 / #f47230 / #00b894 · oscuro #338ced / #e76624 / #00a888.
    El resultado neto lleva además trazo discontinuo (codificación secundaria).
    =================================================================== */
-:root{--bk-s1:#257de0;--bk-s2:#f47230;--bk-s3:#00b894;--bk-col-l:232px;--bk-col-r:296px}
+:root{--bk-s1:#257de0;--bk-s2:#f47230;--bk-s3:#00b894;--bk-col-r:340px}
 [data-oken-theme="dark"],[data-oken-theme="black"]{--bk-s1:#338ced;--bk-s2:#e76624;--bk-s3:#00a888}
 
-:root:root body:not(#ok-x) .bk-page:not(#x){display:grid;gap:20px}
+:root:root body:not(#ok-x) .bk-page:not(#x){display:grid;gap:var(--q-gap,16px)}
 :root:root body:not(#ok-x) .bk-page:not(#x) h2{margin:0;font:650 15px/1.3 var(--d-font);color:var(--d-text);letter-spacing:-.005em}
-
-/* ---------- Indicadores ---------- */
-:root:root body:not(#ok-x) .bk-kpis:not(#x){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
-:root:root body:not(#ok-x) .bk-kpi:not(#x){display:grid;gap:2px;margin:0;padding:14px 16px;border-radius:14px;background:var(--d-surface);box-shadow:var(--d-shadow)}
-:root:root body:not(#ok-x) .bk-kpi:not(#x) dt{font:600 12.5px/1.3 var(--d-font);color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-kpi:not(#x) dd{margin:0;font:650 22px/1.2 var(--d-font);font-variant-numeric:tabular-nums;color:var(--d-text);letter-spacing:-.01em}
-:root:root body:not(#ok-x) .bk-kpi:not(#x) .bk-kfoot{font:400 12.5px/1.35 var(--d-font);color:var(--d-muted);letter-spacing:0}
-:root:root body:not(#ok-x) .bk-kpi.is-negative:not(#x) dd:not(.bk-kfoot){color:var(--d-danger)}
 
 /* ---------- Filtro de período ---------- */
 :root:root body:not(#ok-x) .bk-range:not(#x){display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--d-subtle)}
@@ -4635,47 +4627,102 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .bk-range:not(#x) button:hover{color:var(--d-text)}
 :root:root body:not(#ok-x) .bk-range:not(#x) button[aria-checked="true"]{background:var(--d-surface);color:var(--d-accent-text);box-shadow:var(--d-shadow)}
 
-/* ---------- Rejilla de tres columnas ---------- */
-:root:root body:not(#ok-x) .bk-grid:not(#x){display:grid;grid-template-columns:var(--bk-col-l) minmax(0,1fr) var(--bk-col-r);gap:20px;align-items:start}
-:root:root body:not(#ok-x) .bk-col:not(#x),:root:root body:not(#ok-x) .bk-center:not(#x){display:grid;gap:16px;min-width:0}
-:root:root body:not(#ok-x) .bk-center:not(#x){gap:24px}
-:root:root body:not(#ok-x) .bk-products:not(#x),:root:root body:not(#ok-x) .bk-banks:not(#x),:root:root body:not(#ok-x) .bk-side:not(#x){padding:16px;border-radius:16px;background:var(--d-surface);box-shadow:var(--d-shadow)}
-:root:root body:not(#ok-x) .bk-side:not(#x){gap:24px}
-:root:root body:not(#ok-x) .bk-side:not(#x) section{display:grid;gap:10px}
+/* ---------- Indicadores: fondo destacado + flujo del período ---------- */
+:root:root body:not(#ok-x) .bk-page .bk-head:not(#x){display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:0 4px}
+:root:root body:not(#ok-x) .bk-page .bk-head h1:not(#x){margin:0}
+:root:root body:not(#ok-x) .bk-page .bk-head p:not(#x){margin:6px 0 0;font:400 15px/1.4 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .bk-kpis:not(#x){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--q-gap,16px);margin:0}
+:root:root body:not(#ok-x) .bk-kpi:not(#x){display:grid;grid-template-rows:auto 1fr auto;gap:4px;min-height:156px;margin:0;padding:22px 24px;border-radius:var(--q-r,24px);background:var(--d-surface);box-shadow:none;min-width:0}
+:root:root body:not(#ok-x) .bk-kpi:not(#x) dt{font:500 14px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .bk-kpi:not(#x) dd{margin:0;min-width:0}
+:root:root body:not(#ok-x) .bk-kpi:not(#x) dd:not(.bk-kfoot){align-self:end;font:600 clamp(19px,1.5vw,26px)/1.1 var(--d-font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--d-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:root body:not(#ok-x) .bk-kpi:not(#x) .bk-kfoot{font:400 12.5px/1.35 var(--d-font);color:var(--d-muted);letter-spacing:0}
+:root:root body:not(#ok-x) .bk-kpi.is-negative:not(#x) dd:not(.bk-kfoot){color:var(--d-danger)}
+:root:root body:not(#ok-x) .bk-kpi.is-fund:not(#x){grid-column:span 2;grid-template-rows:auto 1fr auto auto;background:var(--d-accent);color:var(--d-on-accent)}
+:root:root body:not(#ok-x) .bk-kpi.is-fund:not(#x) :is(dt,dd,.bk-kfoot){color:var(--d-on-accent)!important}
+:root:root body:not(#ok-x) .bk-kpi.is-fund:not(#x) dd:not(.bk-kfoot){font-size:clamp(30px,2.7vw,44px);letter-spacing:-.04em}
+:root:root body:not(#ok-x) .bk-kpi.is-fund:not(#x) .bk-kfoot{opacity:.88}
+:root:root body:not(#ok-x) .bk-comp:not(#x){display:grid;gap:8px;margin-top:8px!important;opacity:1!important}
+:root:root body:not(#ok-x) .bk-comp-bar:not(#x){display:flex;gap:3px;height:8px}
+:root:root body:not(#ok-x) .bk-comp-bar:not(#x) i{display:block;min-width:4px;border-radius:999px;background:color-mix(in srgb,var(--d-on-accent) 92%,transparent)}
+:root:root body:not(#ok-x) :is(.bk-comp-bar,.bk-comp-l):not(#x) i.c1{background:color-mix(in srgb,var(--d-on-accent) 62%,transparent)}
+:root:root body:not(#ok-x) :is(.bk-comp-bar,.bk-comp-l):not(#x) i.c2{background:color-mix(in srgb,var(--d-on-accent) 40%,transparent)}
+:root:root body:not(#ok-x) :is(.bk-comp-bar,.bk-comp-l):not(#x) i.c3{background:color-mix(in srgb,var(--d-on-accent) 24%,transparent)}
+:root:root body:not(#ok-x) .bk-comp-l:not(#x){display:flex;flex-wrap:wrap;gap:4px 14px;font:500 12.5px/1.3 var(--d-font)}
+:root:root body:not(#ok-x) .bk-comp-l:not(#x)>span{display:inline-flex;align-items:center;gap:6px}
+:root:root body:not(#ok-x) .bk-comp-l:not(#x) i{display:inline-block;width:8px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--d-on-accent) 92%,transparent)}
+:root:root body:not(#ok-x) .bk-kpi.is-fund .bk-comp-l:not(#x) b{font-weight:650;font-variant-numeric:tabular-nums;color:inherit!important}
 
-/* ---------- Mis bancos ---------- */
-:root:root body:not(#ok-x) .bk-bank-list:not(#x){display:grid;gap:4px;margin:0;padding:0;list-style:none}
-:root:root body:not(#ok-x) .bk-bank:not(#x){display:grid;grid-template-columns:minmax(0,1fr);gap:1px;width:100%;min-height:52px;padding:8px 10px;border:0;border-radius:10px;background:transparent;text-align:left;color:var(--d-text);cursor:pointer;font-family:var(--d-font)}
-:root:root body:not(#ok-x) .bk-bank:not(#x):hover{background:var(--d-hover)}
-:root:root body:not(#ok-x) .bk-bank[aria-pressed="true"]:not(#x){background:var(--d-accent-soft);box-shadow:inset 3px 0 0 var(--d-accent)}
-:root:root body:not(#ok-x) .bk-bank-name:not(#x){font:600 14px/1.3 var(--d-font)}
-:root:root body:not(#ok-x) .bk-bank-sub:not(#x){font:400 12px/1.3 var(--d-font);color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-bank-val:not(#x){font:600 13.5px/1.3 var(--d-font);font-variant-numeric:tabular-nums}
-:root:root body:not(#ok-x) .bk-linkbtn:not(#x){justify-self:start;min-height:32px;padding:0 6px;border:0;background:transparent;color:var(--d-accent-text);font:600 13px/1 var(--d-font);cursor:pointer;border-radius:8px}
+/* ---------- Encabezados de sección ---------- */
+:root:root body:not(#ok-x) .bk-sec-h:not(#x){display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+:root:root body:not(#ok-x) .bk-sec-h:not(#x) h2{margin:0;font:600 18px/1.3 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .bk-sec-h:not(#x) p{margin:2px 0 0;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+
+/* ---------- Billetera de bancos ---------- */
+:root:root body:not(#ok-x) .bk-wallet:not(#x){display:grid;gap:14px;padding:22px 24px;border-radius:var(--q-r,24px);background:var(--d-surface);box-shadow:none}
+:root:root body:not(#ok-x) .bk-bank-list:not(#x){display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+:root:root body:not(#ok-x) .bk-bank:not(#x){position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-areas:"m n" "m v" "s s";align-items:center;gap:2px 12px;width:100%;min-height:104px;padding:14px 16px;border:1.5px solid transparent;border-radius:var(--q-r-sm,16px);background:var(--d-subtle);text-align:left;color:var(--d-text);cursor:pointer;font-family:var(--d-font);transition:border-color .15s,background .15s}
+:root:root body:not(#ok-x) .bk-bank:not(#x):hover{border-color:var(--q-acc-30,var(--d-border))}
+:root:root body:not(#ok-x) .bk-bank[aria-pressed="true"]:not(#x){border-color:var(--d-accent);background:var(--q-acc-12,var(--d-accent-soft));box-shadow:none}
+:root:root body:not(#ok-x) .bk-bank:not(#x):focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+:root:root body:not(#ok-x) .bk-bank-mark:not(#x){grid-area:m;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--d-surface);font:650 16px/1 var(--d-font);color:var(--d-accent-text)}
+:root:root body:not(#ok-x) .bk-bank[aria-pressed="true"]:not(#x) .bk-bank-mark{background:var(--d-accent);color:var(--d-on-accent)}
+:root:root body:not(#ok-x) .bk-bank-name:not(#x){grid-area:n;align-self:end;font:600 14px/1.3 var(--d-font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) .bk-bank-val:not(#x){grid-area:v;align-self:start;font:650 17px/1.25 var(--d-font);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:root body:not(#ok-x) .bk-bank-sub:not(#x){grid-area:s;margin-top:6px;font:400 12px/1.35 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .bk-bank.is-add:not(#x){grid-template-areas:"m n" "m s" "m s";background:transparent;border:1.5px dashed var(--d-border)}
+:root:root body:not(#ok-x) .bk-bank.is-add:not(#x) .bk-bank-sub{margin-top:0}
+:root:root body:not(#ok-x) .bk-bank.is-add:not(#x):hover{border-color:var(--d-accent)}
+:root:root body:not(#ok-x) .bk-linkbtn:not(#x){justify-self:start;min-height:32px;padding:0 10px;border:0;background:transparent;color:var(--d-accent-text);font:600 13px/1 var(--d-font);cursor:pointer;border-radius:999px;white-space:nowrap}
 :root:root body:not(#ok-x) .bk-linkbtn:not(#x):hover{background:var(--d-accent-soft)}
-:root:root body:not(#ok-x) .bk-note:not(#x){display:grid;gap:4px;padding-top:12px;border-top:1px solid var(--d-border);font:400 12.5px/1.4 var(--d-font);color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-note:not(#x) strong{font-weight:600;color:var(--d-text-2)}
+:root:root body:not(#ok-x) .bk-alert:not(#x){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;border-radius:var(--q-r-sm,16px);background:var(--d-subtle);font:400 13px/1.4 var(--d-font);color:var(--d-text-2)}
+:root:root body:not(#ok-x) .bk-alert:not(#x) b{font-weight:600;color:var(--d-text)}
 
-/* ---------- Productos en filas compactas ---------- */
-:root:root body:not(#ok-x) .bk-products:not(#x){display:grid;gap:14px}
-:root:root body:not(#ok-x) .bk-group:not(#x){display:grid;gap:2px}
-:root:root body:not(#ok-x) .bk-group:not(#x) h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font:650 12.5px/1.3 var(--d-font);text-transform:uppercase;letter-spacing:.04em;color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-group:not(#x) h3 span{min-width:20px;padding:1px 7px;border-radius:999px;background:var(--d-subtle);font-size:11.5px;text-align:center;color:var(--d-text-2)}
-:root:root body:not(#ok-x) .bk-rows:not(#x){display:grid;margin:0;padding:0;list-style:none}
-:root:root body:not(#ok-x) .bk-row:not(#x){display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(3,minmax(92px,1fr));align-items:center;gap:12px;min-height:48px;padding:4px 6px;border-top:1px solid var(--d-border)}
-:root:root body:not(#ok-x) .bk-row:not(#x):first-child{border-top:0}
-:root:root body:not(#ok-x) .bk-row.is-empty:not(#x){display:block;min-height:0;padding:8px 6px;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-row-main:not(#x){display:grid;justify-items:start;gap:1px;min-height:40px;padding:4px 6px;margin-left:-6px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer;font-family:var(--d-font);min-width:0}
-:root:root body:not(#ok-x) .bk-row-main:not(#x):hover{background:var(--d-hover)}
-:root:root body:not(#ok-x) .bk-pname:not(#x){max-width:100%;font:600 14px/1.3 var(--d-font);color:var(--d-accent-text)}
-:root:root body:not(#ok-x) .bk-psub:not(#x){max-width:100%;font:400 12px/1.3 var(--d-font);color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:root:root body:not(#ok-x) .bk-cell:not(#x){display:grid;justify-items:end;gap:1px;min-width:0;text-align:right}
-:root:root body:not(#ok-x) .bk-cell:not(#x) small{font:500 11.5px/1.2 var(--d-font);color:var(--d-muted);white-space:nowrap}
-:root:root body:not(#ok-x) .bk-cell:not(#x) b{font:600 13.5px/1.25 var(--d-font);font-variant-numeric:tabular-nums;color:var(--d-text);white-space:nowrap}
-:root:root body:not(#ok-x) .bk-cell.is-negative:not(#x) b{color:var(--d-danger)}
+/* ---------- Rejilla: productos + evolución | beneficios y consumo ---------- */
+:root:root body:not(#ok-x) .bk-grid:not(#x){display:grid;grid-template-columns:minmax(0,1fr) var(--bk-col-r);gap:var(--q-gap,16px);align-items:start}
+:root:root body:not(#ok-x) .bk-col:not(#x),:root:root body:not(#ok-x) .bk-center:not(#x){display:grid;gap:var(--q-gap,16px);min-width:0}
+:root:root body:not(#ok-x) .bk-products:not(#x),:root:root body:not(#ok-x) .bk-side:not(#x){padding:22px 24px;border-radius:var(--q-r,24px);background:var(--d-surface);box-shadow:none}
+:root:root body:not(#ok-x) .bk-side:not(#x){gap:24px;position:sticky;top:calc(var(--q-top,96px) + 8px)}
+:root:root body:not(#ok-x) .bk-side:not(#x) section{display:grid;gap:10px}
+:root:root body:not(#ok-x) .bk-side:not(#x) h2{margin:0;font:600 18px/1.3 var(--d-font)}
+
+/* ---------- Productos como tarjetas ---------- */
+:root:root body:not(#ok-x) .bk-products:not(#x){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:20px 16px;align-items:start}
+:root:root body:not(#ok-x) .bk-products>.bk-sec-h:not(#x),:root:root body:not(#ok-x) .bk-group.is-wide:not(#x){grid-column:1/-1}
+:root:root body:not(#ok-x) .bk-group:not(#x){display:grid;gap:10px}
+:root:root body:not(#ok-x) .bk-group:not(#x) h3{display:flex;align-items:center;gap:8px;margin:0;font:600 14px/1.3 var(--d-font);text-transform:none;letter-spacing:0;color:var(--d-text)}
+:root:root body:not(#ok-x) .bk-group:not(#x) h3 span{min-width:22px;padding:2px 8px;border-radius:999px;background:var(--d-subtle);font:600 11.5px/1.3 var(--d-font);text-align:center;color:var(--d-text-2)}
+:root:root body:not(#ok-x) .bk-rows:not(#x){display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+:root:root body:not(#ok-x) .bk-pcard:not(#x){position:relative;display:grid;align-content:start;gap:10px;min-height:0;padding:16px 18px;border:1.5px solid transparent;border-radius:var(--q-r-sm,16px);background:var(--d-subtle);transition:border-color .15s}
+:root:root body:not(#ok-x) .bk-pcard:not(#x):hover{border-color:var(--q-acc-30,var(--d-border))}
+:root:root body:not(#ok-x) .bk-pcard:not(#x):focus-within{border-color:var(--d-accent)}
+:root:root body:not(#ok-x) .bk-row-main:not(#x){display:grid;justify-items:start;gap:2px;min-width:0;min-height:0;margin:0;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;font-family:var(--d-font)}
+:root:root body:not(#ok-x) .bk-row-main:not(#x)::after{content:"";position:absolute;inset:0;border-radius:inherit}
+:root:root body:not(#ok-x) .bk-row-main:not(#x):focus-visible{outline:none}
+:root:root body:not(#ok-x) .bk-pname:not(#x){max-width:100%;font:600 15px/1.3 var(--d-font);color:var(--d-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) .bk-psub:not(#x){max-width:100%;font:400 12.5px/1.3 var(--d-font);color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) .bk-cmain:not(#x){display:grid;gap:2px}
+:root:root body:not(#ok-x) .bk-cmain:not(#x) small{font:500 12px/1.2 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .bk-cmain:not(#x) b{font:650 24px/1.15 var(--d-font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--d-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:root body:not(#ok-x) .bk-cmain:not(#x) b.is-negative{color:var(--d-danger)}
+:root:root body:not(#ok-x) .bk-meter:not(#x){height:8px;border-radius:999px;background:color-mix(in srgb,var(--d-text) 9%,transparent);overflow:hidden}
+:root:root body:not(#ok-x) .bk-meter:not(#x) i{display:block;height:100%;border-radius:999px;background:var(--q-hatch,none),var(--q-acc-90,var(--d-accent))}
+:root:root body:not(#ok-x) .bk-meter.is-hot:not(#x) i{background:var(--d-danger)}
+:root:root body:not(#ok-x) .bk-mcap:not(#x){margin-top:-4px;font:400 12px/1.35 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .bk-io:not(#x){display:grid;gap:4px}
+:root:root body:not(#ok-x) .bk-io:not(#x) span{display:block;height:6px;border-radius:999px}
+:root:root body:not(#ok-x) .bk-io:not(#x) .in{background:var(--bk-s1)}
+:root:root body:not(#ok-x) .bk-io:not(#x) .out{background:var(--bk-s2)}
+:root:root body:not(#ok-x) .bk-pcard.is-cuenta .bk-cmeta:not(#x) dt::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:999px;background:var(--bk-s1);vertical-align:0}
+:root:root body:not(#ok-x) .bk-pcard.is-cuenta .bk-cmeta:not(#x) div+div dt::before{background:var(--bk-s2)}
+:root:root body:not(#ok-x) .bk-cmeta:not(#x){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding-top:10px;border-top:1px solid var(--d-border)}
+:root:root body:not(#ok-x) .bk-cmeta:not(#x) div{display:grid;gap:1px;min-width:0}
+:root:root body:not(#ok-x) .bk-cmeta:not(#x) dt{font:500 11.5px/1.25 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) .bk-cmeta:not(#x) dd{margin:0;font:600 13px/1.25 var(--d-font);font-variant-numeric:tabular-nums;color:var(--d-text);overflow-wrap:anywhere}
+:root:root body:not(#ok-x) .bk-row.is-empty:not(#x){display:block;grid-column:1/-1;padding:12px 16px;border-radius:var(--q-r-sm,16px);border:1.5px dashed var(--d-border);font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
 
 /* ---------- Evolución financiera: el gráfico vive en la superficie, sin caja interna ---------- */
-:root:root body:not(#ok-x) .bk-evo:not(#x){display:grid;gap:10px;padding:4px 4px 0;background:none;box-shadow:none;border:0}
+:root:root body:not(#ok-x) .bk-evo:not(#x){display:grid;gap:10px;padding:22px 24px;border-radius:var(--q-r,24px);background:var(--d-surface);box-shadow:none;border:0}
 :root:root body:not(#ok-x) .bk-legend:not(#x){display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;font:500 13px/1.3 var(--d-font);color:var(--d-text-2)}
 :root:root body:not(#ok-x) .bk-legend:not(#x) li{display:inline-flex;align-items:center;gap:6px}
 :root:root body:not(#ok-x) .bk-legend:not(#x) b{font-weight:650;color:var(--d-text);font-variant-numeric:tabular-nums}
@@ -4735,8 +4782,9 @@ html{min-width:1024px}
 .bk-drawer select.input{min-height:36px;padding:4px 8px;font-size:13px;max-width:200px}
 
 /* ---------- Anchos de escritorio ---------- */
-@media (max-width:1439px){:root{--bk-col-l:184px;--bk-col-r:244px}:root:root body:not(#ok-x) .bk-row:not(#x){grid-template-columns:minmax(112px,1fr) repeat(3,minmax(0,1fr));gap:8px}:root:root body:not(#ok-x) .bk-cell:not(#x) b{font-size:13px}:root:root body:not(#ok-x) .bk-cell:not(#x) small{white-space:normal}:root:root body:not(#ok-x) .bk-grid:not(#x){gap:16px}}
-@media (min-width:1800px){:root{--bk-col-l:260px;--bk-col-r:340px}}
+@media (max-width:1439px){:root{--bk-col-r:300px}:root:root body:not(#ok-x) .bk-kpis:not(#x){grid-template-columns:repeat(3,minmax(0,1fr))}:root:root body:not(#ok-x) .bk-kpi.is-fund:not(#x){grid-column:1/-1;min-height:0}:root:root body:not(#ok-x) .bk-rows:not(#x){grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+@media (max-width:1300px){:root{--bk-col-r:280px}:root:root body:not(#ok-x) .bk-bank-list:not(#x){grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+@media (min-width:1800px){:root{--bk-col-r:380px}}
 </style>
 <style id="oken-bento-css">
 /* ===================================================================
@@ -5375,24 +5423,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .crm-spark i:last-child:not(#q){background:var(--q-acc-90)}
 :root:root body:not(#ok-x) .crm-spark-x:not(#q){display:flex;justify-content:space-between;margin-top:4px;font:400 11.5px/1 var(--d-font);color:var(--d-muted)}
 
-/* ── 21 · Bancos en bento (Öken 22.6) · solo presentación: misma estructura y mismos datos ── */
-:root:root body:not(#ok-x) .bk-page .bk-head:not(#q):not(#x){display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:0 4px}
-:root:root body:not(#ok-x) .bk-page .bk-head h1:not(#q):not(#x){margin:0}
-:root:root body:not(#ok-x) .bk-page .bk-head p:not(#q):not(#x){margin:6px 0 0;font:400 15px/1.4 var(--d-font);color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-kpis:not(#q):not(#x){gap:var(--q-gap)}
-:root:root body:not(#ok-x) .bk-kpi:not(#q):not(#x){grid-template-rows:auto 1fr auto;min-height:148px;padding:22px 24px;border-radius:var(--q-r);box-shadow:none}
-:root:root body:not(#ok-x) .bk-kpi:not(#q):not(#x) dt{font:500 14px/1.3 var(--d-font);color:var(--d-muted)}
-:root:root body:not(#ok-x) .bk-kpi:not(#q):not(#x) dd:not(.bk-kfoot){align-self:end;color:var(--d-text);font:600 clamp(22px,1.9vw,30px)/1.1 var(--d-font);letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:root:root body:not(#ok-x) .bk-kpi:last-child:not(#q):not(#x){background:var(--d-accent);color:var(--d-on-accent)}
-:root:root body:not(#ok-x) .bk-kpi:last-child:not(#q):not(#x) :is(dt,dd,.bk-kfoot){color:var(--d-on-accent)!important}
-:root:root body:not(#ok-x) .bk-kpi:last-child:not(#q):not(#x) .bk-kfoot{opacity:.85}
-:root:root body:not(#ok-x) :is(.bk-products,.bk-banks,.bk-side):not(#q):not(#x){padding:22px;border-radius:var(--q-r);box-shadow:none}
-:root:root body:not(#ok-x) .bk-evo:not(#q):not(#x){padding:22px 24px;border-radius:var(--q-r);background:var(--d-surface)}
-:root:root body:not(#ok-x) .bk-group h3:not(#q):not(#x){text-transform:none;letter-spacing:0;font:600 14px/1.3 var(--d-font);color:var(--d-text)}
-:root:root body:not(#ok-x) .bk-group h3:not(#q):not(#x) span{margin-left:6px}
-:root:root body:not(#ok-x) .bk-grid:not(#q):not(#x){gap:var(--q-gap)}
-:root:root body:not(#ok-x) .bk-page:not(#q):not(#x){gap:var(--q-gap)}
-@media (max-width:1366px){:root:root body:not(#ok-x) .pg-crm #pg-crm-table :is(th,td):nth-child(4):not(#q){display:none}:root:root body:not(#ok-x) .bk-bank-val:not(#q):not(#x){white-space:nowrap;font-size:13.5px}}
+@media (max-width:1366px){:root:root body:not(#ok-x) .pg-crm #pg-crm-table :is(th,td):nth-child(4):not(#q){display:none}}
 :root:root body:not(#ok-x) .pg-crm #pg-crm-table td:last-child:not(#q){white-space:nowrap}
 </style>
 <script id="oken-core-js">
@@ -7319,9 +7350,9 @@ window.OkenAnalytics=Object.freeze({render,financeTools,build:rows=>build(rows),
 })();
 </script>
 <script id="oken-banks-js">
-/* Öken 21 · Bancos (escritorio)
-   Distribución fija: cuatro indicadores arriba (Ingresos, Egresos, Resultado neto, Fondo);
-   «Mis bancos» a la izquierda; Tarjetas, Cuentas, Préstamos y Certificados en el centro con
+/* Öken 22.7 · Bancos (escritorio)
+   Distribución: «Fondo» destacado con Ingresos, Egresos y Resultado neto; billetera «Mis bancos»
+   que filtra la página; Tarjetas, Cuentas, Préstamos y Certificados como tarjetas con
    «Evolución financiera» debajo; «Beneficios y retorno» y «Consumo por tipo» a la derecha.
    Datos: state.bancos (bancos y productos), state.bancoTransferencias (traspasos internos) y el
    campo opcional cuentaId de cobros (ventas[].pagos[]), gastos (egresos[]) y movimientos de capital
@@ -7442,45 +7473,59 @@ function compute(){
  return{r,rows,prods,ids,ingresos,egresos,neto:ingresos-egresos,fund,internal,series,consumo,benefits:{interestEarned,interestPaid,cashback,yieldEst},unassigned,opIn,opOut};
 }
 
-/* ───────── Vista ───────── */
+/* ───────── Vista (Öken 22.7) ─────────
+   Billetera de bancos arriba, indicadores con el fondo destacado, productos como tarjetas que dicen
+   lo importante de cada tipo (uso del límite, entradas y salidas, avance del préstamo, vencimiento)
+   y, a la derecha, beneficios y consumo. Mismos cálculos de compute(): aquí solo se presentan. */
 const btn=(label,attrs,cls='')=>`<button type="button" class="gx-btn ${cls}" ${attrs}>${label}</button>`;
+const fundOfProducts=(list,M)=>list.filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').reduce((a,p)=>a+balance(p,M.r.end,M.rows),0);
+const plural=(n,one,many)=>intTxt(n)+' '+(n===1?one:many);
+const pctOf=(a,b)=>b>0?Math.round(100*a/b):null;
 function kpis(M){
  const scopeName=bankSel==='all'?'Todos los bancos':(banks().find(b=>b.id===bankSel)?.nombre||'');
- const tile=(k,c,foot,tone='')=>`<div class="bk-kpi ${tone}"><dt>${k}</dt><dd>${money(c)}</dd><dd class="bk-kfoot">${foot}</dd></div>`;
+ const parts=M.prods.filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').map(p=>({p,c:balance(p,M.r.end,M.rows)})).filter(x=>x.c>0).sort((a,b)=>b.c-a.c);
+ const tot=parts.reduce((a,x)=>a+x.c,0);
+ const comp=tot>0?`<dd class="bk-kfoot bk-comp"><span class="bk-comp-bar" aria-hidden="true">${parts.map((x,i)=>`<i class="c${Math.min(i,3)}" style="flex:${x.c}"></i>`).join('')}</span><span class="bk-comp-l">${parts.slice(0,4).map((x,i)=>`<span><i class="c${Math.min(i,3)}" aria-hidden="true"></i>${esc(x.p.nombre)}${bankSel==='all'?' · '+esc(x.p.banco):''}<b>${pctOf(x.c,tot)} %</b></span>`).join('')}</span></dd>`:'';
+ const tile=(k,c,foot,tone='',extra='')=>`<div class="bk-kpi ${tone}"><dt>${k}</dt><dd>${money(c)}</dd><dd class="bk-kfoot">${foot}</dd>${extra}</div>`;
+ const ratio=pctOf(M.egresos,M.ingresos);
  return `<dl class="bk-kpis" aria-label="Indicadores · ${esc(scopeName)} · ${esc(RANGES.find(x=>x[0]===rangeSel)[1])}">
-  ${tile('Ingresos',M.ingresos,intTxt(M.opIn.length)+' cobros')}
-  ${tile('Egresos',M.egresos,intTxt(M.opOut.length)+' gastos')}
+  ${tile('Fondo',M.fund,'Saldo de cuentas y certificados al '+esc(dateTxt(M.r.end)),'is-fund',comp)}
+  ${tile('Ingresos',M.ingresos,plural(M.opIn.length,'cobro','cobros')+' asignados a cuentas')}
+  ${tile('Egresos',M.egresos,plural(M.opOut.length,'gasto','gastos')+(ratio!==null?' · '+ratio+' % de los ingresos':''))}
   ${tile('Resultado neto',M.neto,'Ingresos − egresos',M.neto<0?'is-negative':'')}
-  ${tile('Fondo',M.fund,'Saldo de cuentas y certificados')}
  </dl>`;
 }
 function bankList(M){
- const rows=M.rows;const fundOf=b=>(b.productos||[]).filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').reduce((a,p)=>a+balance(p,M.r.end,rows),0);
- const total=allProducts().filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').reduce((a,p)=>a+balance(p,M.r.end,rows),0);
- const item=(id,name,sub,val)=>`<li><button type="button" class="bk-bank" data-bk-bank="${esc(id)}" aria-pressed="${bankSel===id}"><span class="bk-bank-name">${esc(name)}</span><span class="bk-bank-val">${money(val)}</span><span class="bk-bank-sub">${esc(sub)} · fondo</span></button></li>`;
+ const rows=M.rows;
+ const types=list=>ORDER.map(t=>{const k=list.filter(p=>p.tipo===t).length;return k?plural(k,TYPES[t].one.toLowerCase(),TYPES[t].label.toLowerCase()):''}).filter(Boolean).join(' · ')||'Sin productos';
+ const all=allProducts(),total=fundOfProducts(all,M);
+ const card=(id,name,sub,val,mark)=>`<li><button type="button" class="bk-bank" data-bk-bank="${esc(id)}" aria-pressed="${bankSel===id}"><span class="bk-bank-mark" aria-hidden="true">${mark}</span><span class="bk-bank-name">${esc(name)}</span><span class="bk-bank-val">${money(val)}</span><span class="bk-bank-sub">${esc(sub)}</span></button></li>`;
  const ua=M.unassigned.cobros.length+M.unassigned.gastos.length;
- return `<section class="bk-col bk-banks" aria-labelledby="bk-banks-h"><div class="gx-sh"><h2 id="bk-banks-h">Mis bancos</h2>${btn(ICO('plus')+'<span>Banco</span>','data-bk="bank-new" aria-label="Añadir banco"')}</div>
-  <ul class="bk-bank-list">${item('all','Todos los bancos',intTxt(banks().length)+' bancos',total)}${banks().map(b=>item(b.id,b.nombre,intTxt((b.productos||[]).length)+' productos',fundOf(b))).join('')}</ul>
-  ${bankSel!=='all'?`<button type="button" class="bk-linkbtn" data-bk="bank-edit" data-id="${esc(bankSel)}">Editar banco</button>`:''}
-  <div class="bk-note"><strong>Sin cuenta asignada</strong><span>${intTxt(M.unassigned.cobros.length)} cobros y ${intTxt(M.unassigned.gastos.length)} gastos del período (efectivo u otros medios). No entran en Bancos.</span>${ua?`<button type="button" class="bk-linkbtn" data-bk="unassigned">Revisar y asignar</button>`:''}</div>
+ const sel=banks().find(b=>b.id===bankSel);
+ return `<section class="bk-banks bk-wallet" aria-labelledby="bk-banks-h"><div class="bk-sec-h"><div><h2 id="bk-banks-h">Mis bancos</h2><p>Fondo de cada banco al ${esc(dateTxt(M.r.end))} · elige uno para filtrar toda la página</p></div>${sel?`<button type="button" class="bk-linkbtn" data-bk="bank-edit" data-id="${esc(sel.id)}">Editar ${esc(sel.nombre)}</button>`:''}</div>
+  <ul class="bk-bank-list">${card('all','Todos los bancos',plural(banks().length,'banco','bancos')+' · '+plural(all.length,'producto','productos'),total,'∑')}${banks().map(b=>card(b.id,b.nombre,types(b.productos||[]),fundOfProducts((b.productos||[]).map(p=>({...p,bancoId:b.id,banco:b.nombre})),M),esc(String(b.nombre||'?').trim().charAt(0).toUpperCase()))).join('')}<li><button type="button" class="bk-bank is-add" data-bk="bank-new" aria-label="Añadir banco"><span class="bk-bank-mark" aria-hidden="true">＋</span><span class="bk-bank-name">Añadir banco</span><span class="bk-bank-sub">Cuentas, tarjetas, préstamos y certificados</span></button></li></ul>
+  ${ua?`<div class="bk-alert" role="note"><span><b>${plural(M.unassigned.cobros.length,'cobro','cobros')} y ${plural(M.unassigned.gastos.length,'gasto','gastos')}</b> del período no tienen cuenta (efectivo u otros medios) y no entran en Bancos.</span><button type="button" class="bk-linkbtn" data-bk="unassigned">Revisar y asignar</button></div>`:''}
  </section>`;
 }
 function productRows(M){
  const rows=M.rows,r=M.r,showBank=bankSel==='all';
  const flow=(p,src)=>M.rows.filter(x=>x.src===src&&x.cuenta===p.id&&within(r,x.fecha)).reduce((a,x)=>a+x.c,0);
- const line=(p,cells)=>`<li class="bk-row"><button type="button" class="bk-row-main" data-bk="open" data-id="${esc(p.id)}" title="Ver movimientos"><span class="bk-pname">${esc(p.nombre)}</span><span class="bk-psub">${esc([showBank?p.banco:'',p.numero?'•••• '+String(p.numero).slice(-4):''].filter(Boolean).join(' · '))}</span></button>${cells.map(([k,v,cls])=>`<span class="bk-cell ${cls||''}"><small>${k}</small><b>${v}</b></span>`).join('')}</li>`;
+ const meter=(v,label,tone='')=>`<div class="bk-meter ${tone}" role="img" aria-label="${esc(label)}"><i style="width:${Math.max(v>0?2:0,Math.min(100,v))}%"></i></div>`;
+ const card=(p,[k,v,cls],extra,meta)=>`<li class="bk-row bk-pcard is-${p.tipo}"><button type="button" class="bk-row-main" data-bk="open" data-id="${esc(p.id)}" title="Ver movimientos"><span class="bk-pname">${esc(p.nombre)}</span><span class="bk-psub">${esc([showBank?p.banco:'',p.numero?'•••• '+String(p.numero).slice(-4):''].filter(Boolean).join(' · ')||TYPES[p.tipo].one)}</span></button><div class="bk-cmain"><small>${k}</small><b class="${cls||''}">${v}</b></div>${extra}<dl class="bk-cmeta">${meta.map(([a,b,c])=>`<div><dt>${a}</dt><dd class="${c||''}">${b}</dd></div>`).join('')}</dl></li>`;
+ const days=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);
  const groups=ORDER.map(t=>{
   const list=M.prods.filter(p=>p.tipo===t);
   const body=list.length?list.map(p=>{
    const bal=balance(p,r.end,rows);
-   if(t==='tarjeta'){const lim=C(p.limite);return line(p,[['Deuda',money(bal),bal>0?'is-due':''],['Disponible',lim?money(lim-bal):'—'],['Consumo del período',money(flow(p,'gasto'))]])}
-   if(t==='cuenta')return line(p,[['Saldo',money(bal),bal<0?'is-negative':''],['Cobros del período',money(flow(p,'cobro'))],['Gastos del período',money(flow(p,'gasto'))]]);
-   if(t==='prestamo'){const o=opening(p).c;return line(p,[['Pendiente',money(bal)],['Pagado',money(o-bal)],['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—']])}
-   return line(p,[['Monto',money(bal)],['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—'],['Vence',p.vencimiento?esc(dateTxt(p.vencimiento)):'—']]);
+   if(t==='tarjeta'){const lim=C(p.limite),u=lim?100*bal/lim:null;return card(p,['Deuda',money(bal),bal>0?'is-due':''],lim?`${meter(u,'Uso del límite '+Math.round(u)+' %',u>90?'is-hot':'')}<small class="bk-mcap">${Math.round(u)} % de ${money(lim)} usado</small>`:'<small class="bk-mcap">Sin límite registrado</small>',[['Disponible',lim?money(lim-bal):'—'],['Consumo del período',money(flow(p,'gasto'))]])}
+   if(t==='cuenta'){const i=flow(p,'cobro'),o=flow(p,'gasto'),mx=Math.max(i,o,1);return card(p,['Saldo',money(bal),bal<0?'is-negative':''],`<div class="bk-io" role="img" aria-label="Entradas ${money(i)}, salidas ${money(o)} en el período"><span class="in" style="width:${i?Math.max(2,100*i/mx):0}%"></span><span class="out" style="width:${o?Math.max(2,100*o/mx):0}%"></span></div>`,[['Cobros del período','+'+money(i)],['Gastos del período','−'+money(o)]])}
+   if(t==='prestamo'){const o=opening(p).c,paid=o-bal,u=o>0?100*paid/o:0;return card(p,['Pendiente',money(bal)],o>0?`${meter(u,'Pagado '+Math.round(u)+' %')}<small class="bk-mcap">${Math.round(u)} % pagado de ${money(o)}</small>`:'',[['Pagado',money(paid)],['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—']])}
+   const d=p.vencimiento?days(p.vencimiento):null;
+   return card(p,['Monto',money(bal)],`<small class="bk-mcap">${d===null?'Sin vencimiento registrado':d<0?'Vencido hace '+plural(-d,'día','días'):d===0?'Vence hoy':'Vence en '+plural(d,'día','días')}</small>`,[['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—'],['Vence',p.vencimiento?esc(dateTxt(p.vencimiento)):'—']]);
   }).join(''):`<li class="bk-row is-empty"><span>Sin ${TYPES[t].label.toLowerCase()} registradas${bankSel==='all'?'':' en este banco'}.</span></li>`;
-  return `<div class="bk-group" role="group" aria-labelledby="bk-g-${t}"><h3 id="bk-g-${t}">${TYPES[t].label}<span>${intTxt(list.length)}</span></h3><ul class="bk-rows">${body}</ul></div>`;
+  return `<div class="bk-group${list.length>1?' is-wide':''}" role="group" aria-labelledby="bk-g-${t}"><h3 id="bk-g-${t}">${TYPES[t].label}<span>${intTxt(list.length)}</span></h3><ul class="bk-rows">${body}</ul></div>`;
  }).join('');
- return `<section class="bk-products" aria-labelledby="bk-prod-h"><div class="gx-sh"><h2 id="bk-prod-h">Productos</h2><div class="gx-tools">${btn(ICO('swap')+'<span>Traspaso interno</span>','data-bk="transfer-new"')}${btn(ICO('plus')+'<span>Producto</span>','data-bk="product-new"','is-primary')}</div></div>${groups}</section>`;
+ return `<section class="bk-products" aria-labelledby="bk-prod-h"><div class="bk-sec-h"><div><h2 id="bk-prod-h">Productos</h2><p>Abre un producto para ver sus movimientos del período</p></div><div class="gx-tools">${btn(ICO('swap')+'<span>Traspaso interno</span>','data-bk="transfer-new"')}${btn(ICO('plus')+'<span>Producto</span>','data-bk="product-new"','is-primary')}</div></div>${groups}</section>`;
 }
 function rangeFilter(){
  return `<div class="bk-range" role="radiogroup" aria-label="Período">${RANGES.map(([k,l])=>`<button type="button" role="radio" aria-checked="${rangeSel===k}" data-bk-range="${k}">${l}</button>`).join('')}</div>`;
@@ -7514,7 +7559,8 @@ function renderBanks(){
  const company=(()=>{try{return choraActive?.name||''}catch(_){return''}})();
  root.innerHTML=`<div class="ent-page bk-page"><header class="ent-head bk-head"><div><h1>Bancos</h1><p>${company?esc(company)+' · ':''}Saldos, tarjetas, préstamos y certificados. El período filtra ingresos, egresos y consumo.</p></div><div class="ent-actions">${rangeFilter()}</div></header>
   ${kpis(M)}
-  <div class="bk-grid">${bankList(M)}<div class="bk-center">${productRows(M)}${chartBlock(M)}</div>${sidePanels(M)}</div>
+  ${bankList(M)}
+  <div class="bk-grid"><div class="bk-center">${productRows(M)}${chartBlock(M)}</div>${sidePanels(M)}</div>
  </div>`;
  drawChart(M);
  if(drawer)openDrawer(drawer.kind,drawer.id,true);

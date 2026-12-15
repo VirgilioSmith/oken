@@ -1,6 +1,6 @@
-/* Öken 21 · Bancos (escritorio)
-   Distribución fija: cuatro indicadores arriba (Ingresos, Egresos, Resultado neto, Fondo);
-   «Mis bancos» a la izquierda; Tarjetas, Cuentas, Préstamos y Certificados en el centro con
+/* Öken 22.7 · Bancos (escritorio)
+   Distribución: «Fondo» destacado con Ingresos, Egresos y Resultado neto; billetera «Mis bancos»
+   que filtra la página; Tarjetas, Cuentas, Préstamos y Certificados como tarjetas con
    «Evolución financiera» debajo; «Beneficios y retorno» y «Consumo por tipo» a la derecha.
    Datos: state.bancos (bancos y productos), state.bancoTransferencias (traspasos internos) y el
    campo opcional cuentaId de cobros (ventas[].pagos[]), gastos (egresos[]) y movimientos de capital
@@ -121,45 +121,59 @@ function compute(){
  return{r,rows,prods,ids,ingresos,egresos,neto:ingresos-egresos,fund,internal,series,consumo,benefits:{interestEarned,interestPaid,cashback,yieldEst},unassigned,opIn,opOut};
 }
 
-/* ───────── Vista ───────── */
+/* ───────── Vista (Öken 22.7) ─────────
+   Billetera de bancos arriba, indicadores con el fondo destacado, productos como tarjetas que dicen
+   lo importante de cada tipo (uso del límite, entradas y salidas, avance del préstamo, vencimiento)
+   y, a la derecha, beneficios y consumo. Mismos cálculos de compute(): aquí solo se presentan. */
 const btn=(label,attrs,cls='')=>`<button type="button" class="gx-btn ${cls}" ${attrs}>${label}</button>`;
+const fundOfProducts=(list,M)=>list.filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').reduce((a,p)=>a+balance(p,M.r.end,M.rows),0);
+const plural=(n,one,many)=>intTxt(n)+' '+(n===1?one:many);
+const pctOf=(a,b)=>b>0?Math.round(100*a/b):null;
 function kpis(M){
  const scopeName=bankSel==='all'?'Todos los bancos':(banks().find(b=>b.id===bankSel)?.nombre||'');
- const tile=(k,c,foot,tone='')=>`<div class="bk-kpi ${tone}"><dt>${k}</dt><dd>${money(c)}</dd><dd class="bk-kfoot">${foot}</dd></div>`;
+ const parts=M.prods.filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').map(p=>({p,c:balance(p,M.r.end,M.rows)})).filter(x=>x.c>0).sort((a,b)=>b.c-a.c);
+ const tot=parts.reduce((a,x)=>a+x.c,0);
+ const comp=tot>0?`<dd class="bk-kfoot bk-comp"><span class="bk-comp-bar" aria-hidden="true">${parts.map((x,i)=>`<i class="c${Math.min(i,3)}" style="flex:${x.c}"></i>`).join('')}</span><span class="bk-comp-l">${parts.slice(0,4).map((x,i)=>`<span><i class="c${Math.min(i,3)}" aria-hidden="true"></i>${esc(x.p.nombre)}${bankSel==='all'?' · '+esc(x.p.banco):''}<b>${pctOf(x.c,tot)} %</b></span>`).join('')}</span></dd>`:'';
+ const tile=(k,c,foot,tone='',extra='')=>`<div class="bk-kpi ${tone}"><dt>${k}</dt><dd>${money(c)}</dd><dd class="bk-kfoot">${foot}</dd>${extra}</div>`;
+ const ratio=pctOf(M.egresos,M.ingresos);
  return `<dl class="bk-kpis" aria-label="Indicadores · ${esc(scopeName)} · ${esc(RANGES.find(x=>x[0]===rangeSel)[1])}">
-  ${tile('Ingresos',M.ingresos,intTxt(M.opIn.length)+' cobros')}
-  ${tile('Egresos',M.egresos,intTxt(M.opOut.length)+' gastos')}
+  ${tile('Fondo',M.fund,'Saldo de cuentas y certificados al '+esc(dateTxt(M.r.end)),'is-fund',comp)}
+  ${tile('Ingresos',M.ingresos,plural(M.opIn.length,'cobro','cobros')+' asignados a cuentas')}
+  ${tile('Egresos',M.egresos,plural(M.opOut.length,'gasto','gastos')+(ratio!==null?' · '+ratio+' % de los ingresos':''))}
   ${tile('Resultado neto',M.neto,'Ingresos − egresos',M.neto<0?'is-negative':'')}
-  ${tile('Fondo',M.fund,'Saldo de cuentas y certificados')}
  </dl>`;
 }
 function bankList(M){
- const rows=M.rows;const fundOf=b=>(b.productos||[]).filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').reduce((a,p)=>a+balance(p,M.r.end,rows),0);
- const total=allProducts().filter(p=>p.tipo==='cuenta'||p.tipo==='certificado').reduce((a,p)=>a+balance(p,M.r.end,rows),0);
- const item=(id,name,sub,val)=>`<li><button type="button" class="bk-bank" data-bk-bank="${esc(id)}" aria-pressed="${bankSel===id}"><span class="bk-bank-name">${esc(name)}</span><span class="bk-bank-val">${money(val)}</span><span class="bk-bank-sub">${esc(sub)} · fondo</span></button></li>`;
+ const rows=M.rows;
+ const types=list=>ORDER.map(t=>{const k=list.filter(p=>p.tipo===t).length;return k?plural(k,TYPES[t].one.toLowerCase(),TYPES[t].label.toLowerCase()):''}).filter(Boolean).join(' · ')||'Sin productos';
+ const all=allProducts(),total=fundOfProducts(all,M);
+ const card=(id,name,sub,val,mark)=>`<li><button type="button" class="bk-bank" data-bk-bank="${esc(id)}" aria-pressed="${bankSel===id}"><span class="bk-bank-mark" aria-hidden="true">${mark}</span><span class="bk-bank-name">${esc(name)}</span><span class="bk-bank-val">${money(val)}</span><span class="bk-bank-sub">${esc(sub)}</span></button></li>`;
  const ua=M.unassigned.cobros.length+M.unassigned.gastos.length;
- return `<section class="bk-col bk-banks" aria-labelledby="bk-banks-h"><div class="gx-sh"><h2 id="bk-banks-h">Mis bancos</h2>${btn(ICO('plus')+'<span>Banco</span>','data-bk="bank-new" aria-label="Añadir banco"')}</div>
-  <ul class="bk-bank-list">${item('all','Todos los bancos',intTxt(banks().length)+' bancos',total)}${banks().map(b=>item(b.id,b.nombre,intTxt((b.productos||[]).length)+' productos',fundOf(b))).join('')}</ul>
-  ${bankSel!=='all'?`<button type="button" class="bk-linkbtn" data-bk="bank-edit" data-id="${esc(bankSel)}">Editar banco</button>`:''}
-  <div class="bk-note"><strong>Sin cuenta asignada</strong><span>${intTxt(M.unassigned.cobros.length)} cobros y ${intTxt(M.unassigned.gastos.length)} gastos del período (efectivo u otros medios). No entran en Bancos.</span>${ua?`<button type="button" class="bk-linkbtn" data-bk="unassigned">Revisar y asignar</button>`:''}</div>
+ const sel=banks().find(b=>b.id===bankSel);
+ return `<section class="bk-banks bk-wallet" aria-labelledby="bk-banks-h"><div class="bk-sec-h"><div><h2 id="bk-banks-h">Mis bancos</h2><p>Fondo de cada banco al ${esc(dateTxt(M.r.end))} · elige uno para filtrar toda la página</p></div>${sel?`<button type="button" class="bk-linkbtn" data-bk="bank-edit" data-id="${esc(sel.id)}">Editar ${esc(sel.nombre)}</button>`:''}</div>
+  <ul class="bk-bank-list">${card('all','Todos los bancos',plural(banks().length,'banco','bancos')+' · '+plural(all.length,'producto','productos'),total,'∑')}${banks().map(b=>card(b.id,b.nombre,types(b.productos||[]),fundOfProducts((b.productos||[]).map(p=>({...p,bancoId:b.id,banco:b.nombre})),M),esc(String(b.nombre||'?').trim().charAt(0).toUpperCase()))).join('')}<li><button type="button" class="bk-bank is-add" data-bk="bank-new" aria-label="Añadir banco"><span class="bk-bank-mark" aria-hidden="true">＋</span><span class="bk-bank-name">Añadir banco</span><span class="bk-bank-sub">Cuentas, tarjetas, préstamos y certificados</span></button></li></ul>
+  ${ua?`<div class="bk-alert" role="note"><span><b>${plural(M.unassigned.cobros.length,'cobro','cobros')} y ${plural(M.unassigned.gastos.length,'gasto','gastos')}</b> del período no tienen cuenta (efectivo u otros medios) y no entran en Bancos.</span><button type="button" class="bk-linkbtn" data-bk="unassigned">Revisar y asignar</button></div>`:''}
  </section>`;
 }
 function productRows(M){
  const rows=M.rows,r=M.r,showBank=bankSel==='all';
  const flow=(p,src)=>M.rows.filter(x=>x.src===src&&x.cuenta===p.id&&within(r,x.fecha)).reduce((a,x)=>a+x.c,0);
- const line=(p,cells)=>`<li class="bk-row"><button type="button" class="bk-row-main" data-bk="open" data-id="${esc(p.id)}" title="Ver movimientos"><span class="bk-pname">${esc(p.nombre)}</span><span class="bk-psub">${esc([showBank?p.banco:'',p.numero?'•••• '+String(p.numero).slice(-4):''].filter(Boolean).join(' · '))}</span></button>${cells.map(([k,v,cls])=>`<span class="bk-cell ${cls||''}"><small>${k}</small><b>${v}</b></span>`).join('')}</li>`;
+ const meter=(v,label,tone='')=>`<div class="bk-meter ${tone}" role="img" aria-label="${esc(label)}"><i style="width:${Math.max(v>0?2:0,Math.min(100,v))}%"></i></div>`;
+ const card=(p,[k,v,cls],extra,meta)=>`<li class="bk-row bk-pcard is-${p.tipo}"><button type="button" class="bk-row-main" data-bk="open" data-id="${esc(p.id)}" title="Ver movimientos"><span class="bk-pname">${esc(p.nombre)}</span><span class="bk-psub">${esc([showBank?p.banco:'',p.numero?'•••• '+String(p.numero).slice(-4):''].filter(Boolean).join(' · ')||TYPES[p.tipo].one)}</span></button><div class="bk-cmain"><small>${k}</small><b class="${cls||''}">${v}</b></div>${extra}<dl class="bk-cmeta">${meta.map(([a,b,c])=>`<div><dt>${a}</dt><dd class="${c||''}">${b}</dd></div>`).join('')}</dl></li>`;
+ const days=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);
  const groups=ORDER.map(t=>{
   const list=M.prods.filter(p=>p.tipo===t);
   const body=list.length?list.map(p=>{
    const bal=balance(p,r.end,rows);
-   if(t==='tarjeta'){const lim=C(p.limite);return line(p,[['Deuda',money(bal),bal>0?'is-due':''],['Disponible',lim?money(lim-bal):'—'],['Consumo del período',money(flow(p,'gasto'))]])}
-   if(t==='cuenta')return line(p,[['Saldo',money(bal),bal<0?'is-negative':''],['Cobros del período',money(flow(p,'cobro'))],['Gastos del período',money(flow(p,'gasto'))]]);
-   if(t==='prestamo'){const o=opening(p).c;return line(p,[['Pendiente',money(bal)],['Pagado',money(o-bal)],['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—']])}
-   return line(p,[['Monto',money(bal)],['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—'],['Vence',p.vencimiento?esc(dateTxt(p.vencimiento)):'—']]);
+   if(t==='tarjeta'){const lim=C(p.limite),u=lim?100*bal/lim:null;return card(p,['Deuda',money(bal),bal>0?'is-due':''],lim?`${meter(u,'Uso del límite '+Math.round(u)+' %',u>90?'is-hot':'')}<small class="bk-mcap">${Math.round(u)} % de ${money(lim)} usado</small>`:'<small class="bk-mcap">Sin límite registrado</small>',[['Disponible',lim?money(lim-bal):'—'],['Consumo del período',money(flow(p,'gasto'))]])}
+   if(t==='cuenta'){const i=flow(p,'cobro'),o=flow(p,'gasto'),mx=Math.max(i,o,1);return card(p,['Saldo',money(bal),bal<0?'is-negative':''],`<div class="bk-io" role="img" aria-label="Entradas ${money(i)}, salidas ${money(o)} en el período"><span class="in" style="width:${i?Math.max(2,100*i/mx):0}%"></span><span class="out" style="width:${o?Math.max(2,100*o/mx):0}%"></span></div>`,[['Cobros del período','+'+money(i)],['Gastos del período','−'+money(o)]])}
+   if(t==='prestamo'){const o=opening(p).c,paid=o-bal,u=o>0?100*paid/o:0;return card(p,['Pendiente',money(bal)],o>0?`${meter(u,'Pagado '+Math.round(u)+' %')}<small class="bk-mcap">${Math.round(u)} % pagado de ${money(o)}</small>`:'',[['Pagado',money(paid)],['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—']])}
+   const d=p.vencimiento?days(p.vencimiento):null;
+   return card(p,['Monto',money(bal)],`<small class="bk-mcap">${d===null?'Sin vencimiento registrado':d<0?'Vencido hace '+plural(-d,'día','días'):d===0?'Vence hoy':'Vence en '+plural(d,'día','días')}</small>`,[['Tasa',p.tasa?pctTxt(Number(p.tasa)):'—'],['Vence',p.vencimiento?esc(dateTxt(p.vencimiento)):'—']]);
   }).join(''):`<li class="bk-row is-empty"><span>Sin ${TYPES[t].label.toLowerCase()} registradas${bankSel==='all'?'':' en este banco'}.</span></li>`;
-  return `<div class="bk-group" role="group" aria-labelledby="bk-g-${t}"><h3 id="bk-g-${t}">${TYPES[t].label}<span>${intTxt(list.length)}</span></h3><ul class="bk-rows">${body}</ul></div>`;
+  return `<div class="bk-group${list.length>1?' is-wide':''}" role="group" aria-labelledby="bk-g-${t}"><h3 id="bk-g-${t}">${TYPES[t].label}<span>${intTxt(list.length)}</span></h3><ul class="bk-rows">${body}</ul></div>`;
  }).join('');
- return `<section class="bk-products" aria-labelledby="bk-prod-h"><div class="gx-sh"><h2 id="bk-prod-h">Productos</h2><div class="gx-tools">${btn(ICO('swap')+'<span>Traspaso interno</span>','data-bk="transfer-new"')}${btn(ICO('plus')+'<span>Producto</span>','data-bk="product-new"','is-primary')}</div></div>${groups}</section>`;
+ return `<section class="bk-products" aria-labelledby="bk-prod-h"><div class="bk-sec-h"><div><h2 id="bk-prod-h">Productos</h2><p>Abre un producto para ver sus movimientos del período</p></div><div class="gx-tools">${btn(ICO('swap')+'<span>Traspaso interno</span>','data-bk="transfer-new"')}${btn(ICO('plus')+'<span>Producto</span>','data-bk="product-new"','is-primary')}</div></div>${groups}</section>`;
 }
 function rangeFilter(){
  return `<div class="bk-range" role="radiogroup" aria-label="Período">${RANGES.map(([k,l])=>`<button type="button" role="radio" aria-checked="${rangeSel===k}" data-bk-range="${k}">${l}</button>`).join('')}</div>`;
@@ -193,7 +207,8 @@ function renderBanks(){
  const company=(()=>{try{return choraActive?.name||''}catch(_){return''}})();
  root.innerHTML=`<div class="ent-page bk-page"><header class="ent-head bk-head"><div><h1>Bancos</h1><p>${company?esc(company)+' · ':''}Saldos, tarjetas, préstamos y certificados. El período filtra ingresos, egresos y consumo.</p></div><div class="ent-actions">${rangeFilter()}</div></header>
   ${kpis(M)}
-  <div class="bk-grid">${bankList(M)}<div class="bk-center">${productRows(M)}${chartBlock(M)}</div>${sidePanels(M)}</div>
+  ${bankList(M)}
+  <div class="bk-grid"><div class="bk-center">${productRows(M)}${chartBlock(M)}</div>${sidePanels(M)}</div>
  </div>`;
  drawChart(M);
  if(drawer)openDrawer(drawer.kind,drawer.id,true);

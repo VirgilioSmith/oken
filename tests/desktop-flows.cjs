@@ -126,12 +126,12 @@ async function run() {
     await p.evaluate(id => { const b = document.createElement('button'); b.dataset.chora = 'company-open'; b.dataset.id = id; b.dataset.route = 'bancos'; document.body.append(b); b.click(); }, companies[0].id);
     await p.waitForFunction(n => choraActive?.name === n && view === 'bancos' && document.querySelector('#view-bancos .bk-kpis'), companies[0].name, { timeout: 30000 }).catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await p.evaluate(() => ({ v: typeof view !== 'undefined' && view, c: choraActive?.name, s: !!state, k: !!document.querySelector('#view-bancos .bk-kpis'), ss: sessionStorage.getItem(CHORA_ROUTE) })))); });
 
-    await check('Bancos: distribución (4 indicadores; Mis bancos | productos + evolución | beneficios y consumo)', async () => {
-      assert.deepEqual(await p.locator('#view-bancos .bk-kpi dt').allInnerTexts(), ['Ingresos', 'Egresos', 'Resultado neto', 'Fondo']);
+    await check('Bancos: distribución (Fondo + 3 indicadores; billetera Mis bancos; productos + evolución | beneficios y consumo)', async () => {
+      assert.deepEqual(await p.locator('#view-bancos .bk-kpi dt').allInnerTexts(), ['Fondo', 'Ingresos', 'Egresos', 'Resultado neto']);
       const box = async s => p.locator(s).first().boundingBox();
       const [banks, prods, evo, side, kpi] = [await box('.bk-banks'), await box('.bk-products'), await box('.bk-evo'), await box('.bk-side'), await box('.bk-kpis')];
-      assert.ok(kpi.y < banks.y && kpi.y < prods.y && kpi.y < side.y, 'Indicadores arriba');
-      assert.ok(banks.x < prods.x && prods.x < side.x, 'Izquierda, centro, derecha');
+      assert.ok(kpi.y < banks.y && banks.y + banks.height <= prods.y + 1, 'Indicadores arriba, billetera de bancos debajo');
+      assert.ok(prods.x < side.x && Math.abs(prods.y - side.y) < 2, 'Productos a la izquierda, beneficios a la derecha');
       assert.ok(evo.y > prods.y + prods.height - 2 && Math.abs(evo.x - prods.x) < 2, 'Evolución debajo de los productos');
       assert.deepEqual(await p.locator('.bk-group h3').evaluateAll(n => n.map(e => e.firstChild.textContent)), ['Tarjetas', 'Cuentas', 'Préstamos', 'Certificados']);
       assert.ok((await p.locator('.bk-side h2').allInnerTexts()).join('|') === 'Beneficios y retorno|Consumo por tipo');
