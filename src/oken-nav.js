@@ -62,13 +62,10 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
 const ROUTES={
  chora:{label:'Visión global',title:'Visión global',icon:'home',keys:'grupo inicio resumen ingresos egresos neto visión global'},
  empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'directorio empresas abrir'},
- arquitectura:{label:'Arquitectura empresarial',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organigrama organización relaciones'},
- mercado:{label:'Mercado',title:'Mercado',icon:'target',keys:'mercado mercados segmentos estrategia'},
- macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos macro-categorías macrocategoría categorías',parent:'mercado'},
- nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos subnichos especialización',parent:'mercado'},
- producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio',parent:'mercado'},
- experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'recorrido del cliente propuesta de valor emoción'},
- validacion:{label:'Validación',title:'Validación',icon:'check',keys:'evidencias resultados aprendizajes'},
+ arquitectura:{label:'Arquitectura empresarial',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organigrama organización relaciones mercado mercados segmentos experiencia recorrido del cliente propuesta de valor'},
+ macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos macro-categorías macrocategoría categorías',parent:'arquitectura'},
+ nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos subnichos especialización',parent:'arquitectura'},
+ producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio',parent:'arquitectura'},
  inteligencia:{label:'Analítica avanzada',title:'Analítica avanzada',icon:'trend',keys:'analítica avanzada informes inteligencia financiera comercial comparar explorar reportes'},
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
@@ -92,10 +89,9 @@ const CONTEXTS={
  group:{name:'Grupo',home:'chora',
   sections:[
    {id:'direccion',label:'Dirección',items:['chora','empresas']},
-   {id:'estrategia',label:'Estrategia',items:['arquitectura','mercado','experiencia','validacion']},
+   {id:'estrategia',label:'Estrategia',items:['arquitectura']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
-  ],
-  children:{mercado:['macronicho','nicho','producto']}},
+  ]},
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
@@ -104,9 +100,9 @@ const CONTEXTS={
   ],
   children:{inteligencia:['intelligence','estratega']}}
 };
-const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion']);
+const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','macronicho','nicho','producto']);
 /* Vistas que usan el filtro de período global */
-const PERIOD_VIEWS=new Set(['chora','empresas','validacion','dashboard','ventas','finanzas','campanas','analitica','intelligence']);
+const PERIOD_VIEWS=new Set(['chora','empresas','dashboard','ventas','finanzas','campanas','analitica','intelligence']);
 /* Permisos: una ruta solo se ofrece si el motor la conoce y su vista existe. */
 const can=id=>!!ROUTES[id]&&!!doc.getElementById('view-'+id);
 
@@ -298,7 +294,7 @@ go=function(id){
 
 /* ───────── Öken 22.2 · experiencia de navegación (sin cambios de diseño) ───────── */
 const hashUrl=id=>location.pathname+location.search+'#/'+id;
-const hashRoute=()=>{const m=/^#\/([a-z-]+)$/.exec(location.hash||'');return m&&ROUTES[m[1]]?m[1]:null;};
+const hashRoute=()=>{const m=/^#\/([a-z-]+)$/.exec(location.hash||'');if(!m)return null;const id=m[1];return ['mercado','experiencia','validacion'].includes(id)?'arquitectura':ROUTES[id]?id:null;};
 /* Lectores de pantalla: anuncia la página al cambiar de vista. */
 let liveEl=null;
 function announce(id){

@@ -227,19 +227,44 @@ function openSaleForm(){
 
 /* ───────── 5 · Resumen de empresa ───────── */
 function lineageOf(c,reg){const ni=reg.niches.find(x=>x.id===c.nicheId),ma=ni&&reg.macros.find(x=>x.id===ni.parent),sub=reg.subs.find(x=>x.id===c.subId);return{macro:ma,niche:ni,sub}}
+const oceans=[['blue','Océano azul'],['red','Océano rojo']];
+const quadrants=[['eliminate','Eliminar'],['reduce','Reducir'],['raise','Incrementar'],['create','Crear']];
+function strategyOf(c){
+ if(c.strategy)return c.strategy;
+ if(CHORA_DEMO&&c.id==='base'&&c.name==='SSS Tactical')return {
+  ocean:'red',position:'Las gorras tácticas ya compiten por precio y variedad. La oportunidad es diferenciarse con resistencia y personalización para equipos.',
+  eliminate:'Modelos que duplican la misma función.',
+  reduce:'Variantes con baja demanda.',
+  raise:'Resistencia y claridad sobre materiales y ajustes.',
+  create:'Pedidos personalizados para equipos y clubes.'
+ };
+ return {};
+}
+function companyStrategy(c){
+ const s=strategyOf(c);
+ const value=text=>text?esc(text):'<span class="ent-muted">Por definir</span>';
+ const ocean=oceans.find(([key])=>key===s.ocean)?.[1];
+ return section('Estrategia',`<dl class="ent-dl">
+  <div><dt>Posición competitiva</dt><dd>${value(ocean)}</dd></div>
+  <div><dt>Espacio de mercado y diferenciación</dt><dd>${value(s.position)}</dd></div>
+  <div><dt>Propuesta de valor</dt><dd>${value(c.promise)}</dd></div>
+ </dl>${CHORA_DEMO&&!c.strategy&&s.ocean?'<p class="ent-muted">Ejemplo de demostración</p>':''}
+ <h3 class="ent-matrix-title">Matriz de Océano Azul</h3>
+ <dl class="ent-matrix">${quadrants.map(([key,label])=>`<div><dt>${label}</dt><dd>${value(s[key])}</dd></div>`).join('')}</dl>`,
+  {aside:btn('Editar estrategia',`data-chora="strategy-edit" data-id="${esc(c.id)}"`)});
+}
 function renderCompanyHome(){
  const root=doc.getElementById('view-dashboard');if(!root||!state)return;
  const reg=registry(),c=reg.companies.find(x=>x.id===active().id)||active(),r=dateRange(),pr=previousRange(),t=totals(state,r),p=pr?totals(state,pr):null;
  const lin=lineageOf(c,reg),pending=receivables(state).reduce((a,x)=>a+x.due,0);
  const productsActive=(state.catalogo||[]).filter(x=>x.activo!==false);
  let low=0;try{low=invAggregate().filter(x=>x.activo!==false&&x.qty<=n(x.minStock)).length}catch(_){}
- const path=[lin.macro&&['macronicho',lin.macro.name],lin.niche&&['nicho',lin.niche.name],lin.sub&&['nicho',lin.sub.name]].filter(Boolean);
- const strategic=[['Cliente objetivo',c.customer],['Necesidad',c.need],['Propuesta de valor',c.promise],['Próxima validación',c.next]];
+ const path=[lin.macro&&['macro',lin.macro,lin.macro.name],lin.niche&&['niche',lin.niche,lin.niche.name],lin.sub&&lin.niche&&['portfolio',lin.niche,lin.sub.name]].filter(Boolean);
  const ops=[['ventas','Ventas y cobros',pending>0?money(pending)+' por cobrar':'Sin saldos pendientes'],['inventario','Inventario',intTxt(productsActive.length)+' productos activos · '+(low?intTxt(low)+' bajo el mínimo':'sin alertas de stock')],['compras','Compras',intTxt((state.compras||[]).length)+' recepciones'],['crm','Clientes',intTxt((state.clientes||[]).length)+' cuentas'],['finanzas','Finanzas',intTxt((state.egresos||[]).filter(x=>within(r,x.fecha)).length)+' gastos en el período']].filter(([id])=>doc.getElementById('view-'+id));
- root.innerHTML=`<div class="ent-page">${pageHead(c.name||'Empresa',{kicker:'Empresa',sub:path.length?path.map(([route,name])=>`<button type="button" class="ent-crumb" data-view="${route}">${esc(name)}</button>`).join('<span aria-hidden="true"> / </span>'):'<button type="button" class="ent-crumb" data-view="empresas">Sin clasificar en el mercado</button>',actions:`<span class="ent-stage">${esc(c.stage||'Sin etapa')}</span>`+btn(ICO('trend')+'<span>Informes</span>','data-view="inteligencia"')})}
+ root.innerHTML=`<div class="ent-page">${pageHead(c.name||'Empresa',{kicker:'Empresa',sub:path.length?path.map(([level,node,name])=>`<button type="button" class="ent-crumb" data-chora="drill" data-level="${level}" data-id="${esc(node.id)}">${esc(name)}</button>`).join('<span aria-hidden="true"> / </span>'):'<button type="button" class="ent-crumb" data-view="empresas">Sin clasificar en el mercado</button>',actions:`<span class="ent-stage">${esc(c.stage||'Sin etapa')}</span>`+btn(ICO('trend')+'<span>Informes</span>','data-view="inteligencia"')})}
   <div class="ent-figures ent-figures-3" aria-label="Resultado del período · ${esc(periodName())}">${figure('Ingresos',t.collected,{prev:p?.collected})}${figure('Egresos',t.spent,{prev:p?.spent,goodUp:false})}${figure('Neto',t.net,{prev:p?.net,neg:true})}</div>
   <div class="ent-split">
-   ${section('Estrategia',`<dl class="ent-dl">${strategic.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${v?esc(v):'<span class="ent-muted">Por definir</span>'}</dd></div>`).join('')}</dl><div class="ent-chips">${[['mercado','Mercado'],['producto','Productos'],['experiencia','Experiencia']].map(([id,l])=>`<button type="button" class="ent-chip" data-view="${id}">${l}</button>`).join('')}</div>`)}
+   ${companyStrategy(c)}
    ${section('Operación',`<div class="ent-rows">${ops.map(([id,l,d])=>`<button type="button" class="ent-row" data-view="${id}"><span>${esc(l)}</span><small>${esc(d)}</small>${ICO('right')}</button>`).join('')}</div>`)}
   </div></div>`;
 }
@@ -297,5 +322,5 @@ doc.addEventListener('click',e=>{const t=e.target.closest('[data-action="ent-new
 try{if(view==='inteligencia'){scope='company';doc.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-inteligencia'));}}catch(_){}
 window.addEventListener('focus',()=>{if(view==='inteligencia'&&scope==='group')loadGroup(true).then(()=>{if(view==='inteligencia')renderIntel()})});
 
-window.OkenEnterprise=Object.freeze({version:VERSION,totals,receivables,previousRange,monthly,monthKeys,loadGroup,renderIntel,renderSales,renderCompanyHome,openSaleForm,setScope,scope:()=>scope,companyRoutes:COMPANY_ROUTES,groupRows});
+window.OkenEnterprise=Object.freeze({version:VERSION,totals,receivables,previousRange,monthly,monthKeys,loadGroup,renderIntel,renderSales,renderCompanyHome,openSaleForm,strategyOf,oceans,quadrants,setScope,scope:()=>scope,companyRoutes:COMPANY_ROUTES,groupRows});
 })();
