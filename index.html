@@ -3992,6 +3992,8 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar) .eb7-navgroup-head{he
 
 /* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
 :root:root body:not(#ok-x) .ax-more-toggle{display:none}
+/* Tabla consolidada: a 1440 px cabe sin desplazamiento si se compacta el relleno de las celdas. */
+@media (max-width:1700px){:root:root body:not(#ok-x) .ax-t th,:root:root body:not(#ok-x) .ax-t td{padding:10px 9px}:root:root body:not(#ok-x) .ax-t{font-size:13px}}
 </style>
 <style id="oken-system-css">
 /* Öken 18 · Capa final del sistema de diseño.
@@ -5511,6 +5513,12 @@ html{min-width:1024px}
  :root:root body:not(#ok-x) #view-chora .home:not(:has(>.home-demo)):not(#q){grid-template-areas:"head head" "net trend" "inc trend" "out trend" "tbl tbl" "line att" "guide guide"}
 }
 
+/* Inicio: entre 1181 y 1760 px la matriz «Tus empresas» ocupa todo el ancho para mostrar las ocho columnas sin cortes. */
+@media (min-width:1181px) and (max-width:1760px){
+ :root:root body:not(#ok-x) #view-chora .home:not(#q){grid-template-areas:"head head head" "demo demo demo" "net trend line" "inc trend line" "out trend line" "tbl tbl tbl" "att att att" "guide guide guide"}
+ :root:root body:not(#ok-x) #view-chora .home:not(:has(>.home-demo)):not(#q){grid-template-areas:"head head head" "net trend line" "inc trend line" "out trend line" "tbl tbl tbl" "att att att" "guide guide guide"}
+ :root:root body:not(#ok-x) #view-chora .home-att:not(#q):not(#y){grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--q-gap);align-content:start}
+}
 /* ── 24 · Agenda legible (Öken 22.10): calendario alto, texto de 12–14 px y dos eventos por día ── */
 :root:root body:not(#ok-x) .pg-ag .pg-cal:not(#q){display:flex;flex-direction:column;padding:0;overflow:hidden}
 :root:root body:not(#ok-x) .pg-ag .pg-cal .eb5-calendar:not(#q){flex:1;display:flex;flex-direction:column;min-height:0}
@@ -5568,6 +5576,17 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #oken-finance-tools>details[open]>summary:not(#q)::after{transform:rotate(-135deg)}
 :root:root body:not(#ok-x) #oken-finance-tools>details>summary:not(#q):hover{background:var(--d-subtle)}
 :root:root body:not(#ok-x) #oken-finance-tools>details>:not(summary):not(#q){margin:0 24px 24px}
+/* Eventos del calendario con colores propios por tipo (claro) y tonos translúcidos legibles (oscuro y negro). */
+:root:root body:not(#ok-x) .pg-ag .eb5-cal-pill.call:not(.done):not(#q):not(#y){background:#e5f4ec!important;color:#14573f!important}
+:root:root body:not(#ok-x) .pg-ag .eb5-cal-pill.delivery:not(.done):not(#q):not(#y){background:#e3f1f7!important;color:#175671!important}
+:root:root body:not(#ok-x) .pg-ag .eb5-cal-pill.meeting:not(.done):not(#q):not(#y){background:#e8ecfb!important;color:#33498f!important}
+:root:root body:not(#ok-x) .pg-ag .eb5-cal-pill.payment:not(.done):not(#q):not(#y){background:#fbefdc!important;color:#6b4513!important}
+:root:root body:not(#ok-x) .pg-ag .eb5-cal-pill.task:not(.done):not(#q):not(#y){background:#efe9f8!important;color:#533a7a!important}
+:root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.call:not(.done):not(#q):not(#y){background:rgba(52,200,140,.18)!important;color:#8fe3bd!important}
+:root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.delivery:not(.done):not(#q):not(#y){background:rgba(70,170,215,.18)!important;color:#9bd4ee!important}
+:root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.meeting:not(.done):not(#q):not(#y){background:rgba(120,140,235,.2)!important;color:#b3c0f5!important}
+:root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.payment:not(.done):not(#q):not(#y){background:rgba(230,170,70,.2)!important;color:#f0c987!important}
+:root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.task:not(.done):not(#q):not(#y){background:rgba(170,140,230,.2)!important;color:#cdb8f2!important}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core

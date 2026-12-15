@@ -220,4 +220,5 @@
 
 /* Öken 18 · Móvil: alcance y período siempre visibles; el resto de filtros, a un toque. */
 § .ax-more-toggle{display:none}
-
+/* Tabla consolidada: a 1440 px cabe sin desplazamiento si se compacta el relleno de las celdas. */
+@media (max-width:1700px){§ .ax-t th,§ .ax-t td{padding:10px 9px}§ .ax-t{font-size:13px}}
