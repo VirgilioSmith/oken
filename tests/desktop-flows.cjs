@@ -297,6 +297,33 @@ async function run() {
       const c = await p.evaluate(() => state.cajaSesiones.at(-1)); assert.deepEqual([c.estado, c.diferencia], ['Cerrada', 0]);
     });
 
+    await check('Punto de venta: ticket en espera, venta parcial a crédito con referencia y nota, cobro del saldo en caja y corte X', async () => {
+      await p.evaluate(() => go('pos'));
+      await p.locator('#pos-fund').fill('500'); await p.locator('#pos-op').fill('QA2');
+      await p.locator('[data-pos-form="open"] [type=submit]').click(); await p.locator('#pos-q').waitFor();
+      await p.locator('#pos-q').fill('DEMO-BASE-01'); await p.locator('#pos-q').press('Enter'); await p.locator('#pos-note').fill('Nota QA');
+      await p.keyboard.press('F8');
+      assert.equal(await p.evaluate(() => OkenPOS.cart().length), 0, 'F8 deja el ticket en espera');
+      await p.locator('[data-pos="holds"]').click(); await p.locator('[data-pos="recall"]').first().click();
+      assert.equal(await p.evaluate(() => OkenPOS.cart().length), 1, 'Recuperar devuelve el ticket');
+      await p.locator('#pos-client').selectOption('CLI-BASE-4');
+      await p.locator('[data-pos="paym"][data-m="Tarjeta"]').click(); await p.locator('[data-pos-pay="0"]').fill('300'); await p.locator('[data-pos-ref="0"]').fill('AUT-1');
+      await p.keyboard.press('F9'); await p.locator('#pos-receipt').waitFor();
+      const v = await p.evaluate(() => { const v = state.ventas.at(-1); return { id: v.id, total: v.total, cobrado: v.cobrado, estado: v.estado, pagos: v.pagos.map(x => [x.metodo, x.monto, x.referencia]), nota: v.notaPOS }; });
+      assert.deepEqual([v.estado, v.cobrado, v.nota, v.pagos], ['Parcialmente pagada', 300, 'Nota QA', [['Tarjeta', 300, 'AUT-1']]]);
+      await p.locator('[data-pos="newsale"]').click();
+      await p.locator('[data-pos="tab"][data-tab="due"]').click(); await p.locator('#pos-due-q').fill(v.id.slice(-8));
+      await p.locator('[data-pos="collect"]').first().click();
+      await p.locator('#pos-c-amount').fill(String(v.total - 300)); await p.locator('#pos-c-method').selectOption('Efectivo');
+      await p.locator('[data-pos-form="collect"] [type=submit]').click(); await idle(p);
+      const a = await p.evaluate(id => { const x = state.ventas.find(y => y.id === id), s = OkenPOS.openSession(); return { estado: x.estado, cobrado: x.cobrado, tag: x.pagos.at(-1).cajaSesionId === s.id, exp: OkenCore.sessionSummary(s).expected }; }, v.id);
+      assert.deepEqual([a.estado, a.cobrado, a.tag, a.exp], ['Pagada', v.total, true, 50000 + (v.total - 300) * 100], 'El saldo cobrado en efectivo entra en la caja');
+      await p.keyboard.press('F10'); assert.match(await p.locator('#pos-receipt').innerText(), /Corte X/); await p.evaluate(() => closeModal());
+      await p.locator('[data-pos="close"]').click(); await p.locator('#pos-counted').fill(String(a.exp / 100));
+      await p.locator('[data-pos-form="close"] [type=submit]').click(); await idle(p);
+      assert.equal(await p.evaluate(() => state.cajaSesiones.at(-1).diferencia), 0);
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

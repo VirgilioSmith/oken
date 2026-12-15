@@ -16,8 +16,17 @@ No cambia reglas de negocio: confirma la venta con el mismo asiento que «Regist
 6. **Movimiento de efectivo** (ingreso/retiro con motivo) y **cierre con arqueo**: esperado = fondo + cobros en efectivo
    − reembolsos en efectivo + ingresos − retiros; conteo por denominación opcional; observaciones obligatorias si hay diferencia.
 
+## Öken 22.14 · más funciones
+- **Tickets en espera** (F8): pausa el ticket y atiende a otro cliente; se recuperan o descartan. Se guardan en el navegador por empresa.
+- **Borrador**: el ticket en curso sobrevive a una recarga de la página (sessionStorage).
+- **★ Más vendidos**: unidades de los últimos 90 días de las ventas registradas (máx. 8).
+- **Cobros pendientes**: saldos de ventas a crédito con filtro; cobrar un saldo lo liga a la caja abierta (entra en el
+  efectivo esperado solo si se paga en efectivo). Misma validación que el formulario de cobro del motor.
+- **Corte X** (F10): resumen del turno sin cerrar, con impresión.
+- **Referencia de pago** (tarjeta/transferencia/otro) y **nota del ticket**; se guardan en el pago (`referencia`) y la venta (`notaPOS`).
+
 ## Atajos
-`F2` buscar · `Enter` agrega · `F9` cobrar · `Esc` limpia la búsqueda.
+`F2` buscar · `Enter` agrega · `F4` cliente · `F8` en espera · `F9` cobrar · `F10` corte X · `Esc` limpia la búsqueda.
 
 ## Cambios en el código existente
 - `src/oken-core.js`: `OkenCore.formReturn` expuesto; el reembolso y la devolución se etiquetan con la caja abierta (`cajaSesionId`).

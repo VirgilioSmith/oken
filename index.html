@@ -5691,6 +5691,20 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-pos .pos-keys:not(#q){flex:none;display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 0;font:400 13px/1.2 var(--d-font);color:var(--d-muted)}
 :root:root body:not(#ok-x) #view-pos .pos-keys span:not(#q){display:inline-flex;align-items:center;gap:6px}
 
+/* Espera, nota, referencias, cobros pendientes */
+:root:root body:not(#ok-x) #view-pos .pos-t-acts:not(#q){display:flex;align-items:center;gap:8px}
+:root:root body:not(#ok-x) #view-pos .pos-chipbtn:not(#q){display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:var(--q-pill);background:var(--d-subtle);color:var(--d-text);font:550 13px/1 var(--d-font);cursor:pointer}
+:root:root body:not(#ok-x) #view-pos .pos-chipbtn:not(#q):hover{background:var(--q-acc-12)}
+:root:root body:not(#ok-x) #view-pos .pos-note:not(#q){height:38px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important;color:var(--d-text);font:400 14px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-pos .pos-pay-row:not(#q){grid-template-columns:110px minmax(0,1fr) 28px}
+:root:root body:not(#ok-x) #view-pos .pos-ref:not(#q){grid-column:1/-1;height:34px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 14px!important;color:var(--d-text);font:400 13px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-pos .pos-dueq:not(#q){width:260px;height:40px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important}
+.pos-holds{display:grid;gap:8px}
+.pos-hold{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--d-subtle)}
+.pos-hold strong{display:block;font:600 15px/1.3 var(--d-font)}
+.pos-hold small{display:block;color:var(--d-muted);font:400 12.5px/1.3 var(--d-font)}
+.pos-hold b{font:650 16px/1 var(--d-font);font-variant-numeric:tabular-nums}
+
 /* Caja cerrada */
 :root:root body:not(#ok-x) #view-pos .pos-closed:not(#q){display:grid;grid-template-columns:minmax(340px,.5fr) minmax(0,1fr);gap:var(--q-gap);align-items:start}
 :root:root body:not(#ok-x) #view-pos .pos-form:not(#q){display:grid;gap:16px}
@@ -8401,13 +8415,33 @@ ${detail}
   const D2=c=>Math.round(c)/100;
   const METHODS=['Efectivo','Tarjeta','Transferencia','Otro'];
   const DENOMS=[2000,1000,500,200,100,50,25,10,5,1];
-  const P={q:'',cat:'ALL',cart:[],client:'',pay:[],tab:'sell'};
+  const P={q:'',cat:'ALL',cart:[],client:'',pay:[],tab:'sell',note:'',dueQ:''};
 
   const openSess=()=>(state?.cajaSesiones||[]).find(s=>s.estado==='Abierta')||null;
   const timeOf=iso=>iso?new Date(iso).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):'—';
   const stamp=iso=>iso?new Date(iso).toLocaleString('es-DO',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
   const taxRate=()=>{const c=state?.settings?.itbis;return c?.activo?Math.max(0,n(c.tasa)):0};
   const productName=id=>product(id)?.nombre||'Producto';
+  const coId=()=>(typeof choraActive!=='undefined'&&choraActive?.id)||'x';
+  const HK=()=>'oken.pos.holds.'+coId(),DK=()=>'oken.pos.draft.'+coId();
+  const readJson=(st,k)=>{try{return JSON.parse(st.getItem(k)||'null')}catch(_){return null}};
+  const writeJson=(st,k,v)=>{try{v===null?st.removeItem(k):st.setItem(k,JSON.stringify(v))}catch(_){}};
+  const holds=()=>readJson(localStorage,HK())||[];
+  const saveHolds=h=>writeJson(localStorage,HK(),h.length?h:null);
+  /* Borrador: el ticket en curso sobrevive a una recarga de la página. */
+  const saveDraft=()=>writeJson(sessionStorage,DK(),P.cart.length||P.note?{cart:P.cart,pay:P.pay,client:P.client,note:P.note}:null);
+  function restoreDraft(){
+    if(P.restored)return;P.restored=true;
+    const d=readJson(sessionStorage,DK());if(!d||!Array.isArray(d.cart)||P.cart.length)return;
+    P.cart=d.cart.filter(l=>product(l.pid)&&stock(l.pid)>0).map(l=>({...l,qty:Math.min(l.qty,stock(l.pid))}));
+    P.pay=Array.isArray(d.pay)?d.pay:[];P.client=d.client||'';P.note=d.note||'';
+  }
+  /* «Más vendidos»: unidades de los últimos 90 días de las ventas registradas. */
+  function topIds(){
+    const since=new Date(Date.now()-90*864e5).toISOString().slice(0,10),u={};
+    for(const v of state.ventas||[]){if(v.estado==='Anulada'||String(v.fecha)<since)continue;for(const d of v.detalle||[])u[d.productoId]=(u[d.productoId]||0)+n(d.cantidad)}
+    return Object.entries(u).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(id=>{const p=product(id);return p&&p.activo!==false}).slice(0,8);
+  }
 
   /* ── Cálculo del ticket (en céntimos para evitar errores de redondeo) ── */
   function totals(){
@@ -8442,8 +8476,8 @@ ${detail}
   function openScreen(s){
     const m=OKC.sessionSummary(s),sales=sessionSales(s).filter(v=>v.estado!=='Anulada');
     const cats=[...new Set(activeProducts().map(p=>p.categoria).filter(Boolean))].sort();
-    return `<div class="pg pg-pos is-open${P.tab==='sell'?' is-sell':''}">${head(`Turno de ${safe(s.operador||'—')} · abierto a las ${timeOf(s.apertura)}`,`<button class="btn" data-pos="move">Movimiento de efectivo</button><button class="btn" data-pos="close">Cerrar caja</button>`)}
-<div class="pos-bar"><div class="pos-seg" role="group" aria-label="Vista"><button type="button" aria-pressed="${P.tab==='sell'}" class="${P.tab==='sell'?'active':''}" data-pos="tab" data-tab="sell">Vender</button><button type="button" aria-pressed="${P.tab==='tickets'}" class="${P.tab==='tickets'?'active':''}" data-pos="tab" data-tab="tickets">Tickets del turno <span class="pos-n">${sales.length}</span></button></div>
+    return `<div class="pg pg-pos is-open${P.tab==='sell'?' is-sell':''}">${head(`Turno de ${safe(s.operador||'—')} · abierto a las ${timeOf(s.apertura)}`,`<button class="btn" data-pos="xcut">Corte X</button><button class="btn" data-pos="move">Movimiento de efectivo</button><button class="btn" data-pos="close">Cerrar caja</button>`)}
+<div class="pos-bar"><div class="pos-seg" role="group" aria-label="Vista"><button type="button" aria-pressed="${P.tab==='sell'}" class="${P.tab==='sell'?'active':''}" data-pos="tab" data-tab="sell">Vender</button><button type="button" aria-pressed="${P.tab==='tickets'}" class="${P.tab==='tickets'?'active':''}" data-pos="tab" data-tab="tickets">Tickets del turno <span class="pos-n">${sales.length}</span></button><button type="button" aria-pressed="${P.tab==='due'}" class="${P.tab==='due'?'active':''}" data-pos="tab" data-tab="due">Cobros pendientes <span class="pos-n">${dueSales().length}</span></button></div>
 <dl class="pos-stats"><div><dt>Ventas del turno</dt><dd>${mon(D2(m.total))}</dd></div><div><dt>Tickets</dt><dd>${m.tickets}</dd></div><div><dt>Fondo inicial</dt><dd>${mon(s.fondo||0)}</dd></div><div class="is-main"><dt>Efectivo esperado</dt><dd>${mon(D2(m.expected))}</dd></div></dl></div>
 ${P.tab==='sell'?`<div class="pos-main">
  <section class="pos-cat" aria-label="Catálogo">
@@ -8453,17 +8487,19 @@ ${P.tab==='sell'?`<div class="pos-main">
  </section>
  <aside class="pos-ticket" id="pos-ticket" aria-label="Ticket">${ticket()}</aside>
 </div>
-<p class="pos-keys"><span><kbd>F2</kbd> Buscar</span><span><kbd>Enter</kbd> Agrega el producto</span><span><kbd>3*SKU</kbd> Cantidad por escáner</span><span><kbd>F9</kbd> Cobrar</span><span><kbd>Esc</kbd> Limpia la búsqueda</span></p>`:ticketsTab(s,sales)}
+<p class="pos-keys"><span><kbd>F2</kbd> Buscar</span><span><kbd>Enter</kbd> Agrega</span><span><kbd>3*SKU</kbd> Cantidad</span><span><kbd>F4</kbd> Cliente</span><span><kbd>F8</kbd> En espera</span><span><kbd>F9</kbd> Cobrar</span><span><kbd>F10</kbd> Corte X</span><span><kbd>Esc</kbd> Limpia</span></p>`:P.tab==='due'?dueTab():ticketsTab(s,sales)}
 </div>`;
   }
 
   function chips(cats){
-    const all=activeProducts();
-    return [['ALL','Todo',all.length],...cats.map(c=>[c,c,all.filter(p=>p.categoria===c).length])].map(([k,l,c])=>`<button type="button" data-pos="cat" data-cat="${safe(k)}" class="${P.cat===k?'active':''}" aria-pressed="${P.cat===k}">${safe(l)} <span>${c}</span></button>`).join('');
+    const all=activeProducts(),top=topIds();
+    return [['ALL','Todo',all.length],...(top.length?[['TOP','★ Más vendidos',top.length]]:[]),...cats.map(c=>[c,c,all.filter(p=>p.categoria===c).length])].map(([k,l,c])=>`<button type="button" data-pos="cat" data-cat="${safe(k)}" class="${P.cat===k?'active':''}" aria-pressed="${P.cat===k}">${safe(l)} <span>${c}</span></button>`).join('');
   }
 
   function visibleProducts(){
     const q=P.q.trim().toLowerCase().replace(/^\d+\s*[*x]\s*/,'');
+    const top=P.cat==='TOP'?topIds():null;
+    if(top)return top.map(id=>product(id)).filter(p=>!q||[p.nombre,p.sku].some(x=>String(x||'').toLowerCase().includes(q)));
     return activeProducts().filter(p=>(P.cat==='ALL'||p.categoria===P.cat)&&(!q||[p.nombre,p.sku,p.categoria,p.grupo].some(x=>String(x||'').toLowerCase().includes(q)))).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   }
 
@@ -8487,9 +8523,10 @@ ${P.tab==='sell'?`<div class="pos-main">
 
   function ticket(){
     const t=totals(),rate=taxRate();
-    return `<header class="pos-t-head"><h2>Ticket</h2>${P.cart.length?`<button type="button" class="pos-link" data-pos="clear">Vaciar</button>`:''}</header>
+    return `<header class="pos-t-head"><h2>Ticket</h2><div class="pos-t-acts"><button type="button" class="pos-chipbtn" data-pos="holds" title="Tickets en espera (F8)">En espera${holds().length?` <span class="pos-n">${holds().length}</span>`:''}</button>${P.cart.length?`<button type="button" class="pos-chipbtn" data-pos="hold" title="Poner este ticket en espera (F8)">Pausar</button><button type="button" class="pos-link" data-pos="clear">Vaciar</button>`:''}</div></header>
 <label class="pos-client"><span>Cliente</span><select id="pos-client" aria-label="Cliente"><option value="">Consumidor final</option>${(state.clientes||[]).map(c=>`<option value="${safe(c.id)}" ${P.client===c.id?'selected':''}>${safe(c.nombre)}</option>`).join('')}</select></label>
 <div class="pos-lines-wrap" id="pos-lines">${linesBlock()}</div>
+<input class="pos-note" id="pos-note" type="text" maxlength="140" placeholder="Nota del ticket · opcional" aria-label="Nota del ticket" value="${safe(P.note)}">
 <dl class="pos-sum" id="pos-sum">${sumBlock(t,rate)}</dl>
 <div class="pos-pay" id="pos-pay">${payBlock()}</div>
 <div class="pos-foot"><div class="pos-bal" id="pos-bal" aria-live="polite">${balBlock()}</div>
@@ -8500,7 +8537,7 @@ ${P.tab==='sell'?`<div class="pos-main">
 
   function payBlock(){
     const t=totals();if(!P.cart.length)return '';
-    const rows=P.pay.map((r,i)=>`<div class="pos-pay-row"><span>${r.m}</span><input type="number" min="0" step="0.01" inputmode="decimal" value="${safe(r.a)}" data-pos-pay="${i}" aria-label="Importe en ${r.m}"><button type="button" class="pos-x" data-pos="paydel" data-i="${i}" aria-label="Quitar pago en ${r.m}">×</button></div>`).join('');
+    const rows=P.pay.map((r,i)=>`<div class="pos-pay-row"><span>${r.m}</span><input type="number" min="0" step="0.01" inputmode="decimal" value="${safe(r.a)}" data-pos-pay="${i}" aria-label="Importe en ${r.m}"><button type="button" class="pos-x" data-pos="paydel" data-i="${i}" aria-label="Quitar pago en ${r.m}">×</button>${r.m!=='Efectivo'?`<input class="pos-ref" type="text" maxlength="40" placeholder="Referencia / autorización · opcional" value="${safe(r.ref||'')}" data-pos-ref="${i}" aria-label="Referencia del pago en ${r.m}">`:''}</div>`).join('');
     return `<div class="pos-pay-h">Cobro</div><div class="pos-pay-quick">${METHODS.map(m=>`<button type="button" data-pos="paym" data-m="${m}">${m}</button>`).join('')}</div>
 ${P.pay.some(r=>r.m==='Efectivo')?`<div class="pos-tender"><span>Recibido</span>${[100,500,1000,2000,5000].map(v=>`<button type="button" data-pos="tender" data-v="${v}">${v.toLocaleString('es-DO')}</button>`).join('')}</div>`:''}
 <div class="pos-pay-rows">${rows}</div>`;
@@ -8536,11 +8573,73 @@ ${P.pay.some(r=>r.m==='Efectivo')?`<div class="pos-tender"><span>Recibido</span>
 ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</th><th>Ticket</th><th>Cliente</th><th>Cobro</th><th class="num">Total</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${sales.map(v=>`<tr><td>${timeOf(v.ts)}</td><td><strong>${safe(String(v.id).slice(-8))}</strong></td><td>${safe(v.cliente||'Consumidor final')}</td><td>${safe([...new Set((v.pagos||[]).filter(p=>n(p.monto)>0).map(p=>p.metodo))].join(' + ')||'—')}</td><td class="num">${mon(v.total)}</td><td><span class="pg-chip">${safe(v.estado)}</span></td><td><div class="pg-row-acts"><button data-pos="view" data-id="${safe(v.id)}">Ver</button><button data-pos="return" data-id="${safe(v.id)}">Devolver</button></div></td></tr>`).join('')}</tbody></table></div>`:`<p class="pos-empty">Todavía no hay ventas en este turno.</p>`}</section>`;
   }
 
+  /* ── Cobros pendientes (saldos de ventas a crédito) ── */
+  const dueOf=v=>round(n(v.total)-n(v.cobrado??v.total));
+  function dueSales(){return (state.ventas||[]).filter(v=>v.estado!=='Anulada'&&dueOf(v)>0.004).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)))}
+  function dueRows(){
+    const q=P.dueQ.trim().toLowerCase(),list=dueSales().filter(v=>!q||String(v.cliente||'Consumidor final').toLowerCase().includes(q)||String(v.id).toLowerCase().includes(q));
+    if(!list.length)return `<p class="pos-empty">${q?'Ningún saldo coincide con la búsqueda.':'No hay saldos pendientes de cobro.'}</p>`;
+    const now=Date.now();
+    return `<div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Ticket</th><th class="num">Total</th><th class="num">Pendiente</th><th class="num">Antigüedad</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${list.slice(0,200).map(v=>{const days=Math.max(0,Math.floor((now-new Date(v.fecha+'T12:00:00'))/864e5));return `<tr><td>${dateText(v.fecha)}</td><td><strong>${safe(v.cliente||'Consumidor final')}</strong></td><td>${safe(String(v.id).slice(-8))}</td><td class="num">${mon(v.total)}</td><td class="num is-neg">${mon(dueOf(v))}</td><td class="num">${days} d</td><td><div class="pg-row-acts"><button data-pos="collect" data-id="${safe(v.id)}">Cobrar</button></div></td></tr>`}).join('')}</tbody></table></div>${list.length>200?`<p class="pos-empty">Se muestran los 200 más antiguos. Filtra por cliente para ver el resto.</p>`:''}`;
+  }
+  function dueTab(){
+    const list=dueSales(),total=sum(list,dueOf);
+    return `<section class="pg-card pos-tickets"><div class="pg-card-h"><div><h2>Cobros pendientes</h2><p>${list.length} saldo${list.length===1?'':'s'} por ${mon(total)}. El cobro entra en el efectivo esperado de esta caja si se paga en efectivo.</p></div><input id="pos-due-q" class="pos-dueq" type="search" placeholder="Filtrar por cliente o ticket" aria-label="Filtrar saldos" value="${safe(P.dueQ)}"></div><div id="pos-due-list">${dueRows()}</div></section>`;
+  }
+  function collectForm(id){
+    const v=(state.ventas||[]).find(x=>x.id===id);if(!v)return;
+    modal('Cobrar saldo',`<form data-pos-form="collect" data-id="${safe(id)}" class="pos-form"><dl class="pg-ledger"><div><dt>Cliente</dt><dd>${safe(v.cliente||'Consumidor final')}</dd></div><div><dt>Ticket</dt><dd>${safe(String(v.id).slice(-8))} · ${dateText(v.fecha)}</dd></div><div><dt>Total</dt><dd>${mon(v.total)}</dd></div><div class="is-total"><dt>Saldo pendiente</dt><dd>${mon(dueOf(v))}</dd></div></dl>
+${input('Importe a cobrar · RD$','pos-c-amount','number',dueOf(v),{min:0,step:.01,required:true})}${select('Medio de pago','pos-c-method',METHODS,'Efectivo','')}${input('Referencia · opcional','pos-c-ref','text','')}${footButtons('Registrar cobro')}</form>`);
+  }
+  async function saveCollect(f){
+    const id=f.dataset.id,s=openSess();if(!s)throw Error('Abre la caja para cobrar');
+    const v0=(state.ventas||[]).find(x=>x.id===id);if(!v0||v0.estado==='Anulada')throw Error('Factura no activa');
+    const amount=n($('pos-c-amount').value),due=dueOf(v0),method=$('pos-c-method').value,ref=$('pos-c-ref').value.trim();
+    if(!(amount>0))throw Error('Indica un importe mayor que cero');
+    if(amount>due+0.004)throw Error('El pago excede el saldo pendiente');
+    const ok=await change('Cobro asociado a factura','cobro',id,()=>{const v=state.ventas.find(x=>x.id===id);v.cobrado=round(n(v.cobrado??v.total)+amount);v.pagos=v.pagos||[];v.pagos.push({id:uid('PAG'),fecha:today(),metodo:method,referencia:ref,monto:round(amount),cajaSesionId:s.id});v.estado=round(v.cobrado)>=round(v.total)?'Pagada':'Parcialmente pagada'});
+    if(ok){closeModal();toast('Cobro registrado en la caja');}
+    return ok;
+  }
+
+  /* ── Tickets en espera ── */
+  function holdCurrent(silent=false){
+    if(!P.cart.length){if(!silent)toast('El ticket está vacío',true);return false}
+    const h=holds();h.unshift({id:uid('ESP'),ts:new Date().toISOString(),client:P.client,note:P.note,cart:P.cart,pay:[],});
+    saveHolds(h);P.cart=[];P.pay=[];P.client='';P.note='';saveDraft();paintTicketFull();if(!silent)toast('Ticket en espera');return true;
+  }
+  function holdTotal(h){return D2(sum(h.cart,l=>l.qty*cents(l.price)))}
+  function holdsModal(){
+    const h=holds();
+    modal('Tickets en espera',h.length?`<div class="pos-holds">${h.map(x=>`<div class="pos-hold"><div><strong>${safe((state.clientes||[]).find(c=>c.id===x.client)?.nombre||'Consumidor final')}</strong><small>${timeOf(x.ts)} · ${sum(x.cart,l=>l.qty)} unidades · ${x.cart.slice(0,2).map(l=>safe(l.name)).join(', ')}${x.cart.length>2?'…':''}</small></div><b>${mon(holdTotal(x))}</b><div class="pg-row-acts"><button data-pos="recall" data-id="${safe(x.id)}">Recuperar</button><button data-pos="dropHold" data-id="${safe(x.id)}">Descartar</button></div></div>`).join('')}</div>`:`<p class="pos-empty">No hay tickets en espera.</p>`);
+  }
+  function recall(id){
+    const h=holds(),x=h.find(y=>y.id===id);if(!x)return;
+    if(P.cart.length)holdCurrent(true);
+    const rest=holds().filter(y=>y.id!==id);saveHolds(rest);
+    const cart=x.cart.filter(l=>product(l.pid)&&stock(l.pid)>0).map(l=>({...l,qty:Math.min(l.qty,stock(l.pid))}));
+    if(cart.length<x.cart.length||cart.some((l,i)=>l.qty<x.cart[i]?.qty))toast('Algunos productos ya no tienen el stock del ticket: se ajustaron las cantidades',true);
+    P.cart=cart;P.client=x.client||'';P.note=x.note||'';P.pay=[];saveDraft();closeModal();paintTicketFull();
+  }
+  function paintTicketFull(){const t=$('pos-ticket');if(t){t.innerHTML=ticket()}paintGrid();const b=$('view-pos')?.querySelector('.pos-seg');}
+
+  /* ── Corte X: resumen parcial sin cerrar ── */
+  function xCut(){
+    const s=openSess();if(!s)return;const m=OKC.sessionSummary(s);
+    const devs=(state.ventas||[]).flatMap(v=>(v.devoluciones||[]).filter(d=>d.cajaSesionId===s.id));
+    const co=(typeof choraActive!=='undefined'&&choraActive?.name)||'Öken';
+    const methods=Object.entries(m.byMethod).map(([k,c])=>`<div><span>${safe(k)}</span><b>${c<0?'−':''}${mon(D2(Math.abs(c)))}</b></div>`).join('');
+    modal('Corte X · turno en curso',`<div class="pos-receipt" id="pos-receipt"><header><strong>${safe(co)}</strong><span>Corte X · ${stamp(new Date().toISOString())}</span><span>Caja de ${safe(s.operador||'—')} · abierta ${stamp(s.apertura)}</span></header>
+<div class="pos-r-sum"><div><span>Tickets</span><b>${m.tickets}</b></div><div><span>Fondo inicial</span><b>${mon(s.fondo||0)}</b></div>${methods||'<div><span>Sin cobros</span><b>—</b></div>'}<div><span>Devoluciones</span><b>${devs.length} · ${mon(sum(devs,d=>d.valor))}</b></div>${m.ins?`<div><span>Ingresos de efectivo</span><b>${mon(D2(m.ins))}</b></div>`:''}${m.outs?`<div><span>Retiros</span><b>−${mon(D2(m.outs))}</b></div>`:''}<div class="is-total"><span>Efectivo esperado</span><b>${mon(D2(m.expected))}</b></div></div><footer>El corte X no cierra la caja</footer></div>
+<div class="formfoot"><button type="button" class="btn soft" data-pos="print">Imprimir</button><button type="button" class="btn primary" data-close="1">Cerrar</button></div>`);
+  }
+
   /* ── Pintado ── */
   function paintAll(){
     const root=$('view-pos');if(!root||!state)return;
     const hadFocus=document.activeElement?.id==='pos-q';
     const s=openSess();
+    if(s)restoreDraft();
     root.innerHTML=s?openScreen(s):closedScreen();
     if(hadFocus)$('pos-q')?.focus();
   }
@@ -8550,7 +8649,7 @@ ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</
   function paintLines(){const has=P.cart.length>0;if(has&&!hadItems)setTimeout(toCounter,30);hadItems=has;const l=$('pos-lines');if(l)l.innerHTML=linesBlock();paintSum();paintPay();paintGrid()}
   function paintSum(){const t=totals();const el=$('pos-sum');if(el)el.innerHTML=sumBlock(t,taxRate());paintBal()}
   function paintPay(){const el=$('pos-pay');if(el)el.innerHTML=payBlock();paintBal()}
-  function paintBal(){const b=$('pos-bal');if(b)b.innerHTML=balBlock();const c=$('pos-charge');if(c){c.innerHTML=chargeLabel();c.disabled=!P.cart.length}}
+  function paintBal(){saveDraft();const b=$('pos-bal');if(b)b.innerHTML=balBlock();const c=$('pos-charge');if(c){c.innerHTML=chargeLabel();c.disabled=!P.cart.length}}
   function paintKpis(){}
 
   /* ── Acciones del ticket ── */
@@ -8597,7 +8696,7 @@ ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</
     const s=openSess();if(!s){toast('Abre la caja para vender',true);return}
     if(!P.cart.length){toast('El ticket está vacío',true);return}
     const t=totals(),totC=t.totC;
-    let rows=P.pay.map(r=>({m:r.m,c:cents(r.a)})).filter(r=>r.c>0);
+    let rows=P.pay.map(r=>({m:r.m,c:cents(r.a),ref:(r.ref||'').trim()})).filter(r=>r.c>0);
     const paid=sum(rows,r=>r.c);let changeC=0;
     if(paid>totC){
       let extra=paid-totC;changeC=extra;
@@ -8621,16 +8720,16 @@ ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</
         state.compras=allocate.copied;
         const cli=(state.clientes||[]).find(c=>c.id===P.client);
         const sale={id:saleId,fecha:date,clienteId:P.client,cliente:cli?.nombre||'',detalle:det,total,costo_fifo:round(sum(det,x=>x.costo_fifo)),costoEnvio:0,cobrado:charged,metodoPago:main,
-          pagos:rows.map(r=>({id:uid('PAG'),fecha:date,monto:D2(r.c),metodo:r.m,cajaSesionId:s.id})),
+          pagos:rows.map(r=>({id:uid('PAG'),fecha:date,monto:D2(r.c),metodo:r.m,...(r.ref?{referencia:r.ref}:{}),cajaSesionId:s.id})),
           estado:chargedC>=totC?'Pagada':chargedC>0?'Parcialmente pagada':'Pendiente de cobro',campanaId:'',anuncioId:'',is_agendada:false,tipoEntrega:'Local',lugarEnvio:'',fecha_entrega:'',hora_entrega:'',repartidor:'',prioridad:'',notas_agenda:'',estado_entrega:'Entregada',historial_estados:[],
-          cajaSesionId:s.id,origen:'pos'};
+          cajaSesionId:s.id,origen:'pos',...(P.note.trim()?{notaPOS:P.note.trim()}:{})};
         state.ventas.push(sale);
         for(const d of det)for(const a of d.asignaciones)state.stockMovements.push({id:uid('MOV'),fecha:date,productoId:d.productoId,loteId:a.loteId,ventaId:saleId,tipo:'Venta FIFO',cantidad:-a.cantidad,costo:a.costo});
       });
     }catch(e){console.error(e);toast(e.message||'No se pudo registrar la venta',true);return}
     if(!ok)return;
     const snapshot={id:saleId,changeC,tenderC:paid};
-    P.cart=[];P.pay=[];P.client='';P.q='';
+    P.cart=[];P.pay=[];P.client='';P.q='';P.note='';saveDraft();
     paintAll();
     receipt(saleId,snapshot);
   }
@@ -8640,11 +8739,11 @@ ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</
     const v=(state.ventas||[]).find(x=>x.id===id);if(!v)return;
     const co=(typeof choraActive!=='undefined'&&choraActive?.name)||'Öken';
     const lines=(v.detalle||[]).map(d=>`<tr><td>${safe(d.nombre)}<small>${d.cantidad} × ${mon(d.precio)}${d.descuentoPct?` · −${d.descuentoPct}%`:''}</small></td><td class="num">${mon(d.neto)}</td></tr>`).join('');
-    const pays=(v.pagos||[]).filter(p=>n(p.monto)!==0).map(p=>`<div><span>${safe(p.metodo)}${n(p.monto)<0?' (reembolso)':''}</span><b>${mon(p.monto)}</b></div>`).join('');
+    const pays=(v.pagos||[]).filter(p=>n(p.monto)!==0).map(p=>`<div><span>${safe(p.metodo)}${p.referencia?' · '+safe(p.referencia):''}${n(p.monto)<0?' (reembolso)':''}</span><b>${mon(p.monto)}</b></div>`).join('');
     const tax=v.impuestos?`<div><span>ITBIS incluido (${v.impuestos.tasa}%)</span><b>${mon(v.impuestos.itbis)}</b></div>`:'';
     const due=D2(cents(v.total)-cents(v.cobrado));
     modal(extra?'Venta registrada':'Ticket '+String(v.id).slice(-8),`<div class="pos-receipt" id="pos-receipt">
- <header><strong>${safe(co)}</strong><span>Ticket ${safe(String(v.id).slice(-8))} · ${stamp(v.ts||v.fecha)}</span>${v.cliente?`<span>Cliente: ${safe(v.cliente)}</span>`:''}</header>
+ <header><strong>${safe(co)}</strong><span>Ticket ${safe(String(v.id).slice(-8))} · ${stamp(v.ts||v.fecha)}</span>${v.cliente?`<span>Cliente: ${safe(v.cliente)}</span>`:''}${v.notaPOS?`<span>Nota: ${safe(v.notaPOS)}</span>`:''}</header>
  <table><tbody>${lines}</tbody></table>
  <div class="pos-r-sum">${tax}<div class="is-total"><span>Total</span><b>${mon(v.total)}</b></div>${pays}${extra&&extra.changeC?`<div><span>Cambio</span><b>${mon(D2(extra.changeC))}</b></div>`:''}${due>0?`<div class="is-due"><span>Por cobrar</span><b>${mon(due)}</b></div>`:''}</div>
  <footer>Gracias por su compra</footer></div>
@@ -8726,6 +8825,12 @@ ${footButtons('Cerrar caja')}</form>`);
       else if(a==='charge')await checkout();
       else if(a==='tab'){P.tab=b.dataset.tab;paintAll();if(P.tab==='sell')$('pos-q')?.focus();toCounter()}
       else if(a==='move')moveForm();
+      else if(a==='xcut')xCut();
+      else if(a==='hold')holdCurrent();
+      else if(a==='holds')holdsModal();
+      else if(a==='recall')recall(b.dataset.id);
+      else if(a==='dropHold'){saveHolds(holds().filter(x=>x.id!==b.dataset.id));holdsModal();paintTicketFull()}
+      else if(a==='collect')collectForm(b.dataset.id);
       else if(a==='close')closeForm();
       else if(a==='view')receipt(b.dataset.id);
       else if(a==='return'){closeModal();OKC.formReturn(b.dataset.id)}
@@ -8737,6 +8842,9 @@ ${footButtons('Cerrar caja')}</form>`);
   document.addEventListener('input',ev=>{
     const t=ev.target;
     if(t.id==='pos-q'){P.q=t.value;paintGrid();return}
+    if(t.id==='pos-note'){P.note=t.value;saveDraft();return}
+    if(t.id==='pos-due-q'){P.dueQ=t.value;const l=$('pos-due-list');if(l)l.innerHTML=dueRows();return}
+    if(t.dataset?.posRef!==undefined){const r=P.pay[Number(t.dataset.posRef)];if(r){r.ref=t.value;saveDraft()}return}
     if(t.dataset?.posPay!==undefined){const r=P.pay[Number(t.dataset.posPay)];if(r){r.a=t.value;r.auto=false;paintBal()}return}
     if(t.dataset?.posDisc!==undefined){setDisc(Number(t.dataset.posDisc),t.value);return}
     if(t.dataset?.posDenom!==undefined){const c=$('pos-counted');if(c){c.value=String(sum([...document.querySelectorAll('[data-pos-denom]')],i=>n(i.value)*Number(i.dataset.posDenom)));updateDiff()}return}
@@ -8766,6 +8874,9 @@ ${footButtons('Cerrar caja')}</form>`);
     }
     if(modalOpen())return;
     if(ev.key==='F2'){ev.preventDefault();P.tab='sell';if(!$('pos-q'))paintAll();$('pos-q')?.focus();$('pos-q')?.select()}
+    else if(ev.key==='F4'){ev.preventDefault();P.tab='sell';if(!$('pos-client'))paintAll();$('pos-client')?.focus()}
+    else if(ev.key==='F8'){ev.preventDefault();holdCurrent()}
+    else if(ev.key==='F10'){ev.preventDefault();xCut()}
     else if(ev.key==='F9'){ev.preventDefault();if(canCharge())checkout();else toast(P.cart.length?'Falta cobrar el total o elegir un cliente para dejar saldo':'El ticket está vacío',true)}
   });
 
@@ -8777,6 +8888,7 @@ ${footButtons('Cerrar caja')}</form>`);
       if(k==='open'){await openCash();P.tab='sell';paintAll();toCounter();setTimeout(()=>$('pos-q')?.focus(),40)}
       else if(k==='move'){if(await saveMove()){closeModal();paintAll()}}
       else if(k==='close')await closeCash();
+      else if(k==='collect'){if(await saveCollect(f))paintAll()}
     }catch(e){console.error(e);toast(e.message||'Revisa los campos',true)}
   },true);
 
