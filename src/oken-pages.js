@@ -16,11 +16,11 @@
   const pgEmpty=(t,s)=>`<div class="pg-empty"><strong>${t}</strong><span>${s}</span></div>`;
 
   /* Barras agrupadas por mes: un eje, marcas finas con extremo redondeado, detalle al pasar el cursor. */
-  function pgBars(rows,series,label){
+  function pgBars(rows,series,label,cur=rows.length-1){
     if(!rows.length||!rows.some(r=>series.some(s=>n(r[s.key])>0)))return pgEmpty('Sin movimientos en los últimos 12 meses','El gráfico aparece al registrar operaciones.');
     const raw=Math.max(1,...rows.flatMap(r=>series.map(s=>n(r[s.key])))),mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(m=>m*mag/4).find(st=>st*4>=raw)||raw/4,top=step*4;
     const ticks=[0,1,2,3,4].map(i=>i*step);
-    return `<figure class="pg-plot" role="img" aria-label="${safe(label)}"><div class="pg-y">${ticks.map(t=>`<span style="bottom:${100*t/top}%">${compact(t)}</span>`).join('')}</div><div class="pg-cols">${ticks.slice(1).map(t=>`<i class="pg-gl" style="bottom:${100*t/top}%"></i>`).join('')}${rows.map((r,i)=>`<div class="pg-col${i===rows.length-1?' is-current':''}">${series.map(s=>`<span class="pg-bar ${s.cls}" style="height:${Math.max(n(r[s.key])>0?2:0,100*n(r[s.key])/top)}%"></span>`).join('')}<div class="pg-pop"><b>${safe(r.label)}</b>${series.map(s=>`<span>${s.name}: ${mon(r[s.key])}</span>`).join('')}</div></div>`).join('')}</div><div class="pg-x">${rows.map(r=>`<span>${safe(r.label).replace('.','')}</span>`).join('')}</div></figure>`;
+    return `<figure class="pg-plot" role="img" aria-label="${safe(label)}"><div class="pg-y">${ticks.map(t=>`<span style="bottom:${100*t/top}%">${compact(t)}</span>`).join('')}</div><div class="pg-cols">${ticks.slice(1).map(t=>`<i class="pg-gl" style="bottom:${100*t/top}%"></i>`).join('')}${rows.map((r,i)=>`<div class="pg-col${i===cur?' is-current':''}${r.cls?' '+r.cls:''}">${series.map(s=>`<span class="pg-bar ${s.cls}" style="height:${Math.max(n(r[s.key])>0?2:0,100*n(r[s.key])/top)}%"></span>`).join('')}<div class="pg-pop"><b>${safe(r.label)}</b>${series.map(s=>`<span>${s.name}: ${mon(r[s.key])}</span>`).join('')}</div></div>`).join('')}</div><div class="pg-x">${rows.map(r=>`<span>${safe(r.label).replace('.','')}</span>`).join('')}</div></figure>`;
   }
   const pgLegend=series=>`<div class="pg-legend">${series.map(s=>`<span><i class="${s.cls}"></i>${s.name}</span>`).join('')}</div>`;
 
@@ -197,6 +197,84 @@ ${detail}
   }
   document.addEventListener('click',ev=>{const b=ev.target.closest('#view-crm [data-pg="crm-pick"]');if(!b)return;crmSel=b.dataset.id||'';pgCRM();document.querySelector(`#view-crm [data-pg="crm-pick"][data-id="${CSS.escape(crmSel)}"]`)?.focus();});
 
+  /* ═════════ Activos fijos (Öken 22.8) ═════════
+     Registro de activos y su depreciación. Fuente única: los registros «Compra de activo (CAPEX)»
+     (state.finanzasCorp, tipo 'activo') y los asientos de depreciación que genera OkenFinance.companyLedger
+     (línea recta mensual, sin valor residual, desde el cierre del mes de compra). Esta página no calcula una
+     depreciación propia: lee la del libro, la misma que usan el estado de resultados y el balance. */
+  let asSel='';
+  const MES2=['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+  const mLabel=k=>{const [y,m]=String(k).split('-');return MES2[+m-1]+' '+String(y).slice(2)};
+  const addMonthKey=(k,d)=>{const [y,m]=k.split('-').map(Number),t=new Date(y,m-1+d,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')};
+  const CLASE={ppe:'Propiedades y equipos',intangible:'Intangible'};
+  function asData(){
+    const F=window.OkenFinance,list=(state.finanzasCorp||[]).filter(m=>m.tipo==='activo');
+    const book=F?F.companyLedger(state,{id:'activos'},{asOf:'9999-12-31'}):{entries:[]};
+    const dep=new Map();for(const e of book.entries){if(e.src?.type!=='depreciacion')continue;const a=e.src.activo,amt=(e.lines.find(l=>l[0]==='da')||[0,0])[1];if(!dep.has(a))dep.set(a,[]);dep.get(a).push({date:e.date,c:amt})}
+    const t=today(),mk=t.slice(0,7);
+    const rows=list.map(m=>{const foreign=!!(m.moneda&&String(m.moneda).toUpperCase()!=='DOP'),sch=(dep.get(m.id)||[]).sort((a,b)=>a.date.localeCompare(b.date)),cost=Math.round(n(m.monto)*100);
+      const acc=sch.filter(x=>x.date<=t).reduce((a,x)=>a+x.c,0),life=Math.max(0,Math.round(n(m.vidaUtilMeses))),monthly=sch.find(x=>x.date.slice(0,7)>=mk)?.c||0,end=sch.at(-1)?.date||'';
+      return {m,foreign,cost,acc,book:cost-acc,life,sch,monthly,end,clase:m.clase==='intangible'?'intangible':'ppe',done:sch.length>0&&end<=t}}).sort((a,b)=>String(b.m.fecha).localeCompare(String(a.m.fecha)));
+    return {rows,local:rows.filter(r=>!r.foreign),mk};
+  }
+  const cMon=c=>mon(c/100);
+  function pgActivos(){
+    const root=$('view-activos');if(!root)return;
+    const {rows,local,mk}=asData();
+    const cost=local.reduce((a,r)=>a+r.cost,0),acc=local.reduce((a,r)=>a+r.acc,0),book=cost-acc;
+    const thisM=local.reduce((a,r)=>a+r.sch.filter(x=>x.date.slice(0,7)===mk).reduce((s,x)=>s+x.c,0),0),nextK=addMonthKey(mk,1),nextM=local.reduce((a,r)=>a+r.sch.filter(x=>x.date.slice(0,7)===nextK).reduce((s,x)=>s+x.c,0),0);
+    const active=local.filter(r=>!r.done&&r.life>0).length,finished=local.filter(r=>r.done).length;
+    const keys=Array.from({length:24},(_,i)=>addMonthKey(mk,i-11));
+    const series=keys.map(k=>({label:mLabel(k),v:local.reduce((a,r)=>a+r.sch.filter(x=>x.date.slice(0,7)===k).reduce((s,x)=>s+x.c,0),0)/100,cls:k>mk?'is-future':''}));
+    const byClass=['ppe','intangible'].map(k=>({name:CLASE[k],value:local.filter(r=>r.clase===k).reduce((a,r)=>a+r.book,0)/100})).filter(x=>x.value>0);
+    if(!local.some(r=>r.m.id===asSel))asSel='';
+    const tr=local.map(r=>{const p=r.cost?100*r.acc/r.cost:0;return `<tr class="${r.m.id===asSel?'is-sel':''}"><td><button type="button" class="co-pick" data-pg="asset-open" data-id="${safe(r.m.id)}"><b>${safe(r.m.concepto||'Activo')}</b><small class="ok-sub">${CLASE[r.clase]} · alta ${dateText(r.m.fecha)}</small></button></td><td class="num">${cMon(r.cost)}</td><td class="num">${r.life?r.life+' meses':'—'}</td><td class="num">${r.life?cMon(r.monthly||0):'—'}</td><td class="num">${cMon(r.acc)}</td><td class="num"><b>${cMon(r.book)}</b></td><td><div class="as-prog"><div aria-hidden="true"><i style="width:${Math.min(100,Math.max(r.acc>0?2:0,p))}%"></i></div><span>${r.life?(r.done?'Depreciado':pct(p)+' · termina '+mLabel(r.end.slice(0,7))):'Sin vida útil'}</span></div></td></tr>`}).join('');
+    const foreign=rows.filter(r=>r.foreign);
+    root.innerHTML=`<div class="pg pg-assets">${pgHead('Activos fijos','Propiedades, equipos e intangibles con su depreciación mensual en línea recta, la misma que usan los estados financieros.',`<button type="button" class="btn primary" data-pg="asset-new">＋ Registrar activo</button>`)}
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2"><span>Valor en libros</span><strong>${cMon(book)}</strong><div class="pg-feature-foot"><span><b>${local.length}</b> activo${local.length===1?'':'s'}</span><span><b>${cMon(cost)}</b> costo</span><span><b>${cost?pct(100*acc/cost):'0%'}</b> depreciado</span></div></div>
+ ${pgTile('Depreciación acumulada',cMon(acc),cost?`${pct(100*acc/cost)} del costo · ${finished} totalmente depreciado${finished===1?'':'s'}`:'Sin activos registrados')}
+ ${pgTile('Depreciación de este mes',cMon(thisM),`Gasto del mes en resultados · próximo mes ${cMon(nextM)} · ${active} en depreciación`)}
+ ${pgCard('pg-span3','Depreciación por mes','Últimos 12 meses registrados y próximos 12 programados',`${pgLegend([{cls:'is-a',name:'Registrada'},{cls:'is-b',name:'Programada'}])}${pgBars(series,[{key:'v',cls:'is-a',name:'Depreciación'}],'Depreciación por mes',11)}`)}
+ ${pgCard('','Valor en libros por tipo','Costo menos depreciación acumulada',pgHbars(byClass,'Sin activos','Registra un activo para verlo aquí.'))}
+ ${pgCard('pg-span4','Registro de activos','Abre un activo para ver su calendario de depreciación completo',local.length?`<div class="pg-tw"><table class="pg-table as-table"><thead><tr><th>Activo</th><th class="num">Costo</th><th class="num">Vida útil</th><th class="num">Cuota mensual</th><th class="num">Acumulada</th><th class="num">Valor en libros</th><th>Avance</th></tr></thead><tbody>${tr}</tbody></table></div>`:pgEmpty('Aún no hay activos','Registra un equipo, vehículo, mobiliario o software con su costo y vida útil.'),`<span class="pg-count">${local.length}</span>`)}
+</div>
+<p class="pg-foot">Método: línea recta mensual sin valor residual, desde el cierre del mes de compra; el último mes ajusta el redondeo. La compra se registra como inversión (CAPEX) y cada cuota como gasto de «Depreciación y amortización».${foreign.length?` ${foreign.length} activo${foreign.length===1?'':'s'} en otra moneda no se deprecia${foreign.length===1?'':'n'} (el motor financiero los excluye).`:''}</p></div>`;
+  }
+  function pgAssetDetail(id){
+    const r=asData().local.find(x=>x.m.id===id);if(!r||typeof modal!=='function')return;asSel=id;
+    const t=today();let run=0;
+    const body=r.sch.map((x,i)=>{run+=x.c;const past=x.date<=t;return `<tr class="${past?'':'is-future'}"><td>${i+1}</td><td>${dateText(x.date)}</td><td class="num">${cMon(x.c)}</td><td class="num">${cMon(run)}</td><td class="num">${cMon(r.cost-run)}</td><td>${past?'Registrada':'Programada'}</td></tr>`}).join('');
+    modal(r.m.concepto||'Activo',`<dl class="pg-ledger pg-detail"><div><dt>Tipo</dt><dd>${CLASE[r.clase]}</dd></div><div><dt>Fecha de compra</dt><dd>${dateText(r.m.fecha)}</dd></div><div><dt>Costo</dt><dd>${cMon(r.cost)}</dd></div><div><dt>Vida útil</dt><dd>${r.life} meses</dd></div><div><dt>Depreciación acumulada al ${dateText(t)}</dt><dd>${cMon(r.acc)}</dd></div><div class="is-total"><dt>Valor en libros</dt><dd>${cMon(r.book)}</dd></div></dl>
+<h3 class="as-h3">Calendario de depreciación</h3><div class="tablewrap as-sched"><table class="tbl"><thead><tr><th>#</th><th>Cierre de mes</th><th class="num">Cuota</th><th class="num">Acumulada</th><th class="num">Valor en libros</th><th>Estado</th></tr></thead><tbody>${body||tdEmpty(6,'Sin vida útil: no se deprecia')}</tbody></table></div><p class="pg-foot">Registro de solo lectura. Para corregir un activo, consulta el historial de movimientos de capital en Finanzas.</p>`);
+    pgActivos();
+  }
+  function pgAssetForm(){
+    if(typeof modal!=='function')return;
+    modal('Registrar activo fijo',`<p class="subnote">Se guarda como «Compra de activo (CAPEX)» en los movimientos de capital: sale del efectivo y se deprecia cada mes durante su vida útil.</p><div class="formgrid">${input('Descripción','as-name','text','',{required:true,placeholder:'Vehículo de reparto, laptop, licencia…'})}${input('Fecha de compra','as-date','date',today(),{required:true})}${input('Costo RD$','as-cost','number','',{min:.01,step:.01,required:true})}${input('Vida útil · meses','as-life','number',36,{min:1,step:1,required:true})}${select('Tipo','as-class',[{value:'ppe',label:'Propiedades y equipos'},{value:'intangible',label:'Intangible (software, licencias, marcas)'}],'ppe','')}</div>${footButtons('Registrar activo')}`,'as-asset');
+  }
+  document.addEventListener('submit',async e=>{
+    const f=e.target.closest('form[data-form="as-asset"]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
+    try{
+      const concepto=val('as-name').trim(),fecha=val('as-date'),monto=Number(val('as-cost')),vida=Math.round(Number(val('as-life'))),clase=val('as-class')==='intangible'?'intangible':'ppe';
+      if(!concepto)throw Error('Indica la descripción');if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha no válida');if(!(monto>0)||!Number.isFinite(monto))throw Error('Costo mayor que cero');if(!(vida>=1))throw Error('Vida útil de al menos 1 mes');
+      const rec={id:uid('FIN'),fecha,tipo:'activo',monto:Math.round(monto*100)/100,concepto,moneda:'DOP',registradoEn:new Date().toISOString(),vidaUtilMeses:vida,clase};
+      const ok=await change('Compra de activo (CAPEX) registrado','finanzas',rec.id,()=>{if(!Array.isArray(state.finanzasCorp))state.finanzasCorp=[];state.finanzasCorp.push(rec)});
+      if(ok){closeModal();asSel=rec.id;pgActivos()}
+    }catch(err){console.error(err);toast(err.message||'Revisa los campos',true)}
+  },true);
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest('#view-activos [data-pg]');if(!b)return;
+    if(b.dataset.pg==='asset-new')pgAssetForm();
+    else if(b.dataset.pg==='asset-open')pgAssetDetail(b.dataset.id);
+  });
+  /* Integración: vista propia dentro de «Gestión empresarial». */
+  if(!document.getElementById('view-activos')){const el=document.createElement('div');el.id='view-activos';el.className='section';document.querySelector('main.workspace')?.append(el)}
+  if(typeof navTitle==='object')navTitle.activos='Activos fijos';
+  try{OkenEnterprise.companyRoutes.add('activos')}catch(_){}
+  try{if(view==='activos'){document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-activos'))}}catch(_){}
+  {const prev=render;render=function(){const r=prev.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='activos')pgActivos()}catch(e){console.error(e)}return r}}
+
   /* «Ver» en el libro de egresos: ficha de solo lectura del registro (antes el botón no tenía acción). */
   function pgExpenseDetail(id){
     const x=(state.egresos||[]).find(r=>r.id===id);if(!x||typeof modal!=='function')return;
@@ -212,5 +290,5 @@ ${detail}
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderCRM:pgCRM,renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={renderActivos:pgActivos,renderCRM:pgCRM,renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();

@@ -225,6 +225,24 @@ async function run() {
       assert.ok(await p.evaluate(() => state.bancos.some(b => b.productos.some(x => x.nombre === 'Producto editado QA'))), 'Persistencia tras recargar');
     });
 
+    await check('Activos fijos: cifras iguales al libro del motor financiero; registrar un activo agrega su calendario de depreciación', async () => {
+      const eng = () => p.evaluate(() => { const bk = OkenFinance.companyLedger(state, { id: 'x' }, { asOf: today() }); let cost = 0, dep = 0; for (const e of bk.entries) for (const [a, c] of e.lines) { if (a === 'ppe' || a === 'intang') cost += c; if (a === 'ppeDep' || a === 'intangAm') dep += c; } return { book: mon((cost + dep) / 100), acc: mon(-dep / 100) }; });
+      const ui = () => p.evaluate(() => ({ book: document.querySelector('#view-activos .pg-feature strong').textContent, acc: document.querySelector('#view-activos .pg-tile strong').textContent }));
+      await p.evaluate(() => go('activos')); await p.locator('#view-activos .pg-feature').waitFor();
+      assert.deepEqual(await ui(), await eng(), 'Valor en libros y acumulada = libro');
+      const rows = await p.locator('#view-activos .as-table tbody tr').count();
+      await p.locator('#view-activos [data-pg="asset-new"]').click();
+      await p.fill('#as-name', 'Equipo QA'); await p.fill('#as-cost', '1200'); await p.fill('#as-life', '12');
+      await p.locator('#modal-content form[data-form="as-asset"] [type=submit]').click(); await idle(p);
+      const rec = await p.evaluate(() => state.finanzasCorp.at(-1));
+      assert.deepEqual([rec.tipo, rec.concepto, rec.monto, rec.vidaUtilMeses, rec.clase], ['activo', 'Equipo QA', 1200, 12, 'ppe']);
+      assert.equal(await p.locator('#view-activos .as-table tbody tr').count(), rows + 1);
+      assert.deepEqual(await ui(), await eng(), 'Tras registrar, sigue igual al libro');
+      await p.locator('#view-activos [data-pg="asset-open"]', { hasText: 'Equipo QA' }).click();
+      assert.equal(await p.locator('.as-sched tbody tr').count(), 12, 'Una cuota por mes de vida útil');
+      await p.evaluate(() => closeModal());
+    });
+
     await check('Registros: venta abierta desde «Ventas y cobros» y su comprobante consultable', async () => {
       await p.evaluate(() => go('ventas'));
       await p.locator('#ent-st-registro').click();

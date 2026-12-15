@@ -636,3 +636,19 @@
 
 @media (max-width:1366px){§ .pg-crm #pg-crm-table :is(th,td):nth-child(4):not(#q){display:none}}
 § .pg-crm #pg-crm-table td:last-child:not(#q){white-space:nowrap}
+
+/* ── 22 · Activos fijos (Öken 22.8) ── */
+§ .pg-col.is-future .pg-bar.is-a:not(#q){background:var(--q-acc-45)}
+§ .pg-assets .co-pick:not(#q){display:grid;gap:2px;padding:0;border:0;background:none;color:var(--d-text);text-align:left;font:inherit;cursor:pointer}
+§ .pg-assets .co-pick b:not(#q){font:600 14.5px/1.25 var(--d-font)}
+§ .pg-assets .co-pick:hover b:not(#q){text-decoration:underline;text-underline-offset:3px}
+§ .pg-assets .co-pick small:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+§ .pg-assets tr.is-sel>td:not(#q){background:var(--q-acc-12)!important}
+§ .as-prog:not(#q){display:grid;grid-template-columns:minmax(70px,1fr) auto;align-items:center;gap:10px;min-width:220px}
+§ .as-prog>div:not(#q){height:8px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
+§ .as-prog i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
+§ .as-prog span:not(#q){font:500 12.5px/1.2 var(--d-font);color:var(--d-text-2);white-space:nowrap}
+§ .as-h3:not(#q){margin:16px 0 8px;font:600 15px/1.3 var(--d-font)}
+§ .as-sched:not(#q){max-height:340px;overflow:auto}
+§ .as-sched tr.is-future td:not(#q){color:var(--d-muted)}
+@media (max-width:1366px){§ .as-prog:not(#q){grid-template-columns:1fr;gap:4px;min-width:150px}§ .as-prog span:not(#q){white-space:normal}§ .pg-assets .as-table :is(th,td):not(#q){padding-left:8px;padding-right:8px}}

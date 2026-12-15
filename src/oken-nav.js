@@ -71,6 +71,7 @@ const ROUTES={
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
  bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo'},
+ activos:{label:'Activos fijos',title:'Activos fijos',icon:'layers',keys:'activos fijos depreciación amortización equipos vehículos mobiliario intangibles capex'},
  inventario:{label:'Inventario',title:'Inventario y Kardex',icon:'box',keys:'stock kardex existencias catálogo catalogo productos'},
  catalogo:{label:'Productos',title:'Productos',icon:'tag',keys:'catálogo catalogo productos precios sku',parent:'inventario'},
  compras:{label:'Compras',title:'Compras y recepción',icon:'truck',keys:'recepción pedidos'},
@@ -95,7 +96,7 @@ const CONTEXTS={
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['ventas','inventario','compras','finanzas','bancos','crm','proveedores','agenda','campanas']},
+   {id:'gestion',label:'Gestión empresarial',items:['ventas','inventario','compras','finanzas','bancos','activos','crm','proveedores','agenda','campanas']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
   ],
   children:{inteligencia:['intelligence','estratega']}}
