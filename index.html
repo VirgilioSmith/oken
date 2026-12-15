@@ -2292,28 +2292,41 @@ function companiesDir(){
 
 /* Arquitectura empresarial: estructura (organigrama) y relaciones entre empresas */
 function orgChart(){
- const R=registry,co=R.companies;
- const lvl=t=>`<span class="sr-only">${t}: </span>`;
- const coNode=c=>`<li><button type="button" class="st-node st-n-co" data-chora="company-open" data-id="${e(c.id)}"><span class="st-av" aria-hidden="true">${e((c.name||'?').trim().slice(0,1).toUpperCase())}</span><span class="st-n-id">${lvl('Empresa')}<strong>${e(c.name)}</strong>${badge(c.stage)}</span></button></li>`;
- const kids=items=>items.length?`<ul>${items.join('')}</ul>`:'';
- const subNode=(x,cs)=>`<li><button type="button" class="st-node st-n-sub" data-chora="taxonomy-edit" data-type="subs" data-id="${e(x.id)}">${lvl('Subnicho')}${e(x.name)}</button>${kids(cs.map(coNode))}</li>`;
- const nicheNode=n=>{const subs=subsOf(n),cs=cosOfNiche(n),inSub=c=>subs.some(x=>x.id===c.subId);
-  const items=[...subs.map(x=>subNode(x,cs.filter(c=>c.subId===x.id))),...cs.filter(c=>!inSub(c)).map(coNode)];
-  return `<li><button type="button" class="st-node st-n-niche" data-chora="drill" data-level="niche" data-id="${e(n.id)}">${lvl('Nicho')}<strong>${e(n.name)}</strong>${badge(n.stage)}</button>${kids(items)}</li>`;};
- const macroCol=m=>{const ns=nichesOf(m),cs=cosOfMacro(m);return `<li class="st-mcol"><article class="st-macro"><header class="st-mhead"><div class="st-mname">${lvl('Macronicho')}<h3><button type="button" class="gx-link" data-chora="drill" data-level="macro" data-id="${e(m.id)}">${e(m.name)}</button></h3>${badge(m.stage)}</div></header><p class="st-meta">${ns.length} ${ns.length===1?'nicho':'nichos'} · ${cs.length} ${cs.length===1?'empresa':'empresas'}</p>${ns.length?`<ul class="st-tree">${ns.map(nicheNode).join('')}</ul>`:'<span class="st-muted">Sin nichos todavía</span>'}</article></li>`;};
- const loose=co.filter(c=>!R.niches.some(n=>n.id===c.nicheId));
- const looseCol=loose.length?`<li class="st-mcol"><article class="st-macro is-loose"><header class="st-mhead"><div class="st-mname"><h3>Sin clasificar</h3></div></header><ul class="st-tree">${loose.map(coNode).join('')}</ul></article></li>`:'';
- const k=R.macros.length+(loose.length?1:0);
- return k?`<div class="st-org" style="--n:${k}" role="group" aria-label="Organigrama del grupo"><div class="st-root"><span class="st-node st-n-group">${icon('company',18)}<strong>Grupo</strong><small>${co.length} ${co.length===1?'empresa':'empresas'}</small></span></div><ul class="st-mcols" style="--n:${k}">${R.macros.map(macroCol).join('')}${looseCol}</ul></div>`:'<div class="gx-empty"><p>Sin mercados. Crea un macronicho para comenzar.</p></div>';
+ const R=registry;
+ const count=(value,one,many)=>`${value} ${value===1?one:many}`;
+ const children=items=>items.length?`<ul class="oken-org-children">${items.join('')}</ul>`:'';
+ const item=(kind,title,detail,attrs='',iconName='')=>{
+  const content=`${iconName?`<span class="oken-org-icon" aria-hidden="true">${icon(iconName,16)}</span>`:''}<span class="oken-org-label"><small>${kind}</small><strong>${e(title)}</strong>${detail?`<span>${e(detail)}</span>`:''}</span>`;
+  return attrs?`<button type="button" class="oken-org-card" ${attrs}>${content}</button>`:`<div class="oken-org-card">${content}</div>`;
+ };
+ const branch=(kind,card,nodes=[])=>`<li class="oken-org-branch oken-org-${kind}">${card}${children(nodes)}</li>`;
+ const company=c=>branch('company',item('Empresa',c.name,c.stage,`data-chora="company-open" data-id="${e(c.id)}"`,'company'));
+ const niche=n=>{
+  const subs=subsOf(n),cos=cosOfNiche(n),subIds=new Set(subs.map(s=>s.id));
+  const subsNodes=subs.map(s=>{
+   const members=cos.filter(c=>c.subId===s.id);
+   return branch('sub',item('Subnicho',s.name,count(members.length,'empresa','empresas'),`data-chora="taxonomy-edit" data-type="subs" data-id="${e(s.id)}"`),members.map(company));
+  });
+  return branch('niche',item('Nicho',n.name,count(cos.length,'empresa','empresas'),`data-chora="drill" data-level="niche" data-id="${e(n.id)}"`),[...subsNodes,...cos.filter(c=>!subIds.has(c.subId)).map(company)]);
+ };
+ const markets=R.macros.map(m=>{
+  const ns=nichesOf(m);
+  return branch('macro',item('Macronicho',m.name,count(ns.length,'nicho','nichos'),`data-chora="drill" data-level="macro" data-id="${e(m.id)}"`,'grid'),ns.map(niche));
+ });
+ const macroIds=new Set(R.macros.map(m=>m.id)),nicheIds=new Set(R.niches.map(n=>n.id));
+ const orphanNiches=R.niches.filter(n=>!macroIds.has(n.parent)).map(niche);
+ const orphanCompanies=R.companies.filter(c=>!nicheIds.has(c.nicheId)).map(company);
+ const loose=[...orphanNiches,...orphanCompanies];
+ if(loose.length)markets.push(branch('macro',item('Mercado','Sin clasificar',''),loose));
+ return `<div class="oken-org-viewport" role="region" tabindex="0" aria-label="Organigrama del grupo"><ul class="oken-org">${branch('group',item('Grupo','Empresas',count(R.companies.length,'empresa','empresas'),'','company'),markets)}</ul></div>`;
 }
 function architecturePage(){
  const R=registry;
- const legend=`<ul class="st-legend" aria-hidden="true"><li><i class="st-k-group"></i>Grupo</li><li><i class="st-k-macro"></i>Macronicho</li><li><i class="st-k-niche"></i>Nicho</li><li><i class="st-k-sub"></i>Subnicho</li><li><i class="st-k-co"></i>Empresa</li></ul>`;
  const rel=R.resources.filter(r=>matches([r.name,r.area,r.description||'']));
  const relRows=rel.map(r=>[`<strong>${e(r.name)}</strong>${r.description?`<small class="gx-sub">${e(r.description)}</small>`:''}`,e(r.area||'—'),e((r.companies||[]).map(id=>node('companies',id)?.name).filter(Boolean).join(' · ')||'—'),badge(r.stage),`<button type="button" class="gx-btn" data-chora="resource-edit" data-id="${e(r.id)}" aria-label="Editar ${e(r.name)}">Editar</button>`]);
  return `<div class="st gx">${gxHead('Arquitectura empresarial',`<button type="button" class="ch-button" data-chora="resource-edit">${icon('plus',15)}Relación</button><button type="button" class="ch-button primary" data-chora="company-edit">${icon('plus',15)}Empresa</button>`)}
  ${gxStats([['Macronichos',R.macros.length],['Nichos',R.niches.length],['Subnichos',R.subs.length],['Empresas',R.companies.length],['Relaciones',R.resources.length]])}
- <section class="st-sec gx-sec" aria-labelledby="gx-org-h"><header class="st-sh"><h2 id="gx-org-h">Estructura</h2>${legend}</header>${orgChart()}</section>
+ <section class="st-sec gx-sec" aria-labelledby="gx-org-h"><header class="st-sh"><h2 id="gx-org-h">Organigrama</h2></header>${orgChart()}</section>
  ${gxSection('gx-rel-h','Relaciones entre empresas',gxTable('Relaciones entre empresas',[{label:'Relación'},{label:'Área'},{label:'Empresas'},{label:'Estado'},{label:''}],relRows,R.resources.length?'Ninguna relación coincide con la búsqueda.':'Sin relaciones registradas. Añade los recursos que comparten tus empresas (logística, marketing, compras…).'),R.resources.length?gxSearch('Buscar relación'):'')}</div>`;
 }
 
@@ -3724,6 +3737,86 @@ body.eb10-signature .app:not(.eb7-collapsed) :is(#sidebar,.sidetray .sidebar) .e
 
 :root:root body:not(#ok-x) .chora-section .st :is(.st-edit,.st-sub,.st-co,.st-add .ch-button,.st-emp-edit){min-height:44px!important;min-width:44px}
 :root:root body:not(#ok-x) .chora-section .st-subs,.chora-section .st-cos{gap:8px}
+
+/* Panel de ventas */
+:root:root body:not(#ok-x) .ent-sales-dashboard{--sales-invoiced:#326fe4;--sales-collected:#098779;display:grid;gap:16px}
+:root:root body:not(#ok-x) .ent-sales-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+:root:root body:not(#ok-x) .ent-sales-card,:root:root body:not(#ok-x) .ent-sales-grid>.ent-section{min-width:0;padding:18px;border:1px solid var(--d-border);border-radius:17px;background:var(--d-surface)}
+:root:root body:not(#ok-x) .ent-sales-kpi{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;color:var(--d-text-2)}
+:root:root body:not(#ok-x) .ent-sales-kpi strong,:root:root body:not(#ok-x) .ent-sales-ticket{font:680 clamp(20px,2.1vw,34px)/1.15 var(--d-font);color:var(--d-text);letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .ent-sales-kpi strong{grid-column:1/-1}
+:root:root body:not(#ok-x) .ent-sales-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--d-subtle);color:var(--d-accent)}
+:root:root body:not(#ok-x) .ent-sales-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
+:root:root body:not(#ok-x) #ent-sales-trend{grid-column:span 8}
+:root:root body:not(#ok-x) #ent-sales-payments{grid-column:span 4}
+:root:root body:not(#ok-x) #ent-sales-buyers,:root:root body:not(#ok-x) #ent-sales-ticket{grid-column:span 3}
+:root:root body:not(#ok-x) #ent-sales-products{grid-column:span 6}
+:root:root body:not(#ok-x) .ent-sales-chart{display:block;width:100%;height:auto;min-height:155px;overflow:visible}
+:root:root body:not(#ok-x) .ent-sales-chart text{fill:var(--d-muted);font:500 12px var(--d-font)}
+:root:root body:not(#ok-x) .ent-sales-chart line{stroke:var(--d-border);stroke-dasharray:3 5}
+:root:root body:not(#ok-x) .sales-series-invoiced{--series:var(--sales-invoiced)}
+:root:root body:not(#ok-x) .sales-series-collected{--series:var(--sales-collected)}
+:root:root body:not(#ok-x) .sales-area{fill:var(--series);opacity:.1}
+:root:root body:not(#ok-x) .sales-line{fill:none;stroke:var(--series);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+:root:root body:not(#ok-x) .sales-series-collected .sales-line{stroke-dasharray:5 3}
+:root:root body:not(#ok-x) .ent-sales-chart circle{fill:var(--series);stroke:var(--d-surface);stroke-width:1}
+:root:root body:not(#ok-x) .ent-sales-legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--d-text-2)}
+:root:root body:not(#ok-x) .ent-sales-legend span::before{content:"";display:inline-block;width:12px;margin-right:6px;vertical-align:middle;border-top:3px solid var(--series)}
+:root:root body:not(#ok-x) .ent-sales-legend .sales-series-collected::before{border-top-style:dashed}
+:root:root body:not(#ok-x) .ent-sales-legend small{margin-left:auto;color:var(--d-muted)}
+:root:root body:not(#ok-x) .ent-sales-data summary{width:fit-content;color:var(--d-text-2);cursor:pointer;font-size:12px}
+:root:root body:not(#ok-x) .ent-sales-data[open] summary{margin-bottom:8px}
+:root:root body:not(#ok-x) .ent-sales-methods{list-style:none;display:grid;gap:14px;margin:4px 0 0;padding:0}
+:root:root body:not(#ok-x) .ent-sales-methods li>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;color:var(--d-text-2)}
+:root:root body:not(#ok-x) .ent-sales-methods li strong{color:var(--d-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) .ent-sales-track{margin-top:5px;height:6px;border-radius:4px;background:var(--d-subtle);overflow:hidden}
+:root:root body:not(#ok-x) .ent-sales-track i{display:block;height:100%;background:var(--sales-collected)}
+:root:root body:not(#ok-x) .ent-sales-track .is-negative{background:var(--d-danger,#ad405d)}
+:root:root body:not(#ok-x) .ent-sales-mix{height:12px;border-radius:6px;background:linear-gradient(to right,var(--sales-invoiced) var(--new),var(--sales-collected) var(--new))}
+:root:root body:not(#ok-x) .ent-sales-buyers{margin:0;display:grid;gap:8px}
+:root:root body:not(#ok-x) .ent-sales-buyers div{display:flex;justify-content:space-between;gap:6px;color:var(--d-text-2);font-size:13px}
+:root:root body:not(#ok-x) .ent-sales-buyers dd{margin:0;font-weight:700;color:var(--d-text)}
+:root:root body:not(#ok-x) .ent-sales-grid .ent-muted{margin:0;font-size:12px}
+:root:root body:not(#ok-x) .ent-sales-dashboard .ent-table :is(th,td){padding-inline:7px}
+@media(max-width:1100px){
+ :root:root body:not(#ok-x) #ent-sales-buyers,:root:root body:not(#ok-x) #ent-sales-ticket{grid-column:span 6}
+ :root:root body:not(#ok-x) #ent-sales-products{grid-column:span 12}
+}
+@media(max-width:780px){
+ :root:root body:not(#ok-x) .ent-sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :root:root body:not(#ok-x) #ent-sales-trend,:root:root body:not(#ok-x) #ent-sales-payments{grid-column:span 12}
+}
+@media(max-width:430px){
+ :root:root body:not(#ok-x) .ent-sales-card,:root:root body:not(#ok-x) .ent-sales-grid>.ent-section{padding:12px}
+ :root:root body:not(#ok-x) .ent-sales-icon{width:25px;height:25px}
+ :root:root body:not(#ok-x) .ent-sales-grid,:root:root body:not(#ok-x) .ent-sales-kpis{gap:9px}
+}
+
+/* Organigrama horizontal */
+:root:root body:not(#ok-x) .oken-org-viewport{--org-step:25px;--org-line:var(--d-border-strong);max-height:670px;overflow:auto;padding:15px 12px 20px;scrollbar-width:thin;border:1px solid var(--d-border);border-radius:15px;background:var(--d-subtle)}
+:root:root body:not(#ok-x) .oken-org,:root:root body:not(#ok-x) .oken-org-children{list-style:none;margin:0;padding:0}
+:root:root body:not(#ok-x) .oken-org{width:max-content;min-width:100%}
+:root:root body:not(#ok-x) .oken-org-branch{display:flex;align-items:center;position:relative}
+:root:root body:not(#ok-x) .oken-org-children{position:relative;display:grid;margin-left:var(--org-step);padding-left:var(--org-step)}
+:root:root body:not(#ok-x) .oken-org-children::before{content:"";position:absolute;top:50%;left:calc(-1 * var(--org-step));width:var(--org-step);border-top:1px solid var(--org-line)}
+:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch{padding:6px 0}
+:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch::before,:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch::after{content:"";position:absolute;left:calc(-1 * var(--org-step));width:var(--org-step);pointer-events:none}
+:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch::before{top:0;bottom:50%;border-left:1px solid var(--org-line);border-bottom:1px solid var(--org-line)}
+:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch::after{top:50%;bottom:0;border-left:1px solid var(--org-line)}
+:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch:first-child::before{border-left:0}
+:root:root body:not(#ok-x) .oken-org-children>.oken-org-branch:last-child::after{border-left:0}
+:root:root body:not(#ok-x) .oken-org-card{width:176px;min-height:66px;flex:none;display:flex;align-items:center;gap:8px;text-align:left;padding:9px 10px;border:1px solid var(--d-border);border-radius:12px;background:var(--d-surface);color:var(--d-text)}
+:root:root body:not(#ok-x) .oken-org .oken-org-group>.oken-org-card{border-color:var(--d-accent)}
+:root:root body:not(#ok-x) .oken-org button.oken-org-card:hover{border-color:var(--d-accent);color:var(--d-accent)}
+:root:root body:not(#ok-x) .oken-org-viewport:focus-visible,:root:root body:not(#ok-x) .oken-org-card:focus-visible,:root:root body:not(#ok-x) .ent-sales-data summary:focus-visible{outline:2px solid var(--d-accent);outline-offset:2px}
+:root:root body:not(#ok-x) .oken-org-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--d-subtle);color:var(--d-accent)}
+:root:root body:not(#ok-x) .oken-org-label{display:grid;min-width:0;gap:3px;font-size:12px;line-height:1.22}
+:root:root body:not(#ok-x) .oken-org-label strong{font-size:13px;overflow-wrap:anywhere}
+:root:root body:not(#ok-x) .oken-org-label :is(small,span){color:var(--d-text-2);font-size:11px;overflow-wrap:anywhere}
+@media(max-width:780px){
+ :root:root body:not(#ok-x) .oken-org-viewport{--org-step:13px;max-height:580px}
+ :root:root body:not(#ok-x) .oken-org-card{width:146px}
+}
 </style>
 <style id="oken-analytics-css">
 /* Öken 17 · Analítica avanzada — Corporate Intelligence.
@@ -5665,21 +5758,114 @@ const periodName=()=>{try{return doc.querySelector('#period-select')?.selectedOp
 const bar=(v,max)=>`<span class="ent-bar" aria-hidden="true"><i style="width:${max>0?Math.max(2,Math.round(100*Math.max(0,v)/max)):0}%"></i></span>`;
 
 /* ───────── 4 · Ventas y cobros (sustituye al punto de venta y a Caja) ───────── */
-let salesTab='registro',salesQuery='',salesLimit=50;
+let salesTab='panel',salesQuery='',salesLimit=50;
+function salesPanel(r,t){
+ const sales=validSales(state),inRange=sales.filter(v=>within(r,v.fecha));
+ const payments=sales.flatMap(v=>(v.pagos||[]).filter(p=>within(r,p.fecha)).map(p=>({
+  date:p.fecha,method:p.metodo||v.metodoPago||'Sin medio',value:Math.round(n(p.monto)*100)
+ })));
+ const firstSale=new Map();
+ for(const v of sales){
+  if(v.clienteId&&v.fecha&&(!firstSale.has(v.clienteId)||v.fecha<firstSale.get(v.clienteId)))firstSale.set(v.clienteId,v.fecha);
+ }
+ const buyers=new Set(inRange.map(v=>v.clienteId).filter(Boolean));
+ const fresh=[...buyers].filter(id=>within(r,firstSale.get(id))).length;
+ const returning=buyers.size-fresh,anonymous=inRange.filter(v=>!v.clienteId).length;
+ const methods=new Map();
+ for(const p of payments)methods.set(p.method,(methods.get(p.method)||0)+p.value);
+ const methodRows=[...methods].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+ const max=Math.max(1,...methodRows.map(([,value])=>Math.abs(value)));
+ const products=new Map(),catalog=new Map((state.catalogo||[]).map(p=>[p.id,p]));
+ for(const sale of inRange){
+  for(const line of sale.detalle||[]){
+   const key=line.productoId||line.nombre||'Sin producto',product=catalog.get(line.productoId);
+   const row=products.get(key)||{name:product?.nombre||line.nombre||'Sin nombre',category:product?.categoria||line.categoria||'—',units:0,amount:0};
+   row.units+=n(line.cantidad);
+   row.amount+=Math.round(n(line.neto??n(line.cantidad)*n(line.precio))*100);
+   products.set(key,row);
+  }
+ }
+ const top=[...products.values()].filter(p=>p.units||p.amount).sort((a,b)=>b.amount-a.amount||b.units-a.units).slice(0,8);
+ const ticket=t.count?signedMoney(Math.round(t.invoiced/t.count)):'—';
+ const mix=buyers.size?`<div class="ent-sales-mix" aria-hidden="true" style="--new:${100*fresh/buyers.size}%"></div>`:'';
+ const cards=[['Facturado',signedMoney(t.invoiced),'receipt'],['Cobrado',signedMoney(t.collected),'wallet'],['Ventas',intTxt(t.count),'box'],['Clientes nuevos',intTxt(fresh),'users']];
+ const channels=methodRows.length?`<ul class="ent-sales-methods">${methodRows.map(([label,value])=>`<li><div><span>${esc(label)}</span><strong>${signedMoney(value)}</strong></div><div class="ent-sales-track" aria-hidden="true"><i class="${value<0?'is-negative':''}" style="width:${100*Math.abs(value)/max}%"></i></div></li>`).join('')}</ul>`:empty('Sin cobros registrados en el período.');
+ const customerMix=`${mix}<dl class="ent-sales-buyers"><div><dt>Nuevos</dt><dd>${intTxt(fresh)}</dd></div><div><dt>Recurrentes</dt><dd>${intTxt(returning)}</dd></div></dl>${anonymous?`<p class="ent-muted">${intTxt(anonymous)} ${anonymous===1?'venta sin cliente identificado':'ventas sin cliente identificado'}</p>`:''}`;
+ const ranking=tableOf(['Producto','Categoría','Unidades','Ventas'],top.map(p=>[`<strong>${esc(p.name)}</strong>`,esc(p.category),intTxt(p.units),signedMoney(p.amount)]),{caption:'Productos por importe de ventas',numeric:[2,3]});
+ return `<div class="ent-sales-dashboard">
+  <div class="ent-sales-kpis">${cards.map(([label,value,ico])=>`<div class="ent-sales-card ent-sales-kpi"><span>${label}</span><span class="ent-sales-icon" aria-hidden="true">${ICO(ico)}</span><strong>${value}</strong></div>`).join('')}</div>
+  <div class="ent-sales-grid">
+   ${section('Evolución de ventas',salesTrend(r,inRange,payments),{id:'ent-sales-trend'})}
+   ${section('Cobros por medio',channels,{id:'ent-sales-payments'})}
+   ${section('Clientes',customerMix,{id:'ent-sales-buyers'})}
+   ${section('Ticket promedio',`<strong class="ent-sales-ticket">${ticket}</strong><p class="ent-muted">Facturado por venta</p>`,{id:'ent-sales-ticket'})}
+   ${section('Productos más vendidos',ranking||empty('Sin productos vendidos en el período.'),{id:'ent-sales-products',aside:top.length?'<span class="ent-muted">Por importe</span>':''})}
+  </div>
+ </div>`;
+}
+function salesTrend(r,sales,payments){
+ if(!sales.length&&!payments.length)return empty('Sin movimientos en el período.');
+ const byDate=new Map();
+ const point=date=>{
+  if(!byDate.has(date))byDate.set(date,{invoiced:0,collected:0});
+  return byDate.get(date);
+ };
+ for(const sale of sales)point(sale.fecha).invoiced+=Math.round(n(sale.total)*100);
+ for(const payment of payments)point(payment.date).collected+=payment.value;
+ const dates=[...byDate.keys()].sort(),historical=r.start==='0000-01-01';
+ const parse=date=>new Date(date.slice(0,10)+'T00:00:00Z');
+ const start=parse(historical?dates[0]:r.start),end=parse(historical?dates[dates.length-1]:r.end);
+ const monthSpan=(end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth();
+ const field=monthSpan>23?4:end-start>31*864e5?7:10;
+ const key=d=>d.toISOString().slice(0,field);
+ if(field===4)start.setUTCMonth(0,1);
+ if(field===7)start.setUTCDate(1);
+ const buckets=new Map();
+ for(let date=new Date(start);date<=end;){
+  buckets.set(key(date),{invoiced:0,collected:0});
+  if(field===4)date.setUTCFullYear(date.getUTCFullYear()+1);
+  else if(field===7)date.setUTCMonth(date.getUTCMonth()+1);
+  else date.setUTCDate(date.getUTCDate()+1);
+ }
+ for(const [date,amounts] of byDate){
+  const bucket=buckets.get(date.slice(0,field));
+  if(bucket){bucket.invoiced+=amounts.invoiced;bucket.collected+=amounts.collected;}
+ }
+ const fmt=new Intl.DateTimeFormat('es-DO',field===10?{day:'numeric',month:'short',timeZone:'UTC'}:{month:'short',year:'2-digit',timeZone:'UTC'});
+ const rows=[...buckets].map(([date,amounts])=>({label:field===4?date:fmt.format(parse(field===7?date+'-01':date)),...amounts}));
+ const values=rows.flatMap(row=>[row.invoiced,row.collected]);
+ const high=Math.max(1,...values),low=Math.min(0,...values);
+ const w=720,h=232,l=82,right=32,top=14,bottom=30;
+ const x=i=>rows.length===1?(l+w-right)/2:l+i*(w-l-right)/(rows.length-1);
+ const y=value=>top+(high-value)*(h-top-bottom)/(high-low);
+ const compact=new Intl.NumberFormat('es-DO',{notation:'compact',maximumFractionDigits:1});
+ const ticks=Array.from({length:5},(_,i)=>low+(high-low)*i/4);
+ const guides=ticks.map(value=>`<line x1="${l}" x2="${w-right}" y1="${y(value)}" y2="${y(value)}"/><text x="${l-8}" y="${y(value)+4}" text-anchor="end">${compact.format(value/100)}</text>`).join('');
+ const labels=rows.map((row,i)=>i===0||i===rows.length-1||i%Math.ceil(rows.length/5)===0&&i<rows.length-2?`<text x="${x(i)}" y="${h-7}" text-anchor="middle">${esc(row.label)}</text>`:'').join('');
+ const series=[['invoiced','Facturado'],['collected','Cobrado']];
+ const lines=series.map(([key,name])=>{
+  const path=rows.map((row,i)=>`${i?'L':'M'}${x(i)} ${y(row[key])}`).join(' ');
+  return `<g class="sales-series-${key}"><path class="sales-area" d="${path} L${x(rows.length-1)} ${y(0)} L${x(0)} ${y(0)} Z"/><path class="sales-line" d="${path}"/>${rows.map((row,i)=>`<circle cx="${x(i)}" cy="${y(row[key])}" r="${rows.length===1?4:3}"><title>${esc(row.label)} · ${name} · ${signedMoney(row[key])}</title></circle>`).join('')}</g>`;
+ }).join('');
+ const data=tableOf(['Período','Facturado','Cobrado'],rows.map(row=>[esc(row.label),signedMoney(row.invoiced),signedMoney(row.collected)]),{caption:'Evolución de ventas en RD$',numeric:[1,2]});
+ return `<div class="ent-sales-legend"><span class="sales-series-invoiced">Facturado</span><span class="sales-series-collected">Cobrado</span><small>RD$</small></div>
+ <svg class="ent-sales-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Facturado y cobrado por período">${guides}${labels}${lines}</svg>
+ <details class="ent-sales-data"><summary>Ver datos del gráfico</summary>${data}</details>`;
+}
 function renderSales(){
  const root=doc.getElementById('view-ventas');if(!root||!state)return;
  const r=dateRange(),t=totals(state,r),pending=receivables(state).sort((a,b)=>b.age-a.age),pendingC=pending.reduce((a,x)=>a+x.due,0);
  const q=normalizeSearch(salesQuery);
  const list=state.ventas.filter(v=>within(r,v.fecha)).filter(v=>!q||normalizeSearch([v.id,v.cliente,v.estado,v.metodoPago].join(' ')).includes(q)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.ts||'').localeCompare(String(a.ts||'')));
- const tabs=[['registro','Registro'],['cobros','Por cobrar']];
- const body=salesTab==='cobros'
+ const tabs=[['panel','Panel de ventas'],['registro','Registro'],['cobros','Por cobrar']];
+ const body=salesTab==='panel'?salesPanel(r,t):salesTab==='cobros'
   ?(pending.length?tableOf(['Fecha','Documento','Cliente','Antigüedad','Saldo',''],pending.map(({s,due,age})=>[dateText(s.fecha),`<strong>${esc(s.id.slice(0,15))}</strong>`,esc(s.cliente||'Consumidor final'),`${intTxt(age)} días${age>30?' <span class="ent-flag">Vencida</span>':''}`,money(due),`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(s.id)}">Registrar cobro</button>`]),{caption:'Cartera por cobrar',numeric:[4]}):empty('No hay facturas con saldo pendiente.'))
   :`<label class="ent-search"><span class="ent-sr">Buscar ventas</span>${ICO('search')}<input type="search" id="ent-sales-q" placeholder="Buscar por cliente, documento o estado" value="${esc(salesQuery)}" autocomplete="off"></label>
    ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,salesLimit).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<span class="ent-acts"><button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}</span>`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
    ${list.length>salesLimit?`<div class="ent-more"><span>${intTxt(Math.min(salesLimit,list.length))} de ${intTxt(list.length)} ventas</span><button type="button" class="ent-btn" data-ent="sales-more">Mostrar ${intTxt(Math.min(50,list.length-salesLimit))} más</button></div>`:''}`;
  root.innerHTML=`<div class="ent-page">${pageHead('Ventas y cobros',{actions:btn('Exportar CSV','data-action="export-sales"')+btn(ICO('plus')+'<span>Registrar venta</span>','data-ent="new-sale"',true)})}
-  <div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>
-  <div class="ent-tabs" role="tablist" aria-label="Ventas">${tabs.map(([id,l])=>`<button type="button" role="tab" id="ent-st-${id}" aria-selected="${salesTab===id}" aria-controls="ent-sales-panel" data-ent-sales-tab="${id}">${l}${id==='cobros'&&pending.length?` <span class="ent-count">${pending.length}</span>`:''}</button>`).join('')}</div>
+  ${salesTab==='panel'?'':`<div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>`}
+  <div class="ent-tabs" role="tablist" aria-label="Ventas">${tabs.map(([id,l])=>`<button type="button" role="tab" id="ent-st-${id}" aria-selected="${salesTab===id}" tabindex="${salesTab===id?0:-1}" aria-controls="ent-sales-panel" data-ent-sales-tab="${id}">${l}${id==='cobros'&&pending.length?` <span class="ent-count">${pending.length}</span>`:''}</button>`).join('')}</div>
   <div id="ent-sales-panel" role="tabpanel" aria-labelledby="ent-st-${salesTab}">${body}</div></div>`;
 }
 /* Formulario de venta empresarial: el mismo motor de ventas (FIFO, cobro y atribución) sin terminal POS. */

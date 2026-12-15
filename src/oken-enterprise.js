@@ -108,21 +108,114 @@ const periodName=()=>{try{return doc.querySelector('#period-select')?.selectedOp
 const bar=(v,max)=>`<span class="ent-bar" aria-hidden="true"><i style="width:${max>0?Math.max(2,Math.round(100*Math.max(0,v)/max)):0}%"></i></span>`;
 
 /* ───────── 4 · Ventas y cobros (sustituye al punto de venta y a Caja) ───────── */
-let salesTab='registro',salesQuery='',salesLimit=50;
+let salesTab='panel',salesQuery='',salesLimit=50;
+function salesPanel(r,t){
+ const sales=validSales(state),inRange=sales.filter(v=>within(r,v.fecha));
+ const payments=sales.flatMap(v=>(v.pagos||[]).filter(p=>within(r,p.fecha)).map(p=>({
+  date:p.fecha,method:p.metodo||v.metodoPago||'Sin medio',value:Math.round(n(p.monto)*100)
+ })));
+ const firstSale=new Map();
+ for(const v of sales){
+  if(v.clienteId&&v.fecha&&(!firstSale.has(v.clienteId)||v.fecha<firstSale.get(v.clienteId)))firstSale.set(v.clienteId,v.fecha);
+ }
+ const buyers=new Set(inRange.map(v=>v.clienteId).filter(Boolean));
+ const fresh=[...buyers].filter(id=>within(r,firstSale.get(id))).length;
+ const returning=buyers.size-fresh,anonymous=inRange.filter(v=>!v.clienteId).length;
+ const methods=new Map();
+ for(const p of payments)methods.set(p.method,(methods.get(p.method)||0)+p.value);
+ const methodRows=[...methods].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+ const max=Math.max(1,...methodRows.map(([,value])=>Math.abs(value)));
+ const products=new Map(),catalog=new Map((state.catalogo||[]).map(p=>[p.id,p]));
+ for(const sale of inRange){
+  for(const line of sale.detalle||[]){
+   const key=line.productoId||line.nombre||'Sin producto',product=catalog.get(line.productoId);
+   const row=products.get(key)||{name:product?.nombre||line.nombre||'Sin nombre',category:product?.categoria||line.categoria||'—',units:0,amount:0};
+   row.units+=n(line.cantidad);
+   row.amount+=Math.round(n(line.neto??n(line.cantidad)*n(line.precio))*100);
+   products.set(key,row);
+  }
+ }
+ const top=[...products.values()].filter(p=>p.units||p.amount).sort((a,b)=>b.amount-a.amount||b.units-a.units).slice(0,8);
+ const ticket=t.count?signedMoney(Math.round(t.invoiced/t.count)):'—';
+ const mix=buyers.size?`<div class="ent-sales-mix" aria-hidden="true" style="--new:${100*fresh/buyers.size}%"></div>`:'';
+ const cards=[['Facturado',signedMoney(t.invoiced),'receipt'],['Cobrado',signedMoney(t.collected),'wallet'],['Ventas',intTxt(t.count),'box'],['Clientes nuevos',intTxt(fresh),'users']];
+ const channels=methodRows.length?`<ul class="ent-sales-methods">${methodRows.map(([label,value])=>`<li><div><span>${esc(label)}</span><strong>${signedMoney(value)}</strong></div><div class="ent-sales-track" aria-hidden="true"><i class="${value<0?'is-negative':''}" style="width:${100*Math.abs(value)/max}%"></i></div></li>`).join('')}</ul>`:empty('Sin cobros registrados en el período.');
+ const customerMix=`${mix}<dl class="ent-sales-buyers"><div><dt>Nuevos</dt><dd>${intTxt(fresh)}</dd></div><div><dt>Recurrentes</dt><dd>${intTxt(returning)}</dd></div></dl>${anonymous?`<p class="ent-muted">${intTxt(anonymous)} ${anonymous===1?'venta sin cliente identificado':'ventas sin cliente identificado'}</p>`:''}`;
+ const ranking=tableOf(['Producto','Categoría','Unidades','Ventas'],top.map(p=>[`<strong>${esc(p.name)}</strong>`,esc(p.category),intTxt(p.units),signedMoney(p.amount)]),{caption:'Productos por importe de ventas',numeric:[2,3]});
+ return `<div class="ent-sales-dashboard">
+  <div class="ent-sales-kpis">${cards.map(([label,value,ico])=>`<div class="ent-sales-card ent-sales-kpi"><span>${label}</span><span class="ent-sales-icon" aria-hidden="true">${ICO(ico)}</span><strong>${value}</strong></div>`).join('')}</div>
+  <div class="ent-sales-grid">
+   ${section('Evolución de ventas',salesTrend(r,inRange,payments),{id:'ent-sales-trend'})}
+   ${section('Cobros por medio',channels,{id:'ent-sales-payments'})}
+   ${section('Clientes',customerMix,{id:'ent-sales-buyers'})}
+   ${section('Ticket promedio',`<strong class="ent-sales-ticket">${ticket}</strong><p class="ent-muted">Facturado por venta</p>`,{id:'ent-sales-ticket'})}
+   ${section('Productos más vendidos',ranking||empty('Sin productos vendidos en el período.'),{id:'ent-sales-products',aside:top.length?'<span class="ent-muted">Por importe</span>':''})}
+  </div>
+ </div>`;
+}
+function salesTrend(r,sales,payments){
+ if(!sales.length&&!payments.length)return empty('Sin movimientos en el período.');
+ const byDate=new Map();
+ const point=date=>{
+  if(!byDate.has(date))byDate.set(date,{invoiced:0,collected:0});
+  return byDate.get(date);
+ };
+ for(const sale of sales)point(sale.fecha).invoiced+=Math.round(n(sale.total)*100);
+ for(const payment of payments)point(payment.date).collected+=payment.value;
+ const dates=[...byDate.keys()].sort(),historical=r.start==='0000-01-01';
+ const parse=date=>new Date(date.slice(0,10)+'T00:00:00Z');
+ const start=parse(historical?dates[0]:r.start),end=parse(historical?dates[dates.length-1]:r.end);
+ const monthSpan=(end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth();
+ const field=monthSpan>23?4:end-start>31*864e5?7:10;
+ const key=d=>d.toISOString().slice(0,field);
+ if(field===4)start.setUTCMonth(0,1);
+ if(field===7)start.setUTCDate(1);
+ const buckets=new Map();
+ for(let date=new Date(start);date<=end;){
+  buckets.set(key(date),{invoiced:0,collected:0});
+  if(field===4)date.setUTCFullYear(date.getUTCFullYear()+1);
+  else if(field===7)date.setUTCMonth(date.getUTCMonth()+1);
+  else date.setUTCDate(date.getUTCDate()+1);
+ }
+ for(const [date,amounts] of byDate){
+  const bucket=buckets.get(date.slice(0,field));
+  if(bucket){bucket.invoiced+=amounts.invoiced;bucket.collected+=amounts.collected;}
+ }
+ const fmt=new Intl.DateTimeFormat('es-DO',field===10?{day:'numeric',month:'short',timeZone:'UTC'}:{month:'short',year:'2-digit',timeZone:'UTC'});
+ const rows=[...buckets].map(([date,amounts])=>({label:field===4?date:fmt.format(parse(field===7?date+'-01':date)),...amounts}));
+ const values=rows.flatMap(row=>[row.invoiced,row.collected]);
+ const high=Math.max(1,...values),low=Math.min(0,...values);
+ const w=720,h=232,l=82,right=32,top=14,bottom=30;
+ const x=i=>rows.length===1?(l+w-right)/2:l+i*(w-l-right)/(rows.length-1);
+ const y=value=>top+(high-value)*(h-top-bottom)/(high-low);
+ const compact=new Intl.NumberFormat('es-DO',{notation:'compact',maximumFractionDigits:1});
+ const ticks=Array.from({length:5},(_,i)=>low+(high-low)*i/4);
+ const guides=ticks.map(value=>`<line x1="${l}" x2="${w-right}" y1="${y(value)}" y2="${y(value)}"/><text x="${l-8}" y="${y(value)+4}" text-anchor="end">${compact.format(value/100)}</text>`).join('');
+ const labels=rows.map((row,i)=>i===0||i===rows.length-1||i%Math.ceil(rows.length/5)===0&&i<rows.length-2?`<text x="${x(i)}" y="${h-7}" text-anchor="middle">${esc(row.label)}</text>`:'').join('');
+ const series=[['invoiced','Facturado'],['collected','Cobrado']];
+ const lines=series.map(([key,name])=>{
+  const path=rows.map((row,i)=>`${i?'L':'M'}${x(i)} ${y(row[key])}`).join(' ');
+  return `<g class="sales-series-${key}"><path class="sales-area" d="${path} L${x(rows.length-1)} ${y(0)} L${x(0)} ${y(0)} Z"/><path class="sales-line" d="${path}"/>${rows.map((row,i)=>`<circle cx="${x(i)}" cy="${y(row[key])}" r="${rows.length===1?4:3}"><title>${esc(row.label)} · ${name} · ${signedMoney(row[key])}</title></circle>`).join('')}</g>`;
+ }).join('');
+ const data=tableOf(['Período','Facturado','Cobrado'],rows.map(row=>[esc(row.label),signedMoney(row.invoiced),signedMoney(row.collected)]),{caption:'Evolución de ventas en RD$',numeric:[1,2]});
+ return `<div class="ent-sales-legend"><span class="sales-series-invoiced">Facturado</span><span class="sales-series-collected">Cobrado</span><small>RD$</small></div>
+ <svg class="ent-sales-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Facturado y cobrado por período">${guides}${labels}${lines}</svg>
+ <details class="ent-sales-data"><summary>Ver datos del gráfico</summary>${data}</details>`;
+}
 function renderSales(){
  const root=doc.getElementById('view-ventas');if(!root||!state)return;
  const r=dateRange(),t=totals(state,r),pending=receivables(state).sort((a,b)=>b.age-a.age),pendingC=pending.reduce((a,x)=>a+x.due,0);
  const q=normalizeSearch(salesQuery);
  const list=state.ventas.filter(v=>within(r,v.fecha)).filter(v=>!q||normalizeSearch([v.id,v.cliente,v.estado,v.metodoPago].join(' ')).includes(q)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.ts||'').localeCompare(String(a.ts||'')));
- const tabs=[['registro','Registro'],['cobros','Por cobrar']];
- const body=salesTab==='cobros'
+ const tabs=[['panel','Panel de ventas'],['registro','Registro'],['cobros','Por cobrar']];
+ const body=salesTab==='panel'?salesPanel(r,t):salesTab==='cobros'
   ?(pending.length?tableOf(['Fecha','Documento','Cliente','Antigüedad','Saldo',''],pending.map(({s,due,age})=>[dateText(s.fecha),`<strong>${esc(s.id.slice(0,15))}</strong>`,esc(s.cliente||'Consumidor final'),`${intTxt(age)} días${age>30?' <span class="ent-flag">Vencida</span>':''}`,money(due),`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(s.id)}">Registrar cobro</button>`]),{caption:'Cartera por cobrar',numeric:[4]}):empty('No hay facturas con saldo pendiente.'))
   :`<label class="ent-search"><span class="ent-sr">Buscar ventas</span>${ICO('search')}<input type="search" id="ent-sales-q" placeholder="Buscar por cliente, documento o estado" value="${esc(salesQuery)}" autocomplete="off"></label>
    ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,salesLimit).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<span class="ent-acts"><button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}</span>`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
    ${list.length>salesLimit?`<div class="ent-more"><span>${intTxt(Math.min(salesLimit,list.length))} de ${intTxt(list.length)} ventas</span><button type="button" class="ent-btn" data-ent="sales-more">Mostrar ${intTxt(Math.min(50,list.length-salesLimit))} más</button></div>`:''}`;
  root.innerHTML=`<div class="ent-page">${pageHead('Ventas y cobros',{actions:btn('Exportar CSV','data-action="export-sales"')+btn(ICO('plus')+'<span>Registrar venta</span>','data-ent="new-sale"',true)})}
-  <div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>
-  <div class="ent-tabs" role="tablist" aria-label="Ventas">${tabs.map(([id,l])=>`<button type="button" role="tab" id="ent-st-${id}" aria-selected="${salesTab===id}" aria-controls="ent-sales-panel" data-ent-sales-tab="${id}">${l}${id==='cobros'&&pending.length?` <span class="ent-count">${pending.length}</span>`:''}</button>`).join('')}</div>
+  ${salesTab==='panel'?'':`<div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>`}
+  <div class="ent-tabs" role="tablist" aria-label="Ventas">${tabs.map(([id,l])=>`<button type="button" role="tab" id="ent-st-${id}" aria-selected="${salesTab===id}" tabindex="${salesTab===id?0:-1}" aria-controls="ent-sales-panel" data-ent-sales-tab="${id}">${l}${id==='cobros'&&pending.length?` <span class="ent-count">${pending.length}</span>`:''}</button>`).join('')}</div>
   <div id="ent-sales-panel" role="tabpanel" aria-labelledby="ent-st-${salesTab}">${body}</div></div>`;
 }
 /* Formulario de venta empresarial: el mismo motor de ventas (FIFO, cobro y atribución) sin terminal POS. */

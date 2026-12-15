@@ -182,6 +182,7 @@ async function run() {
 
     await check('Registros: venta abierta desde «Ventas y cobros» y su comprobante consultable', async () => {
       await p.evaluate(() => go('ventas'));
+      await p.locator('#ent-st-registro').click();
       await p.locator('#view-ventas [data-action="sale-detail"]').first().click();
       await p.locator('#modal-back.open').waitFor({ state: 'visible' });
       await p.evaluate(() => closeModal());

@@ -71,8 +71,12 @@ async function run() {
       }
       await check(`${w}: Ventas y cobros cuadra (facturado, cobrado y cartera)`, async () => {
         await p.evaluate(() => go('ventas')); await setPeriod(p, 'all'); await p.waitForTimeout(200);
+        await p.locator('#ent-st-panel').click();
+        const panel = (await p.locator('#view-ventas .ent-sales-kpi strong').allTextContents()).slice(0, 2).map(cents);
+        await p.locator('#ent-st-registro').click();
         const shown = (await p.locator('#view-ventas .ent-figure strong').allTextContents()).map(cents);
         const exp = await p.evaluate(() => { const ok = state.ventas.filter(v => v.estado !== 'Anulada'); const C = x => Math.round(Number(x || 0) * 100); return [ok.reduce((a, v) => a + C(v.total), 0), ok.reduce((a, v) => a + (v.pagos || []).reduce((b, x) => b + C(x.monto), 0), 0), OkenEnterprise.receivables(state).reduce((a, x) => a + x.due, 0)]; });
+        assert.deepEqual(panel, exp.slice(0, 2), 'Facturado y cobrado del panel');
         assert.deepEqual(shown, exp);
       });
       await check(`${w}: búsqueda del registro filtra y se restablece`, async () => {
