@@ -141,6 +141,62 @@ ${detail}
 </div>
 <p class="pg-foot">Las recepciones no son gastos del estado de resultados: su costo pasa a costo de ventas cuando una venta consume el lote. El pago al proveedor no se registra aquí.</p></div>`;
   }
+  /* ═════════ Clientes ═════════
+     Directorio + ficha contextual. Usa custAggregate/activeSales/saleRevenue y el mismo cálculo de saldo
+     pendiente que Ventas (total − cobrado). Sin datos nuevos ni reglas nuevas. */
+  let crmSel='';
+  const MES=['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+  const monthLabel=k=>{const [y,m]=String(k).split('-');return MES[+m-1]+' '+String(y).slice(2)};
+  const cents=v=>Math.round(n(v)*100);
+  function crmData(){
+    const sales=activeSales(),ag=custAggregate(sales),byId=new Map(ag.map(x=>[x.id,x]));
+    const due=new Map(),open=new Map();
+    for(const v of sales){const d=cents(v.total)-cents(v.cobrado??v.total);if(d>0&&v.clienteId){due.set(v.clienteId,(due.get(v.clienteId)||0)+d);open.set(v.clienteId,(open.get(v.clienteId)||0)+1)}}
+    const rows=(state.clientes||[]).map(c=>{const a=byId.get(c.id)||{};return {c,orders:a.orders||0,revenue:a.revenue||0,last:a.last||'',dates:(a.dates||[]).slice().sort(),due:(due.get(c.id)||0)/100,open:open.get(c.id)||0}}).sort((a,b)=>b.revenue-a.revenue||String(a.c.nombre).localeCompare(String(b.c.nombre)));
+    const anon=sales.filter(v=>!v.clienteId);
+    return {sales,rows,anon};
+  }
+  function crmCard(r,total){
+    if(!r)return `<aside class="pg-card co-ctx sup-ctx"><div class="pg-empty"><strong>Sin clientes registrados</strong><span>Crea un cliente y vincúlalo a sus ventas.</span></div></aside>`;
+    const c=r.c,share=total?100*r.revenue/total:0,ticket=r.orders?r.revenue/r.orders:null,credit=n(c.credito);
+    const span=r.dates.length>1?Math.round((new Date(r.dates.at(-1)+'T12:00:00')-new Date(r.dates[0]+'T12:00:00'))/864e5/(r.dates.length-1)):null;
+    const since=r.last?Math.max(0,Math.round((new Date(today()+'T12:00:00')-new Date(r.last+'T12:00:00'))/864e5)):null;
+    const sales=activeSales().filter(v=>v.clienteId===c.id),recent=sales.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0,4);
+    const prod=new Map();for(const v of sales)for(const d of v.detalle||[]){const k=d.productoId;if(!k)continue;const x=prod.get(k)||{units:0,value:0};x.units+=n(d.cantidad);x.value+=n(d.neto??n(d.cantidad)*n(d.precio));prod.set(k,x)}
+    const top=[...prod.entries()].sort((a,b)=>b[1].value-a[1].value).slice(0,4);
+    const keys=(()=>{const [y,m]=today().split('-').map(Number),o=[];for(let i=11;i>=0;i--){const t=new Date(y,m-1-i,1);o.push(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'))}return o})(),mv=new Map(keys.map(k=>[k,0]));for(const v of sales){const k=String(v.fecha).slice(0,7);if(mv.has(k))mv.set(k,mv.get(k)+saleRevenue(v))}
+    const mmax=Math.max(1,...mv.values()),contact=[c.contacto,c.telefono,c.email].filter(Boolean).map(safe).join(' · ');
+    const use=credit>0?100*r.due/credit:null;
+    return `<aside class="pg-card co-ctx sup-ctx" aria-label="Ficha de ${safe(c.nombre)}">
+  <div class="sup-top"><span class="sup-av" aria-hidden="true">${safe(String(c.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><h2>${safe(c.nombre)}</h2><p>${contact||'Sin datos de contacto'}</p></div><button type="button" class="pg-round" data-action="edit-client" data-id="${safe(c.id)}" aria-label="Editar ${safe(c.nombre)}" title="Editar cliente">✎</button></div>
+  <dl class="sup-figs"><div><dt>Ventas históricas</dt><dd>${mon(r.revenue)}<small>${pct(share)} de los clientes registrados</small></dd></div><div><dt>Ticket promedio</dt><dd>${ticket===null?'—':mon(ticket)}<small>${r.orders} pedido${r.orders===1?'':'s'}</small></dd></div><div><dt>Última compra</dt><dd>${r.last?dateText(r.last):'—'}<small>${since===null?'Sin compras':since===0?'Hoy':'Hace '+since+' día'+(since===1?'':'s')}</small></dd></div><div><dt>Frecuencia</dt><dd>${span===null?'—':'Cada '+span+' d'}<small>${span===null?'Necesita 2 compras o más':'Promedio entre compras'}</small></dd></div></dl>
+  <div class="sup-block"><h3>Crédito y saldo</h3><div class="crm-credit${use!==null&&use>100?' is-over':''}"><div><span>Por cobrar</span><b>${mon(r.due)}</b></div><div><span>Límite</span><b>${credit>0?mon(credit):'Sin crédito'}</b></div>${use!==null?`<div class="crm-meter" role="img" aria-label="Uso del crédito ${pct(use)}"><i style="width:${Math.min(100,Math.max(use>0?2:0,use))}%"></i></div><small>${use>100?'Supera el límite de crédito':pct(use)+' del límite en uso'}${r.open?' · '+r.open+' factura'+(r.open===1?'':'s')+' abierta'+(r.open===1?'':'s'):''}</small>`:`<small>${r.open?r.open+' factura'+(r.open===1?'':'s')+' con saldo':'Sin facturas pendientes'}</small>`}</div></div>
+  <div class="sup-block"><h3>Compras por mes · 12 meses</h3><div class="crm-spark" role="img" aria-label="Compras por mes de ${safe(c.nombre)}">${[...mv.entries()].map(([k,v])=>`<i title="${k}: ${mon(v)}" style="height:${v>0?Math.max(4,100*v/mmax):0}%"></i>`).join('')}</div>${keys.length?`<div class="crm-spark-x" aria-hidden="true"><span>${monthLabel(keys[0])}</span><span>${monthLabel(keys.at(-1))}</span></div>`:''}</div>
+  <div class="sup-block"><h3>Lo que más compra</h3>${top.length?`<ul class="sup-costs">${top.map(([pid,x])=>`<li><span>${safe(product(pid)?.nombre||'Producto histórico')}</span><b>${mon(x.value)}</b><em>${eb5Num(x.units)} u</em></li>`).join('')}</ul>`:'<p class="ok-sub">Sin ventas vinculadas.</p>'}</div>
+  <div class="sup-block"><h3>Últimas ventas</h3>${recent.length?`<ul class="sup-lots">${recent.map(v=>{const d=cents(v.total)-cents(v.cobrado??v.total);return `<li><span>${dateText(v.fecha)}</span><span>${d>0?'Saldo '+mon(d/100):'Cobrada'}</span><b>${mon(v.total)}</b></li>`}).join('')}</ul>`:'<p class="ok-sub">Sin ventas vinculadas.</p>'}</div>
+  ${c.notas?`<p class="sup-terms"><b>Notas</b> ${safe(c.notas)}</p>`:''}
+  <div class="sup-acts"><button type="button" class="btn primary" data-action="edit-client" data-id="${safe(c.id)}">Editar cliente</button><button type="button" class="btn" data-action="open-sale">Ver ventas</button></div>
+ </aside>`;
+  }
+  function pgCRM(){
+    const root=$('view-crm');if(!root)return;
+    const {rows,anon,sales}=crmData(),total=rows.reduce((a,r)=>a+r.revenue,0),buyers=rows.filter(r=>r.orders>0).length;
+    if(!rows.some(r=>r.c.id===crmSel))crmSel=rows[0]?.c.id||'';
+    const sel=rows.find(r=>r.c.id===crmSel),max=Math.max(1,...rows.map(r=>r.revenue)),due=rows.reduce((a,r)=>a+r.due,0),dueN=rows.reduce((a,r)=>a+r.open,0);
+    const top3=total?100*rows.slice(0,3).reduce((a,r)=>a+r.revenue,0)/total:null;
+    const d90=(()=>{const x=new Date(today()+'T12:00:00');x.setDate(x.getDate()-89);return x.toISOString().slice(0,10)})(),inactive=rows.filter(r=>r.orders>0&&r.last<d90).length;
+    const list=rows.map(r=>{const share=total?100*r.revenue/total:0,on=r.c.id===crmSel;return `<tr class="${on?'is-sel':''}"><td><button type="button" class="co-pick" data-pg="crm-pick" data-id="${safe(r.c.id)}" aria-pressed="${on}"><b>${safe(r.c.nombre)}</b><small class="ok-sub">${safe(r.c.contacto||r.c.telefono||'Sin contacto')}${r.c.estado==='Inactivo'?' · Inactivo':''}</small></button></td><td class="num">${r.orders}</td><td class="num">${mon(r.revenue)}</td><td><div class="sup-share"><div aria-hidden="true"><i style="width:${Math.max(r.revenue>0?2:0,100*r.revenue/max)}%"></i></div><span>${pct(share)}</span></div></td><td class="num${r.due>0?' crm-due':''}">${r.due>0?mon(r.due):'—'}</td><td>${r.last?dateText(r.last):'—'}</td></tr>`}).join('');
+    root.innerHTML=`<div class="pg pg-sup pg-crm">${pgHead('Clientes','Cartera de clientes registrados: compras, saldo pendiente y crédito.',actionButton('＋ Nuevo cliente','open-client','primary'))}
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2"><span>Ventas a clientes registrados</span><strong>${mon(total)}</strong><div class="pg-feature-foot"><span><b>${rows.length}</b> cliente${rows.length===1?'':'s'}</span><span><b>${buyers}</b> con compras</span><span><b>${inactive}</b> sin comprar en 90 días</span></div></div>
+ ${pgTile('Por cobrar',mon(due),dueN?`${dueN} factura${dueN===1?'':'s'} con saldo pendiente`:'Sin saldos pendientes')}
+ ${pgTile('Concentración top 3',top3===null?'N/D':pct(top3),'De las ventas a clientes registrados')}
+</div>
+<div class="co-layout sup-layout"><section class="pg-card"><div class="pg-card-h"><div><h2>Directorio</h2><p>Toda la historia · selecciona un cliente para ver su ficha</p></div><input class="input ok-filter sup-filter" type="search" placeholder="Filtrar clientes" aria-label="Filtrar clientes" data-ok-filter="#pg-crm-table"></div><div class="pg-tw"><table class="pg-table" id="pg-crm-table"><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Ventas</th><th>Participación</th><th class="num">Por cobrar</th><th>Última compra</th></tr></thead><tbody>${list||`<tr><td colspan="6">${pgEmpty('Aún no hay clientes','Registra una cuenta y vincúlala a las ventas.')}</td></tr>`}</tbody></table></div></section>${crmCard(sel,total)}</div>
+<p class="pg-foot">${anon.length?`${anon.length} de ${sales.length} ventas no tienen cliente asignado (consumidor final) y no aparecen en este directorio. `:''}Información local: no se comparte con ningún servicio.</p></div>`;
+  }
+  document.addEventListener('click',ev=>{const b=ev.target.closest('#view-crm [data-pg="crm-pick"]');if(!b)return;crmSel=b.dataset.id||'';pgCRM();document.querySelector(`#view-crm [data-pg="crm-pick"][data-id="${CSS.escape(crmSel)}"]`)?.focus();});
+
   /* «Ver» en el libro de egresos: ficha de solo lectura del registro (antes el botón no tenía acción). */
   function pgExpenseDetail(id){
     const x=(state.egresos||[]).find(r=>r.id===id);if(!x||typeof modal!=='function')return;
@@ -152,8 +208,9 @@ ${detail}
 
   if(typeof eb5InvScope==='function'&&typeof eb5InvCategories==='function'&&typeof eb5InvDetail==='function'&&typeof invAggregate==='function')renderInventario=pgInventario;
   if(typeof renderCompras==='function'&&typeof product==='function')renderCompras=pgCompras;
+  if(typeof renderCRM==='function'&&typeof custAggregate==='function')renderCRM=pgCRM;
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={renderCRM:pgCRM,renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();

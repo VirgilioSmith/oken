@@ -191,7 +191,7 @@ function renderBanks(){
  if(bankSel!=='all'&&!banks().some(b=>b.id===bankSel))bankSel='all';
  const M=compute();
  const company=(()=>{try{return choraActive?.name||''}catch(_){return''}})();
- root.innerHTML=`<div class="ent-page bk-page"><header class="ent-head"><div><span class="ent-kicker">${esc(company||'Empresa')}</span><h1>Bancos</h1></div><div class="ent-actions">${rangeFilter()}</div></header>
+ root.innerHTML=`<div class="ent-page bk-page"><header class="ent-head bk-head"><div><h1>Bancos</h1><p>${company?esc(company)+' · ':''}Saldos, tarjetas, préstamos y certificados. El período filtra ingresos, egresos y consumo.</p></div><div class="ent-actions">${rangeFilter()}</div></header>
   ${kpis(M)}
   <div class="bk-grid">${bankList(M)}<div class="bk-center">${productRows(M)}${chartBlock(M)}</div>${sidePanels(M)}</div>
  </div>`;
