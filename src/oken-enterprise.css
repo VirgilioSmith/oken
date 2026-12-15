@@ -297,15 +297,6 @@
  § #ent-sales-buyers,§ #ent-sales-ticket{grid-column:span 6}
  § #ent-sales-products{grid-column:span 12}
 }
-@media(max-width:780px){
- § .ent-sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
- § #ent-sales-trend,§ #ent-sales-payments{grid-column:span 12}
-}
-@media(max-width:430px){
- § .ent-sales-card,§ .ent-sales-grid>.ent-section{padding:12px}
- § .ent-sales-icon{width:25px;height:25px}
- § .ent-sales-grid,§ .ent-sales-kpis{gap:9px}
-}
 
 /* Organigrama horizontal */
 § .oken-org-viewport{--org-step:25px;--org-line:var(--d-border-strong);max-height:670px;overflow:auto;padding:15px 12px 20px;scrollbar-width:thin;border:1px solid var(--d-border);border-radius:15px;background:var(--d-subtle)}
@@ -328,10 +319,6 @@
 § .oken-org-label{display:grid;min-width:0;gap:3px;font-size:12px;line-height:1.22}
 § .oken-org-label strong{font-size:13px;overflow-wrap:anywhere}
 § .oken-org-label :is(small,span){color:var(--d-text-2);font-size:11px;overflow-wrap:anywhere}
-@media(max-width:780px){
- § .oken-org-viewport{--org-step:13px;max-height:580px}
- § .oken-org-card{width:146px}
-}
 
 /* Estrategia de cada empresa */
 § .ent-matrix-title{margin:18px 0 10px;font-size:var(--d-sm,13px)}

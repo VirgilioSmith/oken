@@ -122,10 +122,12 @@ async function run() {
       await s2.evaluate(() => go('chora'));
       const g = await s2.evaluate(() => OkenNav.contexts.group);
       assert.deepEqual(g.sections.map(x => x.label), ['Dirección', 'Estrategia', 'Análisis']);
-      assert.deepEqual(g.sections.map(x => x.items), [['chora', 'empresas'], ['arquitectura', 'mercado', 'experiencia', 'validacion'], ['inteligencia']]);
-      assert.deepEqual(g.children.mercado, ['macronicho', 'nicho', 'producto']);
-      const labels = await s2.evaluate(() => ['chora', 'empresas', 'arquitectura', 'mercado', 'macronicho', 'nicho', 'producto', 'experiencia', 'validacion', 'inteligencia'].map(i => OkenNav.routes[i].label));
-      assert.deepEqual(labels, ['Visión global', 'Empresas', 'Arquitectura empresarial', 'Mercado', 'Macronicho', 'Nicho', 'Producto', 'Experiencia', 'Validación', 'Analítica avanzada']);
+      // Öken 22.1: Mercado, Experiencia y Validación se integraron en Arquitectura empresarial (las rutas antiguas redirigen allí).
+      assert.deepEqual(g.sections.map(x => x.items), [['chora', 'empresas'], ['arquitectura'], ['inteligencia']]);
+      const parents = await s2.evaluate(() => ['macronicho', 'nicho', 'producto'].map(i => OkenNav.routes[i].parent));
+      assert.deepEqual(parents, ['arquitectura', 'arquitectura', 'arquitectura'], 'Recorrido macro → micro bajo Arquitectura');
+      const labels = await s2.evaluate(() => ['chora', 'empresas', 'arquitectura', 'macronicho', 'nicho', 'producto', 'inteligencia'].map(i => OkenNav.routes[i].label));
+      assert.deepEqual(labels, ['Visión global', 'Empresas', 'Arquitectura empresarial', 'Macronicho', 'Nicho', 'Producto', 'Analítica avanzada']);
     });
     await check('Empresa: «Gestión empresarial» agrupa los módulos operativos e incluye Bancos; sin accesos duplicados', async () => {
       await s2.evaluate(() => go('dashboard'));
@@ -157,7 +159,7 @@ async function run() {
         const c = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
         const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
         await p.goto(base + '/index.html'); await ready(p);
-        for (const r of ['dashboard', 'ventas', 'inventario', 'bancos', 'configuracion', 'chora', 'empresas', 'mercado', 'validacion']) {
+        for (const r of ['dashboard', 'ventas', 'inventario', 'bancos', 'configuracion', 'chora', 'empresas', 'arquitectura', 'macronicho']) {
           await p.evaluate(id => go(id), r); await p.waitForTimeout(80);
           const s = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, side: !!document.getElementById('sidebar').getClientRects().length }));
           assert.ok(s.sw <= s.cw + 1, r + ' ' + JSON.stringify(s));

@@ -102,6 +102,7 @@ async function run() {
       await p.evaluate(()=>go('empresas'));
       await p.getByRole('button',{name:'Abrir SSS Tactical',exact:true}).click();
       await p.waitForFunction(()=>view==='dashboard'&&choraActive.id==='base');
+      await p.locator('#view-dashboard .ent-matrix dt').first().waitFor({ timeout: 15000 });
       assert.deepEqual(await p.locator('.ent-matrix dt').allInnerTexts(),['Eliminar','Reducir','Incrementar','Crear']);
       await p.getByRole('button',{name:'Editar estrategia'}).click();
       const dialog=p.locator('#chora-dialog');
