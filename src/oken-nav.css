@@ -14,7 +14,7 @@
 :root[data-oken-accent]:not([data-oken-accent="verde"]){--oken-accent:var(--d-accent);--ok-accent:var(--d-accent)}
 
 /* ───────── Elementos retirados del armazón anterior ───────── */
-§ :is(#sidetray,#menu-open,.topbar .date-pill,.topbar .eb6-profile,.topbar .topbrand){display:none!important}
+§ :is(.topbar .date-pill,.topbar .eb6-profile,.topbar .topbrand){display:none!important}
 §.on-locked{overflow:hidden!important}
 
 /* ───────── Piezas compartidas ───────── */

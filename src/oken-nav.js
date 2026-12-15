@@ -1,4 +1,4 @@
-/* Öken 16 · Navegación unificada de Enterprise Intelligence.
+/* Öken 22 · Navegación de escritorio: cabecera en cápsula y barra lateral de iconos (antes Öken 16).
    Una sola configuración (rutas, nombres, iconos, jerarquía, contexto y acciones) y un solo
    renderizador para escritorio (Öken 21: solo web de escritorio):
      · Barra lateral contraíble por niveles: Dirección › Estrategia › Análisis en el grupo;
@@ -9,7 +9,7 @@
    No toca lógica de negocio: solo llama a go(), a los delegados existentes y a los datos ya expuestos. */
 (function(){
 'use strict';
-const NAV_VERSION='16.0.0';
+const NAV_VERSION='22.0.0';
 const doc=document,root=doc.documentElement;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(_){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
@@ -62,14 +62,14 @@ const svg=(k,size=20)=>`<svg class="on-ico" width="${size}" height="${size}" vie
 const ROUTES={
  chora:{label:'Visión global',title:'Visión global',icon:'home',keys:'grupo inicio resumen ingresos egresos neto visión global'},
  empresas:{label:'Empresas',title:'Empresas',icon:'building',keys:'directorio empresas abrir'},
- arquitectura:{label:'Arquitectura empresarial',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organigrama organización relaciones'},
+ arquitectura:{label:'Arquitectura empresarial',short:'Arquitectura',title:'Arquitectura empresarial',icon:'layers',keys:'estructura organigrama organización relaciones'},
  mercado:{label:'Mercado',title:'Mercado',icon:'target',keys:'mercado mercados segmentos estrategia'},
  macronicho:{label:'Macronicho',title:'Macronicho',icon:'grid',keys:'macronichos',parent:'mercado'},
  nicho:{label:'Nicho',title:'Nicho',icon:'compass',keys:'nichos especialización',parent:'mercado'},
  producto:{label:'Producto',title:'Producto',icon:'box',keys:'productos portafolio',parent:'mercado'},
  experiencia:{label:'Experiencia',title:'Experiencia',icon:'heart',keys:'recorrido del cliente propuesta de valor emoción'},
  validacion:{label:'Validación',title:'Validación',icon:'check',keys:'evidencias resultados aprendizajes'},
- inteligencia:{label:'Analítica avanzada',title:'Analítica avanzada',icon:'trend',keys:'analítica avanzada informes inteligencia financiera comercial comparar explorar reportes'},
+ inteligencia:{label:'Analítica avanzada',short:'Analítica',title:'Analítica avanzada',icon:'trend',keys:'analítica avanzada informes inteligencia financiera comercial comparar explorar reportes'},
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
@@ -82,27 +82,32 @@ const ROUTES={
  agenda:{label:'Agenda',title:'Agenda y logística',icon:'calendar',keys:'entregas citas logística'},
  campanas:{label:'Marketing',title:'Marketing y ROI',icon:'megaphone',keys:'campañas roi'},
  analitica:{label:'Análisis detallado',title:'Análisis detallado',icon:'chart',keys:'perspectivas explorador',parent:'inteligencia'},
- intelligence:{label:'Öken Intelligence',title:'Öken Intelligence',icon:'spark',keys:'ia alertas hallazgos',parent:'inteligencia'},
- estratega:{label:'Öken Estratega',title:'Öken Estratega',icon:'compass',keys:'estrategia plan',parent:'inteligencia'},
- configuracion:{label:'Ajustes',title:'Datos y configuración',icon:'settings',keys:'configuración datos empresa'},
- integridad:{label:'Integridad y respaldos',title:'Integridad y respaldos',icon:'shield',keys:'respaldo backup auditoría',parent:'configuracion'}
+ intelligence:{label:'Öken Intelligence',short:'Intelligence',title:'Öken Intelligence',icon:'spark',keys:'ia alertas hallazgos',parent:'inteligencia'},
+ estratega:{label:'Öken Estratega',short:'Estratega',title:'Öken Estratega',icon:'compass',keys:'estrategia plan',parent:'inteligencia'},
+ configuracion:{label:'Ajustes',title:'Datos y configuración',icon:'settings',keys:'configuración datos empresa ajustes'},
+ integridad:{label:'Integridad y respaldos',short:'Integridad',title:'Integridad y respaldos',icon:'shield',keys:'respaldo backup auditoría',parent:'configuracion'}
 };
-/* Arquitectura empresarial: del grupo (macro) a cada empresa (micro). */
+/* Öken 22 · Arquitectura macro → micro en módulos («hubs»). La barra lateral muestra los módulos como
+   iconos en tres cápsulas (Grupo, Empresa activa, Ajustes); la cápsula central de la cabecera muestra
+   las páginas del módulo activo. Cada ruta pertenece a un solo módulo: no hay accesos duplicados. */
+const HUBS={
+ group:[
+  {id:'g-vision',label:'Visión global y empresas',icon:'grid',items:['chora','empresas']},
+  {id:'g-estrategia',label:'Estrategia',icon:'layers',items:['arquitectura','mercado','experiencia','validacion']},
+  {id:'g-analitica',label:'Analítica del grupo',icon:'trend',items:['inteligencia'],scope:'group'}
+ ],
+ company:[
+  {id:'c-resumen',label:'Resumen de la empresa',icon:'home',items:['dashboard']},
+  {id:'c-operacion',label:'Operación',icon:'receipt',items:['ventas','inventario','compras','proveedores']},
+  {id:'c-finanzas',label:'Finanzas y bancos',icon:'wallet',items:['finanzas','bancos']},
+  {id:'c-clientes',label:'Clientes y marketing',icon:'users',items:['crm','agenda','campanas']},
+  {id:'c-analisis',label:'Análisis de la empresa',icon:'chart',items:['inteligencia','intelligence','estratega'],scope:'company'}
+ ],
+ settings:[{id:'s-ajustes',label:'Ajustes',icon:'settings',items:['configuracion','integridad']}]
+};
 const CONTEXTS={
- group:{name:'Grupo',home:'chora',
-  sections:[
-   {id:'direccion',label:'Dirección',items:['chora','empresas']},
-   {id:'estrategia',label:'Estrategia',items:['arquitectura','mercado','experiencia','validacion']},
-   {id:'analisis',label:'Análisis',items:['inteligencia']}
-  ],
-  children:{mercado:['macronicho','nicho','producto']}},
- company:{name:'Empresa',home:'dashboard',
-  sections:[
-   {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['ventas','inventario','compras','finanzas','bancos','crm','proveedores','agenda','campanas']},
-   {id:'analisis',label:'Análisis',items:['inteligencia']}
-  ],
-  children:{inteligencia:['intelligence','estratega']}}
+ group:{name:'Grupo',home:'chora',sections:HUBS.group.map(h=>({id:h.id,label:h.label,items:h.items})),children:{mercado:['macronicho','nicho','producto']}},
+ company:{name:'Empresa',home:'dashboard',sections:HUBS.company.map(h=>({id:h.id,label:h.label,items:h.items})),children:{inventario:['catalogo']}}
 };
 const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','mercado','macronicho','nicho','producto','experiencia','validacion']);
 /* Vistas que usan el filtro de período global */
@@ -150,95 +155,123 @@ const companyList=()=>{const active=activeCompany(),list=companies();
  <button type="button" class="on-menu-row" role="menuitem" data-view="chora"><span class="on-avatar on-avatar-ghost">${svg('grid',14)}</span><span class="on-menu-text">Visión del grupo</span></button>
  <button type="button" class="on-menu-row" role="menuitem" data-view="empresas"><span class="on-avatar on-avatar-ghost">${svg('settings',14)}</span><span class="on-menu-text">Gestionar empresas</span></button>`;};
 
-/* ───────── Escritorio: barra lateral ───────── */
-let collapsed=store.get(OKEN_STORAGE.compactNav,'0')==='1';
+/* ───────── Módulo (hub) de cada ruta ───────── */
+const PARENT_OF={macronicho:'mercado',nicho:'mercado',producto:'mercado',catalogo:'inventario',analitica:'inteligencia'};
+function hubOf(id,ctx){
+ const key=PARENT_OF[id]||id;
+ if(key==='configuracion'||key==='integridad')return HUBS.settings[0];
+ if(key==='inteligencia')return (ctx||contextOf(id))==='company'?HUBS.company[4]:HUBS.group[2];
+ return [...HUBS.group,...HUBS.company].find(h=>h.items.includes(key))||null;
+}
+const lastInHub={};
+const hubBtn=h=>`<button type="button" class="q-hub" data-on-hub="${h.id}" aria-label="${esc(h.label)}" data-tip="${esc(h.label)}">${svg(h.icon,21)}</button>`;
+
+/* ───────── Barra lateral: iconos en cápsulas ───────── */
 let builtSig='';
-function sidebarMarkup(ctx){
- const c=CONTEXTS[ctx],active=activeCompany();
- const sections=c.sections.map(s=>{const items=s.items.filter(can);if(!items.length)return '';
-  return `<div class="on-section" role="group" ${s.label?`aria-labelledby="on-sec-${s.id}"`:'aria-label="Principal"'}>${s.label?`<div class="on-section-label" id="on-sec-${s.id}">${esc(s.label)}</div>`:''}${items.map(id=>itemMarkup(id)+((c.children||{})[id]?`<div class="on-children" data-on-parent="${id}">${c.children[id].filter(can).map(k=>itemMarkup(k,{cls:'on-item on-child'})).join('')}</div>`:'')).join('')}</div>`;}).join('');
- return `<div class="on-side-top">
-  <div class="brand on-brand"><span class="on-mark" aria-hidden="true">Ö</span><h1>Öken</h1></div>
-  <button type="button" class="on-icon-btn on-collapse" data-on="collapse" aria-label="${collapsed?'Expandir':'Contraer'} menú lateral" aria-pressed="${collapsed}" title="${collapsed?'Expandir':'Contraer'} menú ([)">${svg('panel',18)}</button>
- </div>
- <div class="on-ws">
-  <button type="button" class="on-ws-btn" data-on="workspace" aria-haspopup="menu" aria-expanded="false" aria-controls="on-ws-menu" title="${esc(ctx==='group'?'Grupo':active.name)}">
-   <span class="on-avatar">${ctx==='group'?svg('grid',14):esc((active.name||'Ö').slice(0,1).toUpperCase())}</span>
-   <span class="on-ws-text"><strong>${esc(ctx==='group'?'Grupo':active.name)}</strong><small>${ctx==='group'?esc(companies().length+' empresas · activa: '+(active.name||'—')):'Grupo · '+esc(companies().length+' empresas')}</small></span>
-   <span class="on-ws-chev">${svg('down',16)}</span>
-  </button>
-  <div class="on-menu" id="on-ws-menu" role="menu" aria-label="Cambiar contexto" hidden>${companyList()}</div>
- </div>
- ${ctx==='company'?`<button type="button" class="on-item on-back" data-view="chora"><span class="on-item-ico">${svg('back',18)}</span><span class="on-item-label">Grupo</span></button>`:''}
- <nav class="on-nav" aria-label="Navegación ${ctx==='group'?'del grupo':'de la empresa'}">${sections}</nav>
- <div class="on-side-foot">
-  ${can('configuracion')?itemMarkup('configuracion')+`<div class="on-children" data-on-parent="configuracion">${can('integridad')?itemMarkup('integridad',{cls:'on-item on-child'}):''}</div>`:''}
+function sidebarMarkup(){
+ const active=activeCompany();
+ const hubs=list=>list.filter(h=>h.items.some(can));
+ return `<nav class="q-cap" aria-label="Grupo">${hubs(HUBS.group).map(hubBtn).join('')}</nav>
+ <nav class="q-cap" aria-label="Empresa activa: ${esc(active.name)}">${hubs(HUBS.company).map(hubBtn).join('')}</nav>
+ <div class="q-cap q-foot" role="group" aria-label="Configuración">
+  ${hubs(HUBS.settings).map(hubBtn).join('')}
   <div class="on-pop-wrap">
-   <button type="button" class="on-item" data-on="appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="on-appearance-pop"><span class="on-item-ico">${svg('contrast',18)}</span><span class="on-item-label">Apariencia</span></button>
+   <button type="button" class="q-hub" data-on="appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="on-appearance-pop" aria-label="Apariencia" data-tip="Apariencia">${svg('contrast',21)}</button>
    <div class="on-pop" id="on-appearance-pop" role="dialog" aria-label="Apariencia" hidden>${appearanceMarkup('side')}</div>
   </div>
-  <a class="on-item on-demo" href="${demoHref()}" data-on-demo><span class="on-item-ico">${svg('layers',18)}</span><span class="on-item-label">${demoLabel()}</span></a>
-  <div class="on-local" title="Datos guardados en este dispositivo"><i aria-hidden="true"></i><span id="local-status">Guardado local</span></div>
+  <a class="q-hub" href="${demoHref()}" data-on-demo aria-label="${demoLabel()}" data-tip="${demoLabel()}">${svg('swap',21)}</a>
+  <span class="sr-only" id="local-status">Guardado local</span>
  </div>`;
 }
 /* Acceso permanente a la demostración (8 empresas ficticias) o de vuelta a los datos reales. */
 const isDemo=()=>{try{return !!CHORA_DEMO}catch(_){return /[?&]edicion=demo\b/.test(location.search)}};
 const demoHref=()=>isDemo()?location.pathname:location.pathname+'?edicion=demo';
 const demoLabel=()=>isDemo()?'Volver a mis datos reales':'Ver datos de demostración';
-function renderSidebar(ctx){
+function renderSidebar(){
  const host=doc.getElementById('sidebar');if(!host)return;
- const sig=[ctx,collapsed,activeCompany().id,companies().map(c=>c.id+':'+c.name).join(','),[...Object.keys(ROUTES)].filter(can).length].join('|');
- if(sig!==builtSig||!host.querySelector('.on-nav')){
+ const sig=[activeCompany().id,activeCompany().name,[...Object.keys(ROUTES)].filter(can).length].join('|');
+ if(sig!==builtSig||!host.querySelector('.q-cap')){
   const status=doc.getElementById('local-status')?.textContent;
-  host.className='on-side';host.removeAttribute('data-eb7-build');
+  host.className='on-side q-side';host.removeAttribute('data-eb7-build');
   host.setAttribute('aria-label','Menú principal');
-  host.innerHTML=sidebarMarkup(ctx);builtSig=sig;
+  host.innerHTML=sidebarMarkup();builtSig=sig;
   if(status)doc.getElementById('local-status').textContent=status;
   applyAppearance();
  }
- doc.querySelector('.app')?.classList.toggle('on-collapsed',collapsed);
 }
 
-/* ───────── Cabecera única ───────── */
+/* ───────── Cabecera cápsula ───────── */
+function profileMarkup(){
+ const a=activeCompany(),n=companies().length;
+ return `<button type="button" data-on="workspace" aria-haspopup="menu" aria-expanded="false" aria-controls="on-ws-menu" title="Cambiar de empresa o ir al grupo">
+  <span class="q-ava" aria-hidden="true">${esc((a.name||'Ö').slice(0,1).toUpperCase())}</span>
+  <span class="q-who"><strong>${esc(a.name)}</strong><small>Grupo · ${esc(n+' empresas')}</small></span>${svg('down',16)}</button>
+  <div class="on-menu" id="on-ws-menu" role="menu" aria-label="Cambiar contexto" hidden>${companyList()}</div>`;
+}
 function buildTopbar(){
- const top=doc.querySelector('.topbar');if(!top||top.dataset.onBuilt)return;
- top.dataset.onBuilt='1';top.classList.add('on-top');
- const title=doc.getElementById('top-title'),actions=top.querySelector('.topactions');
- const head=doc.createElement('div');head.className='on-top-title';
- head.innerHTML='<span class="on-crumb" id="on-crumb"></span>';if(title)head.append(title);
- top.prepend(head);
- /* Nodos heredados que otros módulos aún consultan (#menu-open, #today-pill): se conservan ocultos. */
- top.querySelectorAll('.topbrand,#menu-open,.date-pill,.eb6-profile').forEach(el=>{el.hidden=true;el.setAttribute('aria-hidden','true');});
- const trigger=doc.getElementById('command-trigger');
- if(trigger){trigger.innerHTML=`${svg('search',16)}<span class="on-search-label">Buscar en Öken</span> <kbd>${mod}</kbd>`;trigger.setAttribute('aria-label','Buscar en Öken '+mod);trigger.title='Buscar ('+mod+')';}
- const bell=doc.getElementById('eb6-notify');if(bell){const count=bell.querySelector('#eb6-alert-count');bell.innerHTML=svg('bell',18);if(count)bell.append(count);}
- const reg=doc.getElementById('quick-register');if(reg){reg.innerHTML=`${svg('plus',18)}<span class="oken-register-label">Registrar</span>`;reg.setAttribute('aria-label','Registrar operación');}
- if(actions&&trigger)actions.prepend(trigger);
-
+ const top=doc.querySelector('.topbar');if(!top)return;
+ if(!top.dataset.onBuilt){
+  top.dataset.onBuilt='1';top.classList.add('on-top');
+  const title=doc.getElementById('top-title'),actions=top.querySelector('.topactions');
+  const head=doc.createElement('div');head.className='on-top-title';if(title)head.append(title);
+  const brand=doc.createElement('div');brand.className='q-brand';
+  brand.innerHTML=`<span class="q-mark" aria-hidden="true">Ö</span><span>Öken</span>${isDemo()?'<span class="q-demo">DEMO</span>':''}`;
+  const nav=doc.createElement('nav');nav.className='q-nav';nav.id='on-capsule';nav.setAttribute('aria-label','Páginas del módulo');
+  top.prepend(brand,nav,head);
+  /* Nodos heredados que otros módulos aún consultan (#menu-open, #today-pill): se conservan ocultos. */
+  top.querySelectorAll('.topbrand,#menu-open,.date-pill,.eb6-profile').forEach(el=>{el.hidden=true;el.setAttribute('aria-hidden','true');});
+  const trigger=doc.getElementById('command-trigger');
+  if(trigger){trigger.innerHTML=`${svg('search',20)}<span class="on-search-label sr-only">Buscar en Öken</span>`;trigger.setAttribute('aria-label','Buscar en Öken ('+mod+')');trigger.dataset.tip='';trigger.title='Buscar ('+mod+')';}
+  const bell=doc.getElementById('eb6-notify');if(bell){const count=bell.querySelector('#eb6-alert-count');bell.innerHTML=svg('bell',20);if(count)bell.append(count);}
+  const reg=doc.getElementById('quick-register');if(reg){reg.innerHTML=`${svg('plus',18)}<span class="oken-register-label">Registrar</span>`;reg.setAttribute('aria-label','Registrar operación');}
+  if(actions&&trigger)actions.prepend(trigger);
+  const prof=doc.createElement('div');prof.className='q-profile';prof.id='q-profile';if(actions)actions.append(prof);
+ }
+ const prof=doc.getElementById('q-profile'),sig=activeCompany().id+'|'+activeCompany().name+'|'+companies().length;
+ if(prof&&prof.dataset.sig!==sig){prof.innerHTML=profileMarkup();prof.dataset.sig=sig;}
 }
 function syncTopbar(id){
  if(typeof markAlerts==='function')markAlerts();
- const r=ROUTES[id];const crumb=doc.getElementById('on-crumb'),title=doc.getElementById('top-title');
- if(r){if(title&&title.textContent!==r.title)title.textContent=r.title;if(crumb){const ctx=contextOf(id);const s=ctx==='company'?activeCompany().name+(r.parent?' · '+ROUTES[r.parent].label:''):(r.parent?ROUTES[r.parent].label:sectionOf(id));crumb.textContent=s;crumb.hidden=!s||s===r.title;}}
+ const r=ROUTES[id],title=doc.getElementById('top-title');
+ if(r&&title&&title.textContent!==r.title)title.textContent=r.title;
+ const nav=doc.getElementById('on-capsule'),hub=hubOf(id);
+ if(nav&&hub){
+  const sig=hub.id+'|'+hub.items.filter(can).join(',');
+  if(nav.dataset.sig!==sig){nav.innerHTML=hub.items.filter(can).map(k=>`<button type="button" data-view="${k}" data-on-route="${k}">${esc(ROUTES[k].short||ROUTES[k].label)}</button>`).join('');nav.dataset.sig=sig;nav.setAttribute('aria-label',hub.label);}
+ }
  doc.querySelector('.topbar .period-picker')?.toggleAttribute('hidden',!PERIOD_VIEWS.has(id));
  if(r)doc.title=(id===CONTEXTS.group.home?'':r.title+' · ')+(doc.title.includes('Demostración')?'Öken · Demostración':'Öken');
 }
 
 /* ───────── Estado activo compartido ───────── */
 function syncActive(){
- const id=currentView(),parent=ROUTES[id]?.parent;
+ const id=currentView(),key=PARENT_OF[id]||id,hub=hubOf(id);
+ if(hub)lastInHub[hub.id]=id;
  for(const el of doc.querySelectorAll('[data-on-route]')){
-  const r=el.dataset.onRoute,on=r===id||(!el.classList.contains('on-child')&&!el.classList.contains('on-tile')&&r===parent);
-  el.classList.toggle('active',on);if(r===id)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
+  const r=el.dataset.onRoute,on=r===key;
+  el.classList.toggle('active',on);if(on)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
  }
- for(const box of doc.querySelectorAll('.on-children'))box.hidden=!(box.dataset.onParent===id||box.dataset.onParent===parent);
+ for(const el of doc.querySelectorAll('[data-on-hub]')){
+  const on=!!hub&&el.dataset.onHub===hub.id;el.classList.toggle('active',on);
+  if(on)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');
+ }
+}
+function goHub(id){
+ const h=[...HUBS.group,...HUBS.company,...HUBS.settings].find(x=>x.id===id);if(!h)return;
+ const target=(lastInHub[h.id]&&can(lastInHub[h.id]))?lastInHub[h.id]:h.items.find(can);if(!target)return;
+ if(target==='inteligencia'||PARENT_OF[target]==='inteligencia'){
+  go(target);
+  if(h.scope&&window.OkenEnterprise&&OkenEnterprise.scope()!==h.scope){OkenEnterprise.setScope(h.scope);try{window.render()}catch(_){}}
+  render();return;
+ }
+ go(target);
 }
 
 /* ───────── Renderizador único ───────── */
 function render(){
  const id=currentView(),ctx=contextOf(id);
  doc.body.classList.add('on-nav-ready');doc.body.dataset.onContext=ctx;doc.body.classList.toggle('chora-group',ctx==='group');doc.body.classList.add('eb8-studio');
- buildTopbar();renderSidebar(ctx);syncTopbar(id);syncActive();
+ buildTopbar();renderSidebar();syncTopbar(id);syncActive();
 }
 renderNav=function(){render()};
 /* Insignia de alertas: se oculta cuando no hay alertas (texto «0»). */
@@ -277,7 +310,6 @@ function syncCommands(){
   {label:'Registrar venta',desc:co.name+' · Ventas',icon:'◇',keys:'nueva venta factura',ent:true,run:()=>window.OkenEnterprise?.openSaleForm()},
   {label:'Datos y seguridad',desc:'Ajustes',icon:'◇',ent:true,run:()=>clickProxy({eb9Config:'datos'})},
   {label:'Cambiar tema: claro, oscuro o negro',desc:'Apariencia',icon:'◇',ent:true,run:()=>setTheme({light:'dark',dark:'black',black:'light',system:'light'}[theme])},
-  {label:'Contraer o expandir menú lateral',desc:'Apariencia',icon:'◇',ent:true,run:toggleCollapse},
   {label:isDemo()?'Volver a mis datos reales':'Ver datos de demostración (8 empresas ficticias)',desc:'Demostración',icon:'◇',ent:true,run:()=>{location.href=demoHref()}}
  ];
  commands.length=0;commands.push(...routes,...firms,...extra,...keep);
@@ -287,7 +319,6 @@ if(typeof execCommand==='function'){const baseExec=execCommand;execCommand=funct
 syncCommands();
 
 /* ───────── Interacción ───────── */
-function toggleCollapse(){collapsed=!collapsed;store.set(OKEN_STORAGE.compactNav,collapsed?'1':'0');builtSig='';render();doc.querySelector('#sidebar [data-on="collapse"]')?.focus({preventScroll:true});}
 function closeMenus(except){
  for(const btn of doc.querySelectorAll('[data-on="workspace"][aria-expanded="true"],[data-on="appearance"][aria-expanded="true"]')){
   const pop=doc.getElementById(btn.getAttribute('aria-controls'));if(pop===except)continue;btn.setAttribute('aria-expanded','false');if(pop)pop.hidden=true;
@@ -299,27 +330,25 @@ function togglePop(btn){
  if(open)(pop.querySelector('[aria-checked="true"],button,select')||pop).focus({preventScroll:true});
 }
 doc.addEventListener('click',e=>{
+ const hb=e.target.closest('[data-on-hub]');if(hb){e.preventDefault();e.stopImmediatePropagation();closeMenus();goHub(hb.dataset.onHub);return}
  const t=e.target.closest('[data-on],[data-on-accent],[data-on-theme]');
  if(!t){if(!e.target.closest('.on-menu,.on-pop'))closeMenus();return}
  if(t.dataset.onAccent){setAccent(t.dataset.onAccent);return}
  const a=t.dataset.on;
- if(a==='collapse'){e.preventDefault();e.stopImmediatePropagation();toggleCollapse();return}
  if(a==='workspace'||a==='appearance'){e.stopPropagation();togglePop(t);return}
  if(a==='search'){if(typeof openCommand==='function')openCommand();return}
 },true);
 /* El selector de compatibilidad de Ajustes (densidad de menú) pulsa este control. */
-doc.addEventListener('click',e=>{const t=e.target.closest('#sidebar [data-eb7-action="compact"]');if(t){e.preventDefault();e.stopImmediatePropagation();toggleCollapse();}},true);
 doc.addEventListener('change',e=>{if(e.target.matches('.oken-appearance select'))setTheme(e.target.value)});
 doc.addEventListener('keydown',e=>{
  const typing=/^(input|textarea|select)$/i.test(e.target.tagName||'')||e.target.isContentEditable;
  if(e.key==='Escape'){const open=doc.querySelector('[data-on="workspace"][aria-expanded="true"],[data-on="appearance"][aria-expanded="true"]');if(open){closeMenus();open.focus();return}}
- if(!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key==='['){e.preventDefault();toggleCollapse();return}
  /* Flechas dentro de menús */
  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.closest('.on-menu')){e.preventDefault();const items=[...e.target.closest('.on-menu').querySelectorAll('button')];const i=items.indexOf(doc.activeElement);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();}
 });
 
 /* Öken 21 · escritorio únicamente: sin barra inferior ni hojas móviles. */
 
-window.OkenNav=Object.freeze({version:NAV_VERSION,routes:ROUTES,contexts:CONTEXTS,contextOf,render,setTheme,setAccent,icon:svg});
+window.OkenNav=Object.freeze({version:NAV_VERSION,routes:ROUTES,contexts:CONTEXTS,hubs:HUBS,hubOf,goHub,contextOf,render,setTheme,setAccent,icon:svg});
 render();
 })();
