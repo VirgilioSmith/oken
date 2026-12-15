@@ -440,7 +440,7 @@
 § .pg-note-row b:not(#q){color:var(--d-text);font-variant-numeric:tabular-nums}
 /* Barras horizontales */
 § .pg-hbars:not(#q){display:grid;gap:12px;margin:0;padding:0;list-style:none}
-§ .pg-hbars li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;font:500 14px/1.2 var(--d-font)}
+§ .pg-hbars li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:6px 12px;font:500 14px/1.2 var(--d-font)}
 § .pg-hbars li>span:not(#q){overflow-wrap:break-word;min-width:0;line-height:1.3;color:var(--d-text-2)}
 § .pg-hbars li>div:not(#q){height:12px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
 § .pg-hbars li i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
@@ -762,3 +762,20 @@
 § .pg-ag .eb5-kan-head span:not(#q):not(#y){padding:3px 10px;border-radius:var(--q-pill);background:var(--q-acc-12);color:var(--d-text);font:600 12.5px/1.2 var(--d-font)}
 § .pg-ag .eb5-ag-kanban section>p:not(#q):not(#y){font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
 § .pg-ag .eb5-ag-kanban .eb5-event:not(#q):not(#y){margin:0}
+
+/* ── 25 · Finanzas y Agenda (Öken 22.11) ── */
+§ .pg-chip:not(#q){display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:var(--q-pill);background:var(--d-subtle);font:500 13px/1 var(--d-font);color:var(--d-text-2);white-space:nowrap}
+§ .pg-table tfoot td:not(#q):not(#y){padding:14px 16px!important;border-top:1px solid var(--d-border);font:600 14px/1.3 var(--d-font)!important;color:var(--d-text)}
+§ .pg-table tfoot td.num:not(#q):not(#y){font-size:15px!important}
+§ .pg-agkpi:not(#q){margin-bottom:var(--q-gap)}
+§ .pg-agkpi .pg-tile:not(#q){min-height:0}
+@media (max-width:1180px){§ .pg-agkpi:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Movimientos de capital y Cierres de período: tarjetas plegables en lugar de enlaces sueltos. */
+§ #oken-finance-tools:not(#q){display:grid;gap:var(--q-gap);margin-top:var(--q-gap)}
+§ #oken-finance-tools>details:not(#q){border-radius:var(--q-r);background:var(--d-surface);box-shadow:var(--q-shadow,none);overflow:hidden}
+§ #oken-finance-tools>details>summary:not(#q){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px;cursor:pointer;list-style:none;font:600 16px/1.2 var(--d-font);color:var(--d-text)}
+§ #oken-finance-tools>details>summary:not(#q)::-webkit-details-marker{display:none}
+§ #oken-finance-tools>details>summary:not(#q)::after{content:"";width:10px;height:10px;border:solid var(--d-muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+§ #oken-finance-tools>details[open]>summary:not(#q)::after{transform:rotate(-135deg)}
+§ #oken-finance-tools>details>summary:not(#q):hover{background:var(--d-subtle)}
+§ #oken-finance-tools>details>:not(summary):not(#q){margin:0 24px 24px}

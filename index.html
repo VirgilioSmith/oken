@@ -5229,7 +5229,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .pg-note-row b:not(#q){color:var(--d-text);font-variant-numeric:tabular-nums}
 /* Barras horizontales */
 :root:root body:not(#ok-x) .pg-hbars:not(#q){display:grid;gap:12px;margin:0;padding:0;list-style:none}
-:root:root body:not(#ok-x) .pg-hbars li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;font:500 14px/1.2 var(--d-font)}
+:root:root body:not(#ok-x) .pg-hbars li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:6px 12px;font:500 14px/1.2 var(--d-font)}
 :root:root body:not(#ok-x) .pg-hbars li>span:not(#q){overflow-wrap:break-word;min-width:0;line-height:1.3;color:var(--d-text-2)}
 :root:root body:not(#ok-x) .pg-hbars li>div:not(#q){height:12px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
 :root:root body:not(#ok-x) .pg-hbars li i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
@@ -5551,6 +5551,23 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .pg-ag .eb5-kan-head span:not(#q):not(#y){padding:3px 10px;border-radius:var(--q-pill);background:var(--q-acc-12);color:var(--d-text);font:600 12.5px/1.2 var(--d-font)}
 :root:root body:not(#ok-x) .pg-ag .eb5-ag-kanban section>p:not(#q):not(#y){font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
 :root:root body:not(#ok-x) .pg-ag .eb5-ag-kanban .eb5-event:not(#q):not(#y){margin:0}
+
+/* ── 25 · Finanzas y Agenda (Öken 22.11) ── */
+:root:root body:not(#ok-x) .pg-chip:not(#q){display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:var(--q-pill);background:var(--d-subtle);font:500 13px/1 var(--d-font);color:var(--d-text-2);white-space:nowrap}
+:root:root body:not(#ok-x) .pg-table tfoot td:not(#q):not(#y){padding:14px 16px!important;border-top:1px solid var(--d-border);font:600 14px/1.3 var(--d-font)!important;color:var(--d-text)}
+:root:root body:not(#ok-x) .pg-table tfoot td.num:not(#q):not(#y){font-size:15px!important}
+:root:root body:not(#ok-x) .pg-agkpi:not(#q){margin-bottom:var(--q-gap)}
+:root:root body:not(#ok-x) .pg-agkpi .pg-tile:not(#q){min-height:0}
+@media (max-width:1180px){:root:root body:not(#ok-x) .pg-agkpi:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Movimientos de capital y Cierres de período: tarjetas plegables en lugar de enlaces sueltos. */
+:root:root body:not(#ok-x) #oken-finance-tools:not(#q){display:grid;gap:var(--q-gap);margin-top:var(--q-gap)}
+:root:root body:not(#ok-x) #oken-finance-tools>details:not(#q){border-radius:var(--q-r);background:var(--d-surface);box-shadow:var(--q-shadow,none);overflow:hidden}
+:root:root body:not(#ok-x) #oken-finance-tools>details>summary:not(#q){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px;cursor:pointer;list-style:none;font:600 16px/1.2 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) #oken-finance-tools>details>summary:not(#q)::-webkit-details-marker{display:none}
+:root:root body:not(#ok-x) #oken-finance-tools>details>summary:not(#q)::after{content:"";width:10px;height:10px;border:solid var(--d-muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+:root:root body:not(#ok-x) #oken-finance-tools>details[open]>summary:not(#q)::after{transform:rotate(-135deg)}
+:root:root body:not(#ok-x) #oken-finance-tools>details>summary:not(#q):hover{background:var(--d-subtle)}
+:root:root body:not(#ok-x) #oken-finance-tools>details>:not(summary):not(#q){margin:0 24px 24px}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -7961,7 +7978,7 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
     const mkt=sum(opex.filter(x=>x.categoria_gasto==='Marketing'),x=>x.monto),stock=sum(purchases,x=>x.cantidad*x.costo);
     const series=eb5FinSeries('12m'),fs=[{key:'egresos',name:'Egresos',cls:'is-a'},{key:'compras',name:'Compras de stock',cls:'is-b'}];
     const rows=e.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
-    const book=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Campaña</th><th class="num">Importe</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateText(x.fecha)}</td><td><strong>${safe(x.concepto||x.descripcion||'Gasto')}</strong></td><td>${safe(x.categoria_gasto)}</td><td>${safe(state.campanas.find(c=>c.id===x.campanaId)?.nombre||'—')}</td><td class="num">${mon(x.monto)}</td><td><div class="pg-row-acts"><button data-action="expense-detail" data-id="${safe(x.id)}">Ver</button></div></td></tr>`).join('')}</tbody></table></div>`:pgEmpty('Todavía no hay egresos','Registra un gasto o una compra de stock.');
+    const book=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Campaña</th><th class="num">Importe</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateText(x.fecha)}</td><td><strong>${safe(x.concepto||x.descripcion||'Gasto')}</strong></td><td><span class="pg-chip">${safe(x.categoria_gasto||'Otros')}</span></td><td>${safe(state.campanas.find(c=>c.id===x.campanaId)?.nombre||'—')}</td><td class="num">${mon(x.monto)}</td><td><div class="pg-row-acts"><button data-action="expense-detail" data-id="${safe(x.id)}">Ver</button></div></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Total de los ${rows.length} egreso${rows.length===1?'':'s'} listados</td><td class="num">${mon(sum(rows,x=>x.monto))}</td><td></td></tr></tfoot></table></div>`:pgEmpty('Todavía no hay egresos','Registra un gasto o una compra de stock.');
     root.innerHTML=`<div class="pg pg-fin">${pgHead('Finanzas','Gastos, marketing y compras de stock · '+safe(rangeTitle())+'. Las compras se vuelven costo al venderse.',`${actionButton('＋ Gasto','open-expense')}${actionButton('＋ Comprar stock','open-purchase','primary')}`)}
 <div class="pg-grid">
  <div class="pg-card pg-feature pg-span2${fin(s.profit)&&s.profit<0?' is-neg':''}"><span>Resultado operativo registrado</span><strong>${money(s.profit)}</strong><div class="pg-feature-foot"><span>Margen neto <b>${fin(s.netMargin)&&fin(s.profit)?pct(s.netMargin):'N/D'}</b></span><span><b>${e.length}</b> egreso${e.length===1?'':'s'} · <b>${purchases.length}</b> compra${purchases.length===1?'':'s'}</span></div></div>
@@ -7983,6 +8000,12 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
     const openDel=pending.filter(x=>x.kind==='delivery').length,dayOpen=data.onDay.filter(x=>!x.done).length;
     const main=['month','week'].includes(eb5AgendaMode)?eb5AgendaCalendar(visible):eb5AgendaMode==='list'?eb5AgendaList(visible):eb5AgendaKanban(visible);
     root.innerHTML=`<div class="pg pg-ag eb6-agenda-shell">${pgHead('Agenda','Llamadas, entregas y compromisos en una sola vista.',`${eb5Btn('＋ Llamada','agenda-create','outline','data-type="Llamada"')}${eb5Btn('＋ Nueva actividad','agenda-create','primary')}`)}
+<div class="pg-grid pg-agkpi">
+ ${pgTile('Por hacer hoy',String(all.filter(x=>x.date===today()&&!x.done).length),'Llamadas, entregas y compromisos de hoy')}
+ ${pgTile('Vencidos',String(late.length),late.length?'Pendientes con fecha anterior a hoy':'Nada atrasado',late.length?'is-neg':'')}
+ ${pgTile('Entregas pendientes',String(openDel),'Pedidos agendados sin entregar')}
+ ${pgTile('Próximos 7 días',String(pending.filter(x=>x.date>=today()&&x.date<=eb5ShiftDay(today(),7)).length),'Todas las actividades abiertas')}
+</div>
 <div class="pg-card pg-agbar"><div class="eb5-segment" role="group" aria-label="Vista">${modes.map(([k,t])=>`<button data-eb-action="agenda-mode" data-mode="${k}" class="${eb5AgendaMode===k?'active':''}" aria-pressed="${eb5AgendaMode===k}">${t}</button>`).join('')}</div><div class="pg-agnav"><button class="pg-round" data-eb-action="agenda-prev" aria-label="Anterior">‹</button><h2>${safe(eb5AgendaMode==='week'?day:eb5MonthLabel(eb5AgendaMonth))}</h2><button class="pg-round" data-eb-action="agenda-next" aria-label="Siguiente">›</button><button class="btn" data-eb-action="agenda-today">Hoy</button></div><div class="pg-agfilters"><select id="eb5-ag-filter" class="eb5-select" aria-label="Filtrar agenda"><option value="all" ${eb5AgendaFilter==='all'?'selected':''}>Todo</option><option value="calls" ${eb5AgendaFilter==='calls'?'selected':''}>Llamadas</option><option value="deliveries" ${eb5AgendaFilter==='deliveries'?'selected':''}>Entregas</option><option value="pending" ${eb5AgendaFilter==='pending'?'selected':''}>Pendientes</option></select><input class="eb5-input eb5-ag-search" id="eb5-ag-search" value="${safe(eb5AgendaSearch)}" placeholder="Buscar cliente" aria-label="Buscar contacto"></div></div>
 <div class="pg-aggrid">
  <section class="pg-card pg-cal eb5-ag-main">${main}<div class="eb5-ag-legend"><span><i class="call"></i>Llamadas</span><span><i class="delivery"></i>Entregas</span><span><i class="meeting"></i>Reuniones</span><span><i class="payment"></i>Cobros</span></div></section>
