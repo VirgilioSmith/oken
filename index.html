@@ -4759,7 +4759,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .bk-ben-total:not(#x) .is-negative{color:var(--d-danger)}
 :root:root body:not(#ok-x) .bk-bars:not(#x){display:grid;gap:10px;margin:0;padding:0;list-style:none}
 :root:root body:not(#ok-x) .bk-bars:not(#x) li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font:500 13px/1.3 var(--d-font);color:var(--d-text)}
-:root:root body:not(#ok-x) .bk-bar-k:not(#x){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) .bk-bar-k:not(#x){overflow-wrap:break-word;min-width:0}
 :root:root body:not(#ok-x) .bk-bar-v:not(#x){font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root:root body:not(#ok-x) .bk-bar-v:not(#x) small{margin-left:6px;font-weight:500;color:var(--d-muted)}
 :root:root body:not(#ok-x) .bk-bar-t:not(#x){grid-column:1/3;height:6px;border-radius:999px;background:var(--d-subtle);overflow:hidden}
@@ -5048,7 +5048,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-chora .home-att>li[data-sev="media"]:not(#q)::before{background:var(--d-warn)}
 :root:root body:not(#ok-x) #view-chora .home-att>li[data-sev="info"]:not(#q)::before{background:var(--q-acc-55)}
 :root:root body:not(#ok-x) #view-chora .home-att-main:not(#q){display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;flex:1;min-width:0}
-:root:root body:not(#ok-x) #view-chora .home-att-co:not(#q){font:550 14.5px/1.3 var(--d-font)!important;color:var(--d-text)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) #view-chora .home-att-co:not(#q){font:550 14.5px/1.3 var(--d-font)!important;color:var(--d-text)!important;overflow-wrap:break-word;min-width:0}
 :root:root body:not(#ok-x) #view-chora .home-att-main strong:not(#q){grid-column:2;grid-row:1;font:600 14.5px/1.3 var(--d-font)!important;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--d-text)!important;white-space:nowrap}
 :root:root body:not(#ok-x) #view-chora .home-att-main small:not(#q){grid-column:1/-1;font:400 12.5px/1.3 var(--d-font)!important;color:var(--d-muted)!important}
 :root:root body:not(#ok-x) #view-chora .home-att-go:not(#q){flex:none;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border:0!important;background:var(--d-surface)!important;color:var(--d-text)!important;font-size:0!important;display:inline-grid!important;place-items:center;overflow:hidden}
@@ -5069,7 +5069,7 @@ html{min-width:1024px}
  :root:root body:not(#ok-x) .topbar.on-top :is(#period-select,#quick-register):not(#q){height:44px!important;min-height:44px!important}
  :root:root body:not(#ok-x) #view-chora .q-net:not(#q){min-height:170px}
 }
-@media (max-height:980px){
+@media (max-height:1040px){
  :root:root body:not(#ok-x) #sidebar.on-side:not(#q){gap:8px!important}
  :root:root body:not(#ok-x) #sidebar .on-nav:not(#q){gap:8px!important}
  :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q){padding:5px 0!important}
@@ -5116,7 +5116,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-empresas .co-name-t:not(#q){display:grid;min-width:0}
 :root:root body:not(#ok-x) #view-empresas .co-name-t .gx-link:not(#q){justify-self:start;padding:0;border:0;background:none;color:var(--d-text);cursor:pointer;text-align:left}
 :root:root body:not(#ok-x) #view-empresas .co-name-t .gx-link:hover strong:not(#q){text-decoration:underline;text-underline-offset:3px}
-:root:root body:not(#ok-x) #view-empresas .co-name-t small:not(#q){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) #view-empresas .co-name-t small:not(#q){overflow-wrap:break-word}
 :root:root body:not(#ok-x) #view-empresas .co-share:not(#q){display:inline-flex;align-items:center;gap:10px}
 :root:root body:not(#ok-x) #view-empresas .co-share i:not(#q){display:block;width:64px;height:6px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
 :root:root body:not(#ok-x) #view-empresas .co-share i b:not(#q){display:block;height:100%;border-radius:inherit;background:var(--d-accent)}
@@ -5167,7 +5167,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-empresas .home-delta.is-good b:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
 :root:root body:not(#ok-x) #view-empresas .home-delta.is-bad b:not(#q){background:var(--d-danger-soft);color:var(--d-danger)}
 :root:root body:not(#ok-x) #view-empresas .co-ctx-h p:not(#q){min-width:0}
-:root:root body:not(#ok-x) #view-empresas .co-owner:not(#q){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) #view-empresas .co-owner:not(#q){min-width:0;overflow-wrap:break-word}
 
 /* ---------- 16. Marketing, Finanzas y Agenda (Öken 22.3) ---------- */
 :root:root body:not(#ok-x) .pg:not(#q){display:grid;gap:var(--q-gap);color:var(--d-text);font-family:var(--d-font)}
@@ -5230,7 +5230,7 @@ html{min-width:1024px}
 /* Barras horizontales */
 :root:root body:not(#ok-x) .pg-hbars:not(#q){display:grid;gap:12px;margin:0;padding:0;list-style:none}
 :root:root body:not(#ok-x) .pg-hbars li:not(#q){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;font:500 14px/1.2 var(--d-font)}
-:root:root body:not(#ok-x) .pg-hbars li>span:not(#q){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--d-text-2)}
+:root:root body:not(#ok-x) .pg-hbars li>span:not(#q){overflow-wrap:break-word;min-width:0;line-height:1.3;color:var(--d-text-2)}
 :root:root body:not(#ok-x) .pg-hbars li>div:not(#q){height:12px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden}
 :root:root body:not(#ok-x) .pg-hbars li i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-hatch),var(--q-acc-90)}
 :root:root body:not(#ok-x) .pg-hbars li:first-child i:not(#q){background:var(--q-hatch),var(--d-accent)}
@@ -5396,7 +5396,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) li:nth-child(odd):not(#q){background:var(--q-zebra)}
 :root:root body:not(#ok-x) .sup-costs li:not(#q){grid-template-columns:minmax(0,1fr) auto 64px}
 :root:root body:not(#ok-x) .sup-lots li:not(#q){grid-template-columns:auto minmax(0,1fr) auto}
-:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) li>span:not(#q){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) li>span:not(#q){overflow-wrap:break-word;white-space:normal;min-width:0}
 :root:root body:not(#ok-x) .sup-lots li>span:first-child:not(#q){color:var(--d-muted);font-size:12.5px}
 :root:root body:not(#ok-x) :is(.sup-costs,.sup-lots) b:not(#q){font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 :root:root body:not(#ok-x) .sup-costs em:not(#q){font:600 12.5px/1 var(--d-font);font-style:normal;text-align:right;color:var(--d-muted)}
@@ -5440,7 +5440,76 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .as-h3:not(#q){margin:16px 0 8px;font:600 15px/1.3 var(--d-font)}
 :root:root body:not(#ok-x) .as-sched:not(#q){max-height:340px;overflow:auto}
 :root:root body:not(#ok-x) .as-sched tr.is-future td:not(#q){color:var(--d-muted)}
-@media (max-width:1366px){:root:root body:not(#ok-x) .as-prog:not(#q){grid-template-columns:1fr;gap:4px;min-width:150px}:root:root body:not(#ok-x) .as-prog span:not(#q){white-space:normal}:root:root body:not(#ok-x) .pg-assets .as-table :is(th,td):not(#q){padding-left:8px;padding-right:8px}}
+@media (max-width:1366px){:root:root body:not(#ok-x) .as-prog:not(#q){grid-template-columns:1fr;gap:4px;min-width:150px}:root:root body:not(#ok-x) .as-prog span:not(#q){white-space:normal}}
+
+/* ── 23 · Escritorio adaptable (Öken 22.9): de 1024 a 2560 px sin cortes ni desbordes ── */
+/* Las cifras de los indicadores se ajustan al ancho de su tarjeta en lugar de recortarse con «…». */
+:root:root body:not(#ok-x) :is(.pg-tile,.pg-feature,.bk-kpi):not(#q),:root:root body:not(#ok-x) #view-chora :is(.q-net,.q-mini):not(#q){container-type:inline-size}
+:root:root body:not(#ok-x) .pg-tile>strong:not(#q){font-size:min(clamp(24px,2vw,34px),10.5cqi);text-overflow:clip}
+:root:root body:not(#ok-x) .pg-tile.is-name>strong:not(#q){font-size:min(clamp(20px,1.6vw,26px),9cqi)}
+:root:root body:not(#ok-x) .pg-feature>strong:not(#q){font-size:min(clamp(32px,2.8vw,48px),10.5cqi);text-overflow:clip}
+:root:root body:not(#ok-x) .bk-kpi:not(#q):not(#x) dd:not(.bk-kfoot){font-size:min(clamp(19px,1.5vw,26px),11cqi);text-overflow:clip}
+:root:root body:not(#ok-x) .bk-kpi.is-fund:not(#q):not(#x) dd:not(.bk-kfoot){font-size:min(clamp(30px,2.7vw,44px),10.5cqi)}
+:root:root body:not(#ok-x) #view-chora .q-net>strong:not(#q){font-size:min(clamp(30px,2.55vw,44px),11cqi)!important;text-overflow:clip}
+:root:root body:not(#ok-x) #view-chora .q-mini>strong:not(#q){font-size:min(clamp(20px,1.75vw,28px),9cqi)!important;text-overflow:clip}
+/* Libro resumido: si la tarjeta es estrecha, el importe baja de línea en vez de salirse. */
+:root:root body:not(#ok-x) .pg-ledger>div:not(#q){flex-wrap:wrap;row-gap:2px}
+:root:root body:not(#ok-x) .pg-ledger dd:not(#q){margin-left:auto}
+/* Ficha de proveedor: en columnas estrechas cada recepción muestra fecha y producto en dos líneas, sin partir palabras. */
+@media (max-width:1600px){
+ :root:root body:not(#ok-x) .sup-lots li:not(#q){grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+ :root:root body:not(#ok-x) .sup-lots li>span:first-child:not(#q){grid-column:1;grid-row:1}
+ :root:root body:not(#ok-x) .sup-lots li>span:nth-child(2):not(#q){grid-column:1;grid-row:2}
+ :root:root body:not(#ok-x) .sup-lots li>b:not(#q){grid-column:2;grid-row:1/3;align-self:center}
+}
+/* El texto solo para lectores de pantalla de una cabecera no debe escapar del contenedor con desplazamiento. */
+:root:root body:not(#ok-x) .pg-tw:not(#q){position:relative}
+:root:root body:not(#ok-x) .pg-mkt .pg-table td small.mkt-orders:not(#q){display:none}
+@media (max-width:1366px){
+ /* Acciones de fila apiladas para que las tablas anchas quepan sin desplazamiento lateral. */
+ :root:root body:not(#ok-x) .pg-mkt .pg-row-acts:not(#q){flex-direction:column;align-items:stretch;gap:4px}
+ :root:root body:not(#ok-x) .pg-mkt .pg-row-acts button:not(#q){height:30px;padding:0 12px}
+ :root:root body:not(#ok-x) .section .pg-tw table:not(.q-keep) :is(thead th,tbody td,tbody th):not(#q):not(#y){padding-left:10px!important;padding-right:10px!important}
+}
+/* Pantallas bajas (≤940 y ≤820 px de alto): la barra de iconos se compacta para que «Ajustes» no quede cortado. */
+@media (max-height:940px){
+ :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
+ :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:6px!important}
+ :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:4px 0!important}
+}
+@media (max-height:820px){
+ :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
+ :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
+ :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
+ :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:4px!important}
+ :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:3px 0!important}
+}
+@media (max-width:1180px){
+ /* Cabecera compacta: pestañas más estrechas, período más corto y «Registrar» solo con icono. */
+ :root:root body:not(#ok-x) .q-tab:not(#q){padding:0 16px!important;font-size:14.5px!important}
+ :root:root body:not(#ok-x) .topbar.on-top .topactions:not(#q){gap:8px!important}
+ :root:root body:not(#ok-x) .topbar.on-top #period-select:not(#q){max-width:150px;padding:0 32px 0 14px!important}
+ :root:root body:not(#ok-x) .topbar.on-top #quick-register:not(#q){width:48px;padding:0!important;justify-content:center}
+ :root:root body:not(#ok-x) .topbar.on-top #quick-register .oken-register-label:not(#q){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ /* Rejilla bento a dos columnas: los bloques anchos ocupan la fila completa. */
+ :root:root body:not(#ok-x) .pg-grid:not(#q){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense}
+ :root:root body:not(#ok-x) :is(.pg-span2,.pg-span3,.pg-span4):not(#q){grid-column:1/-1}
+ /* Una tarjeta suelta entre dos bloques de ancho completo ocupa la fila entera en vez de dejar un hueco. */
+ :root:root body:not(#ok-x) .pg-grid>:is(.pg-span2,.pg-span3,.pg-span4)+.pg-card:not(.pg-span2,.pg-span3,.pg-span4,.pg-tile):is(:last-child,:has(+:is(.pg-span2,.pg-span3,.pg-span4))):not(#q){grid-column:1/-1}
+ /* Inicio: neto, ingresos y egresos junto al gráfico; debajo, empresas, neto mensual y alertas. */
+ :root:root body:not(#ok-x) #view-chora .home:not(#q){grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-areas:"head head" "demo demo" "net trend" "inc trend" "out trend" "tbl tbl" "line att" "guide guide"}
+ /* Tablas: a 1024 px se ocultan solo columnas que la ficha o el detalle ya muestran, y los nombres pasan a dos líneas. */
+ :root:root body:not(#ok-x) .pg-crm #pg-crm-table :is(th,td):nth-child(6):not(#q),:root:root body:not(#ok-x) .pg-sup #ok-supplier-table :is(th,td):is(:nth-child(4),:nth-child(6)):not(#q),:root:root body:not(#ok-x) .pg-assets .as-table :is(th,td):nth-child(3):not(#q){display:none}
+ :root:root body:not(#ok-x) .section .pg-tw table:not(.q-keep) tbody :is(td,th):first-child:not(#q):not(#y){white-space:normal;min-width:150px}
+ :root:root body:not(#ok-x) .pg-mkt .pg-table td:first-child:not(#q):not(#y){min-width:150px}
+ :root:root body:not(#ok-x) .eb5-table:not(#rf) .eb5-tablelink strong:not(#q){white-space:normal;max-width:200px;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+ /* Marketing: los pedidos pasan bajo las ventas de cada campaña en lugar de ocupar una columna propia. */
+ :root:root body:not(#ok-x) .pg-mkt .pg-table:has(.mkt-orders) :is(th,td):nth-child(3):not(#q){display:none}
+ :root:root body:not(#ok-x) .pg-mkt .pg-table td small.mkt-orders:not(#q){display:block}
+ :root:root body:not(#ok-x) .section .pg-tw table:not(.q-keep):not(#q){font-size:13.5px}
+ :root:root body:not(#ok-x) #view-chora .home:not(:has(>.home-demo)):not(#q){grid-template-areas:"head head" "net trend" "inc trend" "out trend" "tbl tbl" "line att" "guide guide"}
+}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -7828,7 +7897,7 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
     const untracked=sum(state.egresos.filter(x=>x.categoria_gasto==='Marketing'&&!x.campanaId&&eligible(x.fecha)),x=>x.monto);
     const active=campaigns.filter(x=>x.estado==='Activa').length,contrib=rev-fifo-spent;
     const mktSeries=[{key:'mktRevenue',name:'Ventas atribuidas',cls:'is-a'},{key:'mkt',name:'Inversión',cls:'is-b'}];
-    const campTable=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Campaña</th><th>Estado</th><th class="num">Pedidos</th><th class="num">Ventas</th><th class="num">Invertido</th><th class="num">ROAS</th><th class="num">ROI</th><th class="num">Histórico</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows.map(c=>`<tr><td><strong>${safe(c.nombre)}</strong><small>${safe(c.objetivo||'Sin objetivo')} · ${c.ads} anuncio${c.ads===1?'':'s'}</small></td><td><span class="eb6-campaign-status ${c.estado==='Activa'?'active':''}">${safe(c.estado||'Activa')}</span></td><td class="num">${c.orders}</td><td class="num">${mon(c.revenue)}</td><td class="num">${mon(c.spend)}</td><td class="num">${eb6Ratio(c.roas)}</td><td class="num ${c.roi!==null&&c.roi<0?'is-neg':''}">${eb6Perc(c.roi)}</td><td class="num"><span title="Desde el inicio: ${c.histOrders} ventas, inversión ${mon(c.histSpend)}">${mon(c.histBilled)}</span><small>${c.histSpend>0?(c.histBilled/c.histSpend).toFixed(2)+'× ROAS':'Sin inversión'}</small></td><td><div class="pg-row-acts"><button data-action="campaign-detail" data-id="${safe(c.id)}">Anuncios</button><button data-action="spend-campaign" data-id="${safe(c.id)}">＋ Inversión</button><button data-action="edit-campaign" data-id="${safe(c.id)}">Editar</button></div></td></tr>`).join('')}</tbody></table></div>`:pgEmpty('Aún no hay campañas','Crea una campaña y vincúlala al registrar ventas.');
+    const campTable=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Campaña</th><th>Estado</th><th class="num">Pedidos</th><th class="num">Ventas</th><th class="num">Invertido</th><th class="num">ROAS</th><th class="num">ROI</th><th class="num">Histórico</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows.map(c=>`<tr><td><strong>${safe(c.nombre)}</strong><small>${safe(c.objetivo||'Sin objetivo')} · ${c.ads} anuncio${c.ads===1?'':'s'}</small></td><td><span class="eb6-campaign-status ${c.estado==='Activa'?'active':''}">${safe(c.estado||'Activa')}</span></td><td class="num">${c.orders}</td><td class="num">${mon(c.revenue)}<small class="mkt-orders">${c.orders} pedido${c.orders===1?'':'s'}</small></td><td class="num">${mon(c.spend)}</td><td class="num">${eb6Ratio(c.roas)}</td><td class="num ${c.roi!==null&&c.roi<0?'is-neg':''}">${eb6Perc(c.roi)}</td><td class="num"><span title="Desde el inicio: ${c.histOrders} ventas, inversión ${mon(c.histSpend)}">${mon(c.histBilled)}</span><small>${c.histSpend>0?(c.histBilled/c.histSpend).toFixed(2)+'× ROAS':'Sin inversión'}</small></td><td><div class="pg-row-acts"><button data-action="campaign-detail" data-id="${safe(c.id)}">Anuncios</button><button data-action="spend-campaign" data-id="${safe(c.id)}">＋ Inversión</button><button data-action="edit-campaign" data-id="${safe(c.id)}">Editar</button></div></td></tr>`).join('')}</tbody></table></div>`:pgEmpty('Aún no hay campañas','Crea una campaña y vincúlala al registrar ventas.');
     const adTable=ads.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Anuncio</th><th>Campaña</th><th>Plataforma</th><th class="num">Pedidos</th><th class="num">Facturado</th><th class="num">Invertido</th><th class="num">ROAS</th></tr></thead><tbody>${ads.map(({a,c,revenue,orders,spend})=>`<tr><td><strong>${safe(a.nombre)}</strong></td><td>${safe(c?.nombre||'Sin campaña')}</td><td>${safe(a.plataforma||'—')}</td><td class="num">${orders}</td><td class="num">${mon(revenue)}</td><td class="num">${mon(spend)}</td><td class="num">${spend?eb6Ratio(revenue/spend):'Sin base'}</td></tr>`).join('')}</tbody></table></div>`:pgEmpty('Sin anuncios','Agrega anuncios desde el detalle de una campaña.');
     root.innerHTML=`<div class="pg pg-mkt">${pgHead('Marketing','Inversión, ventas atribuidas y retorno por campaña · '+safe(rangeTitle())+'.',`<button class="btn" data-view="ventas">Vincular desde ventas</button><button type="button" class="btn primary" data-eb6-action="new-marketing-campaign">＋ Nueva campaña</button>`)}
 <div class="pg-grid">
