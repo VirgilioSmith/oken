@@ -491,6 +491,34 @@ async function run() {
       await p.locator('[data-ent-due="b3"]').click(); assert.ok(await p.locator('#ent-sales-panel tbody tr').count() <= before);
     });
 
+    await check('Compras, Proveedores y Clientes: reposición, comparativo de costos y segmentos coinciden con los datos', async () => {
+      await p.evaluate(() => go('compras')); await p.locator('#rel-reorder').waitFor();
+      const need = await p.evaluate(() => OkenRelaciones.reorder().length);
+      assert.equal(await p.locator('#rel-reorder tbody tr').count(), Math.min(need, 8), 'Filas de reposición = productos bajo el mínimo');
+      const chips = p.locator('#rel-supchips button');
+      if (await chips.count() > 2) {
+        await chips.nth(1).click(); const name = (await chips.nth(1).innerText()).trim();
+        const shown = await p.evaluate(() => [...document.querySelectorAll('#view-compras table:last-of-type tbody tr')].filter(tr => !tr.hidden).map(tr => tr.children[2].textContent.trim()));
+        assert.ok(shown.length > 0 && shown.every(x => x === name), 'El filtro deja solo ese proveedor');
+        await chips.first().click();
+      }
+      await p.evaluate(() => go('proveedores')); await p.locator('#rel-compare').waitFor();
+      const prods = await p.evaluate(() => new Set(state.compras.filter(l => l.proveedor && l.productoId).map(l => l.productoId)).size);
+      assert.equal(await p.locator('#rel-compare tbody tr').count(), prods, 'Una fila por producto con compras');
+      await p.evaluate(() => go('crm')); await p.locator('#rel-segs').waitFor();
+      const cnt = async k => Number(await p.locator(`#rel-segs [data-k="${k}"] span`).innerText());
+      const total = await cnt('all');
+      assert.equal(await cnt('act') + await cnt('risk') + await cnt('lost') + await cnt('none'), total, 'Los segmentos de actividad particionan la cartera');
+      const due = await cnt('due');
+      await p.locator('#rel-segs [data-k="due"]').click();
+      assert.equal(await p.locator('#view-crm tbody tr:not([hidden])').count(), due, 'El filtro muestra los clientes con saldo');
+      await p.locator('#rel-segs [data-k="all"]').click();
+      const id = await p.locator('[data-rel="sale"]').getAttribute('data-id');
+      await p.locator('[data-rel="sale"]').click(); await p.locator('#s-client').waitFor();
+      assert.equal(await p.locator('#s-client').inputValue(), id, 'La venta se abre con el cliente de la ficha');
+      await p.evaluate(() => closeModal());
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

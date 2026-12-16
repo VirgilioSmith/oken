@@ -83,3 +83,12 @@ stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa a
   antigüedad con su monto y enlace a Cuentas por cobrar. Se conservan todos los ids y atributos que usan las pruebas.
 - **Analítica avanzada**: los textos de los gráficos dejaban de escalarse a 7–9 px; ahora ≥12 px. Los indicadores muestran el importe completo
   (antes «RD$ 344.6K»; `moneyKpi` usa el formato completo por debajo de mil millones).
+
+## Öken 22.21 · Compras, Proveedores y Clientes
+`src/oken-relaciones.js` (lectura; no cambia datos ni fórmulas):
+- **Compras**: «Reposición sugerida» con las unidades que faltan para volver al mínimo (mismo criterio que Inventario) y su inversión estimada
+  al último costo del producto; filtro por proveedor en las recepciones.
+- **Proveedores**: comparativo del último costo por producto entre proveedores (resalta el más barato); si cada producto tiene un solo proveedor,
+  muestra la variación del último lote frente al anterior.
+- **Clientes**: segmentos por actividad (activos 30 días, en riesgo 31–90, inactivos +90, nuevos 60 días, con saldo, sin compras) con conteo y filtro;
+  acciones rápidas en la ficha: registrar venta (con el cliente elegido) y agendar llamada.
