@@ -92,3 +92,8 @@
 /* Configuración: acciones y avisos sin contorno, con fondo suave. */
 § .eb9-config-actionlist>*:not(#q):not(#y){border:0!important;background:var(--d-subtle)!important;border-radius:var(--q-pill)!important}
 § .eb9-message:not(#q):not(#y){border:0!important;background:var(--d-subtle)!important;border-radius:var(--q-r-sm)!important}
+/* Bancos: tarjetas de cifras sin hueco vertical. */
+§ .bk-kpi:not(.is-fund):not(#q):not(#y):not(#z){grid-template-rows:auto auto auto!important;align-content:center!important;gap:8px!important}
+§ .bk-kpi:not(.is-fund):not(#q):not(#y):not(#z) dd:not(.bk-kfoot){align-self:start!important}
+/* Inteligencia: fichas de filtro en dos líneas en lugar de desplazarse. */
+@media (max-width:1100px){§ .ok-chips:not(#q):not(#y){flex-wrap:wrap!important;overflow:visible!important}}

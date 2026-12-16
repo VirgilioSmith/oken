@@ -2308,7 +2308,7 @@ function companiesDir(){
  const ava=c=>`<span class="co-ava" aria-hidden="true">${e((c.name||'?').trim().slice(0,1).toUpperCase())}</span>`;
  const seg=`<div class="q-seg co-seg" role="radiogroup" aria-label="Filtrar por etapa">${[['','Todas',n],...stages.map(k=>[k,k,byStage(k)])].map(([k,l,c])=>`<button type="button" role="radio" aria-checked="${gxStage===k}" data-chora="stage-filter" data-stage="${e(k)}">${e(l)}<span class="co-count">${c}</span></button>`).join('')}</div>`;
  const table=rows.length?`<div class="gx-tw co-tw"><table class="gx-table co-table"><caption class="sr-only">Directorio de empresas del grupo · ${e(perLabel())}</caption><thead><tr><th scope="col">Empresa</th><th scope="col">Etapa</th><th scope="col" class="is-num">Ingresos</th><th scope="col" class="is-num">Resultado neto</th><th scope="col" class="is-num">Participación</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead><tbody>${rows.map(x=>`<tr class="${x.c.id===gxSel?'is-sel':''}"${x.c.id===gxSel?' aria-current="true"':''}><td><button type="button" class="co-pick" data-chora="co-select" data-id="${e(x.c.id)}" aria-pressed="${x.c.id===gxSel}">${ava(x.c)}<span class="co-name-t"><strong>${e(x.c.name)}</strong><small>${e(lineage(x.c).join(' › ')||'Sin mercado asignado')}</small></span></button></td><td>${badge(x.c.stage)}</td><td class="is-num">${fig(x,'collected')}</td><td class="is-num">${fig(x,'net')}</td><td class="is-num">${ready&&x.ok?pct(share(x)):'—'}</td><td class="is-num"><button type="button" class="gx-btn is-primary" data-chora="company-open" data-id="${e(x.c.id)}" aria-label="Abrir ${e(x.c.name)}">Abrir</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="gx-empty"><p>${n?'Ninguna empresa coincide con la búsqueda o la etapa.':'Todavía no hay empresas. Crea la primera para empezar.'}</p></div>`;
- const dir=`<article class="q-card co-dir" aria-labelledby="co-dir-h"><header class="q-card-h"><div><h2 id="co-dir-h">Directorio</h2><p>${rows.length} de ${n} · ${e(perLabel())} · selecciona una empresa para ver su ficha</p></div><div class="co-tools">${gxSearch('Buscar empresa, mercado o etapa')}</div></header>${seg}${table}</article>`;
+ const dir=`<article class="q-card co-dir" aria-labelledby="co-dir-h"><header class="q-card-h"><div><h2 id="co-dir-h">Directorio</h2><p>${rows.length} de ${n} · ${e(perLabel())} · selecciona una empresa para ver su ficha</p></div><div class="co-tools">${gxSearch('Buscar empresa o mercado')}</div></header>${seg}${table}</article>`;
  const x=d.rows.find(r=>r.c.id===gxSel);
  let card='';
  if(x){
@@ -6101,6 +6101,11 @@ html{min-width:1024px}
 /* Configuración: acciones y avisos sin contorno, con fondo suave. */
 :root:root body:not(#ok-x) .eb9-config-actionlist>*:not(#q):not(#y){border:0!important;background:var(--d-subtle)!important;border-radius:var(--q-pill)!important}
 :root:root body:not(#ok-x) .eb9-message:not(#q):not(#y){border:0!important;background:var(--d-subtle)!important;border-radius:var(--q-r-sm)!important}
+/* Bancos: tarjetas de cifras sin hueco vertical. */
+:root:root body:not(#ok-x) .bk-kpi:not(.is-fund):not(#q):not(#y):not(#z){grid-template-rows:auto auto auto!important;align-content:center!important;gap:8px!important}
+:root:root body:not(#ok-x) .bk-kpi:not(.is-fund):not(#q):not(#y):not(#z) dd:not(.bk-kfoot){align-self:start!important}
+/* Inteligencia: fichas de filtro en dos líneas en lugar de desplazarse. */
+@media (max-width:1100px){:root:root body:not(#ok-x) .ok-chips:not(#q):not(#y){flex-wrap:wrap!important;overflow:visible!important}}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
