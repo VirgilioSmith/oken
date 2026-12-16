@@ -81,3 +81,14 @@
 § .pt-wide:not(#q){grid-column:1/-1}
 § .pt-vals:not(#q){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1280px){§ .pt-vals:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1300px){§ .pt-body .pg-table th:not(#q),§ .pt-body .pg-table td:not(#q){padding-left:8px;padding-right:8px}§ .pt-body .pg-row-acts .btn:not(#q){padding:0 10px;height:32px;font-size:12.5px}§ .pt-body .pg-row-acts:not(#q){display:flex;flex-wrap:wrap;gap:4px}}
+@media (max-width:1100px){§ .pt-body .pg-table:not(#q){font-size:12.5px}§ .pt-body .pg-table th:not(#q),§ .pt-body .pg-table td:not(#q){padding-left:5px;padding-right:5px}§ .pt-body .pg-table .btn:not(#q){padding:0 8px;font-size:12px}}
+§ .pt-body .pg-table td:first-child:not(#q):not(#y){white-space:normal;min-width:140px}
+§ .pt-body .pg-table td:not(.num):not(:first-child):not(#q):not(#y){white-space:normal}
+/* Integridad y respaldos: filas de controles planas (sin contorno), como el resto de las tablas. */
+§ details.ok-check:not(#q):not(#y){border:0!important;border-radius:var(--q-r-sm)!important;background:var(--d-subtle)!important}
+§ details.ok-check:not(#q):not(#y)+details.ok-check{margin-top:6px}
+§ details.ok-check.fail:not(#q):not(#y),§ details.ok-check.warn:not(#q):not(#y){background:var(--q-zebra)!important;box-shadow:inset 3px 0 0 var(--d-danger)}
+/* Configuración: acciones y avisos sin contorno, con fondo suave. */
+§ .eb9-config-actionlist>*:not(#q):not(#y){border:0!important;background:var(--d-subtle)!important;border-radius:var(--q-pill)!important}
+§ .eb9-message:not(#q):not(#y){border:0!important;background:var(--d-subtle)!important;border-radius:var(--q-r-sm)!important}
