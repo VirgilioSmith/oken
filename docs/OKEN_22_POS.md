@@ -76,3 +76,10 @@ stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa a
 - **Datos del comercio** (`src/oken-comercio.js`, Configuración → Ajustes): RNC, teléfono, dirección y mensaje al pie, que salen en el ticket del POS.
 - **Menú lateral**: Kardex cuelga de Inventario, Cuentas por cobrar de Clientes y Metas de Ventas (como Intelligence/Estratega bajo Informes); tamaños por
   altura para que todo quepa de 768 a 1080 px.
+
+## Öken 22.20 · Ventas y Analítica avanzada
+- **Ventas y cobros** (`src/oken-enterprise.js`): el Registro tiene filtros rápidos con conteo (Todas, Pagadas, Con saldo, Entrega pendiente, Con devolución),
+  filtro por medio de pago, columna «Medio», insignia POS y un resumen del filtro (ventas, facturado, cobrado, por cobrar). «Por cobrar» tiene tramos de
+  antigüedad con su monto y enlace a Cuentas por cobrar. Se conservan todos los ids y atributos que usan las pruebas.
+- **Analítica avanzada**: los textos de los gráficos dejaban de escalarse a 7–9 px; ahora ≥12 px. Los indicadores muestran el importe completo
+  (antes «RD$ 344.6K»; `moneyKpi` usa el formato completo por debajo de mil millones).

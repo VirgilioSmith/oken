@@ -473,6 +473,24 @@ async function run() {
       await p.locator('#oken-inventory-filters summary').click(); assert.equal(await p.locator('#oken-inventory-filters').evaluate(d => d.open), true);
     });
 
+    await check('Ventas y cobros: filtros del registro coinciden con los datos y los tramos de «Por cobrar» suman la cartera', async () => {
+      const num = t => Number(String(t).replace(/[^0-9.]/g, ''));
+      await p.evaluate(() => go('ventas')); await p.locator('#ent-st-registro').click(); await p.locator('.ent-chips').waitFor();
+      const chipN = async k => num((await p.locator(`[data-ent-sfilter="${k}"] span`).innerText()));
+      const all = await chipN('all'), due = await chipN('due');
+      await p.locator('[data-ent-sfilter="due"]').click();
+      assert.equal(await p.locator('#ent-sales-panel tbody tr').count(), Math.min(due, 50), 'Filas = ventas con saldo (hasta 50 por página)');
+      assert.equal(await p.locator('#ent-sales-panel tbody tr [data-action="open-payment"]').count(), Math.min(due, 50), 'Todas tienen «Cobrar»');
+      await p.locator('[data-ent-sfilter="all"]').click();
+      assert.match(await p.locator('.ent-sumline').innerText(), new RegExp('^' + all + ' venta'));
+      await p.locator('#ent-st-cobros').click(); await p.locator('[data-ent-due]').first().waitFor();
+      const parts = await p.locator('[data-ent-due]:not([data-ent-due="all"]) span').allInnerTexts();
+      const total = num(await p.locator('.ent-figures .ent-figure, .ent-figures-3 > *').last().innerText());
+      assert.equal(Math.round(parts.reduce((a, t) => a + num(t), 0) * 100), Math.round(total * 100), 'Los tramos suman la cartera total');
+      const before = await p.locator('#ent-sales-panel tbody tr').count();
+      await p.locator('[data-ent-due="b3"]').click(); assert.ok(await p.locator('#ent-sales-panel tbody tr').count() <= before);
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

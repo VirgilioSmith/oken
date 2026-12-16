@@ -108,7 +108,7 @@ const periodName=()=>{try{return doc.querySelector('#period-select')?.selectedOp
 const bar=(v,max)=>`<span class="ent-bar" aria-hidden="true"><i style="width:${max>0?Math.max(2,Math.round(100*Math.max(0,v)/max)):0}%"></i></span>`;
 
 /* ───────── 4 · Ventas y cobros (sustituye al punto de venta y a Caja) ───────── */
-let salesTab='panel',salesQuery='',salesLimit=50;
+let salesTab='panel',salesQuery='',salesLimit=50,salesFilter='all',salesMethod='all',dueBucket='all';
 function salesPanel(r,t){
  const sales=validSales(state),inRange=sales.filter(v=>within(r,v.fecha));
  const payments=sales.flatMap(v=>(v.pagos||[]).filter(p=>within(r,p.fecha)).map(p=>({
@@ -209,12 +209,26 @@ function renderSales(){
  const root=doc.getElementById('view-ventas');if(!root||!state)return;
  const r=dateRange(),t=totals(state,r),pending=receivables(state).sort((a,b)=>b.age-a.age),pendingC=pending.reduce((a,x)=>a+x.due,0);
  const q=normalizeSearch(salesQuery);
- const list=state.ventas.filter(v=>within(r,v.fecha)).filter(v=>!q||normalizeSearch([v.id,v.cliente,v.estado,v.metodoPago].join(' ')).includes(q)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.ts||'').localeCompare(String(a.ts||'')));
+ const baseList=state.ventas.filter(v=>within(r,v.fecha)).filter(v=>!q||normalizeSearch([v.id,v.cliente,v.estado,v.metodoPago].join(' ')).includes(q)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||String(b.ts||'').localeCompare(String(a.ts||'')));
+ const dueOf=v=>v.estado==='Anulada'?0:Math.round(n(v.total)*100)-Math.round(n(v.cobrado??v.total)*100);
+ const methodsOf=v=>[...new Set((v.pagos||[]).filter(p=>n(p.monto)>0).map(p=>p.metodo).filter(Boolean))];
+ const SF=[['all','Todas',()=>true],['paid','Pagadas',v=>v.estado==='Pagada'],['due','Con saldo',v=>dueOf(v)>0],['del','Entrega pendiente',v=>v.is_agendada&&v.estado!=='Anulada'&&!['Entregada','Cancelada'].includes(v.estado_entrega)],['ret','Con devolución',v=>(v.devoluciones||[]).length>0||v.estado==='Devuelta']];
+ const sfFn=(SF.find(x=>x[0]===salesFilter)||SF[0])[2];
+ const methodList=[...new Set(baseList.flatMap(methodsOf))].sort();
+ if(salesMethod!=='all'&&!methodList.includes(salesMethod))salesMethod='all';
+ const list=baseList.filter(sfFn).filter(v=>salesMethod==='all'||methodsOf(v).includes(salesMethod));
+ const sumC=list.reduce((a,v)=>a+Math.round(n(v.total)*100),0),collC=list.reduce((a,v)=>a+Math.round(n(v.cobrado??v.total)*100),0);
+ const BK=[['all','Todos',0,1e9],['b0','Hasta 30 días',0,30],['b1','31 a 60 días',31,60],['b2','61 a 90 días',61,90],['b3','Más de 90 días',91,1e9]];
+ const bk=BK.find(x=>x[0]===dueBucket)||BK[0];
+ const pendingView=pending.filter(x=>x.age>=bk[2]&&x.age<=bk[3]);
  const tabs=[['panel','Panel de ventas'],['registro','Registro'],['cobros','Por cobrar']];
  const body=salesTab==='panel'?salesPanel(r,t):salesTab==='cobros'
-  ?(pending.length?tableOf(['Fecha','Documento','Cliente','Antigüedad','Saldo',''],pending.map(({s,due,age})=>[dateText(s.fecha),`<strong>${esc(s.id.slice(0,15))}</strong>`,esc(s.cliente||'Consumidor final'),`${intTxt(age)} días${age>30?' <span class="ent-flag">Vencida</span>':''}`,money(due),`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(s.id)}">Registrar cobro</button>`]),{caption:'Cartera por cobrar',numeric:[4]}):empty('No hay facturas con saldo pendiente.'))
+  ?(pending.length?`<div class="ent-chips" role="group" aria-label="Antigüedad del saldo">${BK.map(([k,l,a,b])=>{const c=pending.filter(x=>x.age>=a&&x.age<=b),amt=c.reduce((t,x)=>t+x.due,0);return `<button type="button" class="ent-chip${dueBucket===k?' is-on':''}" aria-pressed="${dueBucket===k}" data-ent-due="${k}">${l} <span>${k==='all'?intTxt(c.length):money(amt)}</span></button>`}).join('')}<button type="button" class="ent-chip ent-chip-link" data-ent-go="view:cxc">Ver por cliente →</button></div>
+   <p class="ent-sumline">${intTxt(pendingView.length)} factura${pendingView.length===1?'':'s'} · saldo <b>${money(pendingView.reduce((a,x)=>a+x.due,0))}</b></p>`+(pendingView.length?tableOf(['Fecha','Documento','Cliente','Antigüedad','Saldo',''],pendingView.map(({s,due,age})=>[dateText(s.fecha),`<strong>${esc(s.id.slice(0,15))}</strong>`,esc(s.cliente||'Consumidor final'),`${intTxt(age)} días${age>30?' <span class="ent-flag">Vencida</span>':''}`,money(due),`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(s.id)}">Registrar cobro</button>`]),{caption:'Cartera por cobrar',numeric:[4]}):empty('No hay saldos en este tramo.')):empty('No hay facturas con saldo pendiente.'))
   :`<label class="ent-search"><span class="ent-sr">Buscar ventas</span>${ICO('search')}<input type="search" id="ent-sales-q" placeholder="Buscar por cliente, documento o estado" value="${esc(salesQuery)}" autocomplete="off"></label>
-   ${list.length?tableOf(['Fecha','Documento','Cliente','Total','Cobrado','Estado',''],list.slice(0,salesLimit).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>`,esc(v.cliente||'Consumidor final'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<span class="ent-acts"><button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}</span>`]),{caption:'Ventas del período',numeric:[3,4],cls:'ent-table--sales'}):empty(q?'Ninguna venta coincide con la búsqueda.':'No hay ventas registradas en este período.')}
+   <div class="ent-chips" role="group" aria-label="Filtrar ventas">${SF.map(([k,l,f])=>`<button type="button" class="ent-chip${salesFilter===k?' is-on':''}" aria-pressed="${salesFilter===k}" data-ent-sfilter="${k}">${l} <span>${intTxt(baseList.filter(f).length)}</span></button>`).join('')}${methodList.length>1?`<label class="ent-method"><span class="ent-sr">Medio de pago</span><select id="ent-sales-method" aria-label="Medio de pago"><option value="all">Todos los medios</option>${methodList.map(m=>`<option value="${esc(m)}"${salesMethod===m?' selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}</div>
+   <p class="ent-sumline">${intTxt(list.length)} venta${list.length===1?'':'s'} · facturado <b>${money(sumC)}</b> · cobrado <b>${money(collC)}</b>${sumC>collC?` · por cobrar <b>${money(sumC-collC)}</b>`:''}</p>
+   ${list.length?tableOf(['Fecha','Documento','Cliente','Medio','Total','Cobrado','Estado',''],list.slice(0,salesLimit).map(v=>[dateText(v.fecha),`<strong>${esc(v.id.slice(0,15))}</strong>${v.origen==='pos'?' <span class="ent-pos">POS</span>':''}`,esc(v.cliente||'Consumidor final'),esc(methodsOf(v).join(' + ')||v.metodoPago||'—'),mon(v.total),mon(v.cobrado??v.total),`<span class="ent-status" data-s="${esc(v.estado)}">${esc(v.estado)}</span>`,`<span class="ent-acts"><button type="button" class="ent-link" data-action="sale-detail" data-id="${esc(v.id)}">Ver</button>${v.estado!=='Anulada'&&n(v.total)>n(v.cobrado??v.total)?`<button type="button" class="ent-link" data-action="open-payment" data-id="${esc(v.id)}">Cobrar</button>`:''}</span>`]),{caption:'Ventas del período',numeric:[4,5],cls:'ent-table--sales'}):empty(q||salesFilter!=='all'||salesMethod!=='all'?'Ninguna venta coincide con los filtros.':'No hay ventas registradas en este período.')}
    ${list.length>salesLimit?`<div class="ent-more"><span>${intTxt(Math.min(salesLimit,list.length))} de ${intTxt(list.length)} ventas</span><button type="button" class="ent-btn" data-ent="sales-more">Mostrar ${intTxt(Math.min(50,list.length-salesLimit))} más</button></div>`:''}`;
  root.innerHTML=`<div class="ent-page">${pageHead('Ventas y cobros',{actions:btn('Exportar CSV','data-action="export-sales"')+btn(ICO('plus')+'<span>Registrar venta</span>','data-ent="new-sale"',true)})}
   ${salesTab==='panel'?'':`<div class="ent-figures ent-figures-3">${figure('Facturado',t.invoiced)}${figure('Cobrado',t.collected)}${figure('Por cobrar · total',pendingC)}</div>`}
@@ -301,7 +315,9 @@ go=function(id,...rest){
 };
 /* Al guardar cualquier operación, la analítica del grupo vuelve a leer la empresa activa desde «state». */
 doc.addEventListener('click',e=>{
- const t=e.target.closest('[data-ent],[data-ent-sales-tab],[data-ent-scope],[data-ent-open],[data-ent-go]');if(!t)return;
+ const t=e.target.closest('[data-ent],[data-ent-sales-tab],[data-ent-scope],[data-ent-open],[data-ent-go],[data-ent-sfilter],[data-ent-due]');if(!t)return;
+ if(t.dataset.entSfilter){salesFilter=t.dataset.entSfilter;salesLimit=50;renderSales();return}
+ if(t.dataset.entDue){dueBucket=t.dataset.entDue;renderSales();return}
  if(t.dataset.ent==='new-sale'){openSaleForm();return}
  if(t.dataset.ent==='sales-more'){salesLimit+=50;renderSales();return}
  if(t.dataset.entSalesTab){salesTab=t.dataset.entSalesTab;salesLimit=50;renderSales();doc.getElementById('ent-st-'+salesTab)?.focus();return}
@@ -317,7 +333,7 @@ function openCompanyAt(id,route){
 doc.addEventListener('keydown',e=>{const tab=e.target.closest?.('.ent-tabs [role=tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const all=[...tab.parentElement.querySelectorAll('[role=tab]')];let i=all.indexOf(tab);i=e.key==='Home'?0:e.key==='End'?all.length-1:(i+(e.key==='ArrowRight'?1:-1)+all.length)%all.length;all[i].click();});
 doc.addEventListener('input',e=>{if(e.target.id==='ent-sales-q'){salesQuery=e.target.value;salesLimit=50;const pos=e.target.selectionStart;renderSales();const q=doc.getElementById('ent-sales-q');if(q){q.focus();q.setSelectionRange(pos,pos)}}});
 /* Cambiar el período vuelve a dibujar la analítica (los datos de otras empresas ya están en memoria). */
-doc.addEventListener('change',e=>{if(e.target.id==='period-select'&&view==='inteligencia')setTimeout(renderIntel,0)});
+doc.addEventListener('change',e=>{if(e.target.id==='period-select'&&view==='inteligencia')setTimeout(renderIntel,0);if(e.target.id==='ent-sales-method'){salesMethod=e.target.value;salesLimit=50;renderSales()}});
 /* Registrar operación: la venta abre el formulario empresarial. */
 if(typeof registerChoices!=='undefined'){const i=registerChoices.findIndex(x=>x[3]==='ventas');if(i>=0)registerChoices[i]=['▤','Registrar venta','Factura, cobro y costo FIFO','','ent-new-sale'];}
 doc.addEventListener('click',e=>{const t=e.target.closest('[data-action="ent-new-sale"]');if(t){e.preventDefault();e.stopImmediatePropagation();try{closeRegister()}catch(_){}openSaleForm();}},true);
