@@ -50,7 +50,7 @@ async function run(){
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','empresas','bancos','activos','pos','kardex','arquitectura','macronicho','nicho','producto','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','bancos','activos','pos','kardex','cxc','arquitectura','macronicho','nicho','producto','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
@@ -159,9 +159,9 @@ async function run(){
      assert.equal(await page.evaluate(name=>stock(state.catalogo.find(p=>p.nombre===name).id),fixture),5);
      await page.evaluate(()=>go('catalogo'));
      const catalog=page.locator('#view-catalogo');
-     await catalog.locator('#list-search').fill('cafe qa '+width);
+     await catalog.locator('#cat-q').fill('cafe qa '+width);
      await catalog.getByText(fixture,{exact:true}).waitFor();
-     await catalog.locator('#list-search').fill('');
+     await catalog.locator('#cat-q').fill('');
      await page.evaluate(()=>go('inventario'));
      const inventory=page.locator('#view-inventario');
      const filters=inventory.locator('#oken-inventory-filters');

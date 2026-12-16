@@ -1,0 +1,12 @@
+/* Öken 22.17 · Cuentas por cobrar (bento). */
+§ #view-cxc .cxc-tools:not(#q){display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+§ #view-cxc .cxc-tools input:not(#q){width:240px;height:40px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important;color:var(--d-text);font:400 14px/1 var(--d-font)}
+§ #view-cxc .cxc-seg:not(#q){display:inline-flex;gap:4px;padding:4px;border-radius:var(--q-pill);background:var(--d-subtle)}
+§ #view-cxc .cxc-seg button:not(#q){height:32px;padding:0 14px;border:0;border-radius:var(--q-pill);background:transparent;color:var(--d-text-2);font:500 13.5px/1 var(--d-font);cursor:pointer}
+§ #view-cxc .cxc-seg button.active:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+§ #view-cxc .cxc-none:not(#q){padding:28px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
+§ #view-cxc .cxc-muted:not(#q){color:var(--d-muted);font-size:13px}
+§ #view-cxc .cxc-use:not(#q){display:inline-block;width:110px;height:8px;margin-right:8px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden;vertical-align:middle}
+§ #view-cxc .cxc-use i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-acc-90)}
+§ #view-cxc .cxc-use.is-over i:not(#q){background:var(--d-danger)}
+§ #view-cxc .cxc-table em:not(#q){font-style:normal;font:500 13px/1 var(--d-font);color:var(--d-text-2);font-variant-numeric:tabular-nums}

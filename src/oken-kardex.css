@@ -40,5 +40,7 @@
 § #view-kardex .kx-open td:not(#q){background:var(--d-subtle);font-style:italic;color:var(--d-text-2)}
 § #view-kardex .kx-none:not(#q){padding:32px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
 § #view-kardex .kx-foot:not(#q){margin:12px 0 0;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
-@media (max-width:1366px){§ #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}§ #view-kardex .kx-tiles .pg-span2:not(#q){grid-column:1/-1}}
+@media (max-width:1440px){§ #view-kardex .kx-layout:not(#q){grid-template-columns:264px minmax(0,1fr)}}
+@media (max-width:1440px){§ #view-kardex .kx-table:not(#q){font-size:13px}§ #view-kardex .kx-table :is(th,td):not(#q):not(#y):not(#z){padding-left:7px!important;padding-right:7px!important}}
+@media (max-width:1366px){§ #view-kardex .kx-cost:not(#q){display:none}§ #view-kardex .kx-table :is(th,td):not(#q):not(#y):not(#z):not(#w){padding-left:5px!important;padding-right:5px!important}§ #view-kardex .kx-tag:not(#q){padding:0 9px}§ #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}§ #view-kardex .kx-tiles .pg-span2:not(#q){grid-column:1/-1}}
 @media (max-width:1180px){§ #view-kardex .kx-layout:not(#q){grid-template-columns:1fr}§ #view-kardex .kx-prods:not(#q){position:static;max-height:260px}}

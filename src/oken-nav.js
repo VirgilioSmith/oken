@@ -35,6 +35,7 @@ const ICON={
  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
  building:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
  book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  register:'<rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M7 11V5h10v6M8 15h2M12 15h2M16 15h.01"/>',
  layers:'<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -73,6 +74,7 @@ const ROUTES={
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
  bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo'},
+ cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes'},
  kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo'},
  pos:{label:'Punto de venta',title:'Punto de venta',icon:'register',keys:'pos caja cobrar vender mostrador turno arqueo devolución ticket efectivo'},
  activos:{label:'Activos fijos',title:'Activos fijos',icon:'layers',keys:'activos fijos depreciación amortización equipos vehículos mobiliario intangibles capex'},
@@ -100,7 +102,7 @@ const CONTEXTS={
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','kardex','compras','finanzas','bancos','activos','crm','proveedores','agenda','campanas']},
+   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','kardex','compras','finanzas','bancos','activos','crm','cxc','proveedores','agenda','campanas']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
   ],
   children:{inteligencia:['intelligence','estratega']}}

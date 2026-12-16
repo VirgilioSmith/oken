@@ -5,6 +5,7 @@
    Cada producto se concilia contra sus existencias reales y cualquier diferencia se muestra, no se oculta. */
 (function(){
   'use strict';
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(typeof state==='undefined'||typeof stock!=='function'||typeof product!=='function')return;
 
   const K={pid:'ALL',q:'',from:'',to:'',kind:'ALL',desc:true,limit:150};
@@ -67,8 +68,8 @@
     if(from)rows=rows.filter(r=>r.fecha>=from);
     if(to)rows=rows.filter(r=>r.fecha<=to);
     if(K.kind!=='ALL')rows=rows.filter(r=>kindOf(r.tipo)===K.kind);
-    const q=K.q.trim().toLowerCase();
-    if(q)rows=rows.filter(r=>[product(r.pid)?.nombre,product(r.pid)?.sku,r.doc,r.detail,LABEL[r.tipo]||r.tipo].some(x=>String(x||'').toLowerCase().includes(q)));
+    const q=fold(K.q.trim());
+    if(q)rows=rows.filter(r=>[product(r.pid)?.nombre,product(r.pid)?.sku,r.doc,r.detail,LABEL[r.tipo]||r.tipo].some(x=>fold(x).includes(q)));
     let openQ=0,openC=0;
     if(pids&&from){const last=before[before.length-1];openQ=last?last.balQ:0;openC=last?last.balC:0}
     const inQ=sum(rows.filter(r=>r.qty>0),r=>r.qty),outQ=sum(rows.filter(r=>r.qty<0),r=>-r.qty);
@@ -112,8 +113,8 @@
   }
 
   function plist(list){
-    const q=(document.getElementById('kx-psearch')?.value||'').trim().toLowerCase();
-    const f=list.filter(x=>!q||[x.p?.nombre,x.p?.sku,x.p?.categoria].some(s=>String(s||'').toLowerCase().includes(q)));
+    const q=fold((document.getElementById('kx-psearch')?.value||'').trim());
+    const f=list.filter(x=>!q||[x.p?.nombre,x.p?.sku,x.p?.categoria].some(s=>fold(s).includes(q)));
     const all=`<button type="button" class="kx-p ${K.pid==='ALL'?'active':''}" data-kx="pick" data-id="ALL"><span><strong>Todos los productos</strong><small>${list.length} referencias</small></span><b>${sum(list,x=>x.d.realQ).toLocaleString('es-DO')}</b></button>`;
     return all+f.map(x=>{const bad=Math.abs(x.d.diffQ)>0.001||Math.abs(x.d.diffC)>1;return `<button type="button" class="kx-p ${K.pid===x.id?'active':''}" data-kx="pick" data-id="${safe(x.id)}"><span><strong>${safe(x.p?.nombre||'Producto sin ficha')}</strong><small>${safe(x.p?.sku||x.id)}${x.p&&x.p.activo===false?' · inactivo':''}${bad?' · <em class="kx-warn">no concilia</em>':''}</small></span><b>${x.d.realQ.toLocaleString('es-DO')}</b></button>`}).join('')||`<p class="kx-none">Ningún producto coincide.</p>`;
   }
@@ -133,8 +134,8 @@
     const open=single&&K.from?`<tr class="kx-open"><td>${dText(K.from)}</td><td colspan="${single?3:4}">Saldo inicial del período</td><td class="num"></td><td class="num"></td><td class="num"><b>${V.openQ.toLocaleString('es-DO')}</b></td><td class="num"></td><td class="num"></td><td class="num"><b>${mon(D2(V.openC))}</b></td></tr>`:'';
     const body=shown.map(r=>{
       const out=r.qty<0,pr=product(r.pid);
-      return `<tr><td>${dText(r.fecha)}</td><td><span class="kx-tag is-${kindOf(r.tipo)}">${safe(LABEL[r.tipo]||r.tipo)}</span></td>${single?'':`<td><strong>${safe(pr?.nombre||'Producto sin ficha')}</strong><small>${safe(pr?.sku||'')}</small></td>`}<td class="kx-doc" title="${safe(r.doc)}">${safe(String(r.doc).slice(-10))}${r.detail?`<small>${safe(r.detail)}</small>`:''}</td><td class="num is-in">${r.qty>0?fmtQ(r.qty):''}</td><td class="num is-out">${out?fmtQ(r.qty):''}</td><td class="num"><b>${r.balQ.toLocaleString('es-DO')}</b></td><td class="num">${mon(D2(r.unitC))}</td><td class="num ${out?'is-out':'is-in'}">${out?'−':'+'}${mon(D2(r.amountC))}</td><td class="num"><b>${mon(D2(r.balC))}</b></td></tr>`}).join('');
-    return `<div class="pg-tw"><table class="pg-table kx-table"><thead><tr><th>Fecha</th><th>Movimiento</th>${single?'':'<th>Producto</th>'}<th>Documento</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Saldo</th><th class="num">Costo unit.</th><th class="num">Valor mov.</th><th class="num">Valor saldo</th></tr></thead><tbody>${K.desc?'':open}${body}${K.desc?open:''}</tbody></table></div>
+      return `<tr><td>${dText(r.fecha)}</td><td><span class="kx-tag is-${kindOf(r.tipo)}">${safe(LABEL[r.tipo]||r.tipo)}</span></td>${single?'':`<td><strong>${safe(pr?.nombre||'Producto sin ficha')}</strong><small>${safe(pr?.sku||'')}</small></td>`}<td class="kx-doc" title="${safe(r.doc)}">${safe(String(r.doc).slice(-10))}${r.detail?`<small>${safe(r.detail)}</small>`:''}</td><td class="num is-in">${r.qty>0?fmtQ(r.qty):''}</td><td class="num is-out">${out?fmtQ(r.qty):''}</td><td class="num"><b>${r.balQ.toLocaleString('es-DO')}</b></td><td class="num kx-cost">${mon(D2(r.unitC))}</td><td class="num ${out?'is-out':'is-in'}">${out?'−':'+'}${mon(D2(r.amountC))}</td><td class="num"><b>${mon(D2(r.balC))}</b></td></tr>`}).join('');
+    return `<div class="pg-tw"><table class="pg-table kx-table"><thead><tr><th>Fecha</th><th>Movimiento</th>${single?'':'<th>Producto</th>'}<th>Documento</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Saldo</th><th class="num kx-cost">Costo unit.</th><th class="num">Valor mov.</th><th class="num">Valor saldo</th></tr></thead><tbody>${K.desc?'':open}${body}${K.desc?open:''}</tbody></table></div>
 <p class="kx-foot">${shown.length} de ${rows.length} movimientos${single?'':' · el saldo es el del producto después de cada movimiento'}.${rows.length>shown.length?` <button type="button" class="kx-link" data-kx="more">Mostrar 150 más</button>`:''}</p>`;
   }
 

@@ -5073,12 +5073,12 @@ html{min-width:1024px}
  :root:root body:not(#ok-x) .topbar.on-top :is(#period-select,#quick-register):not(#q){height:44px!important;min-height:44px!important}
  :root:root body:not(#ok-x) #view-chora .q-net:not(#q){min-height:170px}
 }
-@media (max-height:1040px){
- :root:root body:not(#ok-x) #sidebar.on-side:not(#q){gap:8px!important}
- :root:root body:not(#ok-x) #sidebar .on-nav:not(#q){gap:8px!important}
- :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q){padding:5px 0!important}
- :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q){width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
- :root:root body:not(#ok-x) #sidebar .on-child:not(#q){width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
+@media (max-height:1120px){
+ :root:root body:not(#ok-x) #sidebar.on-side:not(#q){gap:6px!important}
+ :root:root body:not(#ok-x) #sidebar .on-nav:not(#q){gap:6px!important}
+ :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q){padding:4px 0!important}
+ :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q){width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ :root:root body:not(#ok-x) #sidebar .on-child:not(#q){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
  :root:root body:not(#ok-x) #sidebar .on-local:not(#q){height:12px}
 }
 @media (min-width:1800px){
@@ -5477,17 +5477,17 @@ html{min-width:1024px}
 }
 /* Pantallas bajas (≤940 y ≤820 px de alto): la barra de iconos se compacta para que «Ajustes» no quede cortado. */
 @media (max-height:940px){
- :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
- :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
- :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:6px!important}
- :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:4px 0!important}
-}
-@media (max-height:820px){
  :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
- :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
  :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
  :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:4px!important}
+ :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){gap:4px!important}
  :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:3px 0!important}
+}
+@media (max-height:820px){
+ :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
+ :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}
+ :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:3px!important}
+ :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
 }
 @media (max-width:1180px){
  /* Cabecera compacta: pestañas más estrechas, período más corto y «Registrar» solo con icono. */
@@ -5589,6 +5589,8 @@ html{min-width:1024px}
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.meeting:not(.done):not(#q):not(#y){background:rgba(120,140,235,.2)!important;color:#b3c0f5!important}
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.payment:not(.done):not(#q):not(#y){background:rgba(230,170,70,.2)!important;color:#f0c987!important}
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.task:not(.done):not(#q):not(#y){background:rgba(170,140,230,.2)!important;color:#cdb8f2!important}
+/* Si la barra lateral aún no cabe, el pie (apariencia y ajustes) permanece a la vista y solo se desplazan los accesos. */
+:root:root body:not(#ok-x) #sidebar .on-side-foot:not(#q):not(#y){position:sticky;bottom:0;z-index:3;background:var(--d-canvas)}
 </style>
 <style id="oken-pos-css">
 /* Öken 22.13 · Punto de venta. Usa los tokens y componentes bento (.pg-*); solo define lo propio del mostrador. */
@@ -5831,8 +5833,81 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-kardex .kx-open td:not(#q){background:var(--d-subtle);font-style:italic;color:var(--d-text-2)}
 :root:root body:not(#ok-x) #view-kardex .kx-none:not(#q){padding:32px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
 :root:root body:not(#ok-x) #view-kardex .kx-foot:not(#q){margin:12px 0 0;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
-@media (max-width:1366px){:root:root body:not(#ok-x) #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}:root:root body:not(#ok-x) #view-kardex .kx-tiles .pg-span2:not(#q){grid-column:1/-1}}
+@media (max-width:1440px){:root:root body:not(#ok-x) #view-kardex .kx-layout:not(#q){grid-template-columns:264px minmax(0,1fr)}}
+@media (max-width:1440px){:root:root body:not(#ok-x) #view-kardex .kx-table:not(#q){font-size:13px}:root:root body:not(#ok-x) #view-kardex .kx-table :is(th,td):not(#q):not(#y):not(#z){padding-left:7px!important;padding-right:7px!important}}
+@media (max-width:1366px){:root:root body:not(#ok-x) #view-kardex .kx-cost:not(#q){display:none}:root:root body:not(#ok-x) #view-kardex .kx-table :is(th,td):not(#q):not(#y):not(#z):not(#w){padding-left:5px!important;padding-right:5px!important}:root:root body:not(#ok-x) #view-kardex .kx-tag:not(#q){padding:0 9px}:root:root body:not(#ok-x) #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}:root:root body:not(#ok-x) #view-kardex .kx-tiles .pg-span2:not(#q){grid-column:1/-1}}
 @media (max-width:1180px){:root:root body:not(#ok-x) #view-kardex .kx-layout:not(#q){grid-template-columns:1fr}:root:root body:not(#ok-x) #view-kardex .kx-prods:not(#q){position:static;max-height:260px}}
+</style>
+<style id="oken-cxc-css">
+/* Öken 22.17 · Cuentas por cobrar (bento). */
+:root:root body:not(#ok-x) #view-cxc .cxc-tools:not(#q){display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+:root:root body:not(#ok-x) #view-cxc .cxc-tools input:not(#q){width:240px;height:40px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important;color:var(--d-text);font:400 14px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-cxc .cxc-seg:not(#q){display:inline-flex;gap:4px;padding:4px;border-radius:var(--q-pill);background:var(--d-subtle)}
+:root:root body:not(#ok-x) #view-cxc .cxc-seg button:not(#q){height:32px;padding:0 14px;border:0;border-radius:var(--q-pill);background:transparent;color:var(--d-text-2);font:500 13.5px/1 var(--d-font);cursor:pointer}
+:root:root body:not(#ok-x) #view-cxc .cxc-seg button.active:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+:root:root body:not(#ok-x) #view-cxc .cxc-none:not(#q){padding:28px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
+:root:root body:not(#ok-x) #view-cxc .cxc-muted:not(#q){color:var(--d-muted);font-size:13px}
+:root:root body:not(#ok-x) #view-cxc .cxc-use:not(#q){display:inline-block;width:110px;height:8px;margin-right:8px;border-radius:var(--q-pill);background:var(--d-subtle);overflow:hidden;vertical-align:middle}
+:root:root body:not(#ok-x) #view-cxc .cxc-use i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--q-acc-90)}
+:root:root body:not(#ok-x) #view-cxc .cxc-use.is-over i:not(#q){background:var(--d-danger)}
+:root:root body:not(#ok-x) #view-cxc .cxc-table em:not(#q){font-style:normal;font:500 13px/1 var(--d-font);color:var(--d-text-2);font-variant-numeric:tabular-nums}
+</style>
+<style id="oken-pulso-css">
+/* Öken 22.18 · Pulso del negocio (Resumen de empresa). */
+:root:root body:not(#ok-x) #view-dashboard .pulso:not(#q){margin:var(--q-gap) 0}
+:root:root body:not(#ok-x) #view-dashboard button.pulso-link:not(#q){display:grid;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit}
+:root:root body:not(#ok-x) #view-dashboard button.pulso-link:not(#q):hover{box-shadow:0 0 0 2px var(--q-acc-45)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-bars:not(#q){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:end;height:190px;padding:6px 4px 0}
+:root:root body:not(#ok-x) #view-dashboard .pulso-col:not(#q){display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;height:100%;min-width:0}
+:root:root body:not(#ok-x) #view-dashboard .pulso-pair:not(#q){display:flex;align-items:flex-end;justify-content:center;gap:5px;min-height:0}
+:root:root body:not(#ok-x) #view-dashboard .pulso-pair i:not(#q){display:block;width:min(26px,38%);border-radius:7px 7px 3px 3px}
+:root:root body:not(#ok-x) #view-dashboard .pulso-pair i.is-in:not(#q){background:var(--q-hatch),var(--d-accent)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-pair i.is-out:not(#q){background:var(--q-acc-45)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-col span:not(#q){text-align:center;font:500 12.5px/1 var(--d-font);color:var(--d-muted);text-transform:capitalize}
+:root:root body:not(#ok-x) #view-dashboard .pg-legend i.is-in:not(#q){background:var(--d-accent)}
+:root:root body:not(#ok-x) #view-dashboard .pg-legend i.is-out:not(#q){background:var(--q-acc-45)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-more:not(#q){border:0;background:var(--d-subtle);color:var(--d-text);height:34px;padding:0 16px;border-radius:var(--q-pill);font:550 13px/1 var(--d-font);cursor:pointer;align-self:start}
+:root:root body:not(#ok-x) #view-dashboard .pulso-none:not(#q){padding:24px 8px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-agenda:not(#q){display:grid;gap:4px;margin:0;padding:0;list-style:none}
+:root:root body:not(#ok-x) #view-dashboard .pulso-agenda li:not(#q){display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:14px;padding:10px 12px;border-radius:var(--q-r-sm)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-agenda li:nth-child(odd):not(#q){background:var(--q-zebra)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-date:not(#q){font:600 14px/1.2 var(--d-font);color:var(--d-text);text-transform:capitalize}
+:root:root body:not(#ok-x) #view-dashboard .pulso-date small:not(#q),:root:root body:not(#ok-x) #view-dashboard .pulso-agenda li small:not(#q){display:block;margin-top:2px;font:400 12.5px/1.2 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-dashboard .pulso-agenda strong:not(#q){font:600 14.5px/1.3 var(--d-font)}
+@media (max-width:1180px){:root:root body:not(#ok-x) #view-dashboard .pulso:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style id="oken-catalogo-css">
+/* Öken 22.18 · Catálogo de productos (bento). */
+:root:root body:not(#ok-x) #view-catalogo .pg-grid:not(#q){grid-template-columns:repeat(4,minmax(0,1fr))}
+:root:root body:not(#ok-x) #view-catalogo .cat-book:not(#q){margin-top:var(--q-gap)}
+:root:root body:not(#ok-x) #view-catalogo .cat-bar:not(#q){display:grid;gap:14px;margin-bottom:16px}
+:root:root body:not(#ok-x) #view-catalogo .cat-bar>input:not(#q){width:100%;height:48px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 20px!important;color:var(--d-text);font:400 15px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-catalogo .cat-chips:not(#q){display:flex;flex-wrap:wrap;gap:8px}
+:root:root body:not(#ok-x) #view-catalogo .cat-chips button:not(#q){height:36px;padding:0 16px;border:0;border-radius:var(--q-pill);background:var(--d-subtle);color:var(--d-text-2);font:500 14px/1 var(--d-font);cursor:pointer}
+:root:root body:not(#ok-x) #view-catalogo .cat-chips button.active:not(#q),:root:root body:not(#ok-x) #view-catalogo .cat-seg button.active:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+:root:root body:not(#ok-x) #view-catalogo .cat-ctl:not(#q){display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+:root:root body:not(#ok-x) #view-catalogo .cat-seg:not(#q){display:inline-flex;gap:4px;padding:4px;border-radius:var(--q-pill);background:var(--d-subtle)}
+:root:root body:not(#ok-x) #view-catalogo .cat-seg button:not(#q){height:32px;padding:0 14px;border:0;border-radius:var(--q-pill);background:transparent;color:var(--d-text-2);font:500 13.5px/1 var(--d-font);cursor:pointer}
+:root:root body:not(#ok-x) #view-catalogo .cat-sort select:not(#q){height:40px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important;color:var(--d-text);font:500 14px/1 var(--d-font)}
+:root:root body:not(#ok-x) #view-catalogo .cat-grid:not(#q){display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+:root:root body:not(#ok-x) #view-catalogo .cat-card:not(#q){display:grid;gap:8px;align-content:start;padding:18px 20px!important;background:var(--d-subtle)!important;box-shadow:none!important}
+:root:root body:not(#ok-x) #view-catalogo .cat-card.is-off:not(#q){opacity:.65}
+:root:root body:not(#ok-x) #view-catalogo .cat-top:not(#q){display:flex;align-items:center;justify-content:space-between}
+:root:root body:not(#ok-x) #view-catalogo .cat-state:not(#q){font:600 12.5px/1 var(--d-font);color:var(--d-danger)}
+:root:root body:not(#ok-x) #view-catalogo .cat-card h3:not(#q){margin:6px 0 0;font:650 17px/1.3 var(--d-font);overflow-wrap:break-word}
+:root:root body:not(#ok-x) #view-catalogo .cat-sku:not(#q){font:400 12.5px/1.3 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-catalogo .cat-price:not(#q){display:grid;gap:2px;margin-top:6px}
+:root:root body:not(#ok-x) #view-catalogo .cat-card :is(.pg-chip,.pg-row-acts button):not(#q){background:var(--d-surface)!important}
+:root:root body:not(#ok-x) #view-catalogo .cat-price b:not(#q){white-space:nowrap;font:700 22px/1.1 var(--d-font);font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) #view-catalogo .cat-price span:not(#q){font:400 12.5px/1.2 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-catalogo .cat-facts:not(#q){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 0}
+:root:root body:not(#ok-x) #view-catalogo .cat-facts dt:not(#q){font:500 11.5px/1.2 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-catalogo .cat-facts dd:not(#q){margin:3px 0 0;font:600 13.5px/1.3 var(--d-font)}
+:root:root body:not(#ok-x) #view-catalogo .cat-out:not(#q){color:var(--d-danger);font-style:normal}
+:root:root body:not(#ok-x) #view-catalogo .cat-low:not(#q){color:#a15c00;font-style:normal}
+:root:root body:not(#ok-x) #view-catalogo .cat-acts:not(#q){justify-content:flex-start;margin-top:6px}
+:root:root body:not(#ok-x) #view-catalogo .cat-none:not(#q){padding:32px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
+@media (max-width:1180px){:root:root body:not(#ok-x) #view-catalogo .pg-grid:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -8485,6 +8560,7 @@ ${detail}
    movimientos de stock) y usa las sesiones de caja (state.cajaSesiones) y las devoluciones del motor existente. */
 (function(){
   'use strict';
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(typeof fifoAllocate!=='function'||typeof change!=='function'||!window.OkenCore?.sessionSummary||typeof modal!=='function')return;
 
   const OKC=window.OkenCore;
@@ -8588,10 +8664,10 @@ ${P.tab==='sell'?`<div class="pos-main">
   }
 
   function visibleProducts(){
-    const q=P.q.trim().toLowerCase().replace(/^\d+\s*[*x]\s*/,'');
+    const q=fold(P.q.trim().replace(/^\d+\s*[*x]\s*/,''));
     const top=P.cat==='TOP'?topIds():null;
-    if(top)return top.map(id=>product(id)).filter(p=>!q||[p.nombre,p.sku].some(x=>String(x||'').toLowerCase().includes(q)));
-    return activeProducts().filter(p=>(P.cat==='ALL'||p.categoria===P.cat)&&(!q||[p.nombre,p.sku,p.categoria,p.grupo].some(x=>String(x||'').toLowerCase().includes(q)))).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+    if(top)return top.map(id=>product(id)).filter(p=>!q||[p.nombre,p.sku].some(x=>fold(x).includes(q)));
+    return activeProducts().filter(p=>(P.cat==='ALL'||p.categoria===P.cat)&&(!q||[p.nombre,p.sku,p.categoria,p.grupo].some(x=>fold(x).includes(q)))).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   }
 
   function grid(){
@@ -8679,7 +8755,7 @@ ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</
   const dueOf=v=>round(n(v.total)-n(v.cobrado??v.total));
   function dueSales(){return (state.ventas||[]).filter(v=>v.estado!=='Anulada'&&dueOf(v)>0.004).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)))}
   function dueRows(){
-    const q=P.dueQ.trim().toLowerCase(),list=dueSales().filter(v=>!q||String(v.cliente||'Consumidor final').toLowerCase().includes(q)||String(v.id).toLowerCase().includes(q));
+    const q=fold(P.dueQ.trim()),list=dueSales().filter(v=>!q||fold(v.cliente||'Consumidor final').includes(q)||fold(v.id).includes(q));
     if(!list.length)return `<p class="pos-empty">${q?'Ningún saldo coincide con la búsqueda.':'No hay saldos pendientes de cobro.'}</p>`;
     const now=Date.now();
     return `<div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Ticket</th><th class="num">Total</th><th class="num">Pendiente</th><th class="num">Antigüedad</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${list.slice(0,200).map(v=>{const days=Math.max(0,Math.floor((now-new Date(v.fecha+'T12:00:00'))/864e5));return `<tr><td>${dateText(v.fecha)}</td><td><strong>${safe(v.cliente||'Consumidor final')}</strong></td><td>${safe(String(v.id).slice(-8))}</td><td class="num">${mon(v.total)}</td><td class="num is-neg">${mon(dueOf(v))}</td><td class="num">${days} d</td><td><div class="pg-row-acts"><button data-pos="collect" data-id="${safe(v.id)}">Cobrar</button></div></td></tr>`}).join('')}</tbody></table></div>${list.length>200?`<p class="pos-empty">Se muestran los 200 más antiguos. Filtra por cliente para ver el resto.</p>`:''}`;
@@ -9090,6 +9166,7 @@ ${footButtons('Cerrar caja')}</form>`);
    Cada producto se concilia contra sus existencias reales y cualquier diferencia se muestra, no se oculta. */
 (function(){
   'use strict';
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(typeof state==='undefined'||typeof stock!=='function'||typeof product!=='function')return;
 
   const K={pid:'ALL',q:'',from:'',to:'',kind:'ALL',desc:true,limit:150};
@@ -9152,8 +9229,8 @@ ${footButtons('Cerrar caja')}</form>`);
     if(from)rows=rows.filter(r=>r.fecha>=from);
     if(to)rows=rows.filter(r=>r.fecha<=to);
     if(K.kind!=='ALL')rows=rows.filter(r=>kindOf(r.tipo)===K.kind);
-    const q=K.q.trim().toLowerCase();
-    if(q)rows=rows.filter(r=>[product(r.pid)?.nombre,product(r.pid)?.sku,r.doc,r.detail,LABEL[r.tipo]||r.tipo].some(x=>String(x||'').toLowerCase().includes(q)));
+    const q=fold(K.q.trim());
+    if(q)rows=rows.filter(r=>[product(r.pid)?.nombre,product(r.pid)?.sku,r.doc,r.detail,LABEL[r.tipo]||r.tipo].some(x=>fold(x).includes(q)));
     let openQ=0,openC=0;
     if(pids&&from){const last=before[before.length-1];openQ=last?last.balQ:0;openC=last?last.balC:0}
     const inQ=sum(rows.filter(r=>r.qty>0),r=>r.qty),outQ=sum(rows.filter(r=>r.qty<0),r=>-r.qty);
@@ -9197,8 +9274,8 @@ ${footButtons('Cerrar caja')}</form>`);
   }
 
   function plist(list){
-    const q=(document.getElementById('kx-psearch')?.value||'').trim().toLowerCase();
-    const f=list.filter(x=>!q||[x.p?.nombre,x.p?.sku,x.p?.categoria].some(s=>String(s||'').toLowerCase().includes(q)));
+    const q=fold((document.getElementById('kx-psearch')?.value||'').trim());
+    const f=list.filter(x=>!q||[x.p?.nombre,x.p?.sku,x.p?.categoria].some(s=>fold(s).includes(q)));
     const all=`<button type="button" class="kx-p ${K.pid==='ALL'?'active':''}" data-kx="pick" data-id="ALL"><span><strong>Todos los productos</strong><small>${list.length} referencias</small></span><b>${sum(list,x=>x.d.realQ).toLocaleString('es-DO')}</b></button>`;
     return all+f.map(x=>{const bad=Math.abs(x.d.diffQ)>0.001||Math.abs(x.d.diffC)>1;return `<button type="button" class="kx-p ${K.pid===x.id?'active':''}" data-kx="pick" data-id="${safe(x.id)}"><span><strong>${safe(x.p?.nombre||'Producto sin ficha')}</strong><small>${safe(x.p?.sku||x.id)}${x.p&&x.p.activo===false?' · inactivo':''}${bad?' · <em class="kx-warn">no concilia</em>':''}</small></span><b>${x.d.realQ.toLocaleString('es-DO')}</b></button>`}).join('')||`<p class="kx-none">Ningún producto coincide.</p>`;
   }
@@ -9218,8 +9295,8 @@ ${footButtons('Cerrar caja')}</form>`);
     const open=single&&K.from?`<tr class="kx-open"><td>${dText(K.from)}</td><td colspan="${single?3:4}">Saldo inicial del período</td><td class="num"></td><td class="num"></td><td class="num"><b>${V.openQ.toLocaleString('es-DO')}</b></td><td class="num"></td><td class="num"></td><td class="num"><b>${mon(D2(V.openC))}</b></td></tr>`:'';
     const body=shown.map(r=>{
       const out=r.qty<0,pr=product(r.pid);
-      return `<tr><td>${dText(r.fecha)}</td><td><span class="kx-tag is-${kindOf(r.tipo)}">${safe(LABEL[r.tipo]||r.tipo)}</span></td>${single?'':`<td><strong>${safe(pr?.nombre||'Producto sin ficha')}</strong><small>${safe(pr?.sku||'')}</small></td>`}<td class="kx-doc" title="${safe(r.doc)}">${safe(String(r.doc).slice(-10))}${r.detail?`<small>${safe(r.detail)}</small>`:''}</td><td class="num is-in">${r.qty>0?fmtQ(r.qty):''}</td><td class="num is-out">${out?fmtQ(r.qty):''}</td><td class="num"><b>${r.balQ.toLocaleString('es-DO')}</b></td><td class="num">${mon(D2(r.unitC))}</td><td class="num ${out?'is-out':'is-in'}">${out?'−':'+'}${mon(D2(r.amountC))}</td><td class="num"><b>${mon(D2(r.balC))}</b></td></tr>`}).join('');
-    return `<div class="pg-tw"><table class="pg-table kx-table"><thead><tr><th>Fecha</th><th>Movimiento</th>${single?'':'<th>Producto</th>'}<th>Documento</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Saldo</th><th class="num">Costo unit.</th><th class="num">Valor mov.</th><th class="num">Valor saldo</th></tr></thead><tbody>${K.desc?'':open}${body}${K.desc?open:''}</tbody></table></div>
+      return `<tr><td>${dText(r.fecha)}</td><td><span class="kx-tag is-${kindOf(r.tipo)}">${safe(LABEL[r.tipo]||r.tipo)}</span></td>${single?'':`<td><strong>${safe(pr?.nombre||'Producto sin ficha')}</strong><small>${safe(pr?.sku||'')}</small></td>`}<td class="kx-doc" title="${safe(r.doc)}">${safe(String(r.doc).slice(-10))}${r.detail?`<small>${safe(r.detail)}</small>`:''}</td><td class="num is-in">${r.qty>0?fmtQ(r.qty):''}</td><td class="num is-out">${out?fmtQ(r.qty):''}</td><td class="num"><b>${r.balQ.toLocaleString('es-DO')}</b></td><td class="num kx-cost">${mon(D2(r.unitC))}</td><td class="num ${out?'is-out':'is-in'}">${out?'−':'+'}${mon(D2(r.amountC))}</td><td class="num"><b>${mon(D2(r.balC))}</b></td></tr>`}).join('');
+    return `<div class="pg-tw"><table class="pg-table kx-table"><thead><tr><th>Fecha</th><th>Movimiento</th>${single?'':'<th>Producto</th>'}<th>Documento</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Saldo</th><th class="num kx-cost">Costo unit.</th><th class="num">Valor mov.</th><th class="num">Valor saldo</th></tr></thead><tbody>${K.desc?'':open}${body}${K.desc?open:''}</tbody></table></div>
 <p class="kx-foot">${shown.length} de ${rows.length} movimientos${single?'':' · el saldo es el del producto después de cada movimiento'}.${rows.length>shown.length?` <button type="button" class="kx-link" data-kx="more">Mostrar 150 más</button>`:''}</p>`;
   }
 
@@ -9266,6 +9343,237 @@ ${footButtons('Cerrar caja')}</form>`);
   window.OkenKardex=Object.freeze({build,view:viewData,state:K,products,select:id=>{K.pid=id;if(document.getElementById('view-kardex'))paint()}});
 })();
 </script>
+<script id="oken-cxc-js">
+/* Öken 22.17 · Cuentas por cobrar.
+   Antigüedad de los saldos pendientes de las ventas (total − cobrado) por cliente. Solo lectura: no cambia ventas ni
+   cobros; el cobro usa el formulario «Registrar cobro» del motor (formPayment). La antigüedad cuenta desde la fecha de la venta. */
+(function(){
+  'use strict';
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(typeof state==='undefined'||typeof formPayment!=='function')return;
+
+  const C={q:'',sort:'due'};
+  const BUCKETS=[['b0','Hasta 30 días',0,30],['b1','31 a 60 días',31,60],['b2','61 a 90 días',61,90],['b3','Más de 90 días',91,1e9]];
+  const cents=x=>Math.round(n(x)*100+1e-6),D2=c=>Math.round(c)/100;
+  const dayMs=864e5;
+  const daysOld=f=>Math.max(0,Math.floor((Date.now()-new Date(String(f).slice(0,10)+'T12:00:00'))/dayMs));
+  const dueC=v=>cents(v.total)-cents(v.cobrado??v.total);
+  const bucketOf=d=>BUCKETS.find(b=>d>=b[2]&&d<=b[3])[0];
+
+  /* ── Datos ── */
+  function data(){
+    const inv=[];
+    for(const v of state.ventas||[]){
+      if(v.estado==='Anulada')continue;const d=dueC(v);if(d<=0)continue;
+      inv.push({id:v.id,fecha:String(v.fecha).slice(0,10),cid:v.clienteId||'',cliente:v.cliente||'Consumidor final',total:cents(v.total),due:d,days:daysOld(v.fecha)});
+    }
+    const by=new Map();
+    for(const x of inv){
+      const key=x.cid||'~'+x.cliente;
+      if(!by.has(key))by.set(key,{key,cid:x.cid,name:x.cliente,inv:[],due:0,oldest:0});
+      const c=by.get(key);c.inv.push(x);c.due+=x.due;c.oldest=Math.max(c.oldest,x.days);
+    }
+    const clients=[...by.values()].map(c=>({...c,limit:cents((state.clientes||[]).find(k=>k.id===c.cid)?.credito)}));
+    const buckets=BUCKETS.map(([k,l])=>({k,l,due:sum(inv.filter(x=>bucketOf(x.days)===k),x=>x.due),n:inv.filter(x=>bucketOf(x.days)===k).length}));
+    const total=sum(inv,x=>x.due),over30=sum(inv.filter(x=>x.days>30),x=>x.due);
+    const avgDays=total?Math.round(sum(inv,x=>x.due*x.days)/total):0;
+    return {inv,clients,buckets,total,over30,avgDays};
+  }
+
+  /* ── Pantalla ── */
+  const bars=(rows,total)=>{
+    const max=Math.max(1,...rows.map(r=>r.due));
+    return `<ul class="pg-hbars">${rows.map(r=>`<li><span title="${safe(r.l)}">${safe(r.l)}</span><b>${mon(D2(r.due))}</b><div><i style="width:${r.due?Math.max(2,100*r.due/max):0}%"></i></div><small>${total?(100*r.due/total).toFixed(1)+'%':'—'}</small></li>`).join('')}</ul>`;
+  };
+  function paint(){
+    const root=document.getElementById('view-cxc');if(!root||!state)return;
+    const D=data();
+    const q=fold(C.q.trim());
+    let rows=D.clients.filter(c=>!q||fold(c.name).includes(q));
+    rows.sort(C.sort==='old'?(a,b)=>b.oldest-a.oldest||b.due-a.due:C.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'es'):(a,b)=>b.due-a.due);
+    const top=D.clients.slice().sort((a,b)=>b.due-a.due).slice(0,5).map(c=>({l:c.name,due:c.due}));
+    root.innerHTML=`<div class="pg pg-cxc"><header class="pg-head"><div><h1>Cuentas por cobrar</h1><p>Saldos pendientes de clientes por antigüedad, contados desde la fecha de cada venta.</p></div><div class="pg-acts"><button class="btn" data-cxc="csv">↓ Exportar CSV</button><button class="btn" data-cxc-go="crm">Clientes</button></div></header>
+<div class="pg-grid">
+ <div class="pg-card pg-feature pg-span2${D.over30?'':''}"><span>Por cobrar</span><strong>${mon(D2(D.total))}</strong><div class="pg-feature-foot"><span><b>${D.inv.length}</b> factura${D.inv.length===1?'':'s'}</span><span><b>${D.clients.length}</b> cliente${D.clients.length===1?'':'s'}</span></div></div>
+ <div class="pg-card pg-tile${D.over30?' is-neg':''}"><span>Vencido a más de 30 días</span><strong>${mon(D2(D.over30))}</strong><small>${D.total?(100*D.over30/D.total).toFixed(1)+'% del total por cobrar':'Nada pendiente'}</small></div>
+ <div class="pg-card pg-tile"><span>Antigüedad promedio</span><strong>${D.avgDays} <small class="pg-unit">días</small></strong><small>Ponderada por el saldo de cada factura</small></div>
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Antigüedad de saldos</h2><p>Cuánto se debe según los días desde la venta</p></div></div>${D.total?bars(D.buckets,D.total):'<p class="cxc-none">No hay saldos pendientes.</p>'}</section>
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Mayor exposición</h2><p>Los cinco clientes con más saldo</p></div></div>${top.length?bars(top,D.total):'<p class="cxc-none">No hay clientes con saldo.</p>'}</section>
+ <section class="pg-card pg-span4"><div class="pg-card-h"><div><h2>Saldos por cliente</h2><p>Abre un cliente para ver sus facturas y registrar el cobro</p></div><div class="cxc-tools"><input type="search" id="cxc-q" placeholder="Filtrar clientes" aria-label="Filtrar clientes" value="${safe(C.q)}"><div class="cxc-seg" role="group" aria-label="Orden">${[['due','Mayor saldo'],['old','Más antiguo'],['name','Nombre']].map(([k,l])=>`<button type="button" data-cxc="sort" data-k="${k}" class="${C.sort===k?'active':''}" aria-pressed="${C.sort===k}">${l}</button>`).join('')}</div></div></div>
+  <div id="cxc-table">${table(rows)}</div></section>
+</div></div>`;
+  }
+
+  function table(rows){
+    if(!rows.length)return '<p class="cxc-none">Ningún cliente coincide con el filtro.</p>';
+    return `<div class="pg-tw"><table class="pg-table cxc-table"><thead><tr><th>Cliente</th><th class="num">Facturas</th><th class="num">Más antigua</th><th class="num">Saldo</th><th class="num">Límite de crédito</th><th>Uso del límite</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows.map(c=>{const use=c.limit>0?Math.min(999,Math.round(100*c.due/c.limit)):null;return `<tr><td><strong>${safe(c.name)}</strong></td><td class="num">${c.inv.length}</td><td class="num ${c.oldest>60?'is-neg':''}">${c.oldest} d</td><td class="num"><b>${mon(D2(c.due))}</b></td><td class="num">${c.limit?mon(D2(c.limit)):'—'}</td><td>${use===null?'<span class="cxc-muted">Sin límite</span>':`<span class="cxc-use${use>100?' is-over':''}"><i style="width:${Math.min(100,use)}%"></i></span><em>${use}%</em>`}</td><td><div class="pg-row-acts"><button data-cxc="open" data-key="${safe(c.key)}">Ver facturas</button></div></td></tr>`}).join('')}</tbody></table></div>`;
+  }
+
+  function openClient(key){
+    const c=data().clients.find(x=>x.key===key);if(!c)return;
+    const list=c.inv.slice().sort((a,b)=>b.days-a.days);
+    modal('Facturas pendientes · '+c.name,`<p class="subnote">Saldo total <strong>${mon(D2(c.due))}</strong> en ${list.length} factura${list.length===1?'':'s'}.</p><div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Ticket</th><th class="num">Total</th><th class="num">Pendiente</th><th class="num">Días</th><th><span class="sr-only">Cobrar</span></th></tr></thead><tbody>${list.map(x=>`<tr><td>${dateText(x.fecha)}</td><td>${safe(String(x.id).slice(-8))}</td><td class="num">${mon(D2(x.total))}</td><td class="num"><b>${mon(D2(x.due))}</b></td><td class="num ${x.days>60?'is-neg':''}">${x.days}</td><td><div class="pg-row-acts"><button data-cxc="pay" data-id="${safe(x.id)}">Cobrar</button></div></td></tr>`).join('')}</tbody></table></div>`);
+  }
+
+  function csv(){
+    const D=data(),q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+    const lines=[['Cliente','Ticket','Fecha','Días','Total','Pendiente','Tramo'].map(q).join(',')];
+    for(const x of D.inv.slice().sort((a,b)=>b.days-a.days))lines.push([x.cliente,x.id,x.fecha,x.days,D2(x.total).toFixed(2),D2(x.due).toFixed(2),BUCKETS.find(b=>b[0]===bucketOf(x.days))[1]].map(q).join(','));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='cuentas-por-cobrar-'+today()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+
+  document.addEventListener('click',ev=>{
+    const g=ev.target.closest('[data-cxc-go]');if(g){go(g.dataset.cxcGo);return}
+    const b=ev.target.closest('[data-cxc]');if(!b)return;
+    const a=b.dataset.cxc;
+    if(a==='sort'){C.sort=b.dataset.k;paint()}
+    else if(a==='open')openClient(b.dataset.key);
+    else if(a==='pay')formPayment(b.dataset.id);
+    else if(a==='csv')csv();
+  });
+  document.addEventListener('input',ev=>{
+    if(ev.target.id!=='cxc-q')return;C.q=ev.target.value;
+    const t=document.getElementById('cxc-table');if(!t)return;
+    const q=fold(C.q.trim());let rows=data().clients.filter(c=>!q||fold(c.name).includes(q));
+    rows.sort(C.sort==='old'?(a,b)=>b.oldest-a.oldest||b.due-a.due:C.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'es'):(a,b)=>b.due-a.due);
+    t.innerHTML=table(rows);
+  });
+
+  /* ── Integración ── */
+  if(!document.getElementById('view-cxc')){const el=document.createElement('div');el.id='view-cxc';el.className='section';document.querySelector('main.workspace')?.append(el)}
+  if(typeof navTitle==='object')navTitle.cxc='Cuentas por cobrar';
+  try{OkenEnterprise.companyRoutes.add('cxc')}catch(_){}
+  try{if(view==='cxc')document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-cxc'))}catch(_){}
+  const prevRender=globalThis.render;
+  globalThis.render=function(){const r=prevRender.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='cxc')paint()}catch(e){console.error(e)}return r};
+  window.OkenCxC=Object.freeze({data,state:C});
+})();
+</script>
+<script id="oken-pulso-js">
+/* Öken 22.18 · Pulso del negocio (Resumen de empresa).
+   Bloque de lectura rápida bajo las cifras del período: tendencia de 6 meses, por cobrar, stock bajo el mínimo,
+   más vendidos de 30 días y próximas entregas/citas. Solo lectura: reutiliza OkenEnterprise.monthly/receivables y los
+   datos de la empresa; no define cálculos nuevos más allá de agrupar. */
+(function(){
+  'use strict';
+  const E=window.OkenEnterprise;
+  if(typeof state==='undefined'||!E?.monthly||!E?.receivables)return;
+  const cents=x=>Math.round(n(x)*100+1e-6),D2=c=>Math.round(c)/100;
+  const short=c=>{const v=Math.abs(c)/100;return (c<0?'−':'')+(v>=1e6?(v/1e6).toFixed(1).replace(/\.0$/,'')+' M':v>=1e3?(v/1e3).toFixed(1).replace(/\.0$/,'')+' K':v.toFixed(0))};
+  const MES=['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+
+  function series(){
+    const keys=E.monthKeys(6),rows=E.monthly([state],keys);
+    return rows.map((r,i)=>({key:keys[i],label:MES[Number(keys[i].slice(5))-1],in:r.collected,out:r.spent}));
+  }
+  function low(){
+    let list=[];try{list=invAggregate().filter(x=>x.activo!==false&&x.qty<=n(x.minStock))}catch(_){}
+    return list.sort((a,b)=>(a.qty-n(a.minStock))-(b.qty-n(b.minStock)));
+  }
+  function top30(){
+    const since=new Date(Date.now()-30*864e5).toISOString().slice(0,10),u=new Map();
+    for(const v of state.ventas||[]){
+      if(v.estado==='Anulada'||String(v.fecha)<since)continue;
+      for(const d of v.detalle||[]){const x=u.get(d.productoId)||{name:d.nombre,units:0,amountC:0};x.units+=n(d.cantidad);x.amountC+=cents(d.neto);u.set(d.productoId,x)}
+    }
+    return [...u.entries()].map(([id,x])=>({id,...x})).sort((a,b)=>b.amountC-a.amountC).slice(0,5);
+  }
+  function upcoming(){
+    if(typeof eb5AgendaItems!=='function')return [];
+    const t=today();
+    return eb5AgendaItems().filter(x=>!x.done&&x.date>=t).slice(0,5);
+  }
+
+  function html(){
+    const s=series(),max=Math.max(1,...s.flatMap(x=>[x.in,x.out]));
+    const rec=E.receivables(state),pend=rec.reduce((a,x)=>a+x.due,0),old=rec.filter(x=>x.age>30).reduce((a,x)=>a+x.due,0);
+    const lows=low(),tops=top30(),ups=upcoming(),maxTop=Math.max(1,...tops.map(x=>x.amountC));
+    const bars=s.map(x=>`<div class="pulso-col" title="${x.label}: cobrado ${mon(D2(x.in))} · gastado ${mon(D2(x.out))}"><div class="pulso-pair"><i class="is-in" style="height:${Math.max(2,100*x.in/max)}%"></i><i class="is-out" style="height:${Math.max(2,100*x.out/max)}%"></i></div><span>${x.label}</span></div>`).join('');
+    const tin=sum(s,x=>x.in),tout=sum(s,x=>x.out);
+    return `<div class="pg-grid pulso" id="pulso" aria-label="Pulso del negocio">
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Cobros y gastos · 6 meses</h2><p>Cobrado ${mon(D2(tin))} · gastado ${mon(D2(tout))}</p></div><div class="pg-legend"><span><i class="is-in"></i>Cobros</span><span><i class="is-out"></i>Gastos</span></div></div><div class="pulso-bars" role="img" aria-label="Cobros y gastos por mes de los últimos 6 meses">${bars}</div></section>
+ <button type="button" class="pg-card pg-tile pulso-link${old?' is-neg':''}" data-pulso-go="cxc"><span>Por cobrar</span><strong>${mon(D2(pend))}</strong><small>${pend?`${mon(D2(old))} con más de 30 días`:'Sin saldos pendientes'}</small></button>
+ <button type="button" class="pg-card pg-tile pulso-link${lows.length?' is-neg':''}" data-pulso-go="inventario"><span>Bajo el mínimo</span><strong>${lows.length} <small class="pg-unit">ref.</small></strong><small>${lows.length?safe(lows.slice(0,2).map(x=>x.nombre).join(', ')+(lows.length>2?'…':'')):'Todo por encima del mínimo'}</small></button>
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Más vendidos · 30 días</h2><p>Por importe vendido</p></div><button type="button" class="pulso-more" data-pulso-go="ventas">Ver ventas</button></div>${tops.length?`<ul class="pg-hbars">${tops.map(x=>`<li><span title="${safe(x.name)}">${safe(x.name)}</span><b>${mon(D2(x.amountC))}</b><div><i style="width:${Math.max(2,100*x.amountC/maxTop)}%"></i></div><small>${x.units} u.</small></li>`).join('')}</ul>`:'<p class="pulso-none">Aún no hay ventas en los últimos 30 días.</p>'}</section>
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Próximas entregas y citas</h2><p>Lo que sigue en la agenda</p></div><button type="button" class="pulso-more" data-pulso-go="agenda">Abrir agenda</button></div>${ups.length?`<ul class="pulso-agenda">${ups.map(x=>`<li><span class="pulso-date">${dateText(x.date).replace(/ de \d{4}$/,'')}${x.hour?`<small>${safe(x.hour)}</small>`:''}</span><span><strong>${safe(x.name||x.label)}</strong><small>${safe(x.type)}</small></span></li>`).join('')}</ul>`:'<p class="pulso-none">No hay entregas ni citas pendientes.</p>'}</section>
+</div>`;
+  }
+
+  function mount(){
+    const root=document.getElementById('view-dashboard');if(!root||!state)return;
+    root.querySelector('#pulso')?.remove();
+    const anchor=root.querySelector('.ent-figures');if(!anchor)return;
+    anchor.insertAdjacentHTML('afterend',html());
+  }
+  document.addEventListener('click',ev=>{const b=ev.target.closest('[data-pulso-go]');if(b)go(b.dataset.pulsoGo)});
+
+  const prev=globalThis.render;
+  globalThis.render=function(){const r=prev.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='dashboard')mount()}catch(e){console.error(e)}return r};
+  window.OkenPulso=Object.freeze({series,low,top30,upcoming,mount});
+})();
+</script>
+<script id="oken-catalogo-js">
+/* Öken 22.18 · Catálogo de productos en bento.
+   Misma información y mismas acciones que el catálogo anterior (editar, ocultar/activar, nuevo producto); agrega
+   cuadrícula o lista, filtros por categoría y estado, existencia y margen de referencia (precio − costo referencial). */
+(function(){
+  'use strict';
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(typeof renderCatalogo!=='function'||typeof stock!=='function')return;
+  const V={q:'',cat:'ALL',est:'ALL',mode:localStorage.getItem('oken.cat.view')==='list'?'list':'grid',sort:'name'};
+  const margin=p=>n(p.precio)>0?100*(n(p.precio)-n(p.costo))/n(p.precio):null;
+  const pctTxt=x=>x===null?'—':x.toFixed(1)+'%';
+
+  function list(){
+    const q=fold(V.q.trim());
+    let rows=(state.catalogo||[]).filter(p=>(V.cat==='ALL'||p.categoria===V.cat)&&(V.est==='ALL'||(V.est==='on')===(p.activo!==false))&&(!q||[p.nombre,p.sku,p.nicho,p.grupo,p.categoria,p.marca].some(x=>fold(x).includes(q))));
+    const by={name:(a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'),price:(a,b)=>n(b.precio)-n(a.precio),margin:(a,b)=>(margin(b)??-1e9)-(margin(a)??-1e9),stock:(a,b)=>stock(a.id)-stock(b.id)};
+    return rows.sort(by[V.sort]||by.name);
+  }
+  const act=p=>`<button type="button" data-action="edit-product" data-id="${safe(p.id)}">Editar</button><button type="button" data-action="toggle-product" data-id="${safe(p.id)}">${p.activo!==false?'Ocultar':'Activar'}</button>`;
+  const stockTxt=p=>{const s=stock(p.id);return s<=0?'<em class="cat-out">Agotado</em>':s<=n(p.minStock)?`<em class="cat-low">Quedan ${s}</em>`:`${s} en stock`};
+
+  function cards(rows){
+    return `<div class="cat-grid">${rows.map(p=>`<article class="pg-card cat-card${p.activo===false?' is-off':''}"><div class="cat-top"><span class="pg-chip">${safe(p.categoria||'General')}</span>${p.activo===false?'<span class="cat-state">Oculto</span>':''}</div><h3>${safe(p.nombre)}</h3><small class="cat-sku">${safe(p.sku||'Sin SKU')} · ${safe(p.grupo||p.nicho||'')}</small><div class="cat-price"><b>${mon(p.precio)}</b><span>Costo ref. ${mon(p.costo)}</span></div><dl class="cat-facts"><div><dt>Margen ref.</dt><dd>${pctTxt(margin(p))}</dd></div><div><dt>Desc. máx.</dt><dd>${n(p.descuentoMax)}%</dd></div><div><dt>Existencia</dt><dd>${stockTxt(p)}</dd></div></dl><div class="pg-row-acts cat-acts">${act(p)}</div></article>`).join('')}</div>`;
+  }
+  function tbl(rows){
+    return `<div class="pg-tw"><table class="pg-table"><thead><tr><th>Producto / SKU</th><th>Jerarquía</th><th class="num">Precio</th><th class="num">Costo ref.</th><th class="num">Margen ref.</th><th class="num">Desc. máx.</th><th>Existencia</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${rows.map(p=>`<tr><td><strong>${safe(p.nombre)}</strong><small>${safe(p.sku||'Sin SKU')}</small></td><td>${safe([p.nicho,p.grupo,p.categoria].filter(Boolean).join(' / '))}</td><td class="num">${mon(p.precio)}</td><td class="num">${mon(p.costo)}</td><td class="num">${pctTxt(margin(p))}</td><td class="num">${n(p.descuentoMax)}%</td><td>${stockTxt(p)}</td><td><span class="pg-chip">${p.activo!==false?'Activo':'Oculto'}</span></td><td><div class="pg-row-acts">${act(p)}</div></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function body(){
+    const rows=list();
+    return rows.length?(V.mode==='grid'?cards(rows):tbl(rows)):`<p class="cat-none">${(state.catalogo||[]).length?'Ningún producto coincide con los filtros.':'Registra tu primer producto para activar el inventario y las ventas.'}</p>`;
+  }
+  function render(){
+    const root=document.getElementById('view-catalogo');if(!root||!state)return;
+    const all=state.catalogo||[],cats=[...new Set(all.map(p=>p.categoria).filter(Boolean))].sort(),act0=all.filter(p=>p.activo!==false);
+    const ms=act0.map(margin).filter(x=>x!==null),avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null;
+    const out=act0.filter(p=>stock(p.id)<=0).length;
+    root.innerHTML=`<div class="pg pg-cat"><header class="pg-head"><div><h1>Catálogo de productos</h1><p>Maestro de referencias con precio, costo de referencia y estado. La venta usa el costo real de cada lote.</p></div><div class="pg-acts"><button type="button" class="btn primary" data-action="open-product">＋ Nuevo producto</button></div></header>
+<div class="pg-grid">
+ <div class="pg-card pg-tile"><span>Productos</span><strong>${all.length}</strong><small>Referencias registradas</small></div>
+ <div class="pg-card pg-tile"><span>Activos</span><strong>${act0.length}</strong><small>${all.length-act0.length} oculto${all.length-act0.length===1?'':'s'}</small></div>
+ <div class="pg-card pg-tile"><span>Margen de referencia</span><strong>${pctTxt(avg)}</strong><small>Promedio de activos (precio − costo ref.)</small></div>
+ <div class="pg-card pg-tile${out?' is-neg':''}"><span>Agotados</span><strong>${out}</strong><small>${out?'Productos activos sin existencia':'Todo con existencia'}</small></div>
+</div>
+<section class="pg-card cat-book"><div class="cat-bar"><input type="search" id="cat-q" placeholder="Buscar por nombre, SKU, categoría o marca" aria-label="Buscar producto" value="${safe(V.q)}" autocomplete="off">
+ <div class="cat-chips" role="group" aria-label="Categoría"><button type="button" data-cat="cat" data-k="ALL" class="${V.cat==='ALL'?'active':''}" aria-pressed="${V.cat==='ALL'}">Todas</button>${cats.map(c=>`<button type="button" data-cat="cat" data-k="${safe(c)}" class="${V.cat===c?'active':''}" aria-pressed="${V.cat===c}">${safe(c)}</button>`).join('')}</div>
+ <div class="cat-ctl"><div class="cat-seg" role="group" aria-label="Estado">${[['ALL','Todos'],['on','Activos'],['off','Ocultos']].map(([k,l])=>`<button type="button" data-cat="est" data-k="${k}" class="${V.est===k?'active':''}" aria-pressed="${V.est===k}">${l}</button>`).join('')}</div>
+ <label class="cat-sort"><span class="sr-only">Ordenar por</span><select id="cat-sort" aria-label="Ordenar por">${[['name','Nombre'],['price','Mayor precio'],['margin','Mayor margen'],['stock','Menor existencia']].map(([k,l])=>`<option value="${k}" ${V.sort===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ <div class="cat-seg" role="group" aria-label="Vista"><button type="button" data-cat="mode" data-k="grid" class="${V.mode==='grid'?'active':''}" aria-pressed="${V.mode==='grid'}" title="Cuadrícula">▦</button><button type="button" data-cat="mode" data-k="list" class="${V.mode==='list'?'active':''}" aria-pressed="${V.mode==='list'}" title="Lista">☰</button></div></div></div>
+ <div id="cat-body">${body()}</div></section></div>`;
+  }
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest('#view-catalogo [data-cat]');if(!b)return;
+    const a=b.dataset.cat,k=b.dataset.k;
+    if(a==='cat')V.cat=k;else if(a==='est')V.est=k;else if(a==='mode'){V.mode=k;localStorage.setItem('oken.cat.view',k)}
+    render();
+  });
+  document.addEventListener('input',ev=>{if(ev.target.id==='cat-q'){V.q=ev.target.value;const t=document.getElementById('cat-body');if(t)t.innerHTML=body()}});
+  document.addEventListener('change',ev=>{if(ev.target.id==='cat-sort'){V.sort=ev.target.value;const t=document.getElementById('cat-body');if(t)t.innerHTML=body()}});
+  renderCatalogo=render;
+  window.OkenCatalogo=Object.freeze({list,state:V});
+})();
+</script>
 <script id="oken-nav-js">
 /* Öken 16 · Navegación unificada de Enterprise Intelligence.
    Una sola configuración (rutas, nombres, iconos, jerarquía, contexto y acciones) y un solo
@@ -9304,6 +9612,7 @@ const ICON={
  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
  building:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
  book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  register:'<rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M7 11V5h10v6M8 15h2M12 15h2M16 15h.01"/>',
  layers:'<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -9342,6 +9651,7 @@ const ROUTES={
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
  bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo'},
+ cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes'},
  kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo'},
  pos:{label:'Punto de venta',title:'Punto de venta',icon:'register',keys:'pos caja cobrar vender mostrador turno arqueo devolución ticket efectivo'},
  activos:{label:'Activos fijos',title:'Activos fijos',icon:'layers',keys:'activos fijos depreciación amortización equipos vehículos mobiliario intangibles capex'},
@@ -9369,7 +9679,7 @@ const CONTEXTS={
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','kardex','compras','finanzas','bancos','activos','crm','proveedores','agenda','campanas']},
+   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','kardex','compras','finanzas','bancos','activos','crm','cxc','proveedores','agenda','campanas']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
   ],
   children:{inteligencia:['intelligence','estratega']}}

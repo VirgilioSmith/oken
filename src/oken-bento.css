@@ -280,12 +280,12 @@
  § .topbar.on-top :is(#period-select,#quick-register):not(#q){height:44px!important;min-height:44px!important}
  § #view-chora .q-net:not(#q){min-height:170px}
 }
-@media (max-height:1040px){
- § #sidebar.on-side:not(#q){gap:8px!important}
- § #sidebar .on-nav:not(#q){gap:8px!important}
- § #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q){padding:5px 0!important}
- § #sidebar :is(.on-item,.on-ws-btn):not(#q),§ #sidebar .on-ws-btn .on-avatar:not(#q){width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
- § #sidebar .on-child:not(#q){width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
+@media (max-height:1120px){
+ § #sidebar.on-side:not(#q){gap:6px!important}
+ § #sidebar .on-nav:not(#q){gap:6px!important}
+ § #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q){padding:4px 0!important}
+ § #sidebar :is(.on-item,.on-ws-btn):not(#q),§ #sidebar .on-ws-btn .on-avatar:not(#q){width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ § #sidebar .on-child:not(#q){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
  § #sidebar .on-local:not(#q){height:12px}
 }
 @media (min-width:1800px){
@@ -684,17 +684,17 @@
 }
 /* Pantallas bajas (≤940 y ≤820 px de alto): la barra de iconos se compacta para que «Ajustes» no quede cortado. */
 @media (max-height:940px){
- § #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),§ #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
- § #sidebar .on-child:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
- § #sidebar .on-nav:not(#q):not(#y){gap:6px!important}
- § #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:4px 0!important}
-}
-@media (max-height:820px){
  § #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),§ #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
- § #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
  § #sidebar .on-child:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
  § #sidebar .on-nav:not(#q):not(#y){gap:4px!important}
+ § #sidebar.on-side:not(#q):not(#y){gap:4px!important}
  § #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:3px 0!important}
+}
+@media (max-height:820px){
+ § #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),§ #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
+ § #sidebar .on-child:not(#q):not(#y){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}
+ § #sidebar .on-nav:not(#q):not(#y){gap:3px!important}
+ § #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
 }
 @media (max-width:1180px){
  /* Cabecera compacta: pestañas más estrechas, período más corto y «Registrar» solo con icono. */
@@ -796,3 +796,5 @@
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.meeting:not(.done):not(#q):not(#y){background:rgba(120,140,235,.2)!important;color:#b3c0f5!important}
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.payment:not(.done):not(#q):not(#y){background:rgba(230,170,70,.2)!important;color:#f0c987!important}
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.task:not(.done):not(#q):not(#y){background:rgba(170,140,230,.2)!important;color:#cdb8f2!important}
+/* Si la barra lateral aún no cabe, el pie (apariencia y ajustes) permanece a la vista y solo se desplazan los accesos. */
+§ #sidebar .on-side-foot:not(#q):not(#y){position:sticky;bottom:0;z-index:3;background:var(--d-canvas)}

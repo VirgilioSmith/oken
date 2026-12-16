@@ -391,6 +391,53 @@ async function run() {
       await p.locator('.kx-p').first().click(); assert.match(await p.locator('.kx-recon').innerText(), /Conciliado/);
     });
 
+    await check('Cuentas por cobrar: total = saldos de las ventas, tramos suman el total y cobrar baja el saldo', async () => {
+      await p.evaluate(() => go('cxc')); await p.locator('#view-cxc .pg-feature').waitFor();
+      const ref = () => p.evaluate(() => state.ventas.filter(v => v.estado !== 'Anulada').reduce((a, v) => a + Math.max(0, Math.round(v.total * 100) - Math.round((v.cobrado ?? v.total) * 100)), 0));
+      const d0 = await p.evaluate(() => OkenCxC.data());
+      assert.equal(d0.total, await ref(), 'Total = suma de (total − cobrado)');
+      assert.equal(d0.buckets.reduce((a, b) => a + b.due, 0), d0.total, 'Los tramos suman el total');
+      assert.equal(d0.clients.reduce((a, c) => a + c.due, 0), d0.total, 'Los clientes suman el total');
+      await p.locator('[data-cxc="open"]').first().click();
+      await p.locator('[data-cxc="pay"]').first().click(); await p.locator('#pay-amount').fill('1');
+      await p.locator('#modal-content form[data-form="payment"] [type=submit]').click(); await idle(p);
+      await p.evaluate(() => go('cxc'));
+      assert.equal((await p.evaluate(() => OkenCxC.data())).total, d0.total - 100, 'Cobrar RD$ 1 baja el saldo en RD$ 1');
+      assert.equal(await p.evaluate(() => OkenCxC.data().total), await ref());
+    });
+
+    await check('Resumen de empresa: el pulso coincide con el motor (cobros 6 meses, por cobrar, stock bajo, más vendidos)', async () => {
+      await p.evaluate(() => go('dashboard')); await p.locator('#pulso').waitFor();
+      const r = await p.evaluate(() => {
+        const E = OkenEnterprise, keys = E.monthKeys(6), rows = E.monthly([state], keys);
+        const pend = E.receivables(state).reduce((a, x) => a + x.due, 0);
+        const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), u = {};
+        for (const v of state.ventas) { if (v.estado === 'Anulada' || String(v.fecha) < since) continue; for (const d of v.detalle) u[d.nombre] = (u[d.nombre] || 0) + Math.round(d.neto * 100); }
+        const top = Object.entries(u).sort((a, b) => b[1] - a[1])[0];
+        const lows = invAggregate().filter(x => x.activo !== false && x.qty <= Number(x.minStock)).length;
+        const ui = { pend: document.querySelectorAll('#pulso .pulso-link strong')[0].textContent, low: parseInt(document.querySelectorAll('#pulso .pulso-link strong')[1].textContent), top: document.querySelector('#pulso .pg-hbars li span')?.textContent, cols: document.querySelectorAll('#pulso .pulso-col').length };
+        return { pend: mon(pend / 100), lows, top: top?.[0], cols: rows.length, ui };
+      });
+      assert.deepEqual([r.ui.pend, r.ui.low, r.ui.top, r.ui.cols], [r.pend, r.lows, r.top, r.cols]);
+      await p.locator('#pulso [data-pulso-go="cxc"]').click(); await p.locator('#view-cxc .pg-feature').waitFor();
+    });
+
+    await check('Catálogo: tarjetas y lista, búsqueda y filtros, ocultar y activar un producto', async () => {
+      await p.evaluate(() => go('catalogo')); await p.locator('#view-catalogo .cat-grid').waitFor();
+      const total = await p.evaluate(() => state.catalogo.length);
+      assert.equal(await p.locator('.cat-card').count(), total);
+      await p.locator('#cat-q').fill('ripstop'); assert.equal(await p.locator('.cat-card').count(), 1);
+      await p.locator('[data-cat="mode"][data-k="list"]').click(); assert.equal(await p.locator('#view-catalogo tbody tr').count(), 1);
+      const id = await p.evaluate(() => OkenCatalogo.list()[0].id);
+      await p.locator('#view-catalogo [data-action="toggle-product"]').click(); await idle(p);
+      assert.equal(await p.evaluate(i => product(i).activo, id), false, 'Ocultar deja el producto inactivo');
+      await p.locator('[data-cat="est"][data-k="off"]').click();
+      assert.equal(await p.locator('#view-catalogo tbody tr').count(), 1, 'El filtro Ocultos lo muestra');
+      await p.locator('#view-catalogo [data-action="toggle-product"]').click(); await idle(p);
+      assert.notEqual(await p.evaluate(i => product(i).activo, id), false, 'Activar lo devuelve');
+      await p.locator('[data-cat="mode"][data-k="grid"]').click(); await p.locator('#cat-q').fill('');
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

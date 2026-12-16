@@ -5,6 +5,7 @@
    movimientos de stock) y usa las sesiones de caja (state.cajaSesiones) y las devoluciones del motor existente. */
 (function(){
   'use strict';
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(typeof fifoAllocate!=='function'||typeof change!=='function'||!window.OkenCore?.sessionSummary||typeof modal!=='function')return;
 
   const OKC=window.OkenCore;
@@ -108,10 +109,10 @@ ${P.tab==='sell'?`<div class="pos-main">
   }
 
   function visibleProducts(){
-    const q=P.q.trim().toLowerCase().replace(/^\d+\s*[*x]\s*/,'');
+    const q=fold(P.q.trim().replace(/^\d+\s*[*x]\s*/,''));
     const top=P.cat==='TOP'?topIds():null;
-    if(top)return top.map(id=>product(id)).filter(p=>!q||[p.nombre,p.sku].some(x=>String(x||'').toLowerCase().includes(q)));
-    return activeProducts().filter(p=>(P.cat==='ALL'||p.categoria===P.cat)&&(!q||[p.nombre,p.sku,p.categoria,p.grupo].some(x=>String(x||'').toLowerCase().includes(q)))).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+    if(top)return top.map(id=>product(id)).filter(p=>!q||[p.nombre,p.sku].some(x=>fold(x).includes(q)));
+    return activeProducts().filter(p=>(P.cat==='ALL'||p.categoria===P.cat)&&(!q||[p.nombre,p.sku,p.categoria,p.grupo].some(x=>fold(x).includes(q)))).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
   }
 
   function grid(){
@@ -199,7 +200,7 @@ ${sales.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Hora</
   const dueOf=v=>round(n(v.total)-n(v.cobrado??v.total));
   function dueSales(){return (state.ventas||[]).filter(v=>v.estado!=='Anulada'&&dueOf(v)>0.004).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)))}
   function dueRows(){
-    const q=P.dueQ.trim().toLowerCase(),list=dueSales().filter(v=>!q||String(v.cliente||'Consumidor final').toLowerCase().includes(q)||String(v.id).toLowerCase().includes(q));
+    const q=fold(P.dueQ.trim()),list=dueSales().filter(v=>!q||fold(v.cliente||'Consumidor final').includes(q)||fold(v.id).includes(q));
     if(!list.length)return `<p class="pos-empty">${q?'Ningún saldo coincide con la búsqueda.':'No hay saldos pendientes de cobro.'}</p>`;
     const now=Date.now();
     return `<div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Ticket</th><th class="num">Total</th><th class="num">Pendiente</th><th class="num">Antigüedad</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${list.slice(0,200).map(v=>{const days=Math.max(0,Math.floor((now-new Date(v.fecha+'T12:00:00'))/864e5));return `<tr><td>${dateText(v.fecha)}</td><td><strong>${safe(v.cliente||'Consumidor final')}</strong></td><td>${safe(String(v.id).slice(-8))}</td><td class="num">${mon(v.total)}</td><td class="num is-neg">${mon(dueOf(v))}</td><td class="num">${days} d</td><td><div class="pg-row-acts"><button data-pos="collect" data-id="${safe(v.id)}">Cobrar</button></div></td></tr>`}).join('')}</tbody></table></div>${list.length>200?`<p class="pos-empty">Se muestran los 200 más antiguos. Filtra por cliente para ver el resto.</p>`:''}`;

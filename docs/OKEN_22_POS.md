@@ -55,3 +55,14 @@ stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa a
   aviso de caja abierta de otro día, el ticket en curso pasa a «en espera» al cerrar caja, autocomprobación de cada venta
   (`OkenPOS.verify`) y confirmación si se supera el límite de crédito del cliente.
 - Búsqueda global: las coincidencias al inicio del nombre aparecen primero.
+
+## Öken 22.17–22.18 · nuevas interfaces
+- **Cuentas por cobrar** (`src/oken-cxc.js`, ruta `cxc`): saldos pendientes (total − cobrado de las ventas no anuladas) por antigüedad
+  (0–30, 31–60, 61–90, +90 días desde la fecha de la venta), mayor exposición, saldos por cliente con límite de crédito y cobro con el
+  formulario existente. Exporta CSV. Solo lectura.
+- **Pulso del negocio** (`src/oken-pulso.js`, en el Resumen de empresa): cobros y gastos de 6 meses (`OkenEnterprise.monthly`), por cobrar,
+  stock bajo el mínimo, más vendidos de 30 días y próximas entregas/citas.
+- **Catálogo en bento** (`src/oken-catalogo.js`): cuadrícula o lista, filtros por categoría y estado, orden, existencia y margen de referencia;
+  mismas acciones de editar y ocultar/activar.
+- Búsquedas nuevas insensibles a acentos y mayúsculas («cafe» encuentra «Café»).
+- Barra lateral: tamaños por tramo de altura para los 13 accesos y pie anclado.
