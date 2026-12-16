@@ -225,7 +225,7 @@ ${detail}
   }
   const cMon=c=>mon(c/100);
   function pgActivos(){
-    const root=$('view-activos');if(!root)return;
+    const root=$('view-activos');if(!root||window.OkenPatrimonio)return;
     const {rows,local,mk}=asData();
     const cost=local.reduce((a,r)=>a+r.cost,0),acc=local.reduce((a,r)=>a+r.acc,0),book=cost-acc;
     const thisM=local.reduce((a,r)=>a+r.sch.filter(x=>x.date.slice(0,7)===mk).reduce((s,x)=>s+x.c,0),0),nextK=addMonthKey(mk,1),nextM=local.reduce((a,r)=>a+r.sch.filter(x=>x.date.slice(0,7)===nextK).reduce((s,x)=>s+x.c,0),0);
@@ -260,7 +260,7 @@ ${detail}
     modal('Registrar activo fijo',`<p class="subnote">Se guarda como «Compra de activo (CAPEX)» en los movimientos de capital: sale del efectivo y se deprecia cada mes durante su vida útil.</p><div class="formgrid">${input('Descripción','as-name','text','',{required:true,placeholder:'Vehículo de reparto, laptop, licencia…'})}${input('Fecha de compra','as-date','date',today(),{required:true})}${input('Costo RD$','as-cost','number','',{min:.01,step:.01,required:true})}${input('Vida útil · meses','as-life','number',36,{min:1,step:1,required:true})}${select('Tipo','as-class',[{value:'ppe',label:'Propiedades y equipos'},{value:'intangible',label:'Intangible (software, licencias, marcas)'}],'ppe','')}</div>${footButtons('Registrar activo')}`,'as-asset');
   }
   document.addEventListener('submit',async e=>{
-    const f=e.target.closest('form[data-form="as-asset"]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
+    const f=e.target.closest('form[data-form="as-asset"]');if(!f||window.OkenPatrimonio)return;e.preventDefault();e.stopImmediatePropagation();
     try{
       const concepto=val('as-name').trim(),fecha=val('as-date'),monto=Number(val('as-cost')),vida=Math.round(Number(val('as-life'))),clase=val('as-class')==='intangible'?'intangible':'ppe';
       if(!concepto)throw Error('Indica la descripción');if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha))throw Error('Fecha no válida');if(!(monto>0)||!Number.isFinite(monto))throw Error('Costo mayor que cero');if(!(vida>=1))throw Error('Vida útil de al menos 1 mes');
@@ -270,7 +270,7 @@ ${detail}
     }catch(err){console.error(err);toast(err.message||'Revisa los campos',true)}
   },true);
   document.addEventListener('click',ev=>{
-    const b=ev.target.closest('#view-activos [data-pg]');if(!b)return;
+    const b=ev.target.closest('#view-activos [data-pg]');if(!b||window.OkenPatrimonio)return;
     if(b.dataset.pg==='asset-new')pgAssetForm();
     else if(b.dataset.pg==='asset-open')pgAssetDetail(b.dataset.id);
   });
@@ -296,5 +296,5 @@ ${detail}
   renderCampanas=pgMarketing;
   renderFinanzas=pgFinanzas;
   renderAgenda=pgAgenda;
-  window.OkenPages={renderActivos:pgActivos,renderCRM:pgCRM,renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
+  window.OkenPages={pgHead,pgCard,pgTile,pgLedger,pgEmpty,pgBars,pgHbars,pgLegend,renderActivos:pgActivos,renderCRM:pgCRM,renderCompras:pgCompras,renderInventario:pgInventario,renderMarketing:pgMarketing,renderFinanzas:pgFinanzas,renderAgenda:pgAgenda};
 })();

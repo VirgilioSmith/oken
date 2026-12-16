@@ -92,3 +92,13 @@ stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa a
   muestra la variación del último lote frente al anterior.
 - **Clientes**: segmentos por actividad (activos 30 días, en riesgo 31–90, inactivos +90, nuevos 60 días, con saldo, sin compras) con conteo y filtro;
   acciones rápidas en la ficha: registrar venta (con el cliente elegido) y agendar llamada.
+
+## 22.22 · Activos y patrimonio
+
+**Arquitectura.** Motor puro `src/oken-assets-engine.js` (`OkenAssets`, céntimos enteros, probado en Node con `tests/assets-engine.cjs`), integrado al libro de `OkenFinance` solo para activos extendidos (`ext:true`) o con eventos que alteran el cálculo (estimación, deterioro, venta/baja, uso). Los activos registrados antes siguen la ruta contable original, sin cambios (verificado por `tests/finance-engine.cjs`). La interfaz (`src/oken-patrimonio.js/.css`) reemplaza la página Activos fijos en la ruta `activos` y solo lee del motor.
+
+**Datos (aditivos).** `state.finanzasCorp` (activos, capas de mejora `mejoraDe`, préstamos), `state.activosEventos` (historial), `state.activosDocs` (fotos/PDF comprimidos, máx. 12 por activo), `state.egresos` con `activoId` (mantenimiento, sin duplicados).
+
+**Reglas contables.** Compra = activo contra efectivo (no gasto). Depreciación = no monetaria. Deterioro = pérdida contra depreciación acumulada. Venta: efectivo cobrado y ganancia/pérdida (precio − valor contable) por separado, y se detiene la depreciación. Valoraciones de mercado/liquidación: solo memoria informativa, nunca ingreso. Cambios de vida útil o residual: prospectivos. Activos financieros: cuenta propia 1400, sin depreciación. Inventarios comerciales: fila de solo lectura (valor FIFO), sin duplicar. Moneda: cada moneda por separado; los activos en US$ no entran al libro en RD$.
+
+**Límites conocidos.** No hay integración con Bancos; las transferencias solo dejan constancia; si se vende un activo financiado, la deuda sigue en el préstamo hasta que se amortice; el valor de mercado existe solo si lo registra el usuario.

@@ -221,9 +221,9 @@ function portfolio(data,asOf){
 }
 
 /* ───────── Evolución: valores históricos reales de cada mes (no el valor actual aplicado hacia atrás) ───────── */
-function evolution(data,{from,to,projectMonths=0,asOf}){
+function evolution(data,{from,to,projectMonths=0,asOf,currency='DOP'}){
  const records=data.finanzasCorp||[],events=data.activosEventos||[],byId=indexOf(records);
- const assets=records.filter(r=>isAsset(r)&&!r.mejoraDe&&(r.moneda||'DOP')==='DOP');
+ const assets=records.filter(r=>isAsset(r)&&!r.mejoraDe&&(r.moneda||'DOP')===currency);
  const out=[];let k=0;
  const end=monthEnd(to||asOf,projectMonths);
  for(let me=monthEnd(from,0);me<=end;me=monthEnd(from,++k)){
@@ -308,7 +308,7 @@ function simulate(kind,p,base){
   const cost=C(p.costo),loan=Math.min(cost,C(p.financiado)),down=cost-loan,months=Math.round(num(p.meses)),pay=annuityPayment(loan,num(p.tasa),months),interest=Math.max(0,pay*months-loan);
   const dep12=p.depreciable===false?0:(()=>{const m={tipo:'activo',fecha:'2000-01-31',monto:cost/100,vidaUtilMeses:p.vida,residual:(C(p.residual))/100,metodo:p.metodo||'lineal',ext:true};return schedule(m,{events:[],asOf:monthEnd('2000-01-31',11)}).rows.reduce((a,r)=>a+r.dep,0)})();
   const int12=months>0&&loan>0?Math.round(interest*Math.min(12,months)/months):0;
-  e.cash=-down;e.assets=cost-dep12*0;e.liabilities=loan;e.income12=-(dep12+int12);e.equity=0;
+  e.cash=-down;e.assets=cost;e.liabilities=loan;e.income12=-(dep12+int12);e.equity=0;
   out.lines=[['Efectivo desembolsado hoy',-down],['Activo reconocido (costo)',cost],['Obligación asumida',loan],['Cuota mensual',-pay],['Intereses totales estimados',-interest],['Depreciación en los primeros 12 meses',-dep12],['Efecto estimado en resultados (12 m)',-(dep12+int12)]];
   out.notes=['La compra no es gasto: cambia efectivo y deuda por activo. El patrimonio no cambia el día de la compra.','La depreciación no es salida de efectivo; los intereses sí.'];
  }else if(kind==='vender'){
@@ -338,6 +338,14 @@ function simulate(kind,p,base){
   e.income12=(oldPerMonth-newPerMonth)*12;
   out.lines=[['Depreciación mensual actual',-oldPerMonth],['Depreciación mensual con la nueva estimación',-newPerMonth],['Cambio mensual en resultados',oldPerMonth-newPerMonth],['Efecto estimado en 12 meses',(oldPerMonth-newPerMonth)*12]];
   out.notes=['El cambio es prospectivo: los períodos ya depreciados no se modifican y el efectivo no cambia.'];void m;
+ }else if(kind==='proyectar'){
+  const cost=C(p.costo),life=Math.max(1,Math.round(num(p.vida))),m={tipo:'activo',fecha:'2000-01-31',monto:cost/100,vidaUtilMeses:life,residual:num(p.residual),metodo:p.metodo||'lineal',unidadesTotales:p.unidades,ext:true};
+  const rows=schedule(m,{events:[],asOf:monthEnd('2000-01-31',life+1)}).rows;
+  const years=Math.min(10,Math.ceil(life/12));
+  for(let y=0;y<years;y++){const part=rows.filter(r=>r.date>=monthEnd('2000-01-31',y*12)&&r.date<=monthEnd('2000-01-31',y*12+11));out.lines.push(['Año '+(y+1),-part.reduce((a,r)=>a+r.dep,0)])}
+  const tot=rows.reduce((a,r)=>a+r.dep,0);out.lines.push(['Depreciación total en la vida útil',-tot],['Valor contable al final',cost-tot]);
+  e.income12=-rows.slice(0,12).reduce((a,r)=>a+r.dep,0);
+  out.notes=['Es una proyección: no se guarda ningún activo ni asiento. La depreciación no mueve efectivo.'];
  }else if(kind==='liquidar'){
   const debt=C(p.deuda),cash=Math.min(debt,C(p.efectivo)),rate=num(p.tasa),months=Math.round(num(p.mesesRestantes)),saved=Math.round(debt*rate/100/12*months*0.5);
   e.cash=-cash;e.liabilities=-cash;e.income12=Math.round(debt*rate/100*Math.min(12,months)/12*0.5);

@@ -230,17 +230,48 @@ async function run() {
       const ui = () => p.evaluate(() => ({ book: document.querySelector('#view-activos .pg-feature strong').textContent, acc: document.querySelector('#view-activos .pg-tile strong').textContent }));
       await p.evaluate(() => go('activos')); await p.locator('#view-activos .pg-feature').waitFor();
       assert.deepEqual(await ui(), await eng(), 'Valor en libros y acumulada = libro');
+      await p.locator('#view-activos [data-pt-tab="activos"]').click();
       const rows = await p.locator('#view-activos .as-table tbody tr').count();
       await p.locator('#view-activos [data-pg="asset-new"]').click();
       await p.fill('#as-name', 'Equipo QA'); await p.fill('#as-cost', '1200'); await p.fill('#as-life', '12');
-      await p.locator('#modal-content form[data-form="as-asset"] [type=submit]').click(); await idle(p);
+      await p.locator('#modal-content form[data-form="pt-asset"] [type=submit]').click(); await idle(p);
       const rec = await p.evaluate(() => state.finanzasCorp.at(-1));
       assert.deepEqual([rec.tipo, rec.concepto, rec.monto, rec.vidaUtilMeses, rec.clase], ['activo', 'Equipo QA', 1200, 12, 'ppe']);
       assert.equal(await p.locator('#view-activos .as-table tbody tr').count(), rows + 1);
+      await p.locator('#view-activos [data-pt-tab="resumen"]').click();
       assert.deepEqual(await ui(), await eng(), 'Tras registrar, sigue igual al libro');
+      await p.locator('#view-activos [data-pt-tab="activos"]').click();
       await p.locator('#view-activos [data-pg="asset-open"]', { hasText: 'Equipo QA' }).click();
       assert.equal(await p.locator('.as-sched tbody tr').count(), 12, 'Una cuota por mes de vida útil');
       await p.evaluate(() => closeModal());
+    });
+
+    await check('Patrimonio: 8 vistas, alta múltiple financiada, mantenimiento sin duplicar, estimación y venta; el balance sigue cuadrando', async () => {
+      await p.evaluate(() => go('activos')); await p.locator('#view-activos .pt-tabs').waitFor();
+      for (const t of ['resumen', 'activos', 'evolucion', 'depreciacion', 'rentabilidad', 'mantenimiento', 'financiamiento', 'inteligencia']) {
+        await p.locator(`#view-activos [data-pt-tab="${t}"]`).click();
+        assert.ok((await p.locator('#view-activos .pt-body').innerText()).length > 100, 'Vista ' + t);
+      }
+      await p.locator('#view-activos [data-pt-tab="activos"]').click(); await p.locator('#view-activos [data-pg="asset-new"]').click();
+      await p.fill('#as-name', 'Camión QA2'); await p.selectOption('#as-class', 'vehiculo'); await p.fill('#as-cost', '1000000'); await p.fill('#as-life', '60'); await p.fill('#as-qty', '2'); await p.fill('#as-series', 'AAA\nBBB');
+      await p.selectOption('#as-fin', 'new'); await p.fill('#as-loanamt', '1200000');
+      await p.locator('#modal-content form[data-form="pt-asset"] [type=submit]').click(); await idle(p);
+      const made = await p.evaluate(() => state.finanzasCorp.filter(m => /Camión QA2/.test(m.concepto)));
+      assert.equal(made.length, 3, 'Préstamo + 2 unidades'); assert.deepEqual(made.filter(m => m.tipo === 'activo').map(m => m.serie), ['AAA', 'BBB']);
+      await p.locator('#view-activos [data-pg="asset-open"]', { hasText: 'Camión QA2 #1' }).click();
+      const egr0 = await p.evaluate(() => state.egresos.length);
+      await p.locator('[data-pt-ev="mantenimiento"]').click(); await p.fill('#pe-monto', '5000'); await p.locator('#modal-content form [type=submit]').click(); await idle(p);
+      assert.equal(await p.evaluate(() => state.egresos.length), egr0 + 1, 'Un solo egreso');
+      await p.locator('[data-pt-ev="estimacion"]').click(); await p.fill('#pe-vidaUtilMeses', '72'); await p.locator('#modal-content form [type=submit]').click(); await idle(p);
+      await p.locator('[data-pt-ev="venta"]').click(); await p.fill('#pe-precio', '800000'); await p.locator('#modal-content form [type=submit]').click(); await idle(p);
+      const r = await p.evaluate(() => { const L = OkenFinance.companyLedger(state, { id: 'x' }, { asOf: today() }); const s = OkenFinance.balanceFrom(OkenFinance.sums(L.entries, { to: today() })); return [s.difference, L.issues.length, L.entries.filter(e => e.src.type === 'baja').length]; });
+      assert.deepEqual(r, [0, 0, 1]);
+      await p.evaluate(() => closeModal());
+      await p.locator('#view-activos [data-pt-tab="inteligencia"]').click(); await p.fill('#sm-costo', '100000'); await p.fill('#sm-financiado', '80000');
+      const before = await p.evaluate(() => JSON.stringify(state.finanzasCorp.length + '|' + state.egresos.length));
+      await p.locator('#pt-sim-form [type=submit]').click();
+      assert.ok((await p.locator('#pt-sim-out').innerText()).includes('no se guardó nada'));
+      assert.equal(await p.evaluate(() => JSON.stringify(state.finanzasCorp.length + '|' + state.egresos.length)), before, 'El simulador no escribe');
     });
 
     await check('Registros: venta abierta desde «Ventas y cobros» y su comprobante consultable', async () => {

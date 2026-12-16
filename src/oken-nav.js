@@ -78,7 +78,7 @@ const ROUTES={
  cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes',parent:'crm'},
  kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo',parent:'inventario'},
  pos:{label:'Punto de venta',title:'Punto de venta',icon:'register',keys:'pos caja cobrar vender mostrador turno arqueo devolución ticket efectivo'},
- activos:{label:'Activos fijos',title:'Activos fijos',icon:'layers',keys:'activos fijos depreciación amortización equipos vehículos mobiliario intangibles capex'},
+ activos:{label:'Activos y patrimonio',title:'Activos y patrimonio',icon:'layers',keys:'activos fijos patrimonio valor contable mercado rentabilidad mantenimiento financiamiento simulador depreciación amortización equipos vehículos mobiliario intangibles capex'},
  inventario:{label:'Inventario',title:'Inventario y Kardex',icon:'box',keys:'stock kardex existencias catálogo catalogo productos'},
  catalogo:{label:'Productos',title:'Productos',icon:'tag',keys:'catálogo catalogo productos precios sku',parent:'inventario'},
  compras:{label:'Compras',title:'Compras y recepción',icon:'truck',keys:'recepción pedidos'},
