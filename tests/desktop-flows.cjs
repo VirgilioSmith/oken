@@ -349,6 +349,48 @@ async function run() {
       assert.equal(await p.evaluate(() => state.cajaSesiones.at(-1).diferencia), 0);
     });
 
+    await check('Punto de venta robusto: un solo cobro aunque se pulse dos veces, precios vigentes al recuperar, comprobación de la venta y caja de otro día', async () => {
+      await p.evaluate(() => go('pos'));
+      await p.locator('#pos-fund').fill('300'); await p.locator('#pos-op').fill('QA4');
+      await p.locator('[data-pos-form="open"] [type=submit]').click(); await p.locator('#pos-q').waitFor();
+      const n0 = await p.evaluate(() => state.ventas.length);
+      await p.locator('#pos-q').fill('DEMO-BASE-07'); await p.locator('#pos-q').press('Enter');
+      await p.locator('[data-pos="paym"][data-m="Efectivo"]').click();
+      await p.evaluate(() => { const b = document.querySelector('[data-pos="charge"]'); b.click(); b.click(); });
+      await p.locator('#pos-receipt').waitFor(); await p.waitForTimeout(400);
+      assert.equal(await p.evaluate(() => state.ventas.length), n0 + 1, 'Doble clic = una sola venta');
+      assert.deepEqual(await p.evaluate(() => OkenPOS.verify(state.ventas.at(-1).id)), [], 'La venta cuadra consigo misma');
+      await p.locator('[data-pos="newsale"]').click();
+      await p.locator('#pos-q').fill('DEMO-BASE-08'); await p.locator('#pos-q').press('Enter'); await p.keyboard.press('F8');
+      await p.evaluate(() => { const p = product('PRD-BASE-' + 'H'); });
+      const pid = await p.evaluate(() => JSON.parse(localStorage.getItem('oken.pos.holds.' + choraActive.id))[0].cart[0].pid);
+      await p.evaluate(id => { product(id).precio = product(id).precio + 10; }, pid);
+      await p.locator('[data-pos="holds"]').click(); await p.locator('[data-pos="recall"]').first().click();
+      assert.equal(await p.evaluate(id => OkenPOS.cart()[0].list === product(id).precio, pid), true, 'Al recuperar se usa el precio vigente');
+      await p.evaluate(() => OkenPOS.state.cart.length = 0);
+      await p.evaluate(() => { state.cajaSesiones.at(-1).apertura = '2020-01-01T10:00:00.000Z'; render(); });
+      assert.match(await p.locator('#view-pos .pos-bar').innerText(), /otro día/);
+      await p.evaluate(() => { state.cajaSesiones.at(-1).apertura = new Date().toISOString(); render(); });
+      await p.locator('[data-pos="close"]').click(); const exp = await p.evaluate(() => OkenCore.sessionSummary(OkenPOS.openSession()).expected / 100);
+      await p.locator('#pos-counted').fill(String(exp)); await p.locator('[data-pos-form="close"] [type=submit]').click(); await idle(p);
+      assert.equal(await p.evaluate(() => state.cajaSesiones.at(-1).diferencia), 0);
+    });
+
+    await check('Kardex de inventario: concilia cada producto con sus lotes, filtra y exporta; el último saldo es la existencia', async () => {
+      await p.evaluate(() => go('inventario')); await p.locator('[data-kx-go="kardex"]').click(); await p.locator('.kx-layout').waitFor();
+      const bad = await p.evaluate(() => [...OkenKardex.build().diag].filter(([, d]) => Math.abs(d.diffQ) > 0.001 || Math.abs(d.diffC) > 1).map(([id]) => id));
+      assert.deepEqual(bad, [], 'Todos los productos concilian (unidades y valor)');
+      await p.locator('.kx-p').nth(1).click();
+      assert.match(await p.locator('.kx-recon').innerText(), /Conciliado/);
+      const top = await p.evaluate(() => { const r = OkenKardex.view().rows; const l = r[r.length - 1]; return { bal: l.balQ, stock: stock(l.pid), n: r.length }; });
+      assert.equal(top.bal, top.stock, 'El saldo del último movimiento = existencias actuales'); assert.ok(top.n > 5);
+      assert.ok(await p.evaluate(() => OkenKardex.view().inQ) > 0, 'Hay entradas (compras) en el libro');
+      await p.locator('[data-kx="kind"][data-k="sale"]').click();
+      assert.deepEqual(await p.evaluate(() => [...new Set([...document.querySelectorAll('#kx-table .kx-tag')].map(x => x.textContent))]), ['Venta']);
+      const dl = p.waitForEvent('download'); await p.locator('[data-kx="csv"]').click(); assert.match((await dl).suggestedFilename(), /^kardex-.*\.csv$/);
+      await p.locator('.kx-p').first().click(); assert.match(await p.locator('.kx-recon').innerText(), /Conciliado/);
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

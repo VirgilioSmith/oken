@@ -45,3 +45,13 @@ No cambia reglas de negocio: confirma la venta con el mismo asiento que «Regist
 ## Pruebas
 `tests/desktop-flows.cjs` cubre: abrir caja, venta con descuento y cobro mixto con cambio, costo FIFO = asignaciones,
 stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa accesibilidad de la ruta.
+
+## Öken 22.16 · Kardex y robustez
+- **Kardex de inventario** (`src/oken-kardex.js`, ruta `kardex` en Gestión y botón en Inventario): libro auxiliar por producto con
+  entradas, salidas, saldo en unidades y valor FIFO. Arma el libro con los lotes de compra y los movimientos de stock; si un lote no
+  tiene su «Entrada compra» registrada, toma la entrada del propio lote (sin duplicar). **Concilia cada producto contra sus lotes** y
+  muestra la diferencia si la hay. Filtros por fechas, tipo y búsqueda; exporta CSV. Solo lectura.
+- **POS**: bloqueo de doble cobro, revalidación de stock al cobrar, precios vigentes al recuperar tickets en espera o el borrador,
+  aviso de caja abierta de otro día, el ticket en curso pasa a «en espera» al cerrar caja, autocomprobación de cada venta
+  (`OkenPOS.verify`) y confirmación si se supera el límite de crédito del cliente.
+- Búsqueda global: las coincidencias al inicio del nombre aparecen primero.

@@ -1,0 +1,44 @@
+/* Öken 22.16 · Kardex de inventario (bento). */
+§ #view-kardex .kx-layout:not(#q){display:grid;grid-template-columns:clamp(300px,23vw,380px) minmax(0,1fr);gap:var(--q-gap);align-items:start}
+§ #view-kardex .kx-prods:not(#q){position:sticky;top:calc(var(--q-top) + 24px);display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;max-height:calc(100vh - var(--q-top) - 56px);padding:18px!important;overflow:hidden}
+§ #view-kardex .kx-psearch input:not(#q){width:100%;height:44px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 18px!important;color:var(--d-text);font:400 14.5px/1 var(--d-font)}
+§ #view-kardex .kx-plist:not(#q){display:grid;gap:4px;align-content:start;overflow:auto;margin:0 -8px;padding:0 8px}
+§ #view-kardex .kx-p:not(#q){display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 14px;border:0;border-radius:var(--q-r-sm);background:transparent;color:var(--d-text);text-align:left;cursor:pointer}
+§ #view-kardex .kx-p:not(#q):hover{background:var(--d-subtle)}
+§ #view-kardex .kx-p.active:not(#q){background:var(--d-accent);color:var(--d-on-accent)!important}
+§ #view-kardex .kx-p.active :is(strong,small,b):not(#q){color:var(--d-on-accent)!important}
+§ #view-kardex .kx-p strong:not(#q){display:block;font:600 14.5px/1.3 var(--d-font);overflow-wrap:break-word}
+§ #view-kardex .kx-p small:not(#q){display:block;margin-top:2px;font:400 12.5px/1.3 var(--d-font);opacity:.75}
+§ #view-kardex .kx-p>b:not(#q){font:650 15px/1 var(--d-font);font-variant-numeric:tabular-nums}
+§ #view-kardex .kx-warn:not(#q){color:var(--d-danger);font-style:normal;font-weight:600;opacity:1}
+§ #view-kardex .kx-p.active .kx-warn:not(#q){color:inherit}
+§ #view-kardex .kx-main:not(#q){display:grid;gap:var(--q-gap);min-width:0}
+§ #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(4,minmax(0,1fr))}
+§ #view-kardex .kx-tiles .pg-feature strong small:not(#q){font-size:.45em;font-weight:500;opacity:.85;color:inherit!important}
+§ #view-kardex .kx-recon:not(#q){padding:14px 20px;border-radius:var(--q-r);font:400 14px/1.45 var(--d-font)}
+§ #view-kardex .kx-recon.is-ok:not(#q){background:var(--q-acc-12);color:var(--d-text)}
+§ #view-kardex .kx-recon.is-bad:not(#q){background:rgba(200,110,20,.14);color:var(--d-text)}
+§ #view-kardex .kx-filters:not(#q){display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px;margin-bottom:14px}
+§ #view-kardex .kx-filters label:not(#q){display:grid;gap:6px;font:500 12.5px/1 var(--d-font);color:var(--d-muted)}
+§ #view-kardex .kx-filters input:not(#q){height:42px;border:0!important;border-radius:var(--q-pill)!important;background:var(--d-subtle)!important;padding:0 16px!important;color:var(--d-text);font:400 14px/1 var(--d-font)}
+§ #view-kardex .kx-q:not(#q){flex:1 1 220px}
+§ #view-kardex .kx-q input:not(#q){width:100%}
+§ #view-kardex .kx-kinds:not(#q){display:inline-flex;gap:4px;padding:4px;border-radius:var(--q-pill);background:var(--d-subtle)}
+§ #view-kardex .kx-kinds button:not(#q){height:34px;padding:0 16px;border:0;border-radius:var(--q-pill);background:transparent;color:var(--d-text-2);font:500 13.5px/1 var(--d-font);cursor:pointer}
+§ #view-kardex .kx-kinds button.active:not(#q){background:var(--d-accent);color:var(--d-on-accent)}
+§ #view-kardex .kx-link:not(#q){border:0;background:none;color:var(--d-text-2);font:500 13.5px/1 var(--d-font);text-decoration:underline;cursor:pointer;padding:0 4px;height:42px}
+§ #view-kardex .kx-table:not(#q) td small:not(#q){display:block;margin-top:2px;font:400 12px/1.3 var(--d-font);color:var(--d-muted)}
+§ #view-kardex .kx-table :is(th,td):not(#q):not(#y){padding-left:10px!important;padding-right:10px!important}
+§ #view-kardex .kx-doc:not(#q){white-space:nowrap;font:500 12.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--d-text-2)}
+§ #view-kardex .kx-tag:not(#q){display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:var(--q-pill);background:var(--d-subtle);font:550 12.5px/1 var(--d-font);color:var(--d-text-2);white-space:nowrap}
+§ #view-kardex .kx-tag.is-in:not(#q){background:var(--q-acc-12);color:var(--d-accent-text)}
+§ #view-kardex .kx-tag.is-sale:not(#q){background:rgba(70,140,200,.14)}
+§ #view-kardex .kx-tag.is-ret:not(#q){background:rgba(210,150,40,.18)}
+§ #view-kardex .kx-tag.is-adj:not(#q){background:rgba(150,120,200,.16)}
+§ #view-kardex .kx-table .is-in:not(#q){color:var(--d-accent-text)}
+§ #view-kardex .kx-table .is-out:not(#q){color:var(--d-danger)}
+§ #view-kardex .kx-open td:not(#q){background:var(--d-subtle);font-style:italic;color:var(--d-text-2)}
+§ #view-kardex .kx-none:not(#q){padding:32px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
+§ #view-kardex .kx-foot:not(#q){margin:12px 0 0;font:400 13px/1.4 var(--d-font);color:var(--d-muted)}
+@media (max-width:1366px){§ #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}§ #view-kardex .kx-tiles .pg-span2:not(#q){grid-column:1/-1}}
+@media (max-width:1180px){§ #view-kardex .kx-layout:not(#q){grid-template-columns:1fr}§ #view-kardex .kx-prods:not(#q){position:static;max-height:260px}}

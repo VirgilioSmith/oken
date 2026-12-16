@@ -35,11 +35,17 @@
   const saveHolds=h=>writeJson(localStorage,HK(),h.length?h:null);
   /* Borrador: el ticket en curso sobrevive a una recarga de la página. */
   const saveDraft=()=>writeJson(sessionStorage,DK(),P.cart.length||P.note?{cart:P.cart,pay:P.pay,client:P.client,note:P.note,opts:P.opts}:null);
+  /* Al volver a un ticket guardado, los precios se actualizan a los vigentes. */
+  function reprice(cart){
+    let changed=false;
+    for(const l of cart){const p=product(l.pid);if(!p)continue;const cur=round(p.precio);if(cur!==l.list){changed=true;l.list=cur}const max=n(p.descuentoMax);l.disc=Math.min(Math.max(0,n(l.disc)),max);l.price=round(l.list*(1-l.disc/100))}
+    return changed;
+  }
   function restoreDraft(){
     if(P.restored)return;P.restored=true;
     const d=readJson(sessionStorage,DK());if(!d||!Array.isArray(d.cart)||P.cart.length)return;
     P.cart=d.cart.filter(l=>product(l.pid)&&stock(l.pid)>0).map(l=>({...l,qty:Math.min(l.qty,stock(l.pid))}));
-    P.pay=Array.isArray(d.pay)?d.pay:[];P.client=d.client||'';P.note=d.note||'';if(d.opts)P.opts={...P.opts,...d.opts};
+    P.pay=Array.isArray(d.pay)?d.pay:[];P.client=d.client||'';P.note=d.note||'';if(d.opts)P.opts={...P.opts,...d.opts};if(reprice(P.cart))setTimeout(()=>toast('Los precios del borrador se actualizaron a los vigentes'),300);
   }
   /* «Más vendidos»: unidades de los últimos 90 días de las ventas registradas. */
   function topIds(){
@@ -81,9 +87,9 @@
   function openScreen(s){
     const m=OKC.sessionSummary(s),sales=sessionSales(s).filter(v=>v.estado!=='Anulada');
     const cats=[...new Set(activeProducts().map(p=>p.categoria).filter(Boolean))].sort();
-    return `<div class="pg pg-pos is-open${P.tab==='sell'?' is-sell':''}">${head(`Turno de ${safe(s.operador||'—')} · abierto a las ${timeOf(s.apertura)}`,`<button class="btn" data-pos="last">Último ticket</button><button class="btn" data-pos="xcut">Corte X</button><button class="btn" data-pos="move">Movimiento de efectivo</button><button class="btn" data-pos="close">Cerrar caja</button>`)}
+    return `<div class="pg pg-pos is-open${P.tab==='sell'?' is-sell':''}">${head(`Turno de ${safe(s.operador||'—')} · abierto ${String(s.apertura).slice(0,10)===today()?'a las '+timeOf(s.apertura):'el '+stamp(s.apertura)}`,`<button class="btn" data-pos="last">Último ticket</button><button class="btn" data-pos="xcut">Corte X</button><button class="btn" data-pos="move">Movimiento de efectivo</button><button class="btn" data-pos="close">Cerrar caja</button>`)}
 <div class="pos-bar"><div class="pos-seg" role="group" aria-label="Vista"><button type="button" aria-pressed="${P.tab==='sell'}" class="${P.tab==='sell'?'active':''}" data-pos="tab" data-tab="sell">Vender</button><button type="button" aria-pressed="${P.tab==='tickets'}" class="${P.tab==='tickets'?'active':''}" data-pos="tab" data-tab="tickets">Tickets del turno <span class="pos-n">${sales.length}</span></button><button type="button" aria-pressed="${P.tab==='due'}" class="${P.tab==='due'?'active':''}" data-pos="tab" data-tab="due">Cobros pendientes <span class="pos-n">${dueSales().length}</span></button></div>
-<dl class="pos-stats"><div><dt>Ventas del turno</dt><dd>${mon(D2(m.total))}</dd></div><div><dt>Tickets</dt><dd>${m.tickets}</dd></div><div><dt>Fondo inicial</dt><dd>${mon(s.fondo||0)}</dd></div><div class="is-main"><dt>Efectivo esperado</dt><dd>${mon(D2(m.expected))}</dd></div></dl></div>
+${String(s.apertura).slice(0,10)!==today()?`<div class="pos-stale" role="alert">Esta caja se abrió el ${stamp(s.apertura)}: es de otro día. Haz el corte X y ciérrala para empezar un turno limpio.</div>`:''}<dl class="pos-stats"><div><dt>Ventas del turno</dt><dd>${mon(D2(m.total))}</dd></div><div><dt>Tickets</dt><dd>${m.tickets}</dd></div><div><dt>Fondo inicial</dt><dd>${mon(s.fondo||0)}</dd></div><div class="is-main"><dt>Efectivo esperado</dt><dd>${mon(D2(m.expected))}</dd></div></dl></div>
 ${P.tab==='sell'?`<div class="pos-main">
  <section class="pos-cat" aria-label="Catálogo">
   <div class="pos-search"><input id="pos-q" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar producto, SKU o escanear código (F2)" aria-label="Buscar producto o escanear código" value="${safe(P.q)}"><kbd>F2</kbd></div>
@@ -235,7 +241,7 @@ ${input('Importe a cobrar · RD$','pos-c-amount','number',dueOf(v),{min:0,step:.
     const rest=holds().filter(y=>y.id!==id);saveHolds(rest);
     const cart=x.cart.filter(l=>product(l.pid)&&stock(l.pid)>0).map(l=>({...l,qty:Math.min(l.qty,stock(l.pid))}));
     if(cart.length<x.cart.length||cart.some((l,i)=>l.qty<x.cart[i]?.qty))toast('Algunos productos ya no tienen el stock del ticket: se ajustaron las cantidades',true);
-    P.cart=cart;P.client=x.client||'';P.note=x.note||'';P.opts={deliv:false,mode:'Envío',date:'',time:'',addr:'',ship:'',rider:'',camp:'',ad:'',...(x.opts||{})};P.pay=[];saveDraft();closeModal();paintTicketFull();
+    const repriced=reprice(cart);if(repriced)toast('Los precios se actualizaron a los vigentes');P.cart=cart;P.client=x.client||'';P.note=x.note||'';P.opts={deliv:false,mode:'Envío',date:'',time:'',addr:'',ship:'',rider:'',camp:'',ad:'',...(x.opts||{})};P.pay=[];saveDraft();closeModal();paintTicketFull();
   }
   function paintTicketFull(){const t=$('pos-ticket');if(t){t.innerHTML=ticket()}paintGrid();const b=$('view-pos')?.querySelector('.pos-seg');}
 
@@ -300,7 +306,7 @@ ${footButtons('Aplicar al ticket')}</form>`);
     const hadFocus=document.activeElement?.id==='pos-q';
     const s=openSess();
     if(s)restoreDraft();
-    root.innerHTML=s?openScreen(s):closedScreen();
+    try{root.innerHTML=s?openScreen(s):closedScreen()}catch(e){console.error(e);root.innerHTML=`<div class="pg"><div class="pg-card"><h2>No se pudo dibujar el punto de venta</h2><p>Tus datos no se tocaron. Recarga la página; el ticket en curso se conserva como borrador.</p></div></div>`}
     if(hadFocus)$('pos-q')?.focus();
   }
   const toCounter=()=>{};
@@ -352,8 +358,25 @@ ${footButtons('Aplicar al ticket')}</form>`);
   }
 
   /* ── Confirmar venta (mismo asiento que «Registrar venta» + sesión de caja) ── */
+  let busy=false;
   async function checkout(){
+    if(busy)return;
+    busy=true;
+    try{await checkout0()}finally{busy=false}
+  }
+  /* Comprobaciones de la venta ya registrada: si algo no cuadra se avisa en lugar de callarlo. */
+  function verifySale(id){
+    const v=(state.ventas||[]).find(x=>x.id===id),issues=[];if(!v)return ['La venta no existe'];
+    const items=sum(v.detalle||[],d=>cents(d.neto)),ship=cents(v.costoEnvio),paid=sum((v.pagos||[]).filter(x=>x.cajaSesionId===v.cajaSesionId),x=>cents(x.monto));
+    if(items+ship!==cents(v.total))issues.push('El total no es la suma de las líneas y el envío');
+    if(paid!==cents(v.cobrado))issues.push('Lo cobrado no es la suma de los pagos');
+    for(const d of v.detalle||[]){const a=sum(d.asignaciones||[],x=>n(x.cantidad));if(Math.abs(a-n(d.cantidad))>0.001)issues.push('La línea «'+d.nombre+'» no tiene todas sus unidades asignadas a lotes FIFO')}
+    return issues;
+  }
+  async function checkout0(){
     const s=openSess();if(!s){toast('Abre la caja para vender',true);return}
+    const short=P.cart.filter(l=>l.qty>stock(l.pid));
+    if(short.length){beep('err');toast('Stock insuficiente: '+short.map(l=>`${l.name} (quedan ${stock(l.pid)})`).join(', '),true);return}
     if(!P.cart.length){toast('El ticket está vacío',true);return}
     const t=totals(),totC=t.totC;
     let rows=P.pay.map(r=>({m:r.m,c:cents(r.a),ref:(r.ref||'').trim()})).filter(r=>r.c>0);
@@ -370,6 +393,8 @@ ${footButtons('Aplicar al ticket')}</form>`);
     if(chargedC===0&&totC>0&&!P.client&&!cod()){toast('Indica cómo paga el cliente',true);return}
     const O=P.opts,deliv=O.deliv;
     if(deliv){if(!O.date){toast('Indica la fecha de entrega',true);return}if(O.mode!=='Pickup'&&!O.addr.trim()){toast('Indica la dirección de envío',true);return}}
+    {const cli=(state.clientes||[]).find(c=>c.id===P.client),lim=n(cli?.credito),newDue=Math.max(0,(totC-chargedC)/100);
+     if(cli&&lim>0&&newDue>0&&clientDue(cli.id)+newDue>lim+0.004&&!window.confirm(`${cli.nombre} superaría su límite de crédito (${mon(lim)}). ¿Registrar la venta de todos modos?`))return}
     const date=today(),saleId=uid('VNT');
     const work=P.cart.map(l=>({productoId:l.pid,nombre:l.name,cantidad:l.qty,precio:round(l.price),precioLista:round(l.list),descuentoPct:l.disc||0}));
     const total=D2(totC),charged=D2(chargedC);
@@ -394,6 +419,8 @@ ${footButtons('Aplicar al ticket')}</form>`);
     P.cart=[];P.pay=[];P.client='';P.q='';P.note='';P.opts={deliv:false,mode:'Envío',date:'',time:'',addr:'',ship:'',rider:'',camp:'',ad:''};saveDraft();beep('ok');
     paintAll();
     receipt(saleId,snapshot);
+    const issues=verifySale(saleId);
+    if(issues.length){console.error('POS · comprobación de la venta',saleId,issues);toast('Revisa la venta: '+issues[0],true)}
   }
 
   /* ── Ticket impreso / consulta ── */
@@ -441,7 +468,7 @@ ${select('Tipo','pos-move-type',['Ingreso','Retiro'],'Ingreso','')}${input('Impo
 ${m.cashRefunds?`<div><dt>Reembolsos en efectivo</dt><dd>−${mon(D2(Math.abs(m.cashRefunds)))}</dd></div>`:''}
 ${m.ins?`<div><dt>Ingresos de efectivo</dt><dd>${mon(D2(m.ins))}</dd></div>`:''}${m.outs?`<div><dt>Retiros</dt><dd>−${mon(D2(m.outs))}</dd></div>`:''}
 <div class="is-total"><dt>Efectivo esperado</dt><dd>${mon(D2(m.expected))}</dd></div></dl>
-<p class="subnote">Otros medios del turno: ${Object.entries(m.byMethod).filter(([k])=>k!=='Efectivo').map(([k,c])=>`${safe(k)} ${mon(D2(c))}`).join(' · ')||'ninguno'} · ${m.tickets} ticket${m.tickets===1?'':'s'}.</p>
+${P.cart.length?`<p class="pos-warn">Hay un ticket en curso: al cerrar quedará en espera, no se pierde.</p>`:''}<p class="subnote">Otros medios del turno: ${Object.entries(m.byMethod).filter(([k])=>k!=='Efectivo').map(([k,c])=>`${safe(k)} ${mon(D2(c))}`).join(' · ')||'ninguno'} · ${m.tickets} ticket${m.tickets===1?'':'s'}.</p>
 <h4>Conteo por denominación · opcional</h4>
 <div class="pos-denoms">${DENOMS.map(d=>`<label><span>${d.toLocaleString('es-DO')}</span><input type="number" min="0" step="1" data-pos-denom="${d}" aria-label="Billetes o monedas de ${d}"></label>`).join('')}</div>
 <div class="formgrid">${input('Efectivo contado · RD$','pos-counted','number','',{min:0,step:.01,required:true})}${input('Retiro al cierre · RD$','pos-close-withdraw','number',0,{min:0,step:.01})}</div>
@@ -464,7 +491,7 @@ ${footButtons('Cerrar caja')}</form>`);
     if(cents(withdraw)>cents(counted))throw Error('El retiro no puede superar lo contado');
     const denoms={};document.querySelectorAll('[data-pos-denom]').forEach(i=>{if(n(i.value)>0)denoms[i.dataset.posDenom]=Math.floor(n(i.value))});
     const ok=await change('Caja cerrada','caja',s.id,()=>{const x=state.cajaSesiones.find(y=>y.id===s.id);Object.assign(x,{estado:'Cerrada',cierre:new Date().toISOString(),esperado:D2(m.expected),contado:D2(cents(counted)),diferencia:D2(diff),retiroCierre:D2(cents(withdraw)),notaCierre:note,denominaciones:denoms,resumen:{porMetodo:Object.fromEntries(Object.entries(m.byMethod).map(([k,c])=>[k,D2(c)])),tickets:m.tickets,ventasEfectivo:D2(m.cashSales),reembolsosEfectivo:D2(m.cashRefunds)}})});
-    if(ok){closeModal();P.cart=[];P.pay=[];P.client='';P.q='';P.tab='sell';paintAll();toast(diff===0?'Caja cerrada y cuadrada':'Caja cerrada con diferencia de '+mon(D2(diff)),diff!==0)}
+    if(ok){closeModal();const kept=P.cart.length>0;if(kept)holdCurrent(true);P.pay=[];P.client='';P.q='';P.note='';P.tab='sell';paintAll();toast((diff===0?'Caja cerrada y cuadrada':'Caja cerrada con diferencia de '+mon(D2(diff)))+(kept?' · el ticket en curso quedó en espera':''),diff!==0)}
     return ok;
   }
 
@@ -572,5 +599,5 @@ ${footButtons('Cerrar caja')}</form>`);
   try{OkenEnterprise.companyRoutes.add('pos')}catch(_){}
   try{if(view==='pos')document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-pos'))}catch(_){}
   {const prev=render;render=function(){const r=prev.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='pos')paintAll()}catch(e){console.error(e)}return r}}
-  window.OkenPOS=Object.freeze({cart:()=>P.cart.map(l=>({...l})),totals,openSession:openSess,add:addProduct,state:P});
+  window.OkenPOS=Object.freeze({verify:verifySale,cart:()=>P.cart.map(l=>({...l})),totals,openSession:openSess,add:addProduct,state:P});
 })();
