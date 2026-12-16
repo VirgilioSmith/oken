@@ -97,3 +97,7 @@
 § .bk-kpi:not(.is-fund):not(#q):not(#y):not(#z) dd:not(.bk-kfoot){align-self:start!important}
 /* Inteligencia: fichas de filtro en dos líneas en lugar de desplazarse. */
 @media (max-width:1100px){§ .ok-chips:not(#q):not(#y){flex-wrap:wrap!important;overflow:visible!important}}
+§ .pt-fh:not(#q){grid-column:1/-1;margin:10px 0 0;padding-top:10px;font:600 13px/1.2 var(--d-font);color:var(--d-text-2);text-transform:uppercase;letter-spacing:.05em}
+§ .pt-fh:first-child:not(#q){margin-top:0;padding-top:0}
+/* Alta de activo y expediente: modal más ancho para evitar desplazamiento. */
+§ #modal-back .modal:has(form[data-form="pt-asset"]):not(#q):not(#y),§ #modal-back .modal:has(.pt-exp):not(#q):not(#y){width:min(920px,calc(100vw - 48px))!important;max-width:none!important}

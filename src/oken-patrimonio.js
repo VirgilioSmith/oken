@@ -400,20 +400,24 @@ ${inv?`<details class="pt-group" open><summary><b>Inventarios</b><span>Solo lect
   function assetForm(){
     const c0=OA.CLASS_BY.mobiliario;
     const body=`<p class="subnote">Se guarda como compra de activo (CAPEX): sale del efectivo, no es un gasto, y se deprecia según su clasificación. Con varias unidades se crea un registro por unidad para conservar su trazabilidad.</p>
-<div class="formgrid">${input('Descripción','as-name','text','',{required:true,placeholder:'Vehículo de reparto, laptop, licencia…'})}
+<div class="formgrid"><h4 class="pt-fh">Identificación</h4>
+${input('Descripción','as-name','text','',{required:true,placeholder:'Vehículo de reparto, laptop, licencia…'})}
 ${fld('Clasificación',sel('as-class',classesIn().map(c=>[c.id,c.label]),'mobiliario'))}
 ${input('Subcategoría (opcional)','as-sub','text','',{placeholder:'Ej.: Camioneta, Laptop'})}
 ${input('Fecha de adquisición','as-date','date',today(),{required:true})}
 ${input('Puesta en funcionamiento','as-service','date','')}
 ${input('Proveedor (opcional)','as-prov','text','')}
+<h4 class="pt-fh">Costo y depreciación</h4>
 ${input('Costo de adquisición (por unidad)','as-cost','number','',{required:true,step:'0.01',min:'0.01'})}
 ${input('Gastos capitalizables (por unidad)','as-cap','number','',{step:'0.01',min:'0'})}
 ${input('Valor residual (por unidad)','as-res','number','',{step:'0.01',min:'0'})}
 ${input('Vida útil (meses)','as-life','number',String(c0.vida||''),{step:'1',min:'0'})}
 ${fld('Método de depreciación',sel('as-method',OA.METHODS.filter(x=>x.id!=='legacy').map(x=>[x.id,x.label]),c0.metodo))}
 ${input('Unidades totales estimadas (solo por unidades)','as-units','number','',{step:'any',min:'0'})}
+<h4 class="pt-fh">Unidades</h4>
 ${input('Cantidad de unidades','as-qty','number','1',{step:'1',min:'1'})}
 <label class="pt-wide"><span class="field">Números de serie (uno por línea, opcional)</span><textarea id="as-series" class="input" rows="2"></textarea></label>
+<h4 class="pt-fh">Situación</h4>
 ${fld('Moneda',sel('as-cur',[['DOP','RD$ · pesos (entra al libro)'],['USD','US$ (se lleva aparte, fuera del libro en RD$)']],'DOP'))}
 ${fld('Tipo de uso',sel('as-uso',Object.entries(USO),'consumo'))}
 ${input('Ubicación','as-loc','text','')}
@@ -421,6 +425,7 @@ ${fld('Estado físico',sel('as-fis',FIS.map(x=>[x,x]),'Nuevo'))}
 ${fld('Estado operativo',sel('as-oper',OPER.map(x=>[x,x]),'En operación'))}
 ${input('Garantía hasta','as-gar','date','')}
 ${input('Seguro hasta','as-seg','date','')}
+<h4 class="pt-fh">Valoración y financiamiento</h4>
 ${input('Valor de mercado inicial (opcional)','as-mkt','number','',{step:'0.01',min:'0'})}
 ${fld('Financiamiento',sel('as-fin',[['none','Sin financiamiento'],['new','Financiar con un préstamo nuevo'],['link','Ligar a un préstamo existente']],'none'))}
 ${input('Capital financiado (total)','as-loanamt','number','',{step:'0.01',min:'0'})}
