@@ -24,6 +24,7 @@ const VERSION='17.0.0';
 const DAY=864e5;
 
 /* ───────── Utilidades numéricas y de fechas ───────── */
+const OA=()=>root.OkenAssets||(typeof require!=='undefined'?require('./oken-assets-engine.js'):null);
 const num=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
 const C=v=>Math.round(num(v)*100)||0;
 const neg=v=>v===0?0:-v;
@@ -48,6 +49,7 @@ const ACCOUNTS={
  inv:{code:'1200',name:'Inventarios',type:'asset',group:'current'},
  ppe:{code:'1500',name:'Propiedades y equipos (costo)',type:'asset',group:'noncurrent'},
  ppeDep:{code:'1510',name:'Depreciación acumulada',type:'asset',group:'noncurrent'},
+ finAsset:{code:'1400',name:'Activos financieros e inversiones',type:'asset',group:'noncurrent'},
  intang:{code:'1600',name:'Activos intangibles (costo)',type:'asset',group:'noncurrent'},
  intangAm:{code:'1610',name:'Amortización acumulada',type:'asset',group:'noncurrent'},
  ap:{code:'2000',name:'Cuentas por pagar a proveedores',type:'liability',group:'current'},
@@ -191,7 +193,14 @@ function companyLedger(d,co,{asOf}={}){
   if(foreign(m)){issues.push({company:cid,type:'moneda',ref:m.id,detail:`Movimiento en ${m.moneda} excluido`});continue}
   const a=C(m.monto),date=String(m.fecha).slice(0,10),src={type:'corp',id:m.id,tipo:m.tipo,concepto:m.concepto||'',prestamo:m.prestamoId||''};
   const L={aporte:[['cash',a],['capital',-a]],distribucion:[['dist',a],['cash',-a]],prestamo:[['cash',a],['debt',-a]],amortizacion:[['debt',a],['cash',-a]],interes:[['finExp',a],['cash',-a]],ingreso_financiero:[['cash',a],['finInc',-a]],impuesto:[['incTax',a],['cash',-a]],otro_ingreso:[['cash',a],['other',-a]],otro_gasto:[['other',a],['cash',-a]]};
-  if(m.tipo==='activo'){
+  if(m.tipo==='activo'&&OA()&&OA().usesEngine(m,{records:d.finanzasCorp,events:d.activosEventos})){
+   /* Gestión patrimonial (22.22): activos extendidos o con eventos. Los activos sin ellos siguen la ruta original, intacta. */
+   const P=OA().ledgerPlan(m,{records:d.finanzasCorp,events:d.activosEventos,asOf}),A=P.acc,acumA=A.acc||A.cost,cost=P.purchase;
+   E(date,t.kind,'inv',src,[[A.cost,cost],['cash',-cost]]);
+   for(const r of P.dep)E(r.date,'Depreciación y amortización',null,{type:'depreciacion',id:m.id+'#'+r.n,activo:m.id},[['da',r.amount],[acumA,-r.amount]]);
+   for(const i of P.impair)E(i.date,'Deterioro de activos',null,{type:'deterioro',id:m.id+'!'+i.id,activo:m.id},[['other',i.amount],[acumA,-i.amount]]);
+   if(P.disposal){const x=P.disposal,res=x.proceeds-x.book;E(x.date,x.tipo==='venta'?'Venta de activos':'Baja de activos',x.proceeds>0?'inv':null,{type:'baja',id:m.id+'$',activo:m.id,tipo:x.tipo},[['cash',x.proceeds],[acumA,x.accum+x.impair],[A.cost,-x.cost],['other',-res]])}
+  }else if(m.tipo==='activo'){
    const intg=m.clase==='intangible',acc=intg?'intang':'ppe',acum=intg?'intangAm':'ppeDep';
    E(date,t.kind,'inv',src,[[acc,a],['cash',-a]]);
    const life=Math.max(0,Math.round(num(m.vidaUtilMeses)));
@@ -308,17 +317,17 @@ function cashFlowSummary({begin=0,operating=0,investing=0,financing=0,fx=0,capex
 /* Balance a una fecha a partir de saldos acumulados. */
 function balanceFrom(b,{debtCurrent=0,nci=0}={}){
  const cash=b.cash,ar=b.ar+b.arIc,inv=b.inv;
- const ppe=b.ppe+b.ppeDep,intangibles=b.intang+b.intangAm;
+ const finAssets=b.finAsset||0,ppe=b.ppe+b.ppeDep,intangibles=b.intang+b.intangAm;
  const ap=neg(b.ap+b.apIc),taxPay=neg(b.taxPay),debt=neg(b.debt),dc=Math.min(Math.max(0,debtCurrent),Math.max(0,debt));
  const capital=neg(b.capital),distributions=b.dist;
  let pnl=0;for(const k of PNL)pnl+=b[k]||0;const cumulativeIncome=neg(pnl);
  const retained=cumulativeIncome-distributions;
- const sections={currentAssets:[['cash',cash],['ar',ar],['inv',inv]],nonCurrentAssets:[['ppe',ppe],['intangibles',intangibles]],currentLiabilities:[['ap',ap],['taxPay',taxPay],['debtCurrent',dc]],nonCurrentLiabilities:[['debtNonCurrent',debt-dc]],equity:[['capital',capital],['retained',retained]]};
+ const sections={currentAssets:[['cash',cash],['ar',ar],['inv',inv]],nonCurrentAssets:[['ppe',ppe],['intangibles',intangibles],...(finAssets?[['finAssets',finAssets]]:[])],currentLiabilities:[['ap',ap],['taxPay',taxPay],['debtCurrent',dc]],nonCurrentLiabilities:[['debtNonCurrent',debt-dc]],equity:[['capital',capital],['retained',retained]]};
  const S=balanceSummary(sections);
  return{cash,ar,inv,ppe,intangibles,ap,taxPay,debtCurrent:dc,debtNonCurrent:debt-dc,debt,capital,distributions,cumulativeIncome,retained,nci,...S,equityOwners:S.equity-nci,sections};
 }
 /* Flujo de efectivo directo por naturaleza del asiento. */
-const CF_ORDER={op:['Cobros a clientes','Reembolsos a clientes','Pagos a proveedores','Gastos operativos pagados','Intereses pagados','Ingresos financieros cobrados','Impuestos sobre la renta pagados','Otros cobros','Otros pagos','Eliminación de cobros intragrupo'],inv:['Inversiones en activos (CAPEX)'],fin:['Capital inicial','Aportes de capital','Distribuciones a propietarios','Préstamos recibidos','Amortización de préstamos']};
+const CF_ORDER={op:['Cobros a clientes','Reembolsos a clientes','Pagos a proveedores','Gastos operativos pagados','Intereses pagados','Ingresos financieros cobrados','Impuestos sobre la renta pagados','Otros cobros','Otros pagos','Eliminación de cobros intragrupo'],inv:['Inversiones en activos (CAPEX)','Venta de activos'],fin:['Capital inicial','Aportes de capital','Distribuciones a propietarios','Préstamos recibidos','Amortización de préstamos']};
 function cashFlowFrom(entries,from,to){
  const begin=sums(entries,{to:dayBefore(from),accounts:new Set(['cash'])}).cash;
  const by={op:new Map(),inv:new Map(),fin:new Map()},unclassified=[];
