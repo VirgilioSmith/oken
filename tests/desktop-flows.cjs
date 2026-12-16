@@ -438,6 +438,41 @@ async function run() {
       await p.locator('[data-cat="mode"][data-k="grid"]').click(); await p.locator('#cat-q').fill('');
     });
 
+    await check('Metas de ventas: facturado = ventas del mes, cumplimiento, proyección lineal y definir una meta nueva', async () => {
+      await p.evaluate(() => go('metas')); await p.locator('#view-metas .pg-feature').waitFor();
+      const r = await p.evaluate(() => {
+        const k = today().slice(0, 7), tot = state.ventas.filter(v => v.estado !== 'Anulada' && v.fecha.slice(0, 7) === k).reduce((a, v) => a + Math.round(v.total * 100), 0);
+        const c = OkenMetas.current(), g = state.metas.find(m => m.periodo === k && m.tipo === 'global');
+        return { tot, cur: c.tot, pct: g ? 100 * tot / Math.round(g.objetivo * 100) : null, uiPct: document.querySelector('#view-metas .pg-feature-foot b')?.textContent, proj: c.proj, el: c.el, days: c.days };
+      });
+      assert.equal(r.cur, r.tot, 'Facturado del mes = suma de ventas no anuladas');
+      if (r.pct !== null) assert.equal(r.uiPct, r.pct.toFixed(1) + '%');
+      assert.equal(r.proj, Math.round(r.tot / r.el * r.days), 'Proyección lineal');
+      const before = await p.evaluate(() => state.metas.length);
+      await p.locator('[data-mt="new"]').first().click(); await p.locator('#g-target').fill('123456');
+      await p.locator('#modal-content form[data-form="goal"] [type=submit]').click(); await idle(p);
+      assert.equal(await p.evaluate(() => state.metas.length), before + 1, 'La meta nueva se guarda en un mes libre');
+      assert.ok(await p.locator('#view-metas tbody tr').count() >= 6);
+    });
+
+    await check('Datos del comercio: se guardan en Configuración y salen en el ticket del POS; los filtros de Inventario inician plegados', async () => {
+      await p.evaluate(() => go('configuracion')); await p.locator('#view-configuracion').getByText('Ajustes', { exact: true }).first().click();
+      await p.locator('[data-com="edit"]').click(); await p.locator('#com-rnc').fill('1-31-99999-9'); await p.locator('#com-pie').fill('Vuelva pronto');
+      await p.locator('[data-com-form] [type=submit]').click(); await idle(p);
+      assert.equal(await p.evaluate(() => state.settings.comercio.rnc), '1-31-99999-9');
+      await p.evaluate(() => go('pos'));
+      await p.locator('#pos-fund').fill('100'); await p.locator('#pos-op').fill('QA5');
+      await p.locator('[data-pos-form="open"] [type=submit]').click(); await p.locator('#pos-q').waitFor();
+      await p.locator('#pos-q').fill('DEMO-BASE-07'); await p.locator('#pos-q').press('Enter'); await p.locator('[data-pos="paym"][data-m="Efectivo"]').click(); await p.keyboard.press('F9');
+      const t = await p.locator('#pos-receipt').innerText(); assert.match(t, /RNC 1-31-99999-9/); assert.match(t, /Vuelva pronto/);
+      await p.locator('[data-pos="newsale"]').click(); await p.locator('[data-pos="close"]').click();
+      const exp = await p.evaluate(() => OkenCore.sessionSummary(OkenPOS.openSession()).expected / 100);
+      await p.locator('#pos-counted').fill(String(exp)); await p.locator('[data-pos-form="close"] [type=submit]').click(); await idle(p);
+      await p.evaluate(() => go('inventario')); await p.locator('#oken-inventory-filters').waitFor();
+      assert.equal(await p.locator('#oken-inventory-filters').evaluate(d => d.open), false, 'Filtros plegados por defecto');
+      await p.locator('#oken-inventory-filters summary').click(); assert.equal(await p.locator('#oken-inventory-filters').evaluate(d => d.open), true);
+    });
+
     await check('Sin errores de ejecución', async () => assert.deepEqual(errs, []));
     await ctx.close();
   } finally { await browser.close(); }

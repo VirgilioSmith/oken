@@ -2427,7 +2427,7 @@ function paint(){if(!groupView())return;registry=choraRead();const root=document
 }
 const legacyRender=render;
 render=function(){if(groupView()){paint();refresh();}else{legacyRender();}};
-const legacyGo=go;go=function(id){if(['metas','sinergias','filosofia'].includes(id))id='chora';if(['mercado','experiencia','validacion'].includes(id))id='arquitectura';if(id!==view)searchTerm='';legacyGo(id);if(Object.hasOwn(routes,id))requestAnimationFrame(()=>window.scrollTo(0,0));};
+const legacyGo=go;go=function(id){if(['sinergias','filosofia'].includes(id))id='chora';if(['mercado','experiencia','validacion'].includes(id))id='arquitectura';if(id!==view)searchTerm='';legacyGo(id);if(Object.hasOwn(routes,id))requestAnimationFrame(()=>window.scrollTo(0,0));};
 function openCompany(id,route='dashboard'){if(!registry.companies.some(c=>c.id===id))return;if(id===choraActive.id){go(route);return;}if(commitBusy){toast('Finaliza la operación antes de cambiar de empresa.',true);return;}try{sessionStorage.setItem(CHORA_SESSION,id);sessionStorage.setItem(CHORA_ROUTE,route);location.reload();}catch(_){toast('No fue posible cambiar el contexto de empresa.',true);}}
 function editDialog(title,body,save){const existing=document.getElementById('chora-dialog');if(existing)existing.remove();const dialog=document.createElement('dialog');dialog.id='chora-dialog';dialog.className='ch-dialog';dialog.innerHTML=`<form id="chora-form"><header><div><span class="ch-kicker">Öken / GESTIÓN</span><h2>${e(title)}</h2></div><button type="button" class="ch-close" aria-label="Cerrar">×</button></header><div class="ch-form-content">${body}<p class="ch-form-error" role="alert"></p></div><footer><button type="button" class="ch-button ch-cancel">Cancelar</button><button type="submit" class="ch-button primary">Guardar</button></footer></form>`;document.body.append(dialog);dialog.querySelector('.ch-close').onclick=dialog.querySelector('.ch-cancel').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelector('form').addEventListener('submit',ev=>{ev.preventDefault();try{save(new FormData(ev.currentTarget));dialog.close();registry=choraRead();renderNav();render();toast('Información guardada');}catch(err){dialog.querySelector('.ch-form-error').textContent=err.message;}});dialog.showModal();}
 const field=(name,label,value='',required=false,type='text')=>`<label class="ch-field"><span>${e(label)}${required?' *':''}</span><input name="${name}" type="${type}" ${type==='number'?'min="0" step="any"':''} value="${e(value)}" ${required?'required':''} maxlength="180"></label>`;
@@ -5479,15 +5479,17 @@ html{min-width:1024px}
 @media (max-height:940px){
  :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
  :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
- :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:4px!important}
- :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){gap:4px!important}
+ :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:2px!important}
+ :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){gap:3px!important}
  :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:3px 0!important}
 }
-@media (max-height:820px){
- :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
- :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}
- :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:3px!important}
- :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
+@media (max-height:880px){
+ :root:root body:not(#ok-x) #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),:root:root body:not(#ok-x) #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}
+ :root:root body:not(#ok-x) #sidebar .on-child:not(#q):not(#y){width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important}
+ :root:root body:not(#ok-x) #sidebar .on-nav:not(#q):not(#y){gap:2px!important}
+ :root:root body:not(#ok-x) #sidebar.on-side:not(#q):not(#y){gap:2px!important;scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
+ :root:root body:not(#ok-x) #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:2px 0!important}
+ :root:root body:not(#ok-x) #sidebar .on-ws .on-back:not(#q):not(#y){display:none!important}
 }
 @media (max-width:1180px){
  /* Cabecera compacta: pestañas más estrechas, período más corto y «Registrar» solo con icono. */
@@ -5591,6 +5593,29 @@ html{min-width:1024px}
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.task:not(.done):not(#q):not(#y){background:rgba(170,140,230,.2)!important;color:#cdb8f2!important}
 /* Si la barra lateral aún no cabe, el pie (apariencia y ajustes) permanece a la vista y solo se desplazan los accesos. */
 :root:root body:not(#ok-x) #sidebar .on-side-foot:not(#q):not(#y){position:sticky;bottom:0;z-index:3;background:var(--d-canvas)}
+
+/* ── Estratega (Öken 22.19): tarjetas de decisión escaneables ── */
+:root:root body:not(#ok-x) .ok-strategies:not(#q){display:grid;gap:14px}
+:root:root body:not(#ok-x) .ok-strategy:not(#q){border:0!important;border-radius:var(--q-r)!important;background:var(--d-surface)!important;box-shadow:none!important;overflow:hidden}
+:root:root body:not(#ok-x) .ok-strategy.pri-alta:not(#q){box-shadow:inset 6px 0 0 var(--d-danger)!important}
+:root:root body:not(#ok-x) .ok-strategy.pri-media:not(#q){box-shadow:inset 6px 0 0 #d8922b!important}
+:root:root body:not(#ok-x) .ok-strategy.pri-baja:not(#q){box-shadow:inset 6px 0 0 var(--d-muted)!important}
+:root:root body:not(#ok-x) .ok-strategy summary:not(#q){padding:18px 24px 18px 28px!important;gap:14px!important}
+:root:root body:not(#ok-x) .ok-strategy summary h3:not(#q){font:650 17px/1.35 var(--d-font)!important;color:var(--d-text)!important}
+:root:root body:not(#ok-x) .ok-strategy summary .ok-pri:not(#q){display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:var(--q-pill);background:var(--d-subtle);font:600 12.5px/1 var(--d-font);color:var(--d-text)}
+:root:root body:not(#ok-x) .ok-strategy.pri-alta summary .ok-pri:not(#q){background:rgba(200,50,40,.14);color:var(--d-danger)}
+:root:root body:not(#ok-x) .ok-strategy summary .ok-type:not(#q){font:500 13px/1.2 var(--d-font)!important;color:var(--d-muted)!important;text-transform:none!important;letter-spacing:0!important}
+:root:root body:not(#ok-x) .ok-strategy .ok-fields:not(#q){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 28px;margin:0;padding:6px 28px 22px!important}
+:root:root body:not(#ok-x) .ok-strategy .ok-field:not(#q){grid-column:span 2;min-width:0;padding:0!important;border:0!important}
+:root:root body:not(#ok-x) .ok-strategy .ok-field:nth-child(-n+4):not(#q){grid-column:span 3}
+:root:root body:not(#ok-x) .ok-strategy .ok-field:nth-child(4):not(#q){padding:14px 16px!important;border-radius:var(--q-r-sm);background:var(--q-acc-12)}
+:root:root body:not(#ok-x) .ok-strategy .ok-field dt:not(#q){margin:0 0 6px;font:600 12px/1.2 var(--d-font)!important;color:var(--d-muted)!important;text-transform:none!important;letter-spacing:0!important}
+:root:root body:not(#ok-x) .ok-strategy .ok-field dd:not(#q){margin:0;font:400 14.5px/1.5 var(--d-font)!important;color:var(--d-text)!important}
+:root:root body:not(#ok-x) .ok-strategy .ok-field ul:not(#q){margin:0;padding-left:18px;display:grid;gap:3px}
+:root:root body:not(#ok-x) .ok-strategy .ok-strategy-actions:not(#q){padding:0 28px 22px!important}
+@media (max-width:1180px){:root:root body:not(#ok-x) .ok-strategy .ok-fields:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}:root:root body:not(#ok-x) .ok-strategy .ok-field:not(#q),:root:root body:not(#ok-x) .ok-strategy .ok-field:nth-child(-n+4):not(#q){grid-column:span 1}}
+
+:root:root body:not(#ok-x) #view-configuracion .com-sum:not(#q){margin:12px 0 0;font:400 13.5px/1.4 var(--d-font);color:var(--d-muted)}
 </style>
 <style id="oken-pos-css">
 /* Öken 22.13 · Punto de venta. Usa los tokens y componentes bento (.pg-*); solo define lo propio del mostrador. */
@@ -5908,6 +5933,26 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-catalogo .cat-acts:not(#q){justify-content:flex-start;margin-top:6px}
 :root:root body:not(#ok-x) #view-catalogo .cat-none:not(#q){padding:32px 12px;text-align:center;color:var(--d-muted);font:400 14.5px/1.4 var(--d-font)}
 @media (max-width:1180px){:root:root body:not(#ok-x) #view-catalogo .pg-grid:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style id="oken-metas-css">
+/* Öken 22.19 · Metas de ventas (bento). */
+:root:root body:not(#ok-x) #view-metas .mt-bar:not(#q){position:relative;height:12px;margin:14px 0 6px;border-radius:var(--q-pill);background:rgba(255,255,255,.22);overflow:visible}
+:root:root body:not(#ok-x) #view-metas .mt-bar i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--d-on-accent,#fff);max-width:100%}
+:root:root body:not(#ok-x) #view-metas .mt-bar em:not(#q){position:absolute;top:-5px;width:3px;height:22px;border-radius:2px;background:var(--d-on-accent,#fff);opacity:.7;transform:translateX(-1px)}
+:root:root body:not(#ok-x) #view-metas .mt-units .mt-bar:not(#q){background:var(--d-subtle)}
+:root:root body:not(#ok-x) #view-metas .mt-units .mt-bar i:not(#q){background:var(--d-accent)}
+:root:root body:not(#ok-x) #view-metas .mt-chart:not(#q){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;height:200px;padding-top:6px}
+:root:root body:not(#ok-x) #view-metas .mt-col:not(#q){display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-width:0}
+:root:root body:not(#ok-x) #view-metas .mt-plot:not(#q){position:relative;display:flex;align-items:flex-end;justify-content:center}
+:root:root body:not(#ok-x) #view-metas .mt-bar-i:not(#q){display:block;width:min(46px,60%);border-radius:9px 9px 3px 3px;background:var(--q-acc-45)}
+:root:root body:not(#ok-x) #view-metas .mt-bar-i.is-hit:not(#q){background:var(--q-hatch),var(--d-accent)}
+:root:root body:not(#ok-x) #view-metas .mt-goal:not(#q){position:absolute;left:12%;right:12%;height:0;border-top:3px solid var(--d-text);text-decoration:none;opacity:.75}
+:root:root body:not(#ok-x) #view-metas .mt-col>span:not(#q){text-align:center;font:500 12.5px/1 var(--d-font);color:var(--d-muted);text-transform:capitalize}
+:root:root body:not(#ok-x) #view-metas .mt-units:not(#q){display:grid;gap:6px;align-content:start}
+:root:root body:not(#ok-x) #view-metas .mt-units strong:not(#q){font:700 clamp(28px,2.4vw,40px)/1.1 var(--d-font);font-variant-numeric:tabular-nums}
+:root:root body:not(#ok-x) #view-metas .mt-units span:not(#q),:root:root body:not(#ok-x) #view-metas .mt-units small:not(#q){font:400 13.5px/1.4 var(--d-font);color:var(--d-muted)}
+:root:root body:not(#ok-x) #view-metas .mt-ok:not(#q){background:var(--q-acc-12)!important;color:var(--d-accent-text)!important}
+:root:root body:not(#ok-x) #view-metas .mt-miss:not(#q){background:rgba(200,110,20,.16)!important}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
@@ -6311,7 +6356,7 @@ function renderEstratega(){
  const adoptedKeys=new Set(state.estrategias.filter(e=>e.estado==='En curso').map(e=>e.key));
  const open=S.filter(s=>!dismissed.has(s.key)&&!adoptedKeys.has(s.key));
  const field=(label,body)=>`<div class="ok-field"><dt>${esc(label)}</dt><dd>${body}</dd></div>`;
- const cards=open.map((s,i)=>`<article class="ok-strategy pri-${s.priority.toLowerCase()}"><details ${i<2?'open':''}><summary><span class="ok-pri">${esc(s.priority)}</span><span class="ok-type">${esc(s.type)}</span><h3>${esc(s.title)}</h3><span class="ok-impact-pill">${natureTag(s.impactNature)}</span></summary><dl class="ok-fields">${field('Situación detectada',esc(s.situation))}${field('Oportunidad',esc(s.opportunity))}${field('Evidencia',`<ul>${s.evidence.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`)}${field('Acción recomendada',`<b>${esc(s.action)}</b>`)}${field('Impacto potencial',`${esc(s.impact)} ${natureTag(s.impactNature)}`)}${field('Prioridad',esc(s.priority))}${field('Momento oportuno',esc(s.timing))}${field('Alternativas',`<ul>${s.alternatives.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`)}${field('Seguimiento',`${esc(s.tracking.label)} · objetivo: ${esc(s.tracking.target)} · hoy: <b>${esc(metricValue(A,s.tracking.metric).f(metricValue(A,s.tracking.metric).v))}</b>`)}</dl><div class="ok-strategy-actions"><button type="button" class="btn primary" data-ok="adopt" data-key="${esc(s.key)}">Adoptar y dar seguimiento</button><button type="button" class="btn soft" data-view="${esc(s.route)}">Ir a ${esc(navTitle[s.route]||'módulo')}</button><button type="button" class="btn soft" data-ok="dismiss" data-key="${esc(s.key)}">Descartar 30 días</button></div></details></article>`).join('');
+ const cards=open.map((s,i)=>`<article class="ok-strategy pri-${s.priority.toLowerCase()}"><details ${i<1?'open':''}><summary><span class="ok-pri">${esc(s.priority)}</span><span class="ok-type">${esc(s.type)}</span><h3>${esc(s.title)}</h3><span class="ok-impact-pill">${natureTag(s.impactNature)}</span></summary><dl class="ok-fields">${field('Situación detectada',esc(s.situation))}${field('Oportunidad',esc(s.opportunity))}${field('Evidencia',`<ul>${s.evidence.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`)}${field('Acción recomendada',`<b>${esc(s.action)}</b>`)}${field('Impacto potencial',`${esc(s.impact)} ${natureTag(s.impactNature)}`)}${field('Prioridad',esc(s.priority))}${field('Momento oportuno',esc(s.timing))}${field('Alternativas',`<ul>${s.alternatives.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`)}${field('Seguimiento',`${esc(s.tracking.label)} · objetivo: ${esc(s.tracking.target)} · hoy: <b>${esc(metricValue(A,s.tracking.metric).f(metricValue(A,s.tracking.metric).v))}</b>`)}</dl><div class="ok-strategy-actions"><button type="button" class="btn primary" data-ok="adopt" data-key="${esc(s.key)}">Adoptar y dar seguimiento</button><button type="button" class="btn soft" data-view="${esc(s.route)}">Ir a ${esc(navTitle[s.route]||'módulo')}</button><button type="button" class="btn soft" data-ok="dismiss" data-key="${esc(s.key)}">Descartar 30 días</button></div></details></article>`).join('');
  const trackRows=tracked.map(e=>{const m=metricValue(A,e.metrica),now=m.v,base=e.base;const delta=Number.isFinite(now)&&Number.isFinite(base)?now-base:null;return `<tr><td><b>${esc(e.titulo)}</b><small class="ok-sub">${esc(e.tipo)} · adoptada ${dateText(e.adoptadaEn.slice(0,10))}</small></td><td>${esc(e.etiqueta)}</td><td class="num">${esc(m.f(base))}</td><td class="num">${esc(m.f(now))}</td><td class="num">${delta===null?'—':(delta>0?'+':'')+(Math.abs(delta)<1e-9?'0':Number(delta.toFixed(2)).toLocaleString('es-DO'))}</td><td>${esc(e.objetivo)}</td><td>${e.revisarEn<=today()?'<span class="ok-chip warn">Revisar</span>':dateText(e.revisarEn)}</td><td><div class="actions"><button type="button" class="act" data-ok="complete" data-id="${esc(e.id)}">Completar</button></div></td></tr>`}).join('');
  const sold=A.products.filter(p=>p.u30>0||p.u90>0);if(!sold.some(p=>p.id===simProduct))simProduct=sold[0]?.id||'';
  const sim=sold.length?`<section class="ok-panel ok-sim"><header class="ok-panel-head"><div><span class="ok-kicker">SIMULADOR</span><h3>¿Qué pasaría si…?</h3></div>${natureTag('hypothesis')}</header><p class="subnote">Escenario hipotético sobre los últimos 30 días reales del producto. Tú defines los supuestos; Öken no presume la reacción de la demanda.</p><div class="formgrid">${select('Producto','ok-sim-product',sold.map(p=>({value:p.id,label:p.name})),simProduct,'')}${input('Cambio de precio %','ok-sim-price','number',0,{step:.5})}${input('Cambio de unidades % (supuesto)','ok-sim-units','number',0,{step:1})}${input('Cambio de costo %','ok-sim-cost','number',0,{step:.5})}</div><div id="ok-sim-out"></div></section>`:'';
@@ -8365,7 +8410,7 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
     const scope=eb5InvScope(),{all,selected,intermediate}=scope,qty=sum(all,p=>p.qty),cost=sum(all,p=>p.value),retail=sum(all,p=>p.qty*n(p.precio)),gross=retail-cost,critical=all.filter(p=>p.activo!==false&&p.qty<=n(p.minStock)),empty=all.filter(x=>x.qty===0).length;
     const nichos=[...new Set(all.map(x=>x.nicho).filter(Boolean))].sort(),grupos=[...new Set(all.filter(x=>eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho).map(x=>x.grupo).filter(Boolean))].sort(),cats=[...new Set(intermediate.map(x=>x.categoria).filter(Boolean))].sort();
     const filteredBase=all.filter(x=>(eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho)&&(eb5InvFilter.grupo==='ALL'||x.grupo===eb5InvFilter.grupo));
-    const filtersOpen=$('oken-inventory-filters')?.open??true;
+    const filtersOpen=$('oken-inventory-filters')?.open??false;
     const activeFilters=[eb5InvFilter.nicho,eb5InvFilter.grupo,eb5InvFilter.categoria,eb5InvFilter.estado].filter(v=>v!=='ALL').length,filtering=activeFilters||String(eb5InvFilter.q||'').trim();
     const short=all.filter(p=>p.activo!==false).map(p=>({p,u:Math.max(0,Math.ceil(n(p.minStock)-n(p.qty)))})).filter(x=>x.u>0),shortU=short.reduce((a,x)=>a+x.u,0),shortC=short.reduce((a,x)=>a+x.u*n(x.p.costo),0);
     const detail=eb5InvDetail(scope);
@@ -8445,7 +8490,7 @@ ${detail}
     const top3=total?100*rows.slice(0,3).reduce((a,r)=>a+r.revenue,0)/total:null;
     const d90=(()=>{const x=new Date(today()+'T12:00:00');x.setDate(x.getDate()-89);return x.toISOString().slice(0,10)})(),inactive=rows.filter(r=>r.orders>0&&r.last<d90).length;
     const list=rows.map(r=>{const share=total?100*r.revenue/total:0,on=r.c.id===crmSel;return `<tr class="${on?'is-sel':''}"><td><button type="button" class="co-pick" data-pg="crm-pick" data-id="${safe(r.c.id)}" aria-pressed="${on}"><b>${safe(r.c.nombre)}</b><small class="ok-sub">${safe(r.c.contacto||r.c.telefono||'Sin contacto')}${r.c.estado==='Inactivo'?' · Inactivo':''}</small></button></td><td class="num">${r.orders}</td><td class="num">${mon(r.revenue)}</td><td><div class="sup-share"><div aria-hidden="true"><i style="width:${Math.max(r.revenue>0?2:0,100*r.revenue/max)}%"></i></div><span>${pct(share)}</span></div></td><td class="num${r.due>0?' crm-due':''}">${r.due>0?mon(r.due):'—'}</td><td>${r.last?dateText(r.last):'—'}</td></tr>`}).join('');
-    root.innerHTML=`<div class="pg pg-sup pg-crm">${pgHead('Clientes','Cartera de clientes registrados: compras, saldo pendiente y crédito.',actionButton('＋ Nuevo cliente','open-client','primary'))}
+    root.innerHTML=`<div class="pg pg-sup pg-crm">${pgHead('Clientes','Cartera de clientes registrados: compras, saldo pendiente y crédito.',`<button type="button" class="btn" data-cxc-go="cxc">Cuentas por cobrar</button>${actionButton('＋ Nuevo cliente','open-client','primary')}`)}
 <div class="pg-grid">
  <div class="pg-card pg-feature pg-span2"><span>Ventas a clientes registrados</span><strong>${mon(total)}</strong><div class="pg-feature-foot"><span><b>${rows.length}</b> cliente${rows.length===1?'':'s'}</span><span><b>${buyers}</b> con compras</span><span><b>${inactive}</b> sin comprar en 90 días</span></div></div>
  ${pgTile('Por cobrar',mon(due),dueN?`${dueN} factura${dueN===1?'':'s'} con saldo pendiente`:'Sin saldos pendientes')}
@@ -8989,10 +9034,10 @@ ${footButtons('Aplicar al ticket')}</form>`);
     const tax=v.impuestos?`<div><span>ITBIS incluido (${v.impuestos.tasa}%)</span><b>${mon(v.impuestos.itbis)}</b></div>`:'';
     const due=D2(cents(v.total)-cents(v.cobrado));
     modal(extra?'Venta registrada':'Ticket '+String(v.id).slice(-8),`<div class="pos-receipt" id="pos-receipt">
- <header><strong>${safe(co)}</strong><span>Ticket ${safe(String(v.id).slice(-8))} · ${stamp(v.ts||v.fecha)}</span>${v.cliente?`<span>Cliente: ${safe(v.cliente)}</span>`:''}${v.notaPOS?`<span>Nota: ${safe(v.notaPOS)}</span>`:''}${v.is_agendada?`<span>${safe(v.tipoEntrega)} · ${dateText(v.fecha_entrega)}${v.hora_entrega?' '+safe(v.hora_entrega):''}${v.lugarEnvio?' · '+safe(v.lugarEnvio):''}</span>`:''}</header>
+ <header><strong>${safe(co)}</strong>${(()=>{const c=state.settings?.comercio||{};return [c.rnc&&'RNC '+c.rnc,c.telefono,c.direccion].filter(Boolean).map(x=>`<span>${safe(x)}</span>`).join('')})()}<span>Ticket ${safe(String(v.id).slice(-8))} · ${stamp(v.ts||v.fecha)}</span>${v.cliente?`<span>Cliente: ${safe(v.cliente)}</span>`:''}${v.notaPOS?`<span>Nota: ${safe(v.notaPOS)}</span>`:''}${v.is_agendada?`<span>${safe(v.tipoEntrega)} · ${dateText(v.fecha_entrega)}${v.hora_entrega?' '+safe(v.hora_entrega):''}${v.lugarEnvio?' · '+safe(v.lugarEnvio):''}</span>`:''}</header>
  <table><tbody>${lines}</tbody></table>
  <div class="pos-r-sum">${ship}${tax}<div class="is-total"><span>Total</span><b>${mon(v.total)}</b></div>${pays}${extra&&extra.changeC?`<div><span>Cambio</span><b>${mon(D2(extra.changeC))}</b></div>`:''}${due>0?`<div class="is-due"><span>Por cobrar</span><b>${mon(due)}</b></div>`:''}</div>
- <footer>Gracias por su compra</footer></div>
+ <footer>${safe(state.settings?.comercio?.pie||'Gracias por su compra')}</footer></div>
  <div class="formfoot"><button type="button" class="btn soft" data-pos="print">Imprimir ticket</button>${extra?'':`<button type="button" class="btn soft" data-pos="return" data-id="${safe(v.id)}">Devolver</button>`}<button type="button" class="btn primary" data-pos="newsale">${extra?'Nueva venta':'Cerrar'}</button></div>`);
   }
 
@@ -9574,6 +9619,104 @@ ${footButtons('Cerrar caja')}</form>`);
   window.OkenCatalogo=Object.freeze({list,state:V});
 })();
 </script>
+<script id="oken-metas-js">
+/* Öken 22.19 · Metas de ventas.
+   Cumplimiento de la meta mensual de facturación (state.metas, tipo global): avance, ritmo esperado a la fecha,
+   proyección al cierre del mes, cuánto falta por día e historial de seis meses. Solo lectura sobre las ventas; las metas se
+   crean y editan con el formulario «Objetivo comercial» del motor (formGoal). La proyección es lineal y se rotula como tal. */
+(function(){
+  'use strict';
+  if(typeof state==='undefined'||typeof formGoal!=='function')return;
+  const cents=x=>Math.round(n(x)*100+1e-6),D2=c=>Math.round(c)/100;
+  const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const mName=k=>MESES[Number(k.slice(5))-1]+' '+k.slice(0,4);
+  const mShort=k=>MESES[Number(k.slice(5))-1].slice(0,3);
+  const shift=(k,d)=>{const [y,m]=k.split('-').map(Number),t=new Date(y,m-1+d,1);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')};
+  const goalOf=k=>(state.metas||[]).find(m=>m.periodo===k&&m.tipo==='global');
+  function month(k){
+    let tot=0,units=0,tickets=0;
+    for(const v of state.ventas||[]){if(v.estado==='Anulada'||String(v.fecha).slice(0,7)!==k)continue;tot+=cents(v.total);units+=sum(v.detalle||[],d=>d.cantidad);tickets++}
+    return {k,tot,units,tickets,goal:goalOf(k)};
+  }
+  function current(){
+    const k=today().slice(0,7),[y,m]=k.split('-').map(Number),days=new Date(y,m,0).getDate(),el=Number(today().slice(8));
+    const a=month(k),goalC=a.goal?cents(a.goal.objetivo):0,left=days-el;
+    const expC=goalC?Math.round(goalC*el/days):0,proj=el?Math.round(a.tot/el*days):0;
+    return {...a,days,el,left,goalC,expC,proj,pct:goalC?100*a.tot/goalC:null,pace:expC?100*(a.tot-expC)/expC:null,missing:Math.max(0,goalC-a.tot),perDay:left>0&&goalC>a.tot?Math.round((goalC-a.tot)/left):0};
+  }
+  function best6(){return Math.max(0,...Array.from({length:6},(_,i)=>month(shift(today().slice(0,7),-i-1)).tot))}
+
+  function paint(){
+    const root=document.getElementById('view-metas');if(!root||!state)return;
+    const c=current(),k=c.k;
+    const hist=[...new Set([...Array.from({length:6},(_,i)=>shift(k,-i)),...(state.metas||[]).filter(m=>m.tipo==='global').map(m=>m.periodo)])].sort().reverse().slice(0,12).map(month);
+    const six=Array.from({length:6},(_,i)=>month(shift(k,i-5))),max=Math.max(1,...six.flatMap(x=>[x.tot,x.goal?cents(x.goal.objetivo):0]));
+    const suggestion=best6();
+    const feature=c.goal?`<div class="pg-card pg-feature pg-span2"><span>Facturado en ${mName(k)}</span><strong>${mon(D2(c.tot))}</strong><div class="mt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,Math.round(c.pct))}" aria-label="Avance de la meta"><i style="width:${Math.min(100,c.pct)}%"></i><em style="left:${Math.min(100,100*c.el/c.days)}%" title="Ritmo esperado a hoy"></em></div><div class="pg-feature-foot"><span><b>${c.pct.toFixed(1)}%</b> de ${mon(c.goal.objetivo)}</span><span>${c.missing?`Faltan <b>${mon(D2(c.missing))}</b>`:'<b>Meta cumplida</b>'}</span><span><b>${c.left}</b> día${c.left===1?'':'s'} restante${c.left===1?'':'s'}</span></div></div>`
+      :`<div class="pg-card pg-feature pg-span2"><span>Meta de ${mName(k)}</span><strong>Sin meta</strong><div class="pg-feature-foot"><span>Facturado hasta hoy <b>${mon(D2(c.tot))}</b></span>${suggestion?`<span>Mejor mes reciente <b>${mon(D2(suggestion))}</b></span>`:''}</div></div>`;
+    const paceTile=c.goal?`<div class="pg-card pg-tile${c.pace<0?' is-neg':''}"><span>Ritmo frente a lo esperado hoy</span><strong>${c.pace>=0?'+':'−'}${Math.abs(c.pace).toFixed(1)}%</strong><small>Esperado a hoy ${mon(D2(c.expC))}</small></div>`:`<div class="pg-card pg-tile"><span>Ventas del mes</span><strong>${c.tickets}</strong><small>${c.units} unidades</small></div>`;
+    const projTile=c.goal?`<div class="pg-card pg-tile${c.proj<c.goalC?' is-neg':''}"><span>Proyección al cierre (lineal)</span><strong>${mon(D2(c.proj))}</strong><small>${(100*c.proj/c.goalC).toFixed(0)}% de la meta${c.perDay?` · necesitas ${mon(D2(c.perDay))} por día`:''}</small></div>`:`<div class="pg-card pg-tile"><span>Proyección al cierre (lineal)</span><strong>${mon(D2(c.el?Math.round(c.tot/c.el*c.days):0))}</strong><small>Al ritmo de lo que va del mes</small></div>`;
+    root.innerHTML=`<div class="pg pg-metas"><header class="pg-head"><div><h1>Metas de ventas</h1><p>Avance de la meta mensual de facturación, ritmo y proyección. La facturación suma el total de las ventas no anuladas, envío incluido.</p></div><div class="pg-acts"><button class="btn primary" data-mt="new">＋ ${c.goal?'Nueva meta':'Definir meta de '+mShort(k)}</button>${c.goal?`<button class="btn" data-mt="edit" data-id="${safe(c.goal.id)}">Editar meta actual</button>`:''}</div></header>
+<div class="pg-grid">${feature}${paceTile}${projTile}
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Facturado frente a la meta</h2><p>Últimos 6 meses · la marca indica la meta</p></div></div><div class="mt-chart" role="img" aria-label="Facturado y meta de los últimos seis meses">${six.map(x=>{const g=x.goal?cents(x.goal.objetivo):0;return `<div class="mt-col" title="${mName(x.k)}: ${mon(D2(x.tot))}${g?' · meta '+mon(D2(g)):' · sin meta'}"><div class="mt-plot"><i class="mt-bar-i${g&&x.tot>=g?' is-hit':''}" style="height:${Math.max(2,100*x.tot/max)}%"></i>${g?`<u class="mt-goal" style="bottom:${100*g/max}%"></u>`:''}</div><span>${mShort(x.k)}</span></div>`}).join('')}</div></section>
+ <section class="pg-card pg-span2"><div class="pg-card-h"><div><h2>Unidades del mes</h2><p>${c.goal&&n(c.goal.unidades)>0?'Frente al objetivo de unidades':'Sin objetivo de unidades definido'}</p></div></div><div class="mt-units"><strong>${c.units.toLocaleString('es-DO')}</strong><span>unidades vendidas en ${c.tickets} venta${c.tickets===1?'':'s'}</span>${c.goal&&n(c.goal.unidades)>0?`<div class="mt-bar"><i style="width:${Math.min(100,100*c.units/n(c.goal.unidades))}%"></i></div><small>${(100*c.units/n(c.goal.unidades)).toFixed(1)}% de ${Number(c.goal.unidades).toLocaleString('es-DO')} unidades</small>`:'<small>Puedes agregar un objetivo de unidades al editar la meta.</small>'}</div></section>
+ <section class="pg-card pg-span4"><div class="pg-card-h"><div><h2>Historial</h2><p>Meses con meta y los últimos seis</p></div></div><div class="pg-tw"><table class="pg-table"><thead><tr><th>Mes</th><th class="num">Meta</th><th class="num">Facturado</th><th class="num">Cumplimiento</th><th class="num">Unidades</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${hist.map(x=>{const g=x.goal?cents(x.goal.objetivo):0,p=g?100*x.tot/g:null,open=x.k===k;return `<tr><td><strong>${mName(x.k)}</strong></td><td class="num">${g?mon(D2(g)):'—'}</td><td class="num">${mon(D2(x.tot))}</td><td class="num">${p===null?'—':p.toFixed(1)+'%'}</td><td class="num">${x.units.toLocaleString('es-DO')}</td><td>${!g?'<span class="pg-chip">Sin meta</span>':open?'<span class="pg-chip">En curso</span>':x.k>k?'<span class="pg-chip">Próxima</span>':x.tot>=g?'<span class="pg-chip mt-ok">Cumplida</span>':'<span class="pg-chip mt-miss">No alcanzada</span>'}</td><td><div class="pg-row-acts">${x.goal?`<button data-mt="edit" data-id="${safe(x.goal.id)}">Editar</button>`:`<button data-mt="new" data-month="${x.k}">Definir meta</button>`}</div></td></tr>`}).join('')}</tbody></table></div></section>
+</div></div>`;
+  }
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest('#view-metas [data-mt]');if(!b)return;
+    if(b.dataset.mt==='edit')formGoal(b.dataset.id);
+    else{formGoal();let m=b.dataset.month;if(!m){m=today().slice(0,7);for(let i=0;i<24&&goalOf(m);i++)m=shift(m,1)}const i=document.getElementById('g-month');if(m&&i)i.value=m;const t=document.getElementById('g-target');if(t&&!t.value){const s=best6();if(s)t.placeholder='Ej. '+D2(s).toFixed(2)+' (mejor mes reciente)'}}
+  });
+  /* Acceso desde Ventas y cobros (la pantalla cuelga de Ventas en el menú lateral). */
+  const prevR=globalThis.render;
+  globalThis.render=function(){const r=prevR.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='ventas'){const a=document.querySelector('#view-ventas .ent-actions');if(a&&!a.querySelector('[data-mt-go]'))a.insertAdjacentHTML('afterbegin','<button type="button" class="btn" data-mt-go>Metas</button>')}}catch(e){console.error(e)}return r};
+  document.addEventListener('click',ev=>{if(ev.target.closest('[data-mt-go]'))go('metas')});
+  renderMetas=paint;
+  try{OkenEnterprise.companyRoutes.add('metas')}catch(_){}
+  if(typeof navTitle==='object')navTitle.metas='Metas de ventas';
+  window.OkenMetas=Object.freeze({current,month,best6});
+})();
+</script>
+<script id="oken-comercio-js">
+/* Öken 22.19 · Datos del comercio para los tickets.
+   RNC, teléfono, dirección y mensaje de pie que se imprimen en los tickets del punto de venta. Se guardan en
+   state.settings.comercio con el mismo mecanismo de cambios que el resto de las preferencias. */
+(function(){
+  'use strict';
+  if(typeof state==='undefined'||typeof change!=='function'||typeof modal!=='function')return;
+  const get=()=>({rnc:'',telefono:'',direccion:'',pie:'',...(state?.settings?.comercio||{})});
+  function form(){
+    const c=get();
+    modal('Datos del comercio para el ticket',`<form data-com-form class="pos-form"><p class="subnote">Se imprimen en los tickets del punto de venta. Todos los campos son opcionales.</p><div class="formgrid">${input('RNC / cédula','com-rnc','text',c.rnc,{placeholder:'Ej. 1-31-00000-0'})}${input('Teléfono','com-tel','tel',c.telefono)}${input('Dirección','com-dir','text',c.direccion)}</div>${textArea('Mensaje al pie del ticket','com-pie',c.pie)}${footButtons('Guardar datos')}</form>`);
+  }
+  async function save(){
+    const obj={rnc:$('com-rnc').value.trim().slice(0,40),telefono:$('com-tel').value.trim().slice(0,40),direccion:$('com-dir').value.trim().slice(0,120),pie:$('com-pie').value.trim().slice(0,140)};
+    const ok=await change('Datos del comercio guardados','config','comercio',()=>{state.settings.comercio=obj});
+    if(ok)closeModal();return ok;
+  }
+  function mount(){
+    const root=document.getElementById('view-configuracion');if(!root)return;
+    const sec=[...root.querySelectorAll('section')].find(s=>/Identidad del negocio/.test(s.textContent));if(!sec)return;
+    const list=sec.querySelector('.eb9-config-actionlist');if(!list||list.querySelector('[data-com]'))return;
+    const first=list.querySelector('button');if(!first)return;
+    const b=first.cloneNode(true);[...b.attributes].filter(a=>a.name.startsWith('data-')).forEach(a=>b.removeAttribute(a.name));b.dataset.com='edit';
+    const lbl=[...b.querySelectorAll('span,strong')].find(x=>/Editar preferencias comerciales/.test(x.textContent));if(lbl)lbl.textContent='Datos del ticket (RNC, teléfono, dirección)';else b.textContent='Datos del ticket';
+    list.append(b);
+    const c=get(),parts=[c.rnc&&'RNC '+c.rnc,c.telefono,c.direccion].filter(Boolean);
+    if(parts.length)list.insertAdjacentHTML('beforebegin',`<p class="com-sum">Ticket: ${safe(parts.join(' · '))}</p>`);
+  }
+  document.addEventListener('click',ev=>{if(ev.target.closest('[data-com="edit"]'))form()});
+  document.addEventListener('submit',async ev=>{
+    const f=ev.target.closest('form[data-com-form]');if(!f)return;
+    ev.preventDefault();ev.stopImmediatePropagation();
+    try{await save()}catch(e){console.error(e);toast(e.message||'No se pudo guardar',true)}
+  },true);
+  const prev=globalThis.render;
+  globalThis.render=function(){const r=prev.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='configuracion')mount()}catch(e){console.error(e)}return r};
+  window.OkenComercio=Object.freeze({get});
+})();
+</script>
 <script id="oken-nav-js">
 /* Öken 16 · Navegación unificada de Enterprise Intelligence.
    Una sola configuración (rutas, nombres, iconos, jerarquía, contexto y acciones) y un solo
@@ -9651,8 +9794,9 @@ const ROUTES={
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
  bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo'},
- cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes'},
- kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo'},
+ metas:{label:'Metas de ventas',title:'Metas de ventas',icon:'target',keys:'metas objetivos meta mensual cumplimiento ritmo proyección facturación',parent:'ventas'},
+ cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes',parent:'crm'},
+ kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo',parent:'inventario'},
  pos:{label:'Punto de venta',title:'Punto de venta',icon:'register',keys:'pos caja cobrar vender mostrador turno arqueo devolución ticket efectivo'},
  activos:{label:'Activos fijos',title:'Activos fijos',icon:'layers',keys:'activos fijos depreciación amortización equipos vehículos mobiliario intangibles capex'},
  inventario:{label:'Inventario',title:'Inventario y Kardex',icon:'box',keys:'stock kardex existencias catálogo catalogo productos'},
@@ -9679,10 +9823,10 @@ const CONTEXTS={
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','kardex','compras','finanzas','bancos','activos','crm','cxc','proveedores','agenda','campanas']},
+   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','compras','finanzas','bancos','activos','crm','proveedores','agenda','campanas']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
   ],
-  children:{inteligencia:['intelligence','estratega']}}
+  children:{inteligencia:['intelligence','estratega'],ventas:['metas'],inventario:['kardex'],crm:['cxc']}}
 };
 const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','macronicho','nicho','producto']);
 /* Vistas que usan el filtro de período global */

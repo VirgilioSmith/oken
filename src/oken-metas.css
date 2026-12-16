@@ -1,0 +1,18 @@
+/* Öken 22.19 · Metas de ventas (bento). */
+§ #view-metas .mt-bar:not(#q){position:relative;height:12px;margin:14px 0 6px;border-radius:var(--q-pill);background:rgba(255,255,255,.22);overflow:visible}
+§ #view-metas .mt-bar i:not(#q){display:block;height:100%;border-radius:var(--q-pill);background:var(--d-on-accent,#fff);max-width:100%}
+§ #view-metas .mt-bar em:not(#q){position:absolute;top:-5px;width:3px;height:22px;border-radius:2px;background:var(--d-on-accent,#fff);opacity:.7;transform:translateX(-1px)}
+§ #view-metas .mt-units .mt-bar:not(#q){background:var(--d-subtle)}
+§ #view-metas .mt-units .mt-bar i:not(#q){background:var(--d-accent)}
+§ #view-metas .mt-chart:not(#q){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;height:200px;padding-top:6px}
+§ #view-metas .mt-col:not(#q){display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-width:0}
+§ #view-metas .mt-plot:not(#q){position:relative;display:flex;align-items:flex-end;justify-content:center}
+§ #view-metas .mt-bar-i:not(#q){display:block;width:min(46px,60%);border-radius:9px 9px 3px 3px;background:var(--q-acc-45)}
+§ #view-metas .mt-bar-i.is-hit:not(#q){background:var(--q-hatch),var(--d-accent)}
+§ #view-metas .mt-goal:not(#q){position:absolute;left:12%;right:12%;height:0;border-top:3px solid var(--d-text);text-decoration:none;opacity:.75}
+§ #view-metas .mt-col>span:not(#q){text-align:center;font:500 12.5px/1 var(--d-font);color:var(--d-muted);text-transform:capitalize}
+§ #view-metas .mt-units:not(#q){display:grid;gap:6px;align-content:start}
+§ #view-metas .mt-units strong:not(#q){font:700 clamp(28px,2.4vw,40px)/1.1 var(--d-font);font-variant-numeric:tabular-nums}
+§ #view-metas .mt-units span:not(#q),§ #view-metas .mt-units small:not(#q){font:400 13.5px/1.4 var(--d-font);color:var(--d-muted)}
+§ #view-metas .mt-ok:not(#q){background:var(--q-acc-12)!important;color:var(--d-accent-text)!important}
+§ #view-metas .mt-miss:not(#q){background:rgba(200,110,20,.16)!important}

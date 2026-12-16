@@ -686,15 +686,17 @@
 @media (max-height:940px){
  § #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),§ #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important}
  § #sidebar .on-child:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
- § #sidebar .on-nav:not(#q):not(#y){gap:4px!important}
- § #sidebar.on-side:not(#q):not(#y){gap:4px!important}
+ § #sidebar .on-nav:not(#q):not(#y){gap:2px!important}
+ § #sidebar.on-side:not(#q):not(#y){gap:3px!important}
  § #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:3px 0!important}
 }
-@media (max-height:820px){
- § #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),§ #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important}
- § #sidebar .on-child:not(#q):not(#y){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}
- § #sidebar .on-nav:not(#q):not(#y){gap:3px!important}
- § #sidebar.on-side:not(#q):not(#y){scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
+@media (max-height:880px){
+ § #sidebar :is(.on-item,.on-ws-btn):not(#q):not(#y),§ #sidebar .on-ws-btn .on-avatar:not(#q):not(#y){width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important}
+ § #sidebar .on-child:not(#q):not(#y){width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important}
+ § #sidebar .on-nav:not(#q):not(#y){gap:2px!important}
+ § #sidebar.on-side:not(#q):not(#y){gap:2px!important;scrollbar-width:thin;scrollbar-color:var(--d-border) transparent}
+ § #sidebar :is(.on-ws,.on-section,.on-side-foot):not(#q):not(#y){padding:2px 0!important}
+ § #sidebar .on-ws .on-back:not(#q):not(#y){display:none!important}
 }
 @media (max-width:1180px){
  /* Cabecera compacta: pestañas más estrechas, período más corto y «Registrar» solo con icono. */
@@ -798,3 +800,26 @@
 :root:root:is([data-oken-theme="dark"],[data-oken-theme="black"]) body:not(#ok-x) .pg-ag .eb5-cal-pill.task:not(.done):not(#q):not(#y){background:rgba(170,140,230,.2)!important;color:#cdb8f2!important}
 /* Si la barra lateral aún no cabe, el pie (apariencia y ajustes) permanece a la vista y solo se desplazan los accesos. */
 § #sidebar .on-side-foot:not(#q):not(#y){position:sticky;bottom:0;z-index:3;background:var(--d-canvas)}
+
+/* ── Estratega (Öken 22.19): tarjetas de decisión escaneables ── */
+§ .ok-strategies:not(#q){display:grid;gap:14px}
+§ .ok-strategy:not(#q){border:0!important;border-radius:var(--q-r)!important;background:var(--d-surface)!important;box-shadow:none!important;overflow:hidden}
+§ .ok-strategy.pri-alta:not(#q){box-shadow:inset 6px 0 0 var(--d-danger)!important}
+§ .ok-strategy.pri-media:not(#q){box-shadow:inset 6px 0 0 #d8922b!important}
+§ .ok-strategy.pri-baja:not(#q){box-shadow:inset 6px 0 0 var(--d-muted)!important}
+§ .ok-strategy summary:not(#q){padding:18px 24px 18px 28px!important;gap:14px!important}
+§ .ok-strategy summary h3:not(#q){font:650 17px/1.35 var(--d-font)!important;color:var(--d-text)!important}
+§ .ok-strategy summary .ok-pri:not(#q){display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:var(--q-pill);background:var(--d-subtle);font:600 12.5px/1 var(--d-font);color:var(--d-text)}
+§ .ok-strategy.pri-alta summary .ok-pri:not(#q){background:rgba(200,50,40,.14);color:var(--d-danger)}
+§ .ok-strategy summary .ok-type:not(#q){font:500 13px/1.2 var(--d-font)!important;color:var(--d-muted)!important;text-transform:none!important;letter-spacing:0!important}
+§ .ok-strategy .ok-fields:not(#q){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 28px;margin:0;padding:6px 28px 22px!important}
+§ .ok-strategy .ok-field:not(#q){grid-column:span 2;min-width:0;padding:0!important;border:0!important}
+§ .ok-strategy .ok-field:nth-child(-n+4):not(#q){grid-column:span 3}
+§ .ok-strategy .ok-field:nth-child(4):not(#q){padding:14px 16px!important;border-radius:var(--q-r-sm);background:var(--q-acc-12)}
+§ .ok-strategy .ok-field dt:not(#q){margin:0 0 6px;font:600 12px/1.2 var(--d-font)!important;color:var(--d-muted)!important;text-transform:none!important;letter-spacing:0!important}
+§ .ok-strategy .ok-field dd:not(#q){margin:0;font:400 14.5px/1.5 var(--d-font)!important;color:var(--d-text)!important}
+§ .ok-strategy .ok-field ul:not(#q){margin:0;padding-left:18px;display:grid;gap:3px}
+§ .ok-strategy .ok-strategy-actions:not(#q){padding:0 28px 22px!important}
+@media (max-width:1180px){§ .ok-strategy .ok-fields:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}§ .ok-strategy .ok-field:not(#q),§ .ok-strategy .ok-field:nth-child(-n+4):not(#q){grid-column:span 1}}
+
+§ #view-configuracion .com-sum:not(#q){margin:12px 0 0;font:400 13.5px/1.4 var(--d-font);color:var(--d-muted)}

@@ -434,10 +434,10 @@ ${footButtons('Aplicar al ticket')}</form>`);
     const tax=v.impuestos?`<div><span>ITBIS incluido (${v.impuestos.tasa}%)</span><b>${mon(v.impuestos.itbis)}</b></div>`:'';
     const due=D2(cents(v.total)-cents(v.cobrado));
     modal(extra?'Venta registrada':'Ticket '+String(v.id).slice(-8),`<div class="pos-receipt" id="pos-receipt">
- <header><strong>${safe(co)}</strong><span>Ticket ${safe(String(v.id).slice(-8))} · ${stamp(v.ts||v.fecha)}</span>${v.cliente?`<span>Cliente: ${safe(v.cliente)}</span>`:''}${v.notaPOS?`<span>Nota: ${safe(v.notaPOS)}</span>`:''}${v.is_agendada?`<span>${safe(v.tipoEntrega)} · ${dateText(v.fecha_entrega)}${v.hora_entrega?' '+safe(v.hora_entrega):''}${v.lugarEnvio?' · '+safe(v.lugarEnvio):''}</span>`:''}</header>
+ <header><strong>${safe(co)}</strong>${(()=>{const c=state.settings?.comercio||{};return [c.rnc&&'RNC '+c.rnc,c.telefono,c.direccion].filter(Boolean).map(x=>`<span>${safe(x)}</span>`).join('')})()}<span>Ticket ${safe(String(v.id).slice(-8))} · ${stamp(v.ts||v.fecha)}</span>${v.cliente?`<span>Cliente: ${safe(v.cliente)}</span>`:''}${v.notaPOS?`<span>Nota: ${safe(v.notaPOS)}</span>`:''}${v.is_agendada?`<span>${safe(v.tipoEntrega)} · ${dateText(v.fecha_entrega)}${v.hora_entrega?' '+safe(v.hora_entrega):''}${v.lugarEnvio?' · '+safe(v.lugarEnvio):''}</span>`:''}</header>
  <table><tbody>${lines}</tbody></table>
  <div class="pos-r-sum">${ship}${tax}<div class="is-total"><span>Total</span><b>${mon(v.total)}</b></div>${pays}${extra&&extra.changeC?`<div><span>Cambio</span><b>${mon(D2(extra.changeC))}</b></div>`:''}${due>0?`<div class="is-due"><span>Por cobrar</span><b>${mon(due)}</b></div>`:''}</div>
- <footer>Gracias por su compra</footer></div>
+ <footer>${safe(state.settings?.comercio?.pie||'Gracias por su compra')}</footer></div>
  <div class="formfoot"><button type="button" class="btn soft" data-pos="print">Imprimir ticket</button>${extra?'':`<button type="button" class="btn soft" data-pos="return" data-id="${safe(v.id)}">Devolver</button>`}<button type="button" class="btn primary" data-pos="newsale">${extra?'Nueva venta':'Cerrar'}</button></div>`);
   }
 

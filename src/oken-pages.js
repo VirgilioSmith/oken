@@ -112,7 +112,7 @@
     const scope=eb5InvScope(),{all,selected,intermediate}=scope,qty=sum(all,p=>p.qty),cost=sum(all,p=>p.value),retail=sum(all,p=>p.qty*n(p.precio)),gross=retail-cost,critical=all.filter(p=>p.activo!==false&&p.qty<=n(p.minStock)),empty=all.filter(x=>x.qty===0).length;
     const nichos=[...new Set(all.map(x=>x.nicho).filter(Boolean))].sort(),grupos=[...new Set(all.filter(x=>eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho).map(x=>x.grupo).filter(Boolean))].sort(),cats=[...new Set(intermediate.map(x=>x.categoria).filter(Boolean))].sort();
     const filteredBase=all.filter(x=>(eb5InvFilter.nicho==='ALL'||x.nicho===eb5InvFilter.nicho)&&(eb5InvFilter.grupo==='ALL'||x.grupo===eb5InvFilter.grupo));
-    const filtersOpen=$('oken-inventory-filters')?.open??true;
+    const filtersOpen=$('oken-inventory-filters')?.open??false;
     const activeFilters=[eb5InvFilter.nicho,eb5InvFilter.grupo,eb5InvFilter.categoria,eb5InvFilter.estado].filter(v=>v!=='ALL').length,filtering=activeFilters||String(eb5InvFilter.q||'').trim();
     const short=all.filter(p=>p.activo!==false).map(p=>({p,u:Math.max(0,Math.ceil(n(p.minStock)-n(p.qty)))})).filter(x=>x.u>0),shortU=short.reduce((a,x)=>a+x.u,0),shortC=short.reduce((a,x)=>a+x.u*n(x.p.costo),0);
     const detail=eb5InvDetail(scope);
@@ -192,7 +192,7 @@ ${detail}
     const top3=total?100*rows.slice(0,3).reduce((a,r)=>a+r.revenue,0)/total:null;
     const d90=(()=>{const x=new Date(today()+'T12:00:00');x.setDate(x.getDate()-89);return x.toISOString().slice(0,10)})(),inactive=rows.filter(r=>r.orders>0&&r.last<d90).length;
     const list=rows.map(r=>{const share=total?100*r.revenue/total:0,on=r.c.id===crmSel;return `<tr class="${on?'is-sel':''}"><td><button type="button" class="co-pick" data-pg="crm-pick" data-id="${safe(r.c.id)}" aria-pressed="${on}"><b>${safe(r.c.nombre)}</b><small class="ok-sub">${safe(r.c.contacto||r.c.telefono||'Sin contacto')}${r.c.estado==='Inactivo'?' · Inactivo':''}</small></button></td><td class="num">${r.orders}</td><td class="num">${mon(r.revenue)}</td><td><div class="sup-share"><div aria-hidden="true"><i style="width:${Math.max(r.revenue>0?2:0,100*r.revenue/max)}%"></i></div><span>${pct(share)}</span></div></td><td class="num${r.due>0?' crm-due':''}">${r.due>0?mon(r.due):'—'}</td><td>${r.last?dateText(r.last):'—'}</td></tr>`}).join('');
-    root.innerHTML=`<div class="pg pg-sup pg-crm">${pgHead('Clientes','Cartera de clientes registrados: compras, saldo pendiente y crédito.',actionButton('＋ Nuevo cliente','open-client','primary'))}
+    root.innerHTML=`<div class="pg pg-sup pg-crm">${pgHead('Clientes','Cartera de clientes registrados: compras, saldo pendiente y crédito.',`<button type="button" class="btn" data-cxc-go="cxc">Cuentas por cobrar</button>${actionButton('＋ Nuevo cliente','open-client','primary')}`)}
 <div class="pg-grid">
  <div class="pg-card pg-feature pg-span2"><span>Ventas a clientes registrados</span><strong>${mon(total)}</strong><div class="pg-feature-foot"><span><b>${rows.length}</b> cliente${rows.length===1?'':'s'}</span><span><b>${buyers}</b> con compras</span><span><b>${inactive}</b> sin comprar en 90 días</span></div></div>
  ${pgTile('Por cobrar',mon(due),dueN?`${dueN} factura${dueN===1?'':'s'} con saldo pendiente`:'Sin saldos pendientes')}

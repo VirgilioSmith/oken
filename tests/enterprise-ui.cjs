@@ -50,7 +50,7 @@ async function run(){
      }
      assert.equal(await page.evaluate(()=>localStorage.getItem('aeterna.ui.appearance.v1')),'light');
     });
-    const routes=['chora','empresas','bancos','activos','pos','kardex','cxc','arquitectura','macronicho','nicho','producto','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
+    const routes=['chora','empresas','bancos','activos','pos','kardex','cxc','metas','arquitectura','macronicho','nicho','producto','inteligencia','dashboard','intelligence','estratega','integridad','analitica','ventas','agenda','crm','compras','proveedores','inventario','catalogo','campanas','finanzas','configuracion'];
     for(const route of routes){
      await check('route '+route,async()=>{
       await page.evaluate(id=>go(id),route);
@@ -167,6 +167,8 @@ async function run(){
      const filters=inventory.locator('#oken-inventory-filters');
      const search=inventory.locator('#eb5-inv-search');
      const stockRows=inventory.locator('.eb5-inv-tablecard tbody');
+     assert.equal(await filters.evaluate(el=>el.open),false,'Los filtros inician plegados');
+     await filters.locator('summary').click();
      assert.equal(await filters.evaluate(el=>el.open),true);
      await search.fill('  cafe qa '+width+'  ');
      await stockRows.getByText(fixture,{exact:true}).waitFor();

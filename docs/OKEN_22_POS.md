@@ -66,3 +66,13 @@ stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa a
   mismas acciones de editar y ocultar/activar.
 - Búsquedas nuevas insensibles a acentos y mayúsculas («cafe» encuentra «Café»).
 - Barra lateral: tamaños por tramo de altura para los 13 accesos y pie anclado.
+
+## Öken 22.19 · más pantallas
+- **Metas de ventas** (`src/oken-metas.js`, ruta `metas`, hija de Ventas): avance de la meta mensual (`state.metas`), ritmo frente a lo esperado a la fecha,
+  proyección lineal al cierre, lo que falta por día, unidades, gráfico de 6 meses con la marca de la meta e historial. «Nueva meta» propone el primer mes
+  libre. Reutiliza el formulario «Objetivo comercial» del motor. Se reactivó la ruta `metas`, que el código antiguo redirigía al inicio.
+- **Estratega**: tarjetas de decisión con prioridad, acción destacada y detalle plegable (solo la primera abierta).
+- **Inventario**: los filtros inician plegados (se abren solos si hay alguno activo).
+- **Datos del comercio** (`src/oken-comercio.js`, Configuración → Ajustes): RNC, teléfono, dirección y mensaje al pie, que salen en el ticket del POS.
+- **Menú lateral**: Kardex cuelga de Inventario, Cuentas por cobrar de Clientes y Metas de Ventas (como Intelligence/Estratega bajo Informes); tamaños por
+  altura para que todo quepa de 768 a 1080 px.
