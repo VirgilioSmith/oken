@@ -6110,6 +6110,10 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) .pt-fh:first-child:not(#q){margin-top:0;padding-top:0}
 /* Alta de activo y expediente: modal más ancho para evitar desplazamiento. */
 :root:root body:not(#ok-x) #modal-back .modal:has(form[data-form="pt-asset"]):not(#q):not(#y),:root:root body:not(#ok-x) #modal-back .modal:has(.pt-exp):not(#q):not(#y){width:min(920px,calc(100vw - 48px))!important;max-width:none!important}
+/* Aviso introductorio de los formularios: sigue el tema (claro/oscuro). */
+:root:root body:not(#ok-x) .eb5-modal-intro:not(#q):not(#y){background:var(--d-subtle)!important;border:0!important;border-radius:var(--q-r-sm)!important;color:var(--d-text-2)!important}
+:root:root body:not(#ok-x) .eb5-modal-intro p:not(#q):not(#y){color:var(--d-text-2)!important}
+:root:root body:not(#ok-x) .eb5-modal-intro .eb5-tiny-label:not(#q):not(#y){color:var(--d-muted)!important}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core
