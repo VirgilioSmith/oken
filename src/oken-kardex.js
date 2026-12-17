@@ -8,7 +8,7 @@
   const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(typeof state==='undefined'||typeof stock!=='function'||typeof product!=='function')return;
 
-  const K={pid:'ALL',q:'',from:'',to:'',kind:'ALL',desc:true,limit:150};
+  const K={pid:'ALL',q:'',from:'',to:'',kind:'ALL',desc:true,limit:40};
   const IN_TYPES=['Entrada compra','Stock inicial','Ajuste positivo'];
   const LABEL={'Entrada compra':'Compra','Stock inicial':'Stock inicial','Ajuste positivo':'Ajuste +','Ajuste negativo':'Ajuste −','Venta FIFO':'Venta','Devolución de cliente':'Devolución','Venta sin detalle':'Venta sin detalle'};
   const GROUPS=[['ALL','Todos'],['in','Entradas'],['sale','Ventas'],['ret','Devoluciones'],['adj','Ajustes']];
@@ -136,7 +136,7 @@
       const out=r.qty<0,pr=product(r.pid);
       return `<tr><td>${dText(r.fecha)}</td><td><span class="kx-tag is-${kindOf(r.tipo)}">${safe(LABEL[r.tipo]||r.tipo)}</span></td>${single?'':`<td><strong>${safe(pr?.nombre||'Producto sin ficha')}</strong><small>${safe(pr?.sku||'')}</small></td>`}<td class="kx-doc" title="${safe(r.doc)}">${safe(String(r.doc).slice(-10))}${r.detail?`<small>${safe(r.detail)}</small>`:''}</td><td class="num is-in">${r.qty>0?fmtQ(r.qty):''}</td><td class="num is-out">${out?fmtQ(r.qty):''}</td><td class="num"><b>${r.balQ.toLocaleString('es-DO')}</b></td><td class="num kx-cost">${mon(D2(r.unitC))}</td><td class="num ${out?'is-out':'is-in'}">${out?'−':'+'}${mon(D2(r.amountC))}</td><td class="num"><b>${mon(D2(r.balC))}</b></td></tr>`}).join('');
     return `<div class="pg-tw"><table class="pg-table kx-table"><thead><tr><th>Fecha</th><th>Movimiento</th>${single?'':'<th>Producto</th>'}<th>Documento</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Saldo</th><th class="num kx-cost">Costo unit.</th><th class="num">Valor mov.</th><th class="num">Valor saldo</th></tr></thead><tbody>${K.desc?'':open}${body}${K.desc?open:''}</tbody></table></div>
-<p class="kx-foot">${shown.length} de ${rows.length} movimientos${single?'':' · el saldo es el del producto después de cada movimiento'}.${rows.length>shown.length?` <button type="button" class="kx-link" data-kx="more">Mostrar 150 más</button>`:''}</p>`;
+<p class="kx-foot">${shown.length} de ${rows.length} movimientos${single?'':' · el saldo es el del producto después de cada movimiento'}.${rows.length>shown.length?` <button type="button" class="kx-link" data-kx="more">Mostrar 60 más</button>`:''}</p>`;
   }
 
   function csv(){
@@ -154,22 +154,22 @@
     const g=ev.target.closest('[data-kx-go]');if(g){go(g.dataset.kxGo);return}
     const b=ev.target.closest('#view-kardex [data-kx]');if(!b)return;
     const a=b.dataset.kx;
-    if(a==='pick'){K.pid=b.dataset.id;K.limit=150;paint()}
-    else if(a==='kind'){K.kind=b.dataset.k;K.limit=150;paint()}
+    if(a==='pick'){K.pid=b.dataset.id;K.limit=40;paint()}
+    else if(a==='kind'){K.kind=b.dataset.k;K.limit=40;paint()}
     else if(a==='order'){K.desc=!K.desc;paintTable()}
-    else if(a==='more'){K.limit+=150;paintTable()}
+    else if(a==='more'){K.limit+=60;paintTable()}
     else if(a==='csv')csv();
   });
   function paintTable(){const t=document.getElementById('kx-table');if(t)t.innerHTML=table(viewData());document.querySelector('#view-kardex .kx-link[data-kx="order"]')&&(document.querySelector('#view-kardex .kx-link[data-kx="order"]').textContent=(K.desc?'Más recientes primero':'Más antiguos primero')+' ⇅')}
   document.addEventListener('input',ev=>{
     const t=ev.target;if(!t.closest?.('#view-kardex'))return;
     if(t.id==='kx-psearch'){const l=document.getElementById('kx-plist');if(l)l.innerHTML=plist(products())}
-    else if(t.id==='kx-q'){K.q=t.value;K.limit=150;paintTable()}
+    else if(t.id==='kx-q'){K.q=t.value;K.limit=40;paintTable()}
   });
   document.addEventListener('change',ev=>{
     const t=ev.target;if(!t.closest?.('#view-kardex'))return;
-    if(t.id==='kx-from'){K.from=t.value;K.limit=150;paint()}
-    else if(t.id==='kx-to'){K.to=t.value;K.limit=150;paint()}
+    if(t.id==='kx-from'){K.from=t.value;K.limit=40;paint()}
+    else if(t.id==='kx-to'){K.to=t.value;K.limit=40;paint()}
   });
 
   /* ── Integración ── */
