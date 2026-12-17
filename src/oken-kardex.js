@@ -130,7 +130,7 @@
     const single=K.pid!=='ALL';
     let rows=V.rows.slice();if(K.desc)rows.reverse();
     const shown=rows.slice(0,K.limit);
-    if(!rows.length)return `<p class="kx-none">No hay movimientos con estos filtros.</p>`;
+    if(!rows.length)return `<p class="kx-none">${(state.compras||[]).length||(state.stockMovements||[]).length?'No hay movimientos con estos filtros.':'Aún no hay movimientos: el Kardex se llena al recibir mercancía, vender o ajustar existencias.'}</p>`;
     const open=single&&K.from?`<tr class="kx-open"><td>${dText(K.from)}</td><td colspan="${single?3:4}">Saldo inicial del período</td><td class="num"></td><td class="num"></td><td class="num"><b>${V.openQ.toLocaleString('es-DO')}</b></td><td class="num"></td><td class="num"></td><td class="num"><b>${mon(D2(V.openC))}</b></td></tr>`:'';
     const body=shown.map(r=>{
       const out=r.qty<0,pr=product(r.pid);
