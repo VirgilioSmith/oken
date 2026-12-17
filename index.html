@@ -2282,8 +2282,10 @@ const gxEdit=(type,x)=>`<button type="button" class="gx-btn" data-chora="taxonom
 const gxSection=(id,title,body,tools='')=>`<section class="gx-sec" aria-labelledby="${id}"><header class="gx-sh"><h2 id="${id}">${e(title)}</h2>${tools?`<div class="gx-tools">${tools}</div>`:''}</header>${body}</section>`;
 function gxTable(caption,cols,rows,emptyText){
  if(!rows.length)return `<div class="gx-empty"><p>${e(emptyText||'Sin registros.')}</p></div>`;
- return `<div class="gx-tw"><table class="gx-table"><caption class="sr-only">${e(caption)}</caption><thead><tr>${cols.map(c=>`<th scope="col"${c.num?' class="is-num"':''}>${e(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${cols[i]?.num?' class="is-num"':''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ return `<div class="gx-tw"><table class="gx-table"><caption class="sr-only">${e(caption)}</caption><thead><tr>${cols.map(c=>`<th scope="col"${c.num?' class="is-num"':''}>${e(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,k)=>`<tr${k>=GX_LIMIT?' hidden data-gx-extra':''}>${r.map((v,i)=>`<td${cols[i]?.num?' class="is-num"':''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length>GX_LIMIT?`<button type="button" class="btn soft gx-more" data-gx-more>Mostrar ${rows.length-GX_LIMIT} más</button>`:''}</div>`;
 }
+const GX_LIMIT=15;
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-gx-more]');if(!b)return;const w=b.closest('.gx-tw');w.querySelectorAll('tr[data-gx-extra]').forEach(r=>{r.hidden=false;r.removeAttribute('data-gx-extra')});b.remove()});
 const gxSearch=(label)=>`<label class="gx-search"><span class="sr-only">${e(label)}</span>${icon('search',15)}<input type="search" id="ch-search" placeholder="${e(label)}" value="${e(searchTerm)}" autocomplete="off"></label>`;
 const matches=parts=>{const q=searchTerm.trim().toLowerCase();return !q||parts.join(' ').toLowerCase().includes(q)};
 const perLabel=()=>document.querySelector('#period-select')?.selectedOptions[0]?.textContent||'';
@@ -6120,6 +6122,7 @@ html{min-width:1024px}
 :root:root body:not(#ok-x) #view-kardex .kx-p.active small:not(#q):not(#y):not(#z){color:var(--d-on-accent)!important}
 :root:root body:not(#ok-x) #view-kardex .kx-p small:not(#q):not(#y):not(#z){opacity:1!important}
 :root:root body:not(#ok-x) .pt-stages li.is-now:not(#q):not(#y):not(#z){background:var(--d-accent)!important;color:var(--d-on-accent)!important;opacity:1!important}
+:root:root body:not(#ok-x) .gx-more:not(#q):not(#y){margin:12px 16px 16px}
 </style>
 <script id="oken-core-js">
 /* Öken 12 · Core

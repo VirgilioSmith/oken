@@ -111,3 +111,4 @@
 § #view-kardex .kx-p.active small:not(#q):not(#y):not(#z){color:var(--d-on-accent)!important}
 § #view-kardex .kx-p small:not(#q):not(#y):not(#z){opacity:1!important}
 § .pt-stages li.is-now:not(#q):not(#y):not(#z){background:var(--d-accent)!important;color:var(--d-on-accent)!important;opacity:1!important}
+§ .gx-more:not(#q):not(#y){margin:12px 16px 16px}
