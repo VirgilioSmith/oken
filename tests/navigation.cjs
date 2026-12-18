@@ -129,12 +129,14 @@ async function run() {
       const labels = await s2.evaluate(() => ['chora', 'empresas', 'arquitectura', 'macronicho', 'nicho', 'producto', 'inteligencia'].map(i => OkenNav.routes[i].label));
       assert.deepEqual(labels, ['Visión global', 'Empresas', 'Arquitectura empresarial', 'Macronicho', 'Nicho', 'Producto', 'Analítica avanzada']);
     });
-    await check('Empresa: «Gestión empresarial» agrupa los módulos operativos e incluye Bancos; sin accesos duplicados', async () => {
+    await check('Empresa: «Gestión empresarial» agrupa los módulos operativos; Bancos cuelga de Finanzas y Cuentas por cobrar de Ventas; sin accesos duplicados', async () => {
       await s2.evaluate(() => go('dashboard'));
       const c = await s2.evaluate(() => OkenNav.contexts.company);
       const ops = c.sections.find(x => x.label === 'Gestión empresarial');
       assert.ok(ops, 'Sección Gestión empresarial');
-      for (const id of ['ventas', 'inventario', 'compras', 'finanzas', 'bancos', 'crm', 'proveedores', 'agenda', 'campanas']) assert.ok(ops.items.includes(id), id);
+      for (const id of ['ventas', 'inventario', 'compras', 'finanzas', 'crm', 'proveedores', 'agenda', 'campanas']) assert.ok(ops.items.includes(id), id);
+      assert.ok(!ops.items.includes('bancos'), 'Bancos ya no es un acceso propio');
+      assert.ok(c.children.finanzas.includes('bancos') && c.children.ventas.includes('cxc'), 'Bancos bajo Finanzas; Cuentas por cobrar bajo Ventas');
       const all = flatRoutes(c); assert.equal(new Set(all).size, all.length, 'Rutas duplicadas: ' + all);
       const visible = await s2.locator('#sidebar [data-on-route]').evaluateAll(n => n.map(e => e.dataset.onRoute));
       assert.equal(new Set(visible).size, visible.length, 'Accesos duplicados en la barra lateral: ' + visible);

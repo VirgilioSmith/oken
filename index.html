@@ -5898,6 +5898,7 @@ html{min-width:1024px}
 @media (max-width:1440px){:root:root body:not(#ok-x) #view-kardex .kx-table:not(#q){font-size:13px}:root:root body:not(#ok-x) #view-kardex .kx-table :is(th,td):not(#q):not(#y):not(#z){padding-left:7px!important;padding-right:7px!important}}
 @media (max-width:1366px){:root:root body:not(#ok-x) #view-kardex .kx-cost:not(#q){display:none}:root:root body:not(#ok-x) #view-kardex .kx-table :is(th,td):not(#q):not(#y):not(#z):not(#w){padding-left:5px!important;padding-right:5px!important}:root:root body:not(#ok-x) #view-kardex .kx-tag:not(#q){padding:0 9px}:root:root body:not(#ok-x) #view-kardex .kx-tiles:not(#q){grid-template-columns:repeat(2,minmax(0,1fr))}:root:root body:not(#ok-x) #view-kardex .kx-tiles .pg-span2:not(#q){grid-column:1/-1}}
 @media (max-width:1180px){:root:root body:not(#ok-x) #view-kardex .kx-layout:not(#q){grid-template-columns:1fr}:root:root body:not(#ok-x) #view-kardex .kx-prods:not(#q){position:static;max-height:260px}}
+:root:root body:not(#ok-x) .kx-card:not(#q){margin:0 0 18px}:root:root body:not(#ok-x) .kx-card-h:not(#q){display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}:root:root body:not(#ok-x) .kx-card-h h3:not(#q){margin:0}
 </style>
 <style id="oken-cxc-css">
 /* Öken 22.17 · Cuentas por cobrar (bento). */
@@ -8928,7 +8929,7 @@ window.OkenBanks=Object.freeze({version:VERSION,compute,render:renderBanks,balan
     const series=eb5FinSeries('12m'),fs=[{key:'egresos',name:'Egresos',cls:'is-a'},{key:'compras',name:'Compras de stock',cls:'is-b'}];
     const rows=e.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
     const book=rows.length?`<div class="pg-tw"><table class="pg-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Campaña</th><th class="num">Importe</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${dateText(x.fecha)}</td><td><strong>${safe(x.concepto||x.descripcion||'Gasto')}</strong></td><td><span class="pg-chip">${safe(x.categoria_gasto||'Otros')}</span></td><td>${safe(state.campanas.find(c=>c.id===x.campanaId)?.nombre||'—')}</td><td class="num">${mon(x.monto)}</td><td><div class="pg-row-acts"><button data-action="expense-detail" data-id="${safe(x.id)}">Ver</button></div></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Total de los ${rows.length} egreso${rows.length===1?'':'s'} listados</td><td class="num">${mon(sum(rows,x=>x.monto))}</td><td></td></tr></tfoot></table></div>`:pgEmpty('Todavía no hay egresos','Registra un gasto o una compra de stock.');
-    root.innerHTML=`<div class="pg pg-fin">${pgHead('Finanzas','Gastos, marketing y compras de stock · '+safe(rangeTitle())+'. Las compras se vuelven costo al venderse.',`${actionButton('＋ Gasto','open-expense')}${actionButton('＋ Comprar stock','open-purchase','primary')}`)}
+    root.innerHTML=`<div class="pg pg-fin">${pgHead('Finanzas','Gastos, marketing y compras de stock · '+safe(rangeTitle())+'. Las compras se vuelven costo al venderse.',`<button type="button" class="btn" data-kx-go="bancos">Bancos</button>${actionButton('＋ Gasto','open-expense')}${actionButton('＋ Comprar stock','open-purchase','primary')}`)}
 <div class="pg-grid">
  <div class="pg-card pg-feature pg-span2${fin(s.profit)&&s.profit<0?' is-neg':''}"><span>Resultado operativo registrado</span><strong>${money(s.profit)}</strong><div class="pg-feature-foot"><span>Margen neto <b>${fin(s.netMargin)&&fin(s.profit)?pct(s.netMargin):'N/D'}</b></span><span><b>${e.length}</b> egreso${e.length===1?'':'s'} · <b>${purchases.length}</b> compra${purchases.length===1?'':'s'}</span></div></div>
  ${pgTile('Marketing',mon(mkt),'Parte de los gastos operativos')}
@@ -9948,6 +9949,22 @@ ${footButtons('Cerrar caja')}</form>`);
   try{if(view==='kardex')document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-kardex'))}catch(_){}
   const prevRender=globalThis.render;
   globalThis.render=function(){const r=prevRender.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='kardex')paint()}catch(e){console.error(e)}return r};
+
+  /* La ficha de un producto (clic en Inventario) incluye su Kardex: últimos movimientos y acceso al libro completo. */
+  const prevView=globalThis.viewProduct;
+  if(typeof prevView==='function'){
+    globalThis.viewProduct=function(id){
+      const r=prevView.apply(this,arguments);
+      try{
+        const box=document.getElementById('modal-content');if(!box||!box.querySelector('.eb5-product-sheet,.kpi'))return r;
+        const L=build().rows.filter(x=>x.pid===id),last=L.slice(-8).reverse();
+        const html=`<hr class="divider"><div class="kx-card"><div class="kx-card-h"><h3>Kardex del producto</h3>${L.length?`<button type="button" class="btn soft" data-kx-open="${safe(id)}">Abrir Kardex completo</button>`:''}</div>${last.length?`<div class="tablewrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Documento</th><th class="num">Cant.</th><th class="num">Saldo</th></tr></thead><tbody>${last.map(x=>`<tr><td>${dateText(x.fecha)}</td><td>${safe(LABEL[x.tipo]||x.tipo)}</td><td>${safe(String(x.doc||'').slice(0,18))}</td><td class="num">${x.qty>0?'+':''}${x.qty}</td><td class="num">${x.balQ}</td></tr>`).join('')}</tbody></table></div>`:'<p class="subnote">Sin movimientos registrados.</p>'}</div>`;
+        const anchor=[...box.querySelectorAll('h3')].find(h=>/Desglose FIFO/.test(h.textContent));if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else box.insertAdjacentHTML('beforeend',html);
+      }catch(e){console.error(e)}
+      return r;
+    };
+  }
+  document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-kx-open]');if(!b)return;K.pid=b.dataset.kxOpen;K.limit=40;closeModal();go('kardex')});
   window.OkenKardex=Object.freeze({build,view:viewData,state:K,products,select:id=>{K.pid=id;if(document.getElementById('view-kardex'))paint()}});
 })();
 </script>
@@ -11034,9 +11051,9 @@ const ROUTES={
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
- bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo'},
+ bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo',parent:'finanzas'},
  metas:{label:'Metas de ventas',title:'Metas de ventas',icon:'target',keys:'metas objetivos meta mensual cumplimiento ritmo proyección facturación',parent:'ventas'},
- cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes',parent:'crm'},
+ cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes',parent:'ventas'},
  kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo',parent:'inventario'},
  pos:{label:'Punto de venta',title:'Punto de venta',icon:'register',keys:'pos caja cobrar vender mostrador turno arqueo devolución ticket efectivo'},
  activos:{label:'Activos y patrimonio',title:'Activos y patrimonio',icon:'layers',keys:'activos fijos patrimonio valor contable mercado rentabilidad mantenimiento financiamiento simulador depreciación amortización equipos vehículos mobiliario intangibles capex'},
@@ -11064,10 +11081,10 @@ const CONTEXTS={
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','compras','finanzas','bancos','activos','crm','proveedores','agenda','campanas']},
+   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','compras','finanzas','activos','crm','proveedores','agenda','campanas']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
   ],
-  children:{inteligencia:['intelligence','estratega'],ventas:['metas'],inventario:['kardex'],crm:['cxc']}}
+  children:{inteligencia:['intelligence','estratega'],ventas:['cxc','metas'],finanzas:['bancos']}}
 };
 const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','macronicho','nicho','producto']);
 /* Vistas que usan el filtro de período global */

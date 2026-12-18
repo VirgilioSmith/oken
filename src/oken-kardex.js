@@ -179,5 +179,21 @@
   try{if(view==='kardex')document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active',el.id==='view-kardex'))}catch(_){}
   const prevRender=globalThis.render;
   globalThis.render=function(){const r=prevRender.apply(this,arguments);try{if(typeof view!=='undefined'&&view==='kardex')paint()}catch(e){console.error(e)}return r};
+
+  /* La ficha de un producto (clic en Inventario) incluye su Kardex: últimos movimientos y acceso al libro completo. */
+  const prevView=globalThis.viewProduct;
+  if(typeof prevView==='function'){
+    globalThis.viewProduct=function(id){
+      const r=prevView.apply(this,arguments);
+      try{
+        const box=document.getElementById('modal-content');if(!box||!box.querySelector('.eb5-product-sheet,.kpi'))return r;
+        const L=build().rows.filter(x=>x.pid===id),last=L.slice(-8).reverse();
+        const html=`<hr class="divider"><div class="kx-card"><div class="kx-card-h"><h3>Kardex del producto</h3>${L.length?`<button type="button" class="btn soft" data-kx-open="${safe(id)}">Abrir Kardex completo</button>`:''}</div>${last.length?`<div class="tablewrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Documento</th><th class="num">Cant.</th><th class="num">Saldo</th></tr></thead><tbody>${last.map(x=>`<tr><td>${dateText(x.fecha)}</td><td>${safe(LABEL[x.tipo]||x.tipo)}</td><td>${safe(String(x.doc||'').slice(0,18))}</td><td class="num">${x.qty>0?'+':''}${x.qty}</td><td class="num">${x.balQ}</td></tr>`).join('')}</tbody></table></div>`:'<p class="subnote">Sin movimientos registrados.</p>'}</div>`;
+        const anchor=[...box.querySelectorAll('h3')].find(h=>/Desglose FIFO/.test(h.textContent));if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else box.insertAdjacentHTML('beforeend',html);
+      }catch(e){console.error(e)}
+      return r;
+    };
+  }
+  document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-kx-open]');if(!b)return;K.pid=b.dataset.kxOpen;K.limit=40;closeModal();go('kardex')});
   window.OkenKardex=Object.freeze({build,view:viewData,state:K,products,select:id=>{K.pid=id;if(document.getElementById('view-kardex'))paint()}});
 })();

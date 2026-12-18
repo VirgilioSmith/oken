@@ -102,3 +102,11 @@ stock, devolución, arqueo cuadrado y cierre. `tests/enterprise-ui.cjs` revisa a
 **Reglas contables.** Compra = activo contra efectivo (no gasto). Depreciación = no monetaria. Deterioro = pérdida contra depreciación acumulada. Venta: efectivo cobrado y ganancia/pérdida (precio − valor contable) por separado, y se detiene la depreciación. Valoraciones de mercado/liquidación: solo memoria informativa, nunca ingreso. Cambios de vida útil o residual: prospectivos. Activos financieros: cuenta propia 1400, sin depreciación. Inventarios comerciales: fila de solo lectura (valor FIFO), sin duplicar. Moneda: cada moneda por separado; los activos en US$ no entran al libro en RD$.
 
 **Límites conocidos.** No hay integración con Bancos; las transferencias solo dejan constancia; si se vende un activo financiado, la deuda sigue en el préstamo hasta que se amortice; el valor de mercado existe solo si lo registra el usuario.
+
+## 22.32 · Cierre de la primera fase: reorganización del menú
+
+- **Bancos** pasa a colgar de **Finanzas** (botón «Bancos» en la cabecera de Finanzas y submenú al estar en Finanzas). Deja de ser un acceso propio en Gestión empresarial.
+- **Cuentas por cobrar** pasa a colgar de **Ventas y cobros** (submenú junto a Metas de ventas).
+- **Kardex** vive dentro de **Inventario**: al hacer clic en un producto, su ficha incluye la tarjeta «Kardex del producto» (últimos 8 movimientos con saldo) y el botón «Abrir Kardex completo». Ya no aparece como entrada de menú.
+- Las rutas (`bancos`, `cxc`, `kardex`) y sus datos no cambian; solo su ubicación en la navegación.
+- Pendiente para la siguiente fase (lluvia de ideas del usuario): decidir qué añadir y qué quitar.

@@ -73,9 +73,9 @@ const ROUTES={
  dashboard:{label:'Resumen',title:'Resumen',icon:'building',keys:'empresa resumen'},
  ventas:{label:'Ventas y cobros',title:'Ventas y cobros',icon:'receipt',keys:'ventas facturas cobros cartera por cobrar'},
  finanzas:{label:'Finanzas',title:'Gastos y finanzas',icon:'wallet',keys:'gastos egresos contabilidad'},
- bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo'},
+ bancos:{label:'Bancos',title:'Bancos',icon:'cash',keys:'bancos cuentas tarjetas préstamos certificados fondo',parent:'finanzas'},
  metas:{label:'Metas de ventas',title:'Metas de ventas',icon:'target',keys:'metas objetivos meta mensual cumplimiento ritmo proyección facturación',parent:'ventas'},
- cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes',parent:'crm'},
+ cxc:{label:'Cuentas por cobrar',title:'Cuentas por cobrar',icon:'clock',keys:'cobrar cxc cartera antigüedad saldos clientes deuda morosidad vencido facturas pendientes',parent:'ventas'},
  kardex:{label:'Kardex de inventario',title:'Kardex de inventario',icon:'book',keys:'kardex libro auxiliar inventario movimientos entradas salidas saldo existencias lotes fifo',parent:'inventario'},
  pos:{label:'Punto de venta',title:'Punto de venta',icon:'register',keys:'pos caja cobrar vender mostrador turno arqueo devolución ticket efectivo'},
  activos:{label:'Activos y patrimonio',title:'Activos y patrimonio',icon:'layers',keys:'activos fijos patrimonio valor contable mercado rentabilidad mantenimiento financiamiento simulador depreciación amortización equipos vehículos mobiliario intangibles capex'},
@@ -103,10 +103,10 @@ const CONTEXTS={
  company:{name:'Empresa',home:'dashboard',
   sections:[
    {id:'empresa',label:null,items:['dashboard']},
-   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','compras','finanzas','bancos','activos','crm','proveedores','agenda','campanas']},
+   {id:'gestion',label:'Gestión empresarial',items:['pos','ventas','inventario','compras','finanzas','activos','crm','proveedores','agenda','campanas']},
    {id:'analisis',label:'Análisis',items:['inteligencia']}
   ],
-  children:{inteligencia:['intelligence','estratega'],ventas:['metas'],inventario:['kardex'],crm:['cxc']}}
+  children:{inteligencia:['intelligence','estratega'],ventas:['cxc','metas'],finanzas:['bancos']}}
 };
 const GROUP_ROUTES=new Set(['chora','empresas','arquitectura','macronicho','nicho','producto']);
 /* Vistas que usan el filtro de período global */
