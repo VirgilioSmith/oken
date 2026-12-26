@@ -5,6 +5,7 @@
 const M=window.OkenMovil;if(!M?.activa)return;
 const PESTANAS=[['resumen','home','Resumen'],['agenda','calendar-clock','Agenda'],['vender','shopping-cart','Vender'],['inventario','warehouse','Inventario'],['gasto','wallet','Gasto']];
 let caja=null,tab='resumen',busca='',hoja=null;
+let agendaModo='entregas';
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
 let grupo='',quien='',bajo=false;
 const $=s=>caja.querySelector(s);
@@ -30,7 +31,7 @@ function resumen(){
     const m=Resumen.model();
     const kpis=[...document.querySelectorAll('#resumen-root .rs-metric')].map(k=>`<div class="mv-card"><small>${esc(k.querySelector(':scope>span').textContent.trim())}</small><div class="mv-cifra">${k.querySelector('strong').innerHTML}</div><div class="mv-var">${k.querySelector('.rs-var')?.innerHTML||''}</div></div>`).join('');
     const fila=(t,n,ir)=>`<button type="button" class="mv-fila" data-ir="${ir}"><strong>${t}</strong><b>${n}${icono('chevron-right')}</b></button>`;
-    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'agenda')}${fila('Stock bajo',m.stock.length,'bajo')}</div><button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
+    return kpis+`<div class="mv-card"><small>Pendiente hoy</small>${fila('Entregas',m.deliveries.length,'agenda')}${fila('Por cobrar',m.unpaid.length,'cobros')}${fila('Stock bajo',m.stock.length,'bajo')}</div><button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
 }
 /* El nombre abre su factura. */
 const nombreFactura=(v,nombre)=>`<button type="button" class="mv-nombre" data-ver="${esc(v.id)}"><strong>${esc(nombre||'Consumidor final')}</strong>${icono('chevron-right')}</button>`;
@@ -62,19 +63,38 @@ function mensaje(v){
     return `Hola${nombre}, le escribimos de ${Negocios.marca()||Negocios.activo().nombre} sobre su pedido (${Variantes.resumir(v.detalle)}). Total: ${rd(v.total)}.`;
 }
 function agenda(){
-    const m=Resumen.model(),entregas=(state.ventas||[]).filter(v=>v.is_agendada&&agendaEstado(v)==='Planificada'&&!v.anulada).sort((a,b)=>String(a.fecha_entrega+a.hora_entrega).localeCompare(b.fecha_entrega+b.hora_entrega));
+    const m=Resumen.model(),hoy=hoyISO();
+    const entregas=(state.ventas||[]).filter(v=>v.is_agendada&&agendaEstado(v)==='Planificada'&&!v.anulada).sort((a,b)=>String((a.fecha_entrega||'9999')+(a.hora_entrega||'99:99')).localeCompare(String((b.fecha_entrega||'9999')+(b.hora_entrega||'99:99'))));
+    const cobrables=m.unpaid.filter(v=>agendaEstado(v)==='Entregada');
     const cliente=v=>(state.clientes||[]).find(c=>c.id===v.clienteId);
+    const unidades=v=>sumBy((v.detalle||[]),l=>Number(l.cantidad)||0);
+    const contar=v=>`${unidades(v)} ${unidades(v)===1?'artículo':'artículos'}`;
+    const hora=v=>{const [h,min]=String(v.hora_entrega||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(min)?`${h%12||12}:${String(min).padStart(2,'0')} ${h<12?'a. m.':'p. m.'}`:'Sin hora';};
+    const fechaTitulo=d=>{
+        if(!d)return 'Sin fecha';
+        const f=new Date(d+'T12:00');if(!Number.isFinite(f.getTime()))return 'Sin fecha';const dif=Math.round((f-new Date(hoy+'T12:00'))/864e5);
+        const rot=f.toLocaleDateString('es-DO',{weekday:'short',day:'numeric',month:'short'});
+        return (dif===0?'Hoy · ':dif===1?'Mañana · ':dif<0?'Pendiente · ':'')+rot;
+    };
+    const factura=(v,sub)=>`<button type="button" class="mv-order-open" data-ver="${esc(v.id)}" aria-label="Ver factura de ${esc(v.cliente||'Consumidor final')}"><span><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(contar(v))}${sub?' · '+esc(sub):''}</small></span><span class="mv-order-price"><b>${rd(v.total)}</b>${icono('chevron-right')}</span></button>`;
     const tarjeta=v=>{
         const tel=String(cliente(v)?.telefono||'').replace(/[^\d+]/g,''),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
-        return `<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.cliente)}<small>${esc(Variantes.resumir(v.detalle))}</small></span><b>${rd(v.total)}</b></div>
-        <small>${cuando(v)}${lugar&&envio?' · '+esc(lugar):''}</small>
-        ${envio?`<label class="mv-pago">Pagado al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
-        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}<button type="button" data-cambiar="${esc(v.id)}">${icono('calendar-clock')}Cambiar</button>${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></div>`;
+        return `<div class="mv-time-row"><div class="mv-time">${esc(hora(v))}</div><article class="mv-order">${factura(v,envio?'Con envío':'Sin envío')}
+        ${envio&&lugar?`<small class="mv-location">${icono('map-pin')}${esc(lugar)}</small>`:''}
+        <details class="mv-manage"><summary>Gestionar entrega ${icono('chevron-down')}</summary>
+        ${envio?`<label class="mv-pago">Pago real al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
+        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}<button type="button" data-cambiar="${esc(v.id)}">${icono('calendar-clock')}Cambiar</button>${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></details></article></div>`;
     };
-    const cobro=v=>`<div class="mv-card"><div class="mv-linea"><span>${nombreFactura(v,v.mensajero||v.cliente)}<small>Venta del ${fecha(v.fecha)}</small></span><b>${rd(v.total)}</b></div><div class="mv-acc">${botonWa(v)}<button type="button" data-cobrar="${esc(v.id)}">${icono('banknote')}Ya me pagaron</button></div></div>`;
-    const cobrables=m.unpaid.filter(v=>agendaEstado(v)==='Entregada');
-    return (entregas.map(tarjeta).join('')||vacio('No hay entregas pendientes.'))+(cobrables.length?'<h4>Por cobrar</h4>'+cobrables.map(cobro).join(''):'');
+    const grupos=new Map();
+    for(const v of entregas){const d=String(v.fecha_entrega||'').slice(0,10);if(!grupos.has(d))grupos.set(d,[]);grupos.get(d).push(v);}
+    const solicitudes=[...grupos].map(([d,vs])=>`<section class="mv-day"><div class="mv-day-title"><strong>${esc(fechaTitulo(d))}</strong><small>${vs.length} ${vs.length===1?'entrega':'entregas'}</small></div>${vs.map(tarjeta).join('')}</section>`).join('');
+    const cobros=cobrables.map(v=>`<article class="mv-order mv-cobro">${factura(v,'Venta del '+fecha(v.fecha))}
+    <div class="mv-cobro-line"><small>${v.mensajero?'Mensajero: '+esc(v.mensajero):'Pendiente de cobro'}</small><span>Por confirmar</span></div>
+    <details class="mv-manage"><summary>Gestionar cobro ${icono('chevron-down')}</summary><div class="mv-acc">${botonWa(v)}<button type="button" class="mv-si" data-cobrar="${esc(v.id)}">${icono('banknote')}Confirmar dinero recibido</button></div></details></article>`).join('');
+    return `<div class="mv-seg"><button type="button" data-agenda-modo="entregas" aria-pressed="${agendaModo==='entregas'}">Entregas <b>${entregas.length}</b></button><button type="button" data-agenda-modo="cobros" aria-pressed="${agendaModo==='cobros'}">Por cobrar <b>${cobrables.length}</b></button></div>`+
+    (agendaModo==='cobros'?(cobrables.length?`<div class="mv-cobro-total"><small>Pendiente de recibir</small><strong>${rd(sumBy(cobrables,v=>v.total))}</strong></div>${cobros}`:vacio('No hay cobros pendientes.')):(solicitudes||vacio('No hay entregas pendientes.')));
 }
+
 function productos(){
     const q=busca.trim().toLowerCase();
     return (state.catalogo||[]).filter(p=>p.activo!==false&&(!q||String(p.nombre+' '+(p.referencia||p.sku||'')).toLowerCase().includes(q))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
@@ -91,7 +111,14 @@ const quienTiene=ids=>{const t=quien?'':Variantes.reparto(ids);return t?`<small 
 const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quienTiene([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
 /* «Stock bajo» desde el Resumen: solo lo que hay que reponer, con la misma cuenta que allí. */
 const porReponer=()=>new Set(bajo?Resumen.model().stock.map(r=>r.id):[]);
-const listaInventario=()=>Variantes.agrupar(productos().filter((p,i,l)=>(!quien||existencia(p)>0)&&(!bajo||porReponer().has(p.id)))).map(g=>g.p?filaStock(g.p,g.p.nombre):`<div class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} colores</small>${quienTiene(g.hijos.map(h=>h.p.id))}</span><b>${sumBy(g.hijos,h=>existencia(h.p))} uds.</b></div>`+g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')).join('')||vacio('No hay productos.');
+function listaInventario(){
+    const grupos=Variantes.agrupar(productos().filter(p=>(!quien||existencia(p)>0)&&(!bajo||porReponer().has(p.id))));
+    return grupos.map(g=>{
+        if(g.p)return filaStock(g.p,g.p.nombre);
+        const n=sumBy(g.hijos,h=>existencia(h.p)),ids=g.hijos.map(h=>h.p.id);
+        return `<details class="mv-stock-group"><summary class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} variantes</small>${quienTiene(ids)}</span><b class="mv-stock-count ${n<=0?'neg':''}">${n} uds. ${icono('chevron-down')}</b></summary><div class="mv-stock-children">${g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')}</div></details>`;
+    }).join('')||vacio('No hay productos.');
+}
 /* Los colores de un producto: se tocan y se van sumando sin salir de la hoja. */
 function abrirColores(base){grupo=base;hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarColores();}
 function pintarColores(){
@@ -120,7 +147,7 @@ function formGasto(){
 }
 const VISTAS={
     resumen:['Resumen',()=>mesLabel(hoyISO().slice(0,7)),resumen],
-    agenda:['Agenda',()=>'Entregas y cobros',agenda],
+    agenda:['Agenda',()=>'Cronología de entregas y cobros',agenda],
     vender:['Vender',()=>'Toca un producto para añadirlo',()=>saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
     inventario:['Inventario',()=>'Existencias y precios',()=>(bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock bajo ${icono('x')}</button>`:'')+(Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:(quien='',''))+buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
     gasto:['Registrar gasto',()=>'Anótalo al momento',formGasto]
@@ -133,7 +160,7 @@ function pintar(){
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
     iconos();
 }
-function ir(t){bajo=t==='bajo';if(bajo){t='inventario';quien='';}tab=t;busca='';pintar();$('main').scrollTop=0;}
+function ir(t){if(t==='cobros'){agendaModo='cobros';t='agenda';}else if(t==='agenda')agendaModo='entregas';bajo=t==='bajo';if(bajo){t='inventario';quien='';}tab=t;busca='';pintar();$('main').scrollTop=0;}
 
 /* ── Cobrar: la misma venta del Terminal POS ── */
 const ubicacion=()=>[...document.querySelectorAll('#vent-ter-pos select, #vent-ter-pos input')].filter(e=>e.id&&!['vent-envio','vent-punto-entrega','vent-save-location'].includes(e.id)&&e.type!=='hidden'&&!e.closest('[hidden],.hidden'));
@@ -221,6 +248,7 @@ function montar(){
     caja.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;
         if(d.tab)return ir(d.tab);
+        if(d.agendaModo){agendaModo=d.agendaModo;return pintar();}
         if(d.ir)return ir(d.ir);
         if('menu' in d)return menu();
         if('cerrar' in d)return cerrarHoja();
