@@ -8,6 +8,9 @@
     const fecha=document.createElement('div');fecha.id='agenda-reagendar';
     fecha.innerHTML='<div><label for="agenda-nueva-fecha">Fecha de entrega</label><input type="date" id="agenda-nueva-fecha" class="input-premium"></div><div><label for="agenda-nueva-hora">Hora</label><input type="time" id="agenda-nueva-hora" class="input-premium"></div>';
     bloque.before(fecha);
+    const cuenta=document.createElement('div');cuenta.id='agenda-cuenta-cobro';
+    cuenta.innerHTML='<label for="agenda-nueva-cuenta">Método de pago · Cuenta de cobro</label><select id="agenda-nueva-cuenta" class="input-premium"></select>';
+    bloque.before(cuenta);
     const cobro=document.createElement('p');cobro.id='agenda-modal-total';$id('agenda-modal-orden').after(cobro);
     const cancelar=document.createElement('button');cancelar.type='button';cancelar.id='agenda-cancelar-orden';cancelar.textContent='Cancelar orden';
     cancelar.onclick=()=>{const id=orden()?.id;if(!id)return;anularVenta(id);if(!state.ventas.some(x=>x.id===id))cerrarModalAgenda();};
@@ -25,20 +28,46 @@
     $id('agenda-modal-fecha').parentElement.hidden=abierta;
     $id('agenda-nueva-fecha').value=String(v.fecha_entrega||'').slice(0,10);
     $id('agenda-nueva-hora').value=v.hora_entrega||'';
+    const cs=cuentasBal(),s=$id('agenda-nueva-cuenta'),actual=String(v.caja||'');
+    $id('agenda-cuenta-cobro').hidden=!abierta||!cs.length;
+    s.innerHTML=(actual&&!cs.some(c=>String(c.id)===actual)?'<option value="'+esc(actual)+'">Cuenta anterior no disponible</option>':'')+
+      (!actual?'<option value="">Sin cuenta asignada</option>':'')+
+      cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nombre)+' · '+esc(rd(saldoCuenta(c)))+'</option>').join('');
+    s.value=actual;
   }
-  function reagendar(){
-    const v=orden();if(!v||agendaEstado(v)!=='Planificada')return false;
+  /* La cuenta del POS (v.caja) se puede rectificar mientras la orden está pendiente.
+     No se altera Contraentrega, el método operativo, los productos ni los importes. */
+  function leerCambios(){
+    const v=orden();if(!v||agendaEstado(v)!=='Planificada')return null;
     const fecha=$id('agenda-nueva-fecha').value,hora=$id('agenda-nueva-hora').value;
-    if(fecha===String(v.fecha_entrega||'').slice(0,10)&&hora===(v.hora_entrega||''))return false;
-    if(!fecha){showToast('Elige la nueva fecha de entrega.','error');return true;}
-    if(fecha<String(v.fecha).slice(0,10)){showToast('La entrega no puede ser antes de la venta.','error');return true;}
-    const antes={...v},entregada=$id('agenda-modal-estado').value==='Entregada';
-    v.fecha_entrega=fecha;v.hora_entrega=hora;v.estado_entrega=entregada?'Entregada':'Reprogramada';
-    if(entregada)v.fecha_entregada_real=new Date().toISOString();
-    v.historial_estados=[...(v.historial_estados||[]),{estado:v.estado_entrega,fecha:new Date().toISOString(),nota:'Reagendada para '+fecha+(hora?' '+hora:'')}];
+    const nueva=String($id('agenda-nueva-cuenta').value||''),actual=String(v.caja||'');
+    const fechaCambio=fecha!==String(v.fecha_entrega||'').slice(0,10)||hora!==(v.hora_entrega||'');
+    const cuentaCambio=nueva!==actual,entregada=$id('agenda-modal-estado').value==='Entregada';
+    const error=t=>{showToast(t,'error');return false;};
+    if(fechaCambio&&!fecha)return error('Elige la nueva fecha de entrega.');
+    if(fechaCambio&&fecha<String(v.fecha).slice(0,10))return error('La entrega no puede ser antes de la venta.');
+    if(cuentaCambio){
+      const c=cuentasBal().find(x=>String(x.id)===nueva);
+      if(!c)return error('Elige una cuenta de cobro disponible.');
+      const cobro=entregada?hoyISO():[fecha,hoyISO()].sort().at(-1);
+      if(c.fecha&&String(c.fecha).slice(0,10)>cobro)return error('La cuenta se abrió después de la fecha prevista de cobro.');
+    }
+    return {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada};
+  }
+  function actualizarOrden(c){
+    if(!c||!c.fechaCambio&&!c.cuentaCambio)return false;
+    const {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada}=c;
+    const antes={...v},notas=[];
+    if(fechaCambio){v.fecha_entrega=fecha;v.hora_entrega=hora;v.estado_entrega='Reprogramada';notas.push('Reagendada para '+fecha+(hora?' '+hora:''));}
+    if(cuentaCambio){
+      const nombre=id=>cuentasBal().find(x=>String(x.id)===id)?.nombre||(id?'Cuenta anterior':'Sin asignar');
+      v.caja=nueva;notas.push('Cuenta de cobro: '+nombre(actual)+' → '+nombre(nueva));
+    }
+    if(entregada){v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();}
+    v.historial_estados=[...(v.historial_estados||[]),{estado:v.estado_entrega,fecha:new Date().toISOString(),nota:notas.join(' · ')}];
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return true;}
     renderAll();renderAgenda();cerrarModalAgenda();
-    showToast('Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.');
+    showToast(entregada?'Orden entregada.':fechaCambio?(cuentaCambio?'Orden reagendada y cuenta de cobro actualizada.':'Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.'):'Cuenta de cobro actualizada.');
     return true;
   }
   window.addEventListener('load',()=>{
@@ -55,10 +84,11 @@
       return r;
     };
     const guardar=guardarEstadoAgenda;guardarEstadoAgenda=function(){
-      /* Un pago escrito y sin «Guardar» también se guarda. */
+      const cambios=leerCambios();if(cambios===false)return;
+      /* Validar fecha/cuenta antes de conservar el pago de mensajería. */
       const pago=$id('agenda-envio-pagado');
       if(pago&&pago.value!==''&&pago.value!==pago.defaultValue&&!window.EnvioInterno?.confirmar(orden()?.id))return;
-      return reagendar()?undefined:guardar.apply(this,arguments);
+      return actualizarOrden(cambios)?undefined:guardar.apply(this,arguments);
     };
   });
 })();
