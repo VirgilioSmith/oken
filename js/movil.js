@@ -8,6 +8,7 @@ let caja=null,tab='resumen',busca='',hoja=null;
 let agendaModo='entregas';
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
 let grupo='',quien='',bajo=false;
+let invRuta=[],invAbierto=false,historial=null,histBusca='',histMes='',histLimite=25;
 const $=s=>caja.querySelector(s);
 const icono=n=>`<i data-lucide="${n}"></i>`;
 const iconos=()=>window.lucide?.createIcons({root:caja});
@@ -116,8 +117,46 @@ const quienTiene=ids=>{const t=quien?'':Variantes.reparto(ids);return t?`<small 
 const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}</small>${quienTiene([p.id])}</span><b class="${claseStock(p)}">${existencia(p)} uds.</b></div>`;
 /* «Stock bajo» desde el Resumen: solo lo que hay que reponer, con la misma cuenta que allí. */
 const porReponer=()=>new Set(bajo?Resumen.model().stock.map(r=>r.id):[]);
-function listaInventario(){
-    const grupos=Variantes.agrupar(productos().filter(p=>(!quien||existencia(p)>0)&&(!bajo||porReponer().has(p.id))));
+function inventarioProductos(){
+    const reponer=porReponer();
+    return productos().filter(p=>Comercial.prefix(Comercial.full(p),invRuta)&&(!quien||existencia(p)>0)&&(!bajo||reponer.has(p.id)));
+}
+function invKpis(lista){
+    const cantidad=p=>quien?Math.max(0,existencia(p)):stockDe(p.id);
+    const unidades=sumBy(lista,cantidad),inversion=sumBy(lista,p=>cantidad(p)*costoPromedio(p.id)),potencial=sumBy(lista,p=>cantidad(p)*(Number(p.precio)||0));
+    const datos=[[quien==='tu'?'Unidades contigo':quien==='men'?'Unidades mensajero':'Stock físico total',unidades.toLocaleString('es-DO')],['Inversión real',rd(inversion)],['Costo promedio (CPP)',rd(unidades?inversion/unidades:0)],['Proyección de ventas',rd(potencial)]];
+    return datos.map(([t,v])=>`<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong></div>`).join('');
+}
+function filtrosInventario(){
+    const catalogo=(state.catalogo||[]).filter(p=>p.activo!==false);
+    while(invRuta.length&&!catalogo.some(p=>Comercial.prefix(Comercial.full(p),invRuta)))invRuta.pop();
+    const campos=Comercial.labels.map((nombre,i)=>{
+        if(i>invRuta.length)return '';
+        const padre=invRuta.slice(0,i),opciones=[...new Set(catalogo.filter(p=>Comercial.prefix(Comercial.full(p),padre)).map(p=>Comercial.full(p)[i]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+        if(!opciones.length)return '';
+        return `<label>${esc(nombre)}<select class="mv-campo" data-inv-nivel="${i}"><option value="">Todas</option>${opciones.map(o=>`<option value="${esc(o)}" ${invRuta[i]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+    }).join('');
+    return `<div class="mv-inv-filters" ${invAbierto?'':'hidden'}>${campos}<button type="button" class="mv-inv-clear" data-inv-limpiar>${icono('x')} Limpiar filtros</button></div>`;
+}
+function inventarioVista(){
+    if(!Variantes.hayMensajeros())quien='';
+    const filtros=filtrosInventario(),lista=inventarioProductos();
+    return `<div class="mv-inv-kpis" id="mv-inv-kpis">${invKpis(lista)}</div>`+
+    (bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock bajo ${icono('x')}</button>`:'')+
+    (Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:'')+
+    `<div class="mv-inv-toolbar">${buscador()}<button type="button" class="mv-filter-toggle" data-inv-filtros aria-expanded="${invAbierto}">${icono('sliders-horizontal')} Filtros${invRuta.length?' · '+invRuta.length:''}</button></div>`+
+    filtros+(invRuta.length?`<small class="mv-inv-path">${esc(invRuta.join(' › '))}</small>`:'')+
+    `<small id="mv-inv-count" class="mv-inv-count">${lista.length} ${lista.length===1?'producto':'productos'} · ${quien?'Existencias':'Stock disponible'}</small><div class="mv-card" id="mv-lista">${listaInventario(lista)}</div>`;
+}
+function actualizarInventario(){
+    const lista=inventarioProductos();
+    $('#mv-lista').innerHTML=listaInventario(lista);
+    $('#mv-inv-kpis').innerHTML=invKpis(lista);
+    $('#mv-inv-count').textContent=`${lista.length} ${lista.length===1?'producto':'productos'} · ${quien?'Existencias':'Stock disponible'}`;
+    iconos();
+}
+function listaInventario(lista=inventarioProductos()){
+    const grupos=Variantes.agrupar(lista);
     return grupos.map(g=>{
         if(g.p)return filaStock(g.p,g.p.nombre);
         const n=sumBy(g.hijos,h=>existencia(h.p)),ids=g.hijos.map(h=>h.p.id);
@@ -150,11 +189,40 @@ function formGasto(){
     ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<select class="mv-campo" id="mv-concepto" required><option value="">Elige el concepto</option>${GastoForm.CONCEPTOS.map(c=>`<option ${c===gasto.concepto?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
     <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
 }
+function abrirHistorialMovil(){
+    if(historial)return;
+    histBusca='';histMes='';histLimite=25;
+    historial=document.createElement('section');historial.id='mv-historial';historial.setAttribute('role','dialog');historial.setAttribute('aria-modal','true');historial.setAttribute('aria-labelledby','mv-hist-titulo');caja.appendChild(historial);
+    historial.innerHTML=`<div class="mv-hist-head"><div class="mv-linea"><h3 id="mv-hist-titulo">Historial de facturación</h3><button type="button" class="mv-x" data-hist-cerrar aria-label="Cerrar historial">${icono('x')}</button></div>
+    <input type="search" class="mv-campo" id="mv-hist-busca" placeholder="Ticket, cliente o producto" aria-label="Buscar factura" autocomplete="off">
+    <div class="mv-hist-filters"><label>Mes<input type="month" class="mv-campo" id="mv-hist-mes"></label><button type="button" data-hist-limpiar>${icono('x')} Limpiar</button></div></div><div id="mv-hist-lista"></div>`;
+    pintarHistorialMovil();
+}
+function datosHistorial(){
+    const q=invNorm(histBusca);
+    return [...(state.ventas||[]),...(state.ventasAnuladas||[]).map(v=>({...v,anulada:true}))].filter(v=>{
+        const numero=window.numeroFactura?.(v.id)||v.id;
+        return (!histMes||String(v.fecha).startsWith(histMes))&&(!q||[numero,v.id,v.cliente,v.mensajero,...(v.detalle||[]).map(d=>d.nombre)].some(s=>invNorm(s).includes(q)));
+    }).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.id).localeCompare(String(a.id)));
+}
+function historialFila(v){
+    const n=sumBy(v.detalle||[],d=>Number(d.cantidad)||0),num=window.numeroFactura?.(v.id)||v.id,fecha=String(v.fecha||'').slice(0,10).split('-').reverse().join('/');
+    const estado=v.anulada?'Anulada':v.is_agendada?agendaEstado(v):'Venta directa',clase=v.anulada?'neg':estado==='Planificada'?'warn':'';
+    const interior=`<span class="mv-hist-info"><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(num)} · ${esc(fecha)}</small><small>${n} ${n===1?'artículo':'artículos'} · <span class="${clase}">${esc(estado)}</span>${v.facturaDiseno===null?' · Sin factura digital':''}</small></span><span class="mv-hist-price"><b>${rd(v.total)}</b>${v.facturaDiseno===null?'':icono('chevron-right')}</span>`;
+    return v.facturaDiseno===null?`<div class="mv-hist-row">${interior}</div>`:`<button type="button" class="mv-hist-row" data-hist-factura="${esc(v.id)}" aria-label="Ver factura ${esc(num)}">${interior}</button>`;
+}
+function pintarHistorialMovil(){
+    if(!historial)return;
+    const lista=datosHistorial(),visibles=lista.slice(0,histLimite);
+    historial.querySelector('#mv-hist-lista').innerHTML=`<small class="mv-hist-count">${lista.length?`Mostrando ${visibles.length} de ${lista.length} registros`:'0 resultados'}</small>`+(visibles.length?`<div class="mv-card mv-hist-card">${visibles.map(historialFila).join('')}</div>`:vacio('No hay facturas para estos filtros.'))+(lista.length>histLimite?`<button type="button" class="mv-ancho" data-hist-mas>Ver más facturas</button>`:'');
+    iconos();
+}
+function cerrarHistorialMovil(){historial?.remove();historial=null;}
 const VISTAS={
     resumen:['Resumen',()=>mesLabel(hoyISO().slice(0,7)),resumen],
     agenda:['Agenda',()=>'Cronología de entregas y cobros',agenda],
-    vender:['Vender',()=>'Toca un producto para añadirlo',()=>saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
-    inventario:['Inventario',()=>'Existencias y precios',()=>(bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock bajo ${icono('x')}</button>`:'')+(Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:(quien='',''))+buscador()+`<div class="mv-card" id="mv-lista">${listaInventario()}</div>`],
+    vender:['Vender',()=>'Toca un producto para añadirlo',()=>`<button type="button" class="mv-hist-link" data-historial>${icono('history')} Historial de facturación ${icono('chevron-right')}</button>`+saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
+    inventario:['Inventario',()=>'Existencias y precios',inventarioVista],
     gasto:['Registrar gasto',()=>'Anótalo al momento',formGasto]
 };
 function pintar(){
@@ -165,7 +233,7 @@ function pintar(){
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
     iconos();
 }
-function ir(t){if(t==='cobros'){agendaModo='cobros';t='agenda';}else if(t==='agenda')agendaModo='entregas';bajo=t==='bajo';if(bajo){t='inventario';quien='';}tab=t;busca='';pintar();$('main').scrollTop=0;}
+function ir(t){if(t==='cobros'){agendaModo='cobros';t='agenda';}else if(t==='agenda')agendaModo='entregas';bajo=t==='bajo';if(bajo){t='inventario';quien='';invRuta=[];invAbierto=false;}tab=t;busca='';pintar();$('main').scrollTop=0;}
 
 /* ── Cobrar: la misma venta del Terminal POS ── */
 const ubicacion=()=>[...document.querySelectorAll('#vent-ter-pos select, #vent-ter-pos input')].filter(e=>e.id&&!['vent-envio','vent-punto-entrega','vent-save-location'].includes(e.id)&&e.type!=='hidden'&&!e.closest('[hidden],.hidden'));
@@ -182,7 +250,7 @@ function pintarHoja(){
     if(!carritoPOS.length)return cerrarHoja();
     const envio=venta.despues&&venta.modalidad!=='Pickup';
     const campos=envio?ubicacion().map(e=>`<label>${esc(e.closest('label')?.firstChild?.textContent.trim()||e.getAttribute('aria-label')||e.placeholder||'Ubicación')}${e.tagName==='SELECT'?`<select class="mv-campo" data-ubic="${e.id}">${opciones(e.id)}</select>`:`<input class="mv-campo" data-ubic="${e.id}" value="${esc(e.value)}">`}</label>`).join(''):'';
-    hoja.innerHTML=`<form id="mv-venta"><div class="mv-linea"><h3>Cobrar</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    hoja.innerHTML=`<form id="mv-venta"><div class="mv-linea"><h3>Cobrar</h3><div class="mv-hist-quick"><button type="button" class="mv-hist-checkout" data-historial aria-label="Historial de facturación" title="Historial de facturación">${icono('history')} Historial</button><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div></div>
     ${saleDe()}
     ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}"></span><span class="mv-cant"><button type="button" data-menos="${i}">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}">+</button></span></div>`).join('')}
     <label>Cliente<select class="mv-campo" data-v="cliente">${opciones('vent-cliente',venta.cliente)}</select></label>
@@ -252,6 +320,13 @@ function montar(){
     document.body.appendChild(caja);
     caja.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;
+        if('historial' in d)return abrirHistorialMovil();
+        if('histCerrar' in d)return cerrarHistorialMovil();
+        if('histLimpiar' in d){histBusca='';histMes='';histLimite=25;$('#mv-hist-busca').value='';$('#mv-hist-mes').value='';return pintarHistorialMovil();}
+        if('histMas' in d){histLimite+=25;return pintarHistorialMovil();}
+        if(d.histFactura)return FacturasEstacionales.open(d.histFactura);
+        if('invFiltros' in d){invAbierto=!invAbierto;return pintar();}
+        if('invLimpiar' in d){invRuta=[];return pintar();}
         if(d.tab)return ir(d.tab);
         if(d.agendaModo){agendaModo=d.agendaModo;return pintar();}
         if(d.ir)return ir(d.ir);
@@ -288,7 +363,8 @@ function montar(){
     });
     caja.addEventListener('input',e=>{
         const t=e.target;
-        if(t.id==='mv-busca'){busca=t.value;$('#mv-lista').innerHTML=tab==='vender'?listaVender():listaInventario();return;}
+        if(t.id==='mv-hist-busca'){histBusca=t.value;histLimite=25;return pintarHistorialMovil();}
+        if(t.id==='mv-busca'){busca=t.value;if(tab==='vender'){$('#mv-lista').innerHTML=listaVender();iconos();}else actualizarInventario();return;}
         if(t.id==='mv-monto')gasto.monto=t.value;
         if(t.id==='mv-concepto')gasto.concepto=t.value;
         if(t.dataset.nc)venta.nuevo[t.dataset.nc]=t.value;
@@ -297,6 +373,8 @@ function montar(){
     });
     caja.addEventListener('change',e=>{
         const t=e.target;
+        if(t.id==='mv-hist-mes'){histMes=t.value;histLimite=25;return pintarHistorialMovil();}
+        if(t.dataset.invNivel!==undefined){const i=Number(t.dataset.invNivel);invRuta=invRuta.slice(0,i);if(t.value)invRuta.push(t.value);return pintar();}
         if(t.id==='mv-cuenta'){gasto.cuenta=t.value;try{localStorage.setItem('oken_mv_cuenta',t.value)}catch(e){}}
         if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0)carritoPOS[t.dataset.precio].precio=v;else t.value=carritoPOS[t.dataset.precio].precio;renderCartPOS();$('#mv-venta .mv-ancho').textContent=rotulo();return;}
         if(t.dataset.ubic){const o=$id(t.dataset.ubic);o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));return pintarHoja();}
