@@ -22,3 +22,9 @@ body:not([data-business-template="liquor"]) #modal-agenda .p-8>*:last-child{marg
 
 /* En el teléfono, fecha y hora caben lado a lado sin salirse de la ventana. */
 @media (max-width:500px){#modal-agenda .grid>*{min-width:0}#modal-agenda input[type=date],#modal-agenda input[type=time]{width:100%;min-width:0;padding-inline:10px!important}}
+
+/* Mismo selector de cobro para la actualización de pedidos en escritorio y teléfono. */
+#agenda-cuenta-cobro label{display:block;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:0 0 6px 4px}
+#agenda-cuenta-cobro select{width:100%;min-width:0;padding-block:10px!important;font-size:14px!important}
+#agenda-cuenta-cobro[hidden]{display:none!important}
+html.movil #agenda-cuenta-cobro select{font-size:16px!important}
