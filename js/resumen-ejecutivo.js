@@ -132,9 +132,11 @@ function stockKardex(){
 }
 /* Una sola confirmación y un solo guardado: el ingreso y el gasto de mensajería conservan sus IDs. */
 function necesitaPagoMensajero(v){return businessTemplate!=='liquor'&&!!window.EnvioInterno&&(Territorio.shipment(v)===true||!!v.mensajero||EnvioInterno.montoRegistrado(v)!==null);}
+/* Una entrega confirmada desde el check ya verificó el importe real, incluido RD$0. */
+function faltaConfirmarPagoMensajero(v){return necesitaPagoMensajero(v)&&!(agendaEstado(v)==='Entregada'&&v.pagoMensajeroConfirmadoEn&&EnvioInterno.montoRegistrado(v)!==null);}
 function guardarCobroConfirmado(id,pago){
  const v=state.ventas.find(x=>x.id===id);if(!v||!model().unpaid.some(x=>x.id===id)){showToast('Este cobro ya no está pendiente.','error');return false;}
- const usaPago=necesitaPagoMensajero(v);
+ const usaPago=faltaConfirmarPagoMensajero(v);
  if(usaPago&&(pago==null||pago===''||!Number.isFinite(Number(pago))||Number(pago)<0||Number(pago)>Number.MAX_SAFE_INTEGER/100)){showToast('Confirma cuánto pagaste al mensajero.','error');return false;}
  const antes={...v};
  const ok=transact(d=>{
@@ -147,7 +149,7 @@ function guardarCobroConfirmado(id,pago){
 }
 function cobrar(id,alConfirmar){
  const v=state.ventas.find(x=>x.id===id);if(!v||!model().unpaid.some(x=>x.id===id)||$('rs-cobro-dialog'))return;
- const incluye=necesitaPagoMensajero(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
+ const incluye=faltaConfirmarPagoMensajero(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
  const cuenta=v.caja&&window.Caja?Caja.nombre(v.caja):'';
  const dialog=document.createElement('dialog');dialog.id='rs-cobro-dialog';dialog.setAttribute('aria-labelledby','rs-cobro-titulo');
  dialog.innerHTML=`<form class="rs-cobro-form">

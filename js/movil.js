@@ -6,7 +6,7 @@ const M=window.OkenMovil;if(!M?.activa)return;
 const PESTANAS=[['resumen','home','Resumen'],['agenda','calendar-clock','Agenda'],['vender','shopping-cart','Vender'],['inventario','warehouse','Inventario'],['gasto','wallet','Gasto']];
 let caja=null,tab='resumen',busca='',hoja=null;
 let agendaModo='entregas';
-const borradoresPago=new Map();const busquedas={vender:'',inventario:''};
+const busquedas={vender:'',inventario:''};
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
 let grupo='',quien='',bajo=false;
 let invRuta=[],invAbierto=false,invEstado='',historial=null,histBusca='',histMes='',histLimite=25;
@@ -32,7 +32,6 @@ const unidades=()=>sumBy(carritoPOS,l=>l.cantidad);
 /* Las cifras siguen saliendo del resumen financiero existente. */
 function datosAgenda(m=Resumen.model()){
     const entregas=(state.ventas||[]).filter(v=>v.is_agendada&&agendaEstado(v)==='Planificada'&&!v.anulada&&!v.fecha_anulacion).sort((a,b)=>String((a.fecha_entrega||'9999')+(a.hora_entrega||'99:99')).localeCompare(String((b.fecha_entrega||'9999')+(b.hora_entrega||'99:99'))));
-    const pendientes=new Set(entregas.map(v=>v.id));for(const id of borradoresPago.keys())if(!pendientes.has(id))borradoresPago.delete(id);
     return {entregas,cobrables:m.unpaid,contactos:m.contacts||[]};
 }
 function resumen(){
@@ -83,28 +82,25 @@ function agenda(){
         if(!d)return 'Sin fecha';
         const f=new Date(d+'T12:00');if(!Number.isFinite(f.getTime()))return 'Sin fecha';const dif=Math.round((f-new Date(hoy+'T12:00'))/864e5);
         const rot=f.toLocaleDateString('es-DO',{weekday:'short',day:'numeric',month:'short'});
-        return (dif===0?'Hoy · ':dif===1?'Mañana · ':dif<0?'Atrasada · ':'')+rot;
+        return (dif===0?'Hoy · ':dif===1?'Mañana · ':dif<0?'Pendiente · ':'')+rot;
     };
     const factura=(v,sub)=>`<button type="button" class="mv-order-open" data-ver="${esc(v.id)}" aria-label="Ver detalle de ${esc(v.cliente||'Consumidor final')}"><span><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(contar(v))}${sub?' · '+esc(sub):''}</small></span><span class="mv-order-price"><b>${rd(v.total)}</b>${icono('chevron-right')}</span></button>`;
     const tarjeta=v=>{
-        const tel=telefonoLimpio(cliente(v)?.telefono),loc=Territorio.saleLocation(v),envio=Territorio.shipment(v)===true,lugar=envio?(loc.provincia?Territorio.label(loc):''):(v.puntoEntrega||''),
-        ruta=lugar?(envio?lugar:[lugar,loc.provincia?Territorio.label(loc):''].filter(Boolean).join(' · ')):'',
-        rep=v.mensajero||v.repartidor,asignado=rep&&rep!=='Por Asignar',importe=borradoresPago.has(v.id)?borradoresPago.get(v.id):window.EnvioInterno?.montoRegistrado(v)??'';
+        const tel=telefonoLimpio(cliente(v)?.telefono),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
         return `<div class="mv-time-row"><div class="mv-time">${esc(hora(v.hora_entrega))}</div><article class="mv-order">${factura(v,envio?'Con envío':'Sin envío')}
-        ${lugar?`<small class="mv-location">${icono('map-pin')}${esc(lugar)}</small>`:''}
-        ${envio?`<small class="mv-location">${icono('truck')}${esc(asignado?rep:'Mensajero sin asignar')}</small>`:''}
+        ${envio&&lugar?`<small class="mv-location">${icono('map-pin')}${esc(lugar)}</small>`:''}
         <div class="mv-quick-actions" role="group" aria-label="Acciones de entrega">
-        ${tel?`<a href="tel:${esc(tel)}" aria-label="Llamar" title="Llamar">${icono('phone')}</a>`:`<button type="button" disabled aria-label="Sin teléfono" title="Sin teléfono">${icono('phone')}</button>`}
+        ${tel?`<a href="tel:${tel}" aria-label="Llamar" title="Llamar">${icono('phone')}</a>`:''}
         <button type="button" class="mv-quick-wa" data-wsp="${esc(v.id)}" aria-label="WhatsApp" title="WhatsApp">${waIcono()}</button>
         <button type="button" data-cambiar="${esc(v.id)}" aria-label="Cambiar entrega" title="Cambiar entrega">${icono('calendar-clock')}</button>
-        ${ruta?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ruta)}" target="_blank" rel="noopener" aria-label="Ver ruta" title="Ver ruta">${icono('map-pin')}</a>`:`<button type="button" disabled aria-label="Sin ubicación" title="Sin ubicación">${icono('map-pin')}</button>`}
+        ${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener" aria-label="Ver ruta" title="Ver ruta">${icono('map-pin')}</a>`:''}
         <button type="button" class="mv-quick-done" data-entregar="${esc(v.id)}" aria-label="Marcar entregada" title="Marcar entregada">${icono('check')}</button>
         </div>
-        ${envio?`<label class="mv-pay-panel mv-pago"><span>Pago real al mensajero</span><span class="mv-money-inline"><small>RD$</small><input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" value="${esc(importe)}" placeholder="${Number(v.costoEnvio)||0}" aria-label="Pago real al mensajero (RD$)"></span></label>`:''}</article></div>`;
+        </article></div>`;
     };
     const grupos=new Map();
     for(const v of entregas){const d=String(v.fecha_entrega||'').slice(0,10);if(!grupos.has(d))grupos.set(d,[]);grupos.get(d).push(v);}
-    const solicitudes=[...grupos].map(([d,vs])=>`<section class="mv-day"><div class="mv-day-title"><strong class="${d&&d<hoy?'mv-tarde':''}">${esc(fechaTitulo(d))}</strong><small>${vs.length} ${vs.length===1?'entrega':'entregas'}</small></div>${vs.map(tarjeta).join('')}</section>`).join('');
+    const solicitudes=[...grupos].map(([d,vs])=>`<section class="mv-day"><div class="mv-day-title"><strong>${esc(fechaTitulo(d))}</strong><small>${vs.length} ${vs.length===1?'entrega':'entregas'}</small></div>${vs.map(tarjeta).join('')}</section>`).join('');
     const cobros=cobrables.map(v=>`<article class="mv-order mv-cobro">${factura(v,'Venta del '+fecha(v.fecha))}
     <div class="mv-cobro-line"><small>${v.mensajero||v.repartidor&&v.repartidor!=='Por Asignar'?'Mensajero: '+esc(v.mensajero||v.repartidor):'Pendiente de cobro'}</small><span>Por confirmar</span></div>
     <div class="mv-cobro-direct"><button type="button" class="mv-cobro-wa" data-wsp="${esc(v.id)}" aria-label="WhatsApp" title="WhatsApp">${waIcono()}</button><button type="button" class="mv-cobro-confirmar" data-cobrar="${esc(v.id)}">${icono('banknote')}Confirmar cobro</button></div></article>`).join('');
@@ -112,9 +108,9 @@ function agenda(){
         const tel=telefonoLimpio(agendaContactoTelefono(c)),wa=whatsappNumero(tel);
         return `<article class="mv-order mv-contact"><button type="button" class="mv-order-open" data-contacto="${esc(c.id)}"><span><strong>${esc(agendaContactoNombre(c))}</strong><small class="${c.fecha<hoy?'mv-tarde':''}">${esc(fechaTitulo(c.fecha))}${c.hora?' · '+esc(hora(c.hora)):''}</small></span>${icono('chevron-right')}</button>${c.nota?`<p>${esc(c.nota)}</p>`:''}<div class="mv-contact-actions">${tel?`<a href="tel:${esc(tel)}" aria-label="Llamar">${icono('phone')}</a>`:''}${wa?`<a class="mv-quick-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="WhatsApp">${waIcono()}</a>`:''}<button type="button" data-contacto="${esc(c.id)}">${icono('check')} Seguimiento</button></div></article>`;
     }).join('');
-    const segment=`<div class="mv-seg"><button type="button" data-agenda-modo="entregas" aria-pressed="${agendaModo==='entregas'}">Entregas <b>${entregas.length}</b></button><button type="button" data-agenda-modo="cobros" aria-pressed="${agendaModo==='cobros'}">Por cobrar <b>${cobrables.length}</b></button><button type="button" data-agenda-modo="contactos" aria-pressed="${agendaModo==='contactos'}">Contactos <b>${contactos.length}</b></button></div>`;
+    const segment=`<div class="mv-seg"><button type="button" data-agenda-modo="entregas" aria-pressed="${agendaModo==='entregas'}">Entregas <b>${entregas.length}</b></button><button type="button" data-agenda-modo="cobros" aria-pressed="${agendaModo==='cobros'}">Por cobrar <b>${cobrables.length}</b></button></div>`;
     const cuerpo=agendaModo==='cobros'?(cobrables.length?`<div class="mv-cobro-total"><small>Pendiente de recibir</small><strong>${rd(sumBy(cobrables,v=>v.total))}</strong></div>${cobros}`:vacio('No hay cobros pendientes.')):agendaModo==='contactos'?`<button type="button" class="mv-hist-link" data-nuevo-contacto>${icono('user-plus')} Nuevo seguimiento</button>${seguimiento||vacio('No hay contactos pendientes.')}`:(solicitudes||vacio('No hay entregas pendientes.'));
-    return segment+cuerpo;
+    return agendaModo==='contactos'?`<button type="button" class="mv-hist-link" data-agenda-modo="entregas">${icono('arrow-left')} Volver a entregas</button>`+cuerpo:segment+cuerpo;
 }
 
 function productos(incluirInactivos=false){
@@ -349,20 +345,45 @@ function registrarGasto(){
     if(state.egresos.length>antes){Object.assign(gasto,{monto:'',concepto:''});ir('resumen');}
     }finally{if(submit.isConnected)submit.disabled=false;}
 }
+const requierePagoEntrega=v=>!!window.EnvioInterno&&(Territorio.shipment(v)===true||!!v.mensajero||EnvioInterno.montoRegistrado(v)!==null);
+/* Una sola escritura: entregar, confirmar importe real y mantener el único gasto ENV de la venta. */
+function guardarEntregaMovil(id,pago){
+    const v=state.ventas.find(v=>v.id===id);if(!v||!v.is_agendada||v.anulada||v.fecha_anulacion||agendaEstado(v)!=='Planificada')return false;
+    const usaPago=requierePagoEntrega(v),antes={...v},ahora=new Date().toISOString();
+    if(usaPago&&(pago==null||pago===''||!Number.isFinite(Number(pago))||Number(pago)<0||Number(pago)>Number.MAX_SAFE_INTEGER/100||!EnvioInterno.aplicarPago(v,pago)))return false;
+    if(usaPago)v.pagoMensajeroConfirmadoEn=ahora;
+    v.estado_entrega='Entregada';v.fecha_entregada_real=ahora;
+    v.historial_estados=[...(v.historial_estados||[]),{estado:'Entregada',fecha:ahora,nota:'Entrega confirmada'+(usaPago?' · Pago al mensajero confirmado':'')}];
+    try{if(persistir('VENTA',v))return true;}catch(e){console.warn('No se guardó la entrega',e);}
+    Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return false;
+}
 function entregar(id){
-    const v=state.ventas.find(v=>v.id===id),campo=caja.querySelector('[data-pago="'+CSS.escape(id)+'"]');
-    if(!v)return;
-    if(campo&&!campo.checkValidity()){campo.reportValidity();return;}
-    if(!confirm('¿Entregada la orden de '+(v.cliente||'consumidor final')+' por '+rd(v.total)+'?'))return;
-    abrirModalAgenda(id);$id('agenda-modal-estado').value='Entregada';
-    if(campo&&campo.value!==''&&$id('agenda-envio-pagado'))$id('agenda-envio-pagado').value=campo.value;
-    guardarEstadoAgenda();
-    if(agendaEstado(v)==='Entregada')borradoresPago.delete(id);
-    pintar();
+    const v=state.ventas.find(v=>v.id===id);if(!v||agendaEstado(v)!=='Planificada'||document.getElementById('rs-cobro-dialog'))return;
+    const incluye=requierePagoEntrega(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
+    const dialog=document.createElement('dialog');dialog.id='rs-cobro-dialog';dialog.setAttribute('aria-labelledby','rs-cobro-titulo');
+    dialog.innerHTML=`<form class="rs-cobro-form">
+        <h3 id="rs-cobro-titulo">Confirmar entrega</h3>
+        <div class="rs-cobro-total"><small>${esc(v.cliente||'Consumidor final')}</small><strong>${rd(v.total)}</strong></div>
+        ${incluye?`<label class="rs-cobro-pago" for="rs-cobro-pago">¿Cuánto le pagaste al mensajero?<span class="rs-cobro-importe"><span>RD$</span><input id="rs-cobro-pago" class="input-premium" type="number" inputmode="decimal" step="0.01" min="0" max="90071992547409" value="${esc(previo??'')}" placeholder="0.00" required></span></label>`:''}
+        <p class="rs-cobro-error" role="alert" hidden></p>
+        <div class="rs-cobro-buttons"><button type="button" class="secondary-action" data-cobro-cancelar autofocus>Cancelar</button><button type="submit" class="rs-cobro-confirmar">Confirmar</button></div>
+    </form>`;
+    document.body.appendChild(dialog);
+    const cerrar=()=>{if(typeof dialog.close==='function'&&dialog.open)dialog.close();else dialog.remove();};
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.querySelector('[data-cobro-cancelar]').addEventListener('click',cerrar);
+    dialog.querySelector('form').addEventListener('submit',e=>{
+        e.preventDefault();const input=dialog.querySelector('#rs-cobro-pago'),btn=dialog.querySelector('button[type=submit]'),error=dialog.querySelector('.rs-cobro-error');
+        if(input&&!input.checkValidity()){input.reportValidity();return;}
+        if(btn.disabled)return;btn.disabled=true;error.hidden=true;
+        if(!guardarEntregaMovil(id,input?input.value:null)){error.textContent='No se pudo confirmar la entrega. Revisa el importe e inténtalo de nuevo.';error.hidden=false;btn.disabled=false;return;}
+        cerrar();renderAll();pintar();showToast('Orden entregada.');
+    });
+    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
 }
 /* Al guardar el cambio de un pedido (reprogramado o cancelado) la agenda se actualiza sola. */
 function seguirAgenda(){
-    const base=guardarEstadoAgenda;guardarEstadoAgenda=function(...a){const id=$id('agenda-orden-id')?.value,r=base.apply(this,a),v=state.ventas.find(x=>x.id===id);if(!v||agendaEstado(v)!=='Planificada'||!$id('modal-agenda')?.classList.contains('opacity-100'))borradoresPago.delete(id);if(tab==='agenda'&&!hoja)pintar();return r;};
+    const base=guardarEstadoAgenda;guardarEstadoAgenda=function(...a){const r=base.apply(this,a);if(tab==='agenda'&&!hoja)pintar();return r;};
     const refrescar=()=>{if(tab==='agenda'&&!hoja&&!historial)requestAnimationFrame(()=>{if(tab==='agenda'&&!hoja&&!historial)pintar();});};
     const contacto=guardarContactoAgenda;guardarContactoAgenda=function(...a){const r=contacto.apply(this,a);refrescar();return r;};
     const cerrar= cerrarModalAgenda;cerrarModalAgenda=function(...a){const r=cerrar.apply(this,a);refrescar();return r;};
@@ -387,7 +408,7 @@ function montar(){
         if(d.histFactura)return abrirFacturaMovil(d.histFactura);
         if('invFiltros' in d){invAbierto=!invAbierto;return pintar();}
         if('invLimpiar' in d){invRuta=[];invEstado='';bajo=false;return pintar();}
-        if(d.tab)return ir(d.tab==='agenda'&&agendaModo!=='entregas'?agendaModo:d.tab);
+        if(d.tab)return ir(d.tab==='agenda'&&agendaModo==='cobros'?'cobros':d.tab);
         if(d.agendaModo){agendaModo=d.agendaModo;pintar();$('main').scrollTop=0;return;}
         if(d.ir)return ir(d.ir);
         if('menu' in d)return menu();
@@ -412,7 +433,12 @@ function montar(){
         if('ncAbrir' in d){venta.nuevo={nombre:'',tel:''};pintarHoja();return hoja.querySelector('[data-nc=nombre]').focus();}
         if('ncNo' in d){venta.nuevo=null;return pintarHoja();}
         if('ncSi' in d)return guardarNuevo();
-        if(d.cambiar){abrirModalAgenda(d.cambiar);const p=$id('agenda-envio-pagado');if(p&&borradoresPago.has(d.cambiar))p.value=borradoresPago.get(d.cambiar);return;}
+        if(d.cambiar){
+            abrirModalAgenda(d.cambiar);
+            // El check de la tarjeta es la única confirmación de entrega en móvil.
+            const selector=$id('agenda-modal-estado');if(selector){const opcion=[...selector.options].find(o=>o.value==='Entregada');if(opcion)opcion.disabled=true;}
+            return;
+        }
         if(d.mas){const l=carritoPOS[d.mas];if(libre(l.productoId)<1)return showToast('No queda más de ese producto.','error');l.cantidad++;renderCartPOS();return pintarHoja();}
         if(d.menos){const l=carritoPOS[d.menos];if(--l.cantidad<1)carritoPOS.splice(d.menos,1);renderCartPOS();return pintarHoja();}
         if(d.despues!==undefined){venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
@@ -430,7 +456,6 @@ function montar(){
         if(t.id==='mv-monto')gasto.monto=t.value;
         if(t.id==='mv-concepto')gasto.concepto=t.value;
         if(t.dataset.nc)venta.nuevo[t.dataset.nc]=t.value;
-        if(t.dataset.pago!==undefined){borradoresPago.set(t.dataset.pago,t.value);return;}
         if(t.dataset.v==='envio'||t.dataset.v==='pago'){venta[t.dataset.v]=t.value;if(t.dataset.v==='envio')actualizarTotalHoja();}
         if(t.dataset.ubic&&t.tagName==='INPUT'){const o=$id(t.dataset.ubic);if(o)o.value=t.value;}
         if(t.dataset.guardarUbic!==undefined)$id('vent-save-location').checked=t.checked;
