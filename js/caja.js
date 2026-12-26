@@ -16,7 +16,7 @@ window.Caja=(()=>{
       (v.caja||v.mensajero||agendaEstado(v)!=='Entregada'||dia(v.fecha_entrega||v.fecha)>=desde);
     return [...(state.ventas||[]),...(state.ventasAnuladas||[]).filter(v=>dia(v.fecha_anulacion)>corte)].filter(pendiente);
   }
-  function cobrar(id){Resumen.cobrar(id);renderAll();renderActivos();}
+  function cobrar(id,alConfirmar){return Resumen.cobrar(id,alConfirmar);}
 
   /* Negocio principal: un gasto también puede salir de una tarjeta de crédito y queda como consumo en ella. */
   const tarjetas=()=>businessTemplate==='liquor'?[]:(state.balance?.pasivos||[]).filter(d=>d.tipo==='Tarjeta de crédito'&&d.moneda!=='USD');

@@ -130,7 +130,50 @@ function historial(key,m=''){
 function stockKardex(){
  const month=historyMonth||selectedMonth||today().slice(0,7),start=month+'-01',end=month===today().slice(0,7)?today():finMesBalance(month);cerrarModal();abrirKardexGeneral();kdSet('desde',start);kdSet('hasta',end);const inputs=document.querySelectorAll('.kd-tools input[type=date]');if(inputs.length>=2){inputs[0].value=start;inputs[1].value=end;}
 }
-function cobrar(id){const v=state.ventas.find(v=>v.id===id);if(!v||!model().unpaid.some(v=>v.id===id))return;if(!confirm('¿Confirmas que recibiste '+rd(v.total)+' de '+(v.mensajero||v.cliente||'este cliente')+'? '+(v.caja&&window.Caja&&Caja.nombre(v.caja)?'Entrará en '+Caja.nombre(v.caja)+'.':'No se registrará un segundo ingreso.')))return;if(transact(d=>{d.cobros[id]={fecha:today(),confirmadoEn:new Date().toISOString()};})){render();if($('modal-generico')&&!$('modal-generico').classList.contains('hidden'))lista('cobros');showToast('Cobro confirmado.');}}
+/* Una sola confirmación y un solo guardado: el ingreso y el gasto de mensajería conservan sus IDs. */
+function necesitaPagoMensajero(v){return businessTemplate!=='liquor'&&!!window.EnvioInterno&&(Territorio.shipment(v)===true||!!v.mensajero||EnvioInterno.montoRegistrado(v)!==null);}
+function guardarCobroConfirmado(id,pago){
+ const v=state.ventas.find(x=>x.id===id);if(!v||!model().unpaid.some(x=>x.id===id)){showToast('Este cobro ya no está pendiente.','error');return false;}
+ const usaPago=necesitaPagoMensajero(v);
+ if(usaPago&&(pago==null||pago===''||!Number.isFinite(Number(pago))||Number(pago)<0||Number(pago)>Number.MAX_SAFE_INTEGER/100)){showToast('Confirma cuánto pagaste al mensajero.','error');return false;}
+ const antes={...v};
+ const ok=transact(d=>{
+   if(d.cobros[id])throw Error('Este cobro ya estaba confirmado.');
+   if(usaPago&&!EnvioInterno.aplicarPago(v,pago))throw Error('Revisa el pago al mensajero.');
+   d.cobros[id]={fecha:today(),confirmadoEn:new Date().toISOString()};
+ });
+ if(!ok){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return false;}
+ return true;
+}
+function cobrar(id,alConfirmar){
+ const v=state.ventas.find(x=>x.id===id);if(!v||!model().unpaid.some(x=>x.id===id)||$('rs-cobro-dialog'))return;
+ const incluye=necesitaPagoMensajero(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
+ const cuenta=v.caja&&window.Caja?Caja.nombre(v.caja):'';
+ const dialog=document.createElement('dialog');dialog.id='rs-cobro-dialog';dialog.setAttribute('aria-labelledby','rs-cobro-titulo');
+ dialog.innerHTML=`<form class="rs-cobro-form">
+   <h3 id="rs-cobro-titulo">Confirmar cobro</h3>
+   <div class="rs-cobro-total"><small>Dinero recibido de ${esc(v.mensajero||v.cliente||'este cliente')}</small><strong>${rd(v.total)}</strong>${cuenta?`<small>Entra en ${esc(cuenta)}</small>`:'<small>No se registrará un segundo ingreso.</small>'}</div>
+   ${incluye?`<label class="rs-cobro-pago" for="rs-cobro-pago">¿Cuánto le pagaste al mensajero?<span class="rs-cobro-importe"><span>RD$</span><input id="rs-cobro-pago" class="input-premium" type="number" inputmode="decimal" step="0.01" min="0" max="90071992547409" value="${esc(previo??'')}" placeholder="0.00" required></span></label>`:''}
+   <p class="rs-cobro-error" role="alert" hidden></p>
+   <div class="rs-cobro-buttons"><button type="button" class="secondary-action" data-cobro-cancelar autofocus>Cancelar</button><button type="submit" class="rs-cobro-confirmar">Confirmar</button></div>
+ </form>`;
+ document.body.appendChild(dialog);
+ const cerrar=()=>{if(typeof dialog.close==='function'&&dialog.open)dialog.close();else dialog.remove();};
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.querySelector('[data-cobro-cancelar]').addEventListener('click',cerrar);
+ dialog.querySelector('form').addEventListener('submit',e=>{
+   e.preventDefault();
+   const input=dialog.querySelector('#rs-cobro-pago'),pago=input?input.value:null,btn=dialog.querySelector('button[type=submit]'),error=dialog.querySelector('.rs-cobro-error');
+   if(input&&!input.checkValidity()){input.reportValidity();return;}
+   btn.disabled=true;error.hidden=true;
+   if(!guardarCobroConfirmado(id,pago)){error.textContent='No se pudo confirmar. Revisa el importe y vuelve a intentarlo.';error.hidden=false;btn.disabled=false;return;}
+   cerrar();renderAll();render();
+   if(typeof alConfirmar==='function')alConfirmar();
+   else if($('modal-generico')&&!$('modal-generico').classList.contains('hidden'))lista('cobros');
+   showToast('Cobro confirmado.');
+ });
+ if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+}
 function reabrirCobro(id){const v=state.ventas.find(v=>v.id===id);if(v&&window.Caja&&!Caja.puedeAnular(v))return showToast('No se puede reabrir: '+Caja.nombre(v.caja)+' no tiene saldo para retirar ese dinero.','error');if(!confirm('¿Volver a verificar este cobro?'))return;if(transact(d=>delete d.cobros[id])){render();lista('cobros');}}
 function input(id,label,value='',type='text',attrs=''){return `<label>${esc(label)}<input id="${id}" class="input-premium" type="${type}" value="${esc(value)}" ${attrs}></label>`;}
 function textarea(id,label,value=''){return `<label>${esc(label)}<textarea id="${id}" class="input-premium" rows="3" maxlength="650">${esc(value)}</textarea></label>`;}

@@ -124,7 +124,7 @@ window.Manos=(()=>{
     if(!confirm('¿Quitar este registro?'))return;
     if(guardar(movs().filter(x=>x.id!==id)))ficha(m.persona);
   }
-  function recibi(id){const v=state.ventas.find(x=>x.id===id);if(!v)return;Caja.cobrar(id);ficha(v.mensajero);}
+  function recibi(id){const v=state.ventas.find(x=>x.id===id);if(!v)return;Caja.cobrar(id,()=>ficha(v.mensajero));}
 
   function montar(){
     if(!activo){$id('inv-mensajeros')?.remove();return;}

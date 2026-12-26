@@ -94,3 +94,26 @@ body[data-desk-view="agenda"]:has(#agenda-view-kanban:not(.hidden)) #agenda-add-
  #resumen-root .rs-row:focus-within{background:var(--surface-2)}
  #resumen-root .rs-row-info small{color:var(--mute)}
 }
+
+/* Reconfirmación de cobro: una sola operación, tanto en PC como en móvil. */
+#rs-cobro-dialog{position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 28px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);box-sizing:border-box;padding:0;border:1px solid var(--line,#e3e6ee);border-radius:18px;background:var(--surface,#fff);color:var(--ink,#13151C);box-shadow:0 18px 60px #0003;overflow:auto}
+#rs-cobro-dialog::backdrop{background:rgba(19,21,28,.52)}
+#rs-cobro-dialog .rs-cobro-form{display:flex;flex-direction:column;gap:16px;padding:23px;margin:0}
+#rs-cobro-dialog h3{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:0}
+#rs-cobro-dialog .rs-cobro-total{display:flex;flex-direction:column;gap:4px}
+#rs-cobro-dialog .rs-cobro-total small{font-size:12px;color:var(--mute,#667085)}
+#rs-cobro-dialog .rs-cobro-total strong{font-size:30px;letter-spacing:-.04em;line-height:1.15;font-variant-numeric:tabular-nums}
+#rs-cobro-dialog .rs-cobro-pago{font-size:14px;font-weight:700;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line,#e3e6ee)}
+#rs-cobro-dialog .rs-cobro-importe{display:flex;gap:9px;align-items:center;border:1px solid var(--line,#e3e6ee);border-radius:11px;padding:0 12px}
+#rs-cobro-dialog .rs-cobro-importe:focus-within{outline:2px solid var(--ink,#13151C);outline-offset:1px}
+#rs-cobro-dialog .rs-cobro-importe span{font-size:14px;color:var(--mute,#667085)}
+#rs-cobro-dialog .rs-cobro-importe input{width:100%;min-width:0;min-height:48px;border:0!important;box-shadow:none!important;outline:none!important;background:transparent;font:inherit;font-size:18px;color:inherit;padding:8px 0;margin:0}
+#rs-cobro-dialog .rs-cobro-error{color:#b91c1c;font-size:12px;margin:0}
+#rs-cobro-dialog .rs-cobro-error[hidden]{display:none!important}
+#rs-cobro-dialog .rs-cobro-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#rs-cobro-dialog .rs-cobro-buttons button{min-height:44px;border-radius:11px;font-size:14px;font-weight:750;cursor:pointer}
+#rs-cobro-dialog .rs-cobro-confirmar{background:var(--brand-solid,#13151C);color:var(--brand-on,#fff);border:1px solid var(--brand-solid,#13151C)}
+#rs-cobro-dialog button:disabled{opacity:.6;cursor:wait}
+html[data-theme="dark"] #rs-cobro-dialog{background:var(--surface,#1e2028);color:var(--ink,#f5f5f5)}
+html[data-theme="dark"] #rs-cobro-dialog .rs-cobro-error{color:#fca5a5}
+html.movil #rs-cobro-dialog .rs-cobro-form{padding:20px}

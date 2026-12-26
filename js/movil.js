@@ -96,7 +96,7 @@ function agenda(){
     const solicitudes=[...grupos].map(([d,vs])=>`<section class="mv-day"><div class="mv-day-title"><strong>${esc(fechaTitulo(d))}</strong><small>${vs.length} ${vs.length===1?'entrega':'entregas'}</small></div>${vs.map(tarjeta).join('')}</section>`).join('');
     const cobros=cobrables.map(v=>`<article class="mv-order mv-cobro">${factura(v,'Venta del '+fecha(v.fecha))}
     <div class="mv-cobro-line"><small>${v.mensajero?'Mensajero: '+esc(v.mensajero):'Pendiente de cobro'}</small><span>Por confirmar</span></div>
-    <details class="mv-manage"><summary>Gestionar cobro ${icono('chevron-down')}</summary><div class="mv-acc">${botonWa(v)}<button type="button" class="mv-si" data-cobrar="${esc(v.id)}">${icono('banknote')}Confirmar dinero recibido</button></div></details></article>`).join('');
+    <div class="mv-cobro-direct"><button type="button" class="mv-cobro-wa" data-wsp="${esc(v.id)}" aria-label="WhatsApp" title="WhatsApp">${icono('message-circle')}</button><button type="button" class="mv-cobro-confirmar" data-cobrar="${esc(v.id)}">${icono('banknote')}Confirmar cobro</button></div></article>`).join('');
     return `<div class="mv-seg"><button type="button" data-agenda-modo="entregas" aria-pressed="${agendaModo==='entregas'}">Entregas <b>${entregas.length}</b></button><button type="button" data-agenda-modo="cobros" aria-pressed="${agendaModo==='cobros'}">Por cobrar <b>${cobrables.length}</b></button></div>`+
     (agendaModo==='cobros'?(cobrables.length?`<div class="mv-cobro-total"><small>Pendiente de recibir</small><strong>${rd(sumBy(cobrables,v=>v.total))}</strong></div>${cobros}`:vacio('No hay cobros pendientes.')):(solicitudes||vacio('No hay entregas pendientes.')));
 }
@@ -356,7 +356,7 @@ function montar(){
         if(d.despues!==undefined){venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
         if(d.cat){gasto.cat=d.cat;return pintar();}
         if(d.entregar)return entregar(d.entregar);
-        if(d.cobrar){Resumen.cobrar(d.cobrar);return pintar();}
+        if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();caja.querySelector('header img').src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';return;}
         if(d.m==='pc')return M.verPC();
         if(d.m==='salir')return window.NubeSesion.salir();

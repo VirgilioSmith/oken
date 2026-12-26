@@ -223,3 +223,12 @@ html[data-theme=dark] #movil .mv-inv-clear,html[data-theme=dark] #movil .mv-hist
 html[data-theme=dark] #mv-historial,html[data-theme=dark] #movil .mv-hist-head{background:#13151c;color:#f4f5f7}
 html[data-theme=dark] #movil :is(.mv-inv-kpi small,.mv-inv-count,.mv-inv-path,.mv-hist-info small,.mv-hist-count){color:#aeb7c9}
 @media(max-width:359px){#movil .mv-inv-kpi{padding:10px 8px}#movil .mv-filter-toggle{padding-inline:8px}#movil .mv-inv-kpi strong{font-size:14px}}
+
+/* Cobro contraentrega: acciones siempre visibles, sin otro desplegable. */
+#movil .mv-cobro-direct{display:flex;gap:8px;margin-top:10px}
+#movil .mv-cobro-direct button{min-height:44px;border:0;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:800;cursor:pointer}
+#movil .mv-cobro-wa{flex:0 0 46px;background:#e8f7ed;color:#147c44}
+#movil .mv-cobro-confirmar{flex:1;background:#13151C;color:#fff}
+#movil .mv-cobro-direct svg{width:18px;height:18px}
+html[data-theme="dark"] #movil .mv-cobro-wa{background:#173b2a;color:#8ce4aa}
+html[data-theme="dark"] #movil .mv-cobro-confirmar{background:#eef0f5;color:#13151C}

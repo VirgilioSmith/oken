@@ -14,6 +14,14 @@ window.EnvioInterno=(()=>{
   const problema=()=>activo()&&conEnvio()&&!(escrito()>=0&&Number.isFinite(escrito()))?'Lo pagado al mensajero no puede ser negativo.':'';
   /* Lo pagado en una orden; las de antes guardaban solo lo puesto de más. */
   const pagado=v=>v.pagoMensajero??(v.envioAdicional>0?cents((Number(v.costoEnvio)||0)+v.envioAdicional):0);
+  /* Un importe previamente registrado (incluido cero) es diferente de uno sin registrar. */
+  const montoRegistrado=v=>v&&(v.pagoMensajero!=null||v.envioAdicional>0)&&Number.isFinite(Number(pagado(v)))?Number(pagado(v)):null;
+  /* Cambia el importe de la misma venta; el llamador conserva el registro completo en una sola operación. */
+  function aplicarPago(v,importe){
+    const n=cents(Number(importe));if(!v||importe===''||importe==null||!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER/100)return false;
+    const productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
+    v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);return true;
+  }
   /* Lo que se guarda en la orden. Sin envío no queda repartidor ni monto. */
   function venta(tipoEntrega,agendada,ganancia){
     if(!activo()||!agendada)return {};
@@ -99,8 +107,8 @@ window.EnvioInterno=(()=>{
     if(!v||texto===''||!(n>=0)||!Number.isFinite(n))return showToast('Escribe cuánto le pagaste al mensajero.','error');
     const e=state.egresos.find(x=>x.id==='ENV-'+id),c=cuentasBal().find(x=>x.id===cuentaDe(v));
     if(c&&n>0&&entregada(v)&&cuando(v)>=c.fecha&&!cuentaMovValido({...c,movimientos:(c.movimientos||[]).filter(m=>m.id!=='CAJA-E-ENV-'+id)},[{tipo:'EGRESO',monto:n,fecha:cuando(v),creadoEn:e?.creadoEn||v.fecha_entregada_real||v.creadoEn||new Date().toISOString()}]))return showToast('No alcanza en la cuenta donde entró esa venta.','error');
-    const antes={...v},productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
-    v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);
+    const antes={...v};
+    if(!aplicarPago(v,n))return showToast('Revisa el importe pagado al mensajero.','error');
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return;}
     updateMonthFilterOptions();renderAll();detalle(id);showToast('Pago al mensajero guardado.');return true;
   }
@@ -118,5 +126,5 @@ window.EnvioInterno=(()=>{
     const borrar=eliminarEgreso;eliminarEgreso=function(id){if(bloqueado(id))return;return borrar.apply(this,arguments);};
     const quitar=eliminarRegistro;eliminarRegistro=function(tipo,id){if(tipo==='EGRESO'&&bloqueado(id))return;return quitar.apply(this,arguments);};
   });
-  return Object.freeze({venta,problema,sincronizar,confirmar,pagado:v=>entregada(v)?pagado(v):0});
+  return Object.freeze({venta,problema,sincronizar,confirmar,montoRegistrado,aplicarPago,pagado:v=>entregada(v)?pagado(v):0});
 })();
