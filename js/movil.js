@@ -81,9 +81,14 @@ function agenda(){
         const tel=String(cliente(v)?.telefono||'').replace(/[^\d+]/g,''),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
         return `<div class="mv-time-row"><div class="mv-time">${esc(hora(v))}</div><article class="mv-order">${factura(v,envio?'Con envío':'Sin envío')}
         ${envio&&lugar?`<small class="mv-location">${icono('map-pin')}${esc(lugar)}</small>`:''}
-        <details class="mv-manage"><summary>Gestionar entrega ${icono('chevron-down')}</summary>
-        ${envio?`<label class="mv-pago">Pago real al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label>`:''}
-        <div class="mv-acc">${tel?`<a href="tel:${tel}">${icono('phone')}Llamar</a>`:''}${botonWa(v)}<button type="button" data-cambiar="${esc(v.id)}">${icono('calendar-clock')}Cambiar</button>${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener">${icono('map-pin')}Ruta</a>`:''}<button type="button" class="mv-si" data-entregar="${esc(v.id)}">${icono('check')}Entregada</button></div></details></article></div>`;
+        <div class="mv-quick-actions" role="group" aria-label="Acciones de entrega">
+        ${tel?`<a href="tel:${tel}" aria-label="Llamar" title="Llamar">${icono('phone')}</a>`:''}
+        <button type="button" class="mv-quick-wa" data-wsp="${esc(v.id)}" aria-label="WhatsApp" title="WhatsApp">${icono('message-circle')}</button>
+        <button type="button" data-cambiar="${esc(v.id)}" aria-label="Cambiar entrega" title="Cambiar entrega">${icono('calendar-clock')}</button>
+        ${envio&&lugar?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}" target="_blank" rel="noopener" aria-label="Ver ruta" title="Ver ruta">${icono('map-pin')}</a>`:''}
+        <button type="button" class="mv-quick-done" ${envio?`data-preparar-entrega="${esc(v.id)}" aria-expanded="false"`:`data-entregar="${esc(v.id)}"`} aria-label="Marcar entregada" title="Marcar entregada">${icono('check')}</button>
+        </div>
+        ${envio?`<div class="mv-pay-panel" hidden><label class="mv-pago">Pago real al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-pago="${esc(v.id)}" placeholder="${Number(v.costoEnvio)||0}"></label><button type="button" class="mv-ancho" data-entregar="${esc(v.id)}">${icono('check')} Marcar entregada</button></div>`:''}</article></div>`;
     };
     const grupos=new Map();
     for(const v of entregas){const d=String(v.fecha_entrega||'').slice(0,10);if(!grupos.has(d))grupos.set(d,[]);grupos.get(d).push(v);}
@@ -275,6 +280,7 @@ function montar(){
         if(d.menos){const l=carritoPOS[d.menos];if(--l.cantidad<1)carritoPOS.splice(d.menos,1);renderCartPOS();return pintarHoja();}
         if(d.despues!==undefined){venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
         if(d.cat){gasto.cat=d.cat;return pintar();}
+        if(d.prepararEntrega){const panel=b.closest('.mv-order')?.querySelector('.mv-pay-panel');if(panel){panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));}return;}
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar){Resumen.cobrar(d.cobrar);return pintar();}
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();caja.querySelector('header img').src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';return;}
