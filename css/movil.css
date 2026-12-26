@@ -164,7 +164,7 @@ html[data-theme=dark] #movil :is(.mv-time,.mv-manage summary,.mv-order small,.mv
 #movil .mv-quick-actions .mv-quick-done[aria-expanded=true]{background:#047857;border-color:#047857;color:white}
 #movil .mv-pay-panel{border:1px solid #e5e9f1;background:#f8fafc;border-radius:12px;padding:10px;margin-top:9px}
 #movil .mv-pay-panel[hidden]{display:none!important}
-#movil .mv-pay-panel .mv-pago{margin:0 0 7px;font-size:11px}
+#movil .mv-pay-panel .mv-pago{margin:0;font-size:11px}
 #movil .mv-pay-panel .mv-ancho{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;min-height:42px;margin:0}
 #movil .mv-pay-panel .mv-campo{margin-top:6px}
 html[data-theme=dark] #movil .mv-quick-actions{border-color:#2e3240}
