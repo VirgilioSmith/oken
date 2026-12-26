@@ -153,3 +153,24 @@ html[data-theme=dark] #movil .mv-manage summary{border-color:#2e3240}
 
 #movil .mv-stock-group>summary{border-bottom:0}
 html[data-theme=dark] #movil :is(.mv-time,.mv-manage summary,.mv-order small,.mv-day-title small){color:#aeb7c9}
+
+/* Acciones de Agenda siempre visibles: una sola fila compacta de iconos. */
+#movil .mv-quick-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;border-top:1px solid #edf0f4;padding-top:7px;margin-top:5px}
+#movil .mv-quick-actions>*{flex:0 1 40px;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid #e2e6ed;border-radius:10px;background:#f4f6f9;color:#465165;text-decoration:none;cursor:pointer;padding:0}
+#movil .mv-quick-actions>*:active{background:#e2e8f0;transform:scale(.96)}
+#movil .mv-quick-actions svg{width:19px;height:19px;flex:none}
+#movil .mv-quick-actions .mv-quick-wa{color:#047857}
+#movil .mv-quick-actions .mv-quick-done{margin-left:auto;background:#13151c;border-color:#13151c;color:#fff}
+#movil .mv-quick-actions .mv-quick-done[aria-expanded=true]{background:#047857;border-color:#047857;color:white}
+#movil .mv-pay-panel{border:1px solid #e5e9f1;background:#f8fafc;border-radius:12px;padding:10px;margin-top:9px}
+#movil .mv-pay-panel[hidden]{display:none!important}
+#movil .mv-pay-panel .mv-pago{margin:0 0 7px;font-size:11px}
+#movil .mv-pay-panel .mv-ancho{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;min-height:42px;margin:0}
+#movil .mv-pay-panel .mv-campo{margin-top:6px}
+html[data-theme=dark] #movil .mv-quick-actions{border-color:#2e3240}
+html[data-theme=dark] #movil .mv-quick-actions>*{background:#262a35;border-color:#343945;color:#c8cfdb}
+html[data-theme=dark] #movil .mv-quick-actions .mv-quick-wa{color:#34d399}
+html[data-theme=dark] #movil .mv-quick-actions .mv-quick-done{background:#f4f5f7;color:#13151c;border-color:#f4f5f7}
+html[data-theme=dark] #movil .mv-quick-actions .mv-quick-done[aria-expanded=true]{background:#047857;border-color:#047857;color:#fff}
+html[data-theme=dark] #movil .mv-pay-panel{background:#262a35;border-color:#343945}
+@media (max-width:359px){#movil .mv-quick-actions{gap:4px}#movil .mv-quick-actions>*{flex-basis:38px;height:40px}#movil .mv-order{padding-inline:9px}}
