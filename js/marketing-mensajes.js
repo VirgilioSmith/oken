@@ -214,7 +214,7 @@ window.MktMensajes=(()=>{
       /* Lo borrado ya no se lista; queda guardado aparte como anulado y no suma. */
       if(!e){tr.remove();continue;}
       tr.cells[2].remove();
-      if(e?.monto_usd>0)tr.cells[2].insertAdjacentHTML('beforeend',`<p class="mkt-tasa-nota">a ${formatMoney(e.tasa_usd||cents(e.monto/e.monto_usd))}</p>`);
+      if(e?.monto_usd>0){const n=e.metaSincronizado?(e.metaMontoLiquidado?(e.metaMontoPendiente?'Tasa mixta (pagada/estimada)':'Tasa pagada'):'Tasa estimada'):'a';tr.cells[2].insertAdjacentHTML('beforeend',`<p class="mkt-tasa-nota">${n} ${formatMoney(e.tasa_usd||cents(e.monto/e.monto_usd))}</p>`);}
       const td=document.createElement('td');td.className='money';
       if(e.metaSincronizado){td.textContent='Meta';}else{const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-lapiz';b.innerHTML='<i data-lucide="pencil" class="w-4 h-4"></i>';b.title='Corregir monto y tasa';b.setAttribute('aria-label','Corregir gasto del '+e.fecha.slice(0,10));b.onclick=()=>editarGasto(e.id);td.appendChild(b);
         const z=document.createElement('button');z.type='button';z.className='secondary-action mkt-zafacon';z.innerHTML='<i data-lucide="trash-2" class="w-4 h-4"></i>';z.title='Borrar gasto';z.setAttribute('aria-label','Borrar gasto del '+e.fecha.slice(0,10));z.onclick=()=>borrarGasto(e.id);td.appendChild(z);}
