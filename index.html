@@ -63,7 +63,7 @@
     <link rel="stylesheet" href="css/facturacion.css?v=1">
     <script src="js/facturacion.js?v=1" defer></script>
     <link rel="stylesheet" href="css/marketing-mensajes.css?v=5">
-    <script src="js/marketing-mensajes.js?v=10-liquidaciones" defer></script>
+    <script src="js/marketing-mensajes.js?v=11-solo-sincronizadas" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -2458,7 +2458,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <p class="text-slate-500 font-bold text-sm mt-2 max-w-xl">Gestión de campañas tácticas, seguimiento de esfuerzo y retorno consolidado en DOP.</p>
                         </div>
                         <button type="button" id="mkt-simulador" onclick="Simulador.abrir()" class="secondary-action">Simulador</button>
-                        <button id="mkt-crear-campana" onclick="abrirModalFormCampana()" class="bg-slate-900 text-white px-8 py-4 rounded-[1.25rem] font-black shadow-xl shadow-slate-900/20 hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
+                        <button id="mkt-crear-campana" hidden style="display:none" onclick="abrirModalFormCampana()" class="bg-slate-900 text-white px-8 py-4 rounded-[1.25rem] font-black shadow-xl shadow-slate-900/20 hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
                             <i data-lucide="folder-plus" class="w-5 h-5 text-indigo-400"></i> Crear campaña
                         </button>
                     </div>
@@ -2914,7 +2914,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(isMarketing) {
                 campanaId = document.getElementById('vent-campana-select').value;
                 anuncioId = document.getElementById('vent-anuncio-select').value;
-                if(!state.campanas.some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !state.anuncios.some(a=>a.id===anuncioId && a.campanaId===campanaId))) return showToast("Selecciona una campaña y una subcampaña válida, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
+                if(!campanasMarketing().some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !anunciosMarketing(campanaId).some(a=>a.id===anuncioId))) return showToast("Selecciona una campaña y una subcampaña válida, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
             }
 
             const fecha = document.getElementById('vent-fecha').value; if (!fecha || fecha > hoyISO()) return showToast('Indica una fecha de venta válida.', 'error');
@@ -3320,9 +3320,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         function renderCampanasSelects() {
-            const activasOPausadas = state.campanas.filter(c => c.estado === 'Activa' || c.estado === 'Pausada');
+            const activasOPausadas = campanasMarketing().filter(c => c.estado === 'Activa' || c.estado === 'Pausada');
             const options = activasOPausadas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
-            const html = options ? `<option value="" disabled selected>-- Elige una campaña --</option>${options}` : '<option value="" disabled selected>No hay campañas macro activas</option>';
+            const html = options ? `<option value="" disabled selected>-- Elige una campaña --</option>${options}` : (businessTemplate!=='liquor'&&!modoDemo?'<option value="" disabled selected>No hay campañas sincronizadas disponibles</option>':'<option value="" disabled selected>No hay campañas macro activas</option>');
             if(document.getElementById('vent-campana-select')) { document.getElementById('vent-campana-select').innerHTML = html; actualizarAnunciosVenta(); }
         }
 
@@ -3330,7 +3330,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const campId = document.getElementById('vent-campana-select').value;
             const select = document.getElementById('vent-anuncio-select');
             if(!campId) { select.innerHTML = '<option value="" disabled selected>-- Primero elige campaña --</option>'; return; }
-            const ads = state.anuncios.filter(a => a.campanaId === campId && (a.estado === 'Activa' || a.estado === 'Pausada'));
+            const ads = anunciosMarketing(campId).filter(a => a.estado === 'Activa' || a.estado === 'Pausada');
             select.innerHTML = '<option value="" disabled selected>-- Selecciona una opción --</option><option value="DIRECTO">Campaña principal (directa)</option>' + ads.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
         }
 
@@ -4503,7 +4503,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             }
             if($id('vent-has-campana').checked){
                 const c=$id('vent-campana-select').value,a=$id('vent-anuncio-select').value;
-                if(!state.campanas.some(x=>x.id===c)||!a||(a!=='DIRECTO'&&!state.anuncios.some(x=>x.id===a&&x.campanaId===c)))return 'Selecciona la campaña y su subcampaña.';
+                if(!campanasMarketing().some(x=>x.id===c)||!a||(a!=='DIRECTO'&&!anunciosMarketing(c).some(x=>x.id===a)))return 'Selecciona la campaña y su subcampaña.';
             }
             return '';
         }
@@ -6931,6 +6931,6 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<script src="js/meta-marketing.js?v=3-liquidaciones"></script>
+<script src="js/meta-marketing.js?v=4-solo-sincronizadas"></script>
 </body>
 </html>
