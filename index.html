@@ -59,11 +59,11 @@
     <script src="js/negocios-registro.js?v=3"></script>
     <style>html{min-width:1024px;overflow-x:auto}body{min-width:1024px}html:has(body[data-business-template="liquor"]),body[data-business-template="liquor"]{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
-    <script src="js/campana-cierre.js?v=5-meta" defer></script>
+    <script src="js/campana-cierre.js?v=6-solo-meta" defer></script>
     <link rel="stylesheet" href="css/facturacion.css?v=1">
     <script src="js/facturacion.js?v=1" defer></script>
     <link rel="stylesheet" href="css/marketing-mensajes.css?v=5">
-    <script src="js/marketing-mensajes.js?v=8-meta" defer></script>
+    <script src="js/marketing-mensajes.js?v=9-solo-meta" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -2458,7 +2458,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <p class="text-slate-500 font-bold text-sm mt-2 max-w-xl">Gestión de campañas tácticas, seguimiento de esfuerzo y retorno consolidado en DOP.</p>
                         </div>
                         <button type="button" id="mkt-simulador" onclick="Simulador.abrir()" class="secondary-action">Simulador</button>
-                        <button onclick="abrirModalFormCampana()" class="bg-slate-900 text-white px-8 py-4 rounded-[1.25rem] font-black shadow-xl shadow-slate-900/20 hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
+                        <button id="mkt-crear-campana" onclick="abrirModalFormCampana()" class="bg-slate-900 text-white px-8 py-4 rounded-[1.25rem] font-black shadow-xl shadow-slate-900/20 hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
                             <i data-lucide="folder-plus" class="w-5 h-5 text-indigo-400"></i> Crear campaña
                         </button>
                     </div>
@@ -3335,6 +3335,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         function abrirModalFormCampana(id = null) {
+            if(window.OkenMeta?.automatico())return showToast('Las campañas se gestionan en Meta.','error');
             const modal = document.getElementById('modal-form-campana');
             renderSelectProveedores(undefined,'campana-proveedor',state.campanas.find(c=>c.id===id)?.proveedorId||'');
             document.getElementById('campana-id').value=id||''; $id('campana-clasificacion').innerHTML=opcionesComerciales(Comercial.pathOf(state.campanas.find(c=>c.id===id)),0,'General (compartido)');
@@ -3359,6 +3360,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function cerrarModalFormCampana() { const modal = document.getElementById('modal-form-campana'); modal.classList.add('pointer-events-none'); modal.classList.replace('opacity-100', 'opacity-0'); modal.querySelector('div.relative').classList.replace('scale-100', 'scale-95'); }
 
         function handleGuardarCampana(e) { const respaldoOperacion=JSON.stringify(state);
+            if(window.OkenMeta?.automatico()){e.preventDefault();return showToast('Marketing se sincroniza exclusivamente desde Meta.','error');}
             e.preventDefault();
             const id = $id('campana-id').value || uid('MKT-');
             const obj = { ...state.campanas.find(c=>c.id===id), id, nombre: document.getElementById('campana-nombre').value.trim(), objetivo: document.getElementById('campana-objetivo').value.trim(), presupuesto: state.campanas.find(c=>c.id===id)?.presupuesto || 0, estado: document.getElementById('campana-estado').value, horas: parseInt(document.getElementById('campana-horas').value) || 0, notas: document.getElementById('campana-notas').value.trim() };
@@ -3379,8 +3381,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
            Las finanzas siguen mostrando lo que de verdad se pagó. */
         function sumaEnMarketing(c){return c.estado==='Activa'||c.estado==='Pausada'||c.estado==='Finalizada'&&businessTemplate!=='liquor';}
         function costoCampana(e){return window.CierreCampana?CierreCampana.costo(e):Number(e.monto)||0;}
-        function gastosMarketing(r){return window.OkenMeta?OkenMeta.gastos(r):state.egresos;}
-        function ventasMarketing(r){return window.OkenMeta?OkenMeta.ventas(r):ventasContables();}
+        function gastosMarketing(r){return window.OkenMeta?OkenMeta.gastos(r):businessTemplate==='liquor'||modoDemo?state.egresos:[];}
+        function campanasMarketing(){return window.OkenMeta?OkenMeta.campanas():businessTemplate==='liquor'||modoDemo?state.campanas:[];}
+        function anunciosMarketing(id){return window.OkenMeta?OkenMeta.anuncios(id):businessTemplate==='liquor'||modoDemo?state.anuncios.filter(a=>id==null||a.campanaId===id):[];}
+        function ventasMarketing(r){return window.OkenMeta?OkenMeta.ventas(r):businessTemplate==='liquor'||modoDemo?ventasContables():[];}
         function calcularMetricasAnuncio(anuncioId,r) {
             const vnt = ventasMarketing(r).filter(v => v.anuncioId === anuncioId);
             const egr = gastosMarketing(r).filter(e => e.anuncioId === anuncioId);
@@ -3406,13 +3410,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             
             let globalInversion = 0; let globalIngresos = 0; let globalCostosProd = 0;
 
-            if(!state.campanas || !state.campanas.length) { 
+            if(!campanasMarketing().length) { 
                 grid.innerHTML = '<div class="col-span-full py-16 text-center bg-white/80 rounded-[3rem] border border-white"><p class="text-slate-400 font-bold text-lg">No hay estrategias macro registradas.</p></div>'; 
                 if(document.getElementById('mkt-kpi-inversion')) { document.getElementById('mkt-kpi-inversion').innerText = `RD$ 0.00`; document.getElementById('mkt-kpi-ingresos').innerText = `RD$ 0.00`; document.getElementById('mkt-kpi-roas').innerText = `0.00x`; document.getElementById('mkt-kpi-roi').innerText = `0.0%`; }
                 return; 
             }
             
-            grid.innerHTML = state.campanas.slice().reverse().map((c, i) => {
+            grid.innerHTML = campanasMarketing().slice().reverse().map((c, i) => {
                 const met = calcularMetricasCampana(c.id);
                 if (sumaEnMarketing(c)) { globalInversion += met.inversion; globalIngresos += met.ingresos; globalCostosProd += met.costosProd; }
 
@@ -3465,6 +3469,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         function abrirModalAnuncios(campanaId) {
+            if(window.OkenMeta?.automatico()&&!campanasMarketing().some(c=>c.id===campanaId))return;
             document.getElementById('anuncio-campana-id').value = campanaId;
             renderSelectProveedores(undefined,'iny-proveedor',state.campanas.find(c=>c.id===campanaId)?.proveedorId||'');
             renderAnunciosCampana(campanaId);
@@ -3474,6 +3479,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function cerrarModalAnuncios() { const modal = document.getElementById('modal-anuncios'); modal.classList.add('pointer-events-none'); modal.classList.replace('opacity-100', 'opacity-0'); modal.querySelector('div.relative').classList.replace('scale-100', 'scale-95'); }
 
         function handleCrearAnuncio(e) { const respaldoOperacion=JSON.stringify(state);
+            if(window.OkenMeta?.automatico()){e.preventDefault();return showToast('Marketing se sincroniza exclusivamente desde Meta.','error');}
             e.preventDefault();
             const campanaId = document.getElementById('anuncio-campana-id').value;
             if(window.OkenMeta?.metaLinked(state.campanas.find(c=>c.id===campanaId)))return showToast('Los anuncios de esta campaña se sincronizan desde Meta.','error');
@@ -3486,7 +3492,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function renderAnunciosCampana(campanaId) {
             const tbody = document.getElementById('anuncios-body');
             const selectIny = document.getElementById('iny-anuncio');
-            const anuncios = state.anuncios.filter(a => a.campanaId === campanaId);
+            const anuncios = anunciosMarketing(campanaId);
             
             let totalInvDop = 0; let totalVentasDop = 0;
 
@@ -3520,6 +3526,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
 
         function abrirModalReporteCampana(id) {
+            if(window.OkenMeta?.automatico()&&!campanasMarketing().some(c=>c.id===id))return;
             const c = state.campanas.find(x => x.id === id); if(!c) return;
             const met = calcularMetricasCampana(id);
             
@@ -5821,20 +5828,21 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function campanaIngresosVariacion(ids,inversion=false){
             const today=hoyISO(),cmp=dashboardComparison(window.OkenMeta?.rango()?.from.slice(0,7)||today.slice(0,7),today);
             if(!cmp)return '';
-            const adIds=new Set(state.anuncios.filter(a=>ids.includes(a.campanaId)).map(a=>a.id));
-            const vs=(inversion?gastosMarketing(null):ventasContables()).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
+            const adIds=new Set(anunciosMarketing().filter(a=>ids.includes(a.campanaId)).map(a=>a.id));
+            const vs=(inversion?gastosMarketing(null):ventasMarketing(null)).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
             const total=(from,to)=>sumBy(vs.filter(v=>{const d=String(v.fecha||'').slice(0,10);return d>=from&&d<=to;}),v=>inversion?costoCampana(v):v.total);
             const actual=total(cmp.start,cmp.currentEnd),prev=total(cmp.priorStart,cmp.priorEnd);
             const label='vs mes anterior';
             return dashboardVariation(actual,prev,cmp.flowLabel,false,label);
         }
         function calcularMetricasCampana(id,r){
-            const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=ventasMarketing(r).filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=gastosMarketing(r).filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
+            const adIds=new Set(anunciosMarketing(id).map(a=>a.id)),vs=ventasMarketing(r).filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=gastosMarketing(r).filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
             const ingresos=sumBy(vs,ventaIngreso),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion-sumBy(vs,v=>window.EnvioInterno?.pagado(v)||0),pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
         function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
         function handleInyeccionMarketing(e){ const respaldoOperacion=JSON.stringify(state);
+            if(window.OkenMeta?.automatico()){e.preventDefault();return showToast('Marketing se sincroniza exclusivamente desde Meta.','error');}
             e.preventDefault();const campanaId=$id('anuncio-campana-id').value,sel=$id('iny-anuncio').value,anuncioId=sel==='DIRECTO'?null:sel,c=state.campanas.find(c=>c.id===campanaId),a=state.anuncios.find(a=>a.id===anuncioId&&a.campanaId===campanaId),fecha=$id('iny-fecha').value,concepto=businessTemplate!=='liquor'?[c?.nombre,a?.nombre].filter(Boolean).join(' · '):$id('iny-concepto').value.trim(),moneda=$id('iny-moneda').value,monto=Number($id('iny-usd').value),tasa=moneda==='USD'?(Number($id('iny-tasa').value)||(businessTemplate!=='liquor'&&!$id('iny-tasa').value&&window.Tasa?.actual()?.valor)||0):1;
             if(!c||!sel||(anuncioId&&!a)||!fecha||fecha>hoyISO()||!concepto||!Number.isFinite(monto)||monto<=0||!Number.isFinite(tasa)||tasa<=0)return showToast('Completa campaña, concepto, fecha, monto y tasa válidos.','error');
             const proveedorId=$id('iny-proveedor').value,proveedor=proveedorId?state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false):null;if(proveedorId&&!proveedor)return showToast('Selecciona un proveedor activo.','error');
@@ -5845,11 +5853,11 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         // Wrapper de la versión original del gestor (se conserva su tabla y acciones).
         const renderSubsBase=renderAnunciosCampana;
         renderAnunciosCampana=function(id){
-            renderSubsBase(id);renderSelectProveedores();const ads=state.anuncios.filter(a=>a.campanaId===id);
+            renderSubsBase(id);renderSelectProveedores();const ads=anunciosMarketing(id);
             $id('iny-anuncio').innerHTML='<option value="DIRECTO">Campaña principal (gasto directo)</option>'+ads.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
             const met=calcularMetricasCampana(id);$id('sum-anuncios-inv').innerText=rd(met.inversion);$id('sum-anuncios-ventas').innerText=rd(met.ingresos);
             $id('iny-fecha').value||=hoyISO();syncMonedaGasto();
-            const adIds=new Set(ads.map(a=>a.id)),es=[...gastosMarketing(),...state.egresosAnulados].filter(e=>e.campanaId===id||adIds.has(e.anuncioId)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+            const adIds=new Set(ads.map(a=>a.id)),es=[...gastosMarketing(),...(window.OkenMeta?.automatico()?[]:state.egresosAnulados)].filter(e=>e.campanaId===id||adIds.has(e.anuncioId)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
             $id('campana-gastos-historial').innerHTML=`<table class="w-full text-left refine-table min-w-[600px]"><thead><tr><th>Fecha / referencia</th><th>Subcampaña</th><th>Concepto</th><th class="text-right">Monto original</th><th class="text-right">DOP</th></tr></thead><tbody>${es.slice(0,window.OkenMeta?.historialLimite(id)||es.length).map(e=>`<tr><td>${esc(String(e.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(ads.find(a=>a.id===e.anuncioId)?.nombre||(e.anuncioId?'Subcampaña histórica':'Campaña principal'))}</td><td>${esc(e.concepto)}${e.anulado?'<p class="text-xs font-bold text-rose-600">Anulado · no suma al acumulado</p>':''}</td><td class="money">${e.monto_usd?'US$ '+formatMoney(e.monto_usd):rd(e.monto)}</td><td class="money text-rose-600">${rd(e.monto)}</td></tr>`).join('')||'<tr><td colspan="5" class="text-center">Sin gastos registrados.</td></tr>'}</tbody></table>${window.OkenMeta&&es.length>OkenMeta.historialLimite(id)?`<button type="button" class="secondary-action mt-2" onclick="OkenMeta.masHistorial('${esc(id)}')">Mostrar más · ${Math.min(OkenMeta.historialLimite(id),es.length)} de ${es.length}</button>`:''}`;
         };
         // Proteger relaciones históricas de campañas y subcampañas.
@@ -6227,7 +6235,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   window.renderCampanas=function(){
     const grid=$('campanas-grid');if(!grid)return;
     const desktop=matchMedia('(min-width:1px)').matches;
-    const all=state.campanas||[];
+    const all=campanasMarketing();
     const rows=all.map(c=>({c,m:calcularMetricasCampana(c.id)}));
     // KPIs globales: activas, pausadas y (negocio principal) finalizadas.
     const g=rows.filter(r=>sumaEnMarketing(r.c)).reduce((a,r)=>({inv:a.inv+r.m.inversion,ing:a.ing+r.m.ingresos,cp:a.cp+r.m.costosProd,ped:a.ped+r.m.pedidos,net:a.net+r.m.gananciaNeta}),{inv:0,ing:0,cp:0,ped:0,net:0});
@@ -6260,19 +6268,19 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     if(orden==='nombre')list.sort((a,b)=>String(a.c.nombre).localeCompare(String(b.c.nombre),'es'));
     else if(key)list.sort((a,b)=>key(a)-key(b));
     else list=list.slice().reverse();
-    if(!all.length){grid.innerHTML='<div class="mk-empty"><b>Aún no hay campañas</b>Crea tu primera campaña para medir inversión, ventas y retorno.</div>';if(window.lucide)lucide.createIcons();return;}
+    if(!all.length){grid.innerHTML=window.OkenMeta?.automatico()?'<div class="mk-empty"><b>Sin campañas sincronizadas</b>Conecta Meta en Ajustes para cargar el histórico.</div>':'<div class="mk-empty"><b>Aún no hay campañas</b>Crea tu primera campaña para medir inversión, ventas y retorno.</div>';if(window.lucide)lucide.createIcons();return;}
     if(!list.length){grid.innerHTML=`<div class="mk-empty"><b>Sin campañas ${esc(filtro.toLowerCase())}s</b>Cambia el filtro para ver otras.</div>`;if(window.lucide)lucide.createIcons();return;}
     const maxInv=Math.max(...rows.map(r=>r.m.inversion),1);
     if(desktop){
       grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Listado de campañas"><thead><tr><th>Campaña</th><th>Estado</th><th class="money">Invertido</th><th class="money">Ingresos</th><th class="money">Ganancia neta</th><th class="money">ROI</th><th class="money">Costo/pedido</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,m})=>{
-        const nSub=(state.anuncios||[]).filter(a=>a.campanaId===c.id).length;
+        const nSub=anunciosMarketing(c.id).length;
         const share=(m.inversion/maxInv*100).toFixed(0);
         return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampaña${nSub===1?'':'s'} · ${m.pedidos} pedido${m.pedidos===1?'':'s'}</p>${window.MktMensajes?.linea(c)||''}</div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span>${window.CierreCampana?.etiqueta(c)||''}</td><td class="money">${rd(m.inversion)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button><button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
       }).join('')}</tbody></table>`;
       if(window.lucide)lucide.createIcons();return;
     }
     grid.innerHTML=list.map(({c,m})=>{
-      const v=veredicto(m),nSub=(state.anuncios||[]).filter(a=>a.campanaId===c.id).length;
+      const v=veredicto(m),nSub=anunciosMarketing(c.id).length;
       return`<article class="mk-card bg-white p-8 ${desktop?'desk-campaign':''}">
         <button type="button" class="mk-del" aria-label="Eliminar campaña ${esc(c.nombre)}" onclick="eliminarRegistro('CAMPANA','${c.id}','Campanas')"><i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i></button>
         <div class="mk-card-top"><div style="min-width:0;padding-right:2.2rem"><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span><h3>${esc(c.nombre)}</h3><p class="mk-meta">${nSub} subcampaña${nSub===1?'':'s'} · ${m.pedidos} pedido${m.pedidos===1?'':'s'}</p></div></div>
@@ -6730,7 +6738,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="js/jerarquia-negocio.js?v=1-f"></script>
     <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
 <link rel="stylesheet" href="css/refinamiento-gestion.css?v=3-pc">
-<script src="js/refinamiento-gestion.js?v=4-pagado"></script>
+<script src="js/refinamiento-gestion.js?v=5-solo-meta"></script>
 <link rel="stylesheet" href="css/resumen-ejecutivo.css?v=5-cobro">
 <script src="js/obligaciones-mes.js?v=3"></script>
 <script src="js/resumen-ejecutivo.js?v=20261227-check-unico"></script>
@@ -6770,7 +6778,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/refinado-global-escritorio.css?v=11-paleta">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=8-negro">
 <script src="inteligencia/calculo.js?v=2"></script>
-<script src="inteligencia/contexto.js?v=5-meta"></script>
+<script src="inteligencia/contexto.js?v=6-solo-meta"></script>
 <script src="inteligencia/reglas.js?v=6-meta"></script>
 <script src="inteligencia/motor.js?v=3"></script>
 <script src="inteligencia/ui.js?v=5"></script>
@@ -6906,6 +6914,6 @@ html:not(.movil) #modal-agenda .p-8{max-height:calc(100dvh - 115px);overflow-y:a
 html.movil .meta-controls>[data-meta-status]{flex-basis:100%}
 html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
-<script src="js/meta-marketing.js?v=1"></script>
+<script src="js/meta-marketing.js?v=2-solo-meta"></script>
 </body>
 </html>
