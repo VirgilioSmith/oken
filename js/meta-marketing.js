@@ -3,26 +3,24 @@
 window.OkenMeta=(()=>{
   'use strict';
   let cfg=null,snapshot=null,stamp='',busy=null,err='',mktPeriod='ALL',poll=null,histId='',histPeriod='',histLimit=60;
-  const eligible=()=>businessTemplate!=='liquor'&&!modoDemo&&!!window.NubeSesion&&!!window.Nube;
+  const automatico=()=>businessTemplate!=='liquor'&&!modoDemo;
+  const eligible=()=>automatico()&&!!window.NubeSesion&&!!window.Nube;
   const db=()=>Nube.cliente();
   const norm=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
   const money=n=>Math.round((Number(n)||0)*100)/100;
   const ids=(list,key)=>new Map(list.filter(x=>x[key]).map(x=>[String(x[key]),x]));
   const metaState=(s,old)=>s==='ACTIVE'?'Activa':['ARCHIVED','DELETED'].includes(s)?'Finalizada':s?'Pausada':old||'Finalizada';
   const metaLinked=x=>!!x?.metaId&&(!cfg||String(x.metaAccount)===String(cfg.account_id));
+  const campanas=()=>!automatico()?(state.campanas||[]):(!snapshot||!cfg?[]:(state.campanas||[]).filter(c=>metaLinked(c)&&snapshot.campaigns.some(x=>String(x.meta_id)===String(c.metaId))));
+  const anuncios=(id)=>!automatico()?(state.anuncios||[]).filter(a=>id==null||a.campanaId===id):(!snapshot||!cfg?[]:(state.anuncios||[]).filter(a=>(id==null||a.campanaId===id)&&metaLinked(a)&&snapshot.ads.some(x=>String(x.meta_id)===String(a.metaId))&&campanas().some(c=>c.id===a.campanaId)));
   const same=(x,r)=>String(x.metaId)===String(r.meta_id)&&String(x.metaAccount)===String(cfg?.account_id);
   const rango=()=>mktPeriod==='ALL'?null:{from:mktPeriod+'-01',to:[finMesBalance(mktPeriod),hoyISO()].sort()[0]};
   const inRange=(x,r)=>!r||(String(x.fecha||'').slice(0,10)>=r.from&&String(x.fecha||'').slice(0,10)<=r.to);
   function datos(r=null){
-    const manual=state.egresos||[];
-    if(!snapshot||!cfg||businessTemplate==='liquor')return manual.filter(x=>inRange(x,r));
-    const camps=ids(state.campanas.filter(metaLinked),'metaId'),ads=ids(state.anuncios.filter(metaLinked),'metaId'),localAds=ids(state.anuncios,'id'),localCamps=ids(state.campanas,'id'),covered=snapshot.covered;
-    // La pauta de Meta reemplaza solo el costo publicitario del mismo ámbito y día cubierto.
-    // Los pagos manuales siguen intactos en Egresos y Caja (no se inventan cargos financieros).
-    const old=manual.filter(e=>{
-      const c=localCamps.get(e.campanaId)||localCamps.get(localAds.get(e.anuncioId)?.campanaId);
-      return !(metaLinked(c)&&camps.has(String(c.metaId))&&covered.has(String(e.fecha||'').slice(0,10)));
-    });
+    if(!automatico())return (state.egresos||[]).filter(x=>inRange(x,r));
+    if(!snapshot||!cfg)return [];
+    const camps=ids(campanas(),'metaId'),ads=ids(anuncios(),'metaId'),covered=snapshot.covered;
+    // Marketing solo consulta Meta; los movimientos de caja permanecen intactos.
     const meta=[];
     for(const x of snapshot.daily){
       const c=camps.get(String(x.campaign_id)),a=ads.get(String(x.ad_id));if(!c||!a||!covered.has(x.day))continue;
@@ -30,10 +28,10 @@ window.OkenMeta=(()=>{
       if(!Number.isFinite(spend)||!Number.isFinite(rate)||!Number.isSafeInteger(messages)||!inRange({fecha:x.day},r))continue;
       meta.push({id:'META-EGR-'+x.ad_id+'-'+x.day,metaSincronizado:true,fecha:x.day,concepto:'Meta · '+a.nombre,categoria_gasto:'Marketing',campanaId:c.id,anuncioId:a.id,moneda:x.currency,monto_original:spend,monto:money(spend*rate),...(x.currency==='USD'?{monto_usd:spend,tasa_usd:rate}:{}),mensajes:messages});
     }
-    return [...old.filter(x=>inRange(x,r)),...meta];
+    return meta;
   }
   const gastos=(r=rango())=>datos(r);
-  function ventas(r=rango()){return ventasContables().filter(v=>inRange(v,r))}
+  function ventas(r=rango()){const vs=ventasContables().filter(v=>inRange(v,r));if(!automatico())return vs;if(!snapshot||!cfg)return [];const cs=new Set(campanas().map(c=>c.id)),as=new Set(anuncios().map(a=>a.id));return vs.filter(v=>snapshot.covered.has(String(v.fecha||'').slice(0,10))&&(cs.has(v.campanaId)||as.has(v.anuncioId)))}
   function refs(id,kind){
     const arrays=[state.ventas,state.ventasAnuladas,state.egresos,state.egresosAnulados].filter(Array.isArray);
     return arrays.some(arr=>arr.some(x=>kind==='campana'?x.campanaId===id:x.anuncioId===id));
@@ -50,7 +48,7 @@ window.OkenMeta=(()=>{
         if(candidates.length===1&&remCount.get(norm(remote.name))===1)c=candidates[0];
       }
       if(!c){c={id:'META-C-'+remote.meta_id,nombre:remote.name,objetivo:'',presupuesto:0,horas:0,notas:'',clasificacionComercial:Comercial.object([]),metaOnly:true,tipo:'mensajes'};camps.push(c)}
-      Object.assign(c,{metaId:String(remote.meta_id),metaAccount:String(cfg.account_id),metaObjective:remote.objective||c.metaObjective||'',nombre:remote.name===remote.meta_id&&c.nombre?c.nombre:remote.name,estado:metaState(remote.status,c.estado)});
+      Object.assign(c,{metaId:String(remote.meta_id),metaAccount:String(cfg.account_id),metaObjective:remote.objective||c.metaObjective||'',metaLegacyManual:false,nombre:remote.name===remote.meta_id&&c.nombre?c.nombre:remote.name,estado:metaState(remote.status,c.estado)});
       if(!c.tipo||msgC.has(String(remote.meta_id)))c.tipo='mensajes';
     }
     const cMap=ids(camps.filter(metaLinked),'metaId'),counts=new Map();
@@ -60,7 +58,7 @@ window.OkenMeta=(()=>{
       let a=ads.find(x=>same(x,remote));
       if(!a){const candidates=ads.filter(x=>!x.metaId&&x.campanaId===c.id&&norm(x.nombre)===norm(remote.name));if(candidates.length===1&&counts.get(remote.campaign_id+'|'+norm(remote.name))===1)a=candidates[0]}
       if(!a){a={id:'META-A-'+remote.meta_id,campanaId:c.id,nombre:remote.name,metaOnly:true};ads.push(a)}
-      Object.assign(a,{campanaId:c.id,metaId:String(remote.meta_id),metaAccount:String(cfg.account_id),nombre:remote.name===remote.meta_id&&a.nombre?a.nombre:remote.name,estado:metaState(remote.status,a.estado)});
+      Object.assign(a,{campanaId:c.id,metaId:String(remote.meta_id),metaAccount:String(cfg.account_id),metaLegacyManual:false,nombre:remote.name===remote.meta_id&&a.nombre?a.nombre:remote.name,estado:metaState(remote.status,a.estado)});
     }
     if(JSON.stringify(beforeC)===JSON.stringify(camps)&&JSON.stringify(beforeA)===JSON.stringify(ads))return true;
     state.campanas=camps;state.anuncios=ads;
@@ -81,7 +79,7 @@ window.OkenMeta=(()=>{
   const working=()=>!!cfg?.lease_until&&new Date(cfg.lease_until)>new Date();
   function status(){
     if(!eligible())return 'Disponible en tu negocio personal con sesión iniciada.';
-    if(err)return err+(snapshot?' · Se conserva la última lectura.':' · Mostrando los registros locales.');
+    if(err)return err+(snapshot?' · Se conserva la última lectura.':' · Sin datos sincronizados disponibles.');
     if(!cfg)return 'Meta sin conectar';
     if(working())return 'Sincronizando…';
     if(cfg.last_error)return cfg.last_error;
@@ -110,7 +108,7 @@ window.OkenMeta=(()=>{
     busy=(async()=>{
       try{
         const c=await getConfig();cfg=c;err='';paintStatus();
-        if(!c){snapshot=null;stamp='';return}
+        if(!c){snapshot=null;stamp='';redraw();return}
         if(working()){timer(7000);return}
         if(force||!snapshot||stamp!==c.updated_at){
           const [campaigns,ads,daily,days]=await Promise.all([
@@ -146,7 +144,7 @@ window.OkenMeta=(()=>{
       <p class="meta-note">Solo lectura · sincronización cada hora. Se puede elegir una fecha de hasta 36 meses atrás. Los costos y mensajes se consultan en Meta; los pagos y ventas se conservan en Oken. El histórico previo no se elimina.</p>
       <p id="meta-form-error" class="meta-error" role="alert" hidden></p>
       <div class="meta-actions"><button type="submit" class="rs-primary">${c?'Guardar y sincronizar':'Conectar y sincronizar'}</button>${c?.enabled?'<button type="button" class="secondary-action" id="meta-pause">Pausar</button>':''}</div></form>
-      ${c?'<button class="secondary-action" type="button" data-meta-sync onclick="OkenMeta.sync()">Actualizar ahora</button><button class="secondary-action" type="button" data-meta-link onclick="OkenMeta.vinculos()">Vincular históricos</button>':''}
+      ${c?'<button class="secondary-action" type="button" data-meta-sync onclick="OkenMeta.sync()">Actualizar ahora</button>':''}
       <p class="meta-note">Usa un token de usuario del sistema con acceso a esa cuenta publicitaria y permiso ads_read, sin ads_management. No se guarda en el navegador.</p>
       </div>`,'max-w-md');
     const form=$id('meta-config-form');if(!form)return;
@@ -157,9 +155,9 @@ window.OkenMeta=(()=>{
     paintStatus();
   }
   async function sync(){if(!cfg?.enabled||working())return;try{await action('sync');showToast('Sincronización solicitada.');timer(3500);await refresh()}catch(e){showToast(e.message,'error')}}
-  function months(){return [...new Set([...datos(null).map(e=>String(e.fecha||'').slice(0,7)),...ventasContables().map(e=>String(e.fecha||'').slice(0,7))].filter(s=>/^\d{4}-\d{2}$/.test(s)))].sort().reverse()}
+  function months(){return [...new Set([...datos(null).map(e=>String(e.fecha||'').slice(0,7)),...ventas(null).map(e=>String(e.fecha||'').slice(0,7)),...(automatico()&&snapshot?Array.from(snapshot.covered,d=>d.slice(0,7)):[])].filter(s=>/^\d{4}-\d{2}$/.test(s)))].sort().reverse()}
   function controls(){return `<div class="meta-controls"><span data-meta-status role="status">${esc(status())}</span><label class="meta-period">Período<select class="input-premium" onchange="OkenMeta.periodo(this.value)"><option value="ALL">Histórico</option>${months().map(m=>`<option value="${m}" ${m===mktPeriod?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select></label><button type="button" class="secondary-action" data-meta-sync onclick="OkenMeta.sync()" ${!cfg?.enabled?'hidden':''}><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Meta</button></div>`}
-  function pintarControles(){const slot=$id('meta-marketing-controls');if(!slot)return;slot.hidden=!eligible();if(!eligible())return;slot.innerHTML=controls();paintStatus()}
+  function pintarControles(){const slot=$id('meta-marketing-controls');if(!slot)return;slot.hidden=!automatico();if(!automatico())return;slot.innerHTML=controls();paintStatus()}
   function periodo(p){if(p!=='ALL'&&!months().includes(p))return;mktPeriod=p;histLimit=60;redraw()}
   function historialLimite(id){if(histId!==id||histPeriod!==mktPeriod){histId=id;histPeriod=mktPeriod;histLimit=60}return histLimit}
   function masHistorial(id){historialLimite(id);histLimit+=60;renderAnunciosCampana(id)}
@@ -169,12 +167,14 @@ window.OkenMeta=(()=>{
     if(metaLinked(c))$id('campana-cierre')?.classList.add('hidden');
   }
   function protectList(){
-    for(const b of $id('campanas-grid')?.querySelectorAll('button[data-id]')||[]){const c=state.campanas.find(x=>x.id===b.dataset.id);if(!metaLinked(c))continue;if(b.textContent.trim()==='Eliminar')b.hidden=true;const prev=b.previousElementSibling;if(b.textContent.trim()==='Editar'&&prev?.dataset.ciclo)prev.hidden=true}
+    const create=$id('mkt-crear-campana');if(create){create.hidden=automatico();create.style.display=automatico()?'none':''}
+    if(!automatico())return;
+    for(const b of $id('campanas-grid')?.querySelectorAll('button')||[]){if(/eliminarRegistro|abrirModalFormCampana/.test(b.getAttribute('onclick')||'')||b.dataset.ciclo){b.hidden=true;b.style.display='none'}}
   }
   function protectAds(id){
-    const c=state.campanas.find(x=>x.id===id),bar=$id('modal-anuncios')?.querySelector('.mkt-acciones');if(bar){const first=bar.querySelector('button');if(first)first.hidden=metaLinked(c);const b=bar.querySelector('button:last-child');if(b)b.textContent=metaLinked(c)?'Registrar pago':'Registrar gasto'}
-    const ads=state.anuncios.filter(x=>x.campanaId===id).slice().reverse();
-    for(const [i,tr] of [...($id('anuncios-body')?.rows||[])].entries())if(metaLinked(ads[i])){tr.querySelectorAll('button').forEach(b=>{if(b.classList.contains('mkt-editar-sub')||/eliminarRegistro/.test(b.getAttribute('onclick')||''))b.hidden=true;else if(b.classList.contains('mkt-gasto-sub'))b.textContent='Pago'})}
+    if(!automatico())return;
+    const modal=$id('modal-anuncios');
+    for(const x of modal?.querySelectorAll('.mkt-acciones,.rf-sub-form,.mkt-ventana,form[onsubmit="handleCrearAnuncio(event)"],form[onsubmit="handleInyeccionMarketing(event)"],.mkt-gasto-sub,.mkt-editar-sub,button[onclick*="eliminarRegistro"]')||[]){x.hidden=true;x.style.display='none'}
   }
   function vinculos(){
     if(!snapshot||!cfg)return;
@@ -201,10 +201,10 @@ window.OkenMeta=(()=>{
   }
   function pintarMovil(){
     const root=$id('meta-mobile-content');if(!root)return;
-    const selected=state.campanas.filter(sumaEnMarketing),rows=selected.map(c=>({c,m:calcularMetricasCampana(c.id)})).sort((a,b)=>b.m.inversion-a.m.inversion);
+    const selected=campanas().filter(sumaEnMarketing),rows=selected.map(c=>({c,m:calcularMetricasCampana(c.id)})).sort((a,b)=>b.m.inversion-a.m.inversion);
     const t=rows.reduce((a,{m})=>({inv:a.inv+m.inversion,ing:a.ing+m.ingresos,net:a.net+m.gananciaNeta,ped:a.ped+m.pedidos}),{inv:0,ing:0,net:0,ped:0});
     const k=(label,value)=>`<div><small>${label}</small><strong>${value}</strong></div>`;
-    root.innerHTML=controls()+`<div class="meta-mobile-kpis">${k('Total invertido',rd(t.inv))}${k('Ingresos brutos',rd(t.ing))}${k('Ganancias netas',rd(t.net))}${k('ROI',t.inv?(t.net/t.inv*100).toFixed(1)+'%':'—')}${k('Costo por pedido',t.ped?rd(t.inv/t.ped):'—')}</div><div class="meta-mobile-list">${rows.map(({c,m})=>`<details><summary><div><strong>${esc(c.nombre)}</strong><small>${esc(c.estado)} · ${rd(m.inversion)}</small></div><strong>${m.inversion?m.roi.toFixed(1)+'%':'—'}</strong></summary><div class="meta-mobile-kpis">${k('Ingresos',rd(m.ingresos))}${k('Ganancia neta',rd(m.gananciaNeta))}${k('Costo por pedido',m.pedidos?rd(m.inversion/m.pedidos):'—')}</div>${state.anuncios.filter(a=>a.campanaId===c.id).map(a=>{const x=calcularMetricasAnuncio(a.id),msg=MktMensajes?.cuenta(gastos().filter(e=>e.anuncioId===a.id));return `<div class="meta-mobile-ad"><strong>${esc(a.nombre)}</strong><small>${rd(x.inversion)} · ${msg?.mensajes??0} mensajes</small><div><span>Ingresos ${rd(x.ingresos)}</span><span>ROI ${x.inversion?x.roi.toFixed(1)+'%':'—'}</span></div></div>`}).join('')||'<p class="meta-note">Sin anuncios.</p>'}</details>`).join('')||'<p class="meta-note">Sin campañas registradas.</p>'}</div>`;
+    root.innerHTML=controls()+`<div class="meta-mobile-kpis">${k('Total invertido',rd(t.inv))}${k('Ingresos brutos',rd(t.ing))}${k('Ganancias netas',rd(t.net))}${k('ROI',t.inv?(t.net/t.inv*100).toFixed(1)+'%':'—')}${k('Costo por pedido',t.ped?rd(t.inv/t.ped):'—')}</div><div class="meta-mobile-list">${rows.map(({c,m})=>`<details><summary><div><strong>${esc(c.nombre)}</strong><small>${esc(c.estado)} · ${rd(m.inversion)}</small></div><strong>${m.inversion?m.roi.toFixed(1)+'%':'—'}</strong></summary><div class="meta-mobile-kpis">${k('Ingresos',rd(m.ingresos))}${k('Ganancia neta',rd(m.gananciaNeta))}${k('Costo por pedido',m.pedidos?rd(m.inversion/m.pedidos):'—')}</div>${anuncios(c.id).map(a=>{const x=calcularMetricasAnuncio(a.id),msg=MktMensajes?.cuenta(gastos().filter(e=>e.anuncioId===a.id));return `<div class="meta-mobile-ad"><strong>${esc(a.nombre)}</strong><small>${rd(x.inversion)} · ${msg?.mensajes??0} mensajes</small><div><span>Ingresos ${rd(x.ingresos)}</span><span>ROI ${x.inversion?x.roi.toFixed(1)+'%':'—'}</span></div></div>`}).join('')||'<p class="meta-note">Sin anuncios.</p>'}</details>`).join('')||'<p class="meta-note">Sin campañas sincronizadas. Conecta Meta en Ajustes para cargar el histórico.</p>'}</div>`;
     paintStatus();window.lucide?.createIcons();
   }
   function movil(){abrirModal('Marketing y ROI','<div id="meta-mobile-content"></div>','max-w-md');pintarMovil();refresh()}
@@ -216,10 +216,10 @@ window.OkenMeta=(()=>{
   addEventListener('load',()=>{
     const r=renderCampanas;renderCampanas=function(){const x=r.apply(this,arguments);pintarControles();protectList();return x};
     const a=renderAnunciosCampana;renderAnunciosCampana=function(id){const x=a.apply(this,arguments);protectAds(id);return x};
-    const c=abrirModalFormCampana;abrirModalFormCampana=function(id){const x=c.apply(this,arguments);editCamp(id);return x};
+    const c=abrirModalFormCampana;abrirModalFormCampana=function(id){if(automatico())return showToast('Las campañas se gestionan en Meta.','error');const x=c.apply(this,arguments);editCamp(id);return x};
     const del=eliminarRegistro;eliminarRegistro=function(tipo,id){if((tipo==='CAMPANA'&&metaLinked(state.campanas.find(c=>c.id===id)))||(tipo==='ANUNCIO'&&metaLinked(state.anuncios.find(a=>a.id===id))))return showToast('El registro está sincronizado desde Meta. Su histórico se conserva.','error');return del.apply(this,arguments)};
     pintarControles();timer(7000);
   });
   addEventListener('nube-lista',()=>refresh());addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  return Object.freeze({gastos,datos,ventas,rango,periodo,ajustes,sync,vinculos,movil,refresh,metaLinked,status,historialLimite,masHistorial});
+  return Object.freeze({automatico,campanas,anuncios,gastos,datos,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial});
 })();
