@@ -7,7 +7,7 @@ window.MktMensajes=(()=>{
   const porMensajes=c=>principal()&&c?.tipo==='mensajes';
   const rotulo='block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1';
   function gastos(id){
-    const ads=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id));
+    const ads=new Set(anunciosMarketing(id).map(a=>a.id));
     return gastosMarketing().filter(e=>e.campanaId===id||ads.has(e.anuncioId));
   }
   /* Solo entran los gastos que tienen mensajes anotados: así uno sin contar no encarece el promedio. */
@@ -20,7 +20,7 @@ window.MktMensajes=(()=>{
   const conversion=(pedidos,mensajes)=>mensajes>0?pctTxt(100*pedidos/mensajes):'—';
   /* La subcampaña con el mensaje más barato, solo si hay con qué compararla. */
   function masBarata(c){
-    const xs=state.anuncios.filter(a=>a.campanaId===c.id).map(a=>({id:a.id,v:cuenta(gastos(c.id).filter(e=>e.anuncioId===a.id)).porMensaje})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
+    const xs=anunciosMarketing(c.id).map(a=>({id:a.id,v:cuenta(gastos(c.id).filter(e=>e.anuncioId===a.id)).porMensaje})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
     return xs.length>1&&xs[0].v<xs[1].v?xs[0].id:null;
   }
 
@@ -93,14 +93,14 @@ window.MktMensajes=(()=>{
     $id('anuncio-nombre').value=a?.nombre||'';$id('anuncio-estado').value=a?.estado||'Activa';
     v.querySelector('button[type=submit]').textContent=a?'Guardar cambios':'Crear subcampaña';
   }
-  function guardarSubcampana(){
+  function guardarSubcampana(){if(window.OkenMeta?.automatico())return;
     const a=state.anuncios.find(x=>x.id===editando),nombre=$id('anuncio-nombre').value.trim();
     if(!a||!nombre)return showToast('Escribe el nombre de la subcampaña.','error');
     const antes={nombre:a.nombre,estado:a.estado};a.nombre=nombre;a.estado=$id('anuncio-estado').value;
     if(!persistir()){Object.assign(a,antes);return;}
     cerrar();renderAnunciosCampana(a.campanaId);renderCampanas();renderCampanasSelects();showToast('Subcampaña actualizada.');
   }
-  function abrir(id,sub){
+  function abrir(id,sub){if(window.OkenMeta?.automatico())return;
     const v=$id(id);if(!v)return;
     if(id==='mkt-nueva')modoSubcampana(state.anuncios.find(a=>a.id===sub));
     if(id==='mkt-gasto'){
@@ -160,7 +160,7 @@ window.MktMensajes=(()=>{
     const n=Number($id('mke-monto').value)||0,usd=e.moneda==='USD'&&e.monto_usd>0;
     $id('mke-total').textContent=usd&&n>0?'= '+rd(n*tasaEscrita()):'';
   }
-  function editarGasto(id){
+  function editarGasto(id){if(window.OkenMeta?.automatico())return;
     const e=state.egresos.find(x=>x.id===id);if(!e)return;corrigiendo=e;
     const usd=e.monto_usd>0,v=$id('mkt-editar'),camp=actual();
     $id('mke-que').textContent=e.fecha.slice(0,10).split('-').reverse().join('/')+' · '+e.concepto;
@@ -198,7 +198,7 @@ window.MktMensajes=(()=>{
     if(!persistir()){Object.assign(e,antes);return;}
     cerrar();updateMonthFilterOptions();renderAll();renderAnunciosCampana($id('anuncio-campana-id').value);showToast('Gasto actualizado: '+rd(dop));
   }
-  function borrarGasto(id){
+  function borrarGasto(id){if(window.OkenMeta?.automatico())return;
     const antes=state.egresos.length;eliminarEgreso(id);
     if(state.egresos.length<antes){const camp=$id('anuncio-campana-id').value;renderCampanas();renderAnunciosCampana(camp);}
   }
@@ -232,7 +232,7 @@ window.MktMensajes=(()=>{
     const tabla=$id('anuncios-body').closest('table'),cab=tabla.querySelector('thead tr');
     cab.querySelectorAll('[data-msj]').forEach(x=>x.remove());
     if(msj)for(const t of ['Mensajes','Costo/mensaje']){const th=document.createElement('th');th.className='money';th.dataset.msj='1';th.textContent=t;cab.insertBefore(th,cab.lastElementChild);}
-    const subs=state.anuncios.filter(a=>a.campanaId===id).slice().reverse(),barata=msj?masBarata(c):null;
+    const subs=anunciosMarketing(id).slice().reverse(),barata=msj?masBarata(c):null;
     [...$id('anuncios-body').rows].forEach((tr,i)=>{
       if(tr.cells.length===1){tr.cells[0].colSpan=cab.cells.length;return;}
       const a=subs[i];if(!a)return;
@@ -264,7 +264,7 @@ window.MktMensajes=(()=>{
       tr.appendChild(td);
     }
   }
-  function anotar(gasto,valor,id){
+  function anotar(gasto,valor,id){if(window.OkenMeta?.automatico())return;
     const e=state.egresos.find(x=>x.id===gasto),n=Number(valor);if(!e)return;
     if(valor!==''&&(!Number.isInteger(n)||n<0)){showToast('Los mensajes deben ser un número entero.','error');return renderAnunciosCampana(id);}
     const antes=e.mensajes;if(valor==='')delete e.mensajes;else e.mensajes=n;
@@ -288,7 +288,7 @@ window.MktMensajes=(()=>{
     seccion.insertAdjacentHTML('beforebegin',`<section class="rf-panel" id="mkt-reporte-msj"><h4>Mensajes</h4><div class="rf-report-stats">${dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x.porMensaje))+dato('Conversión a pedido',conversion(pedidos,x.mensajes))}</div></section>`);
     const tabla=[...panel.querySelectorAll('table')].pop();if(!tabla)return;
     for(const t of ['Mensajes','Costo/mensaje']){const th=document.createElement('th');th.className='money';th.textContent=t;tabla.tHead.rows[0].appendChild(th);}
-    const subs=state.anuncios.filter(a=>a.campanaId===id);
+    const subs=anunciosMarketing(id);
     [...tabla.tBodies[0].rows].forEach((tr,i)=>{
       if(tr.cells.length===1){tr.cells[0].colSpan=8;return;}
       const y=cuenta(lista.filter(e=>e.anuncioId===subs[i]?.id));
@@ -323,7 +323,7 @@ window.MktMensajes=(()=>{
     const verReporte=abrirModalReporteCampana;
     abrirModalReporteCampana=function(id){const r=verReporte.apply(this,arguments);reporte(id);return r;};
     const crear=handleCrearAnuncio;
-    handleCrearAnuncio=function(e){if(editando){e.preventDefault();return guardarSubcampana();}const n=state.anuncios.length;crear.apply(this,arguments);if(state.anuncios.length>n)cerrar();};
+    handleCrearAnuncio=function(e){if(window.OkenMeta?.automatico()){e.preventDefault();return;}if(editando){e.preventDefault();return guardarSubcampana();}const n=state.anuncios.length;crear.apply(this,arguments);if(state.anuncios.length>n)cerrar();};
     const cerrarGestor=cerrarModalAnuncios;
     cerrarModalAnuncios=function(){cerrar();return cerrarGestor.apply(this,arguments);};
     /* Escape cierra primero la ventanita, no todo el gestor. */
