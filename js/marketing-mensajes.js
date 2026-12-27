@@ -27,7 +27,7 @@ window.MktMensajes=(()=>{
   /* Tu costo por mensaje y conversión reales, para que el simulador no arranque en blanco. */
   function historial(){
     if(!principal())return null;
-    const propias=state.campanas.filter(porMensajes);
+    const propias=campanasMarketing().filter(porMensajes);
     const x=cuenta(propias.flatMap(c=>gastos(c.id)));
     if(!(x.porMensaje>0))return null;
     const pedidos=sumBy(propias,c=>calcularMetricasCampana(c.id).pedidos);
