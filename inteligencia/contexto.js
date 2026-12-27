@@ -88,7 +88,7 @@
       s.obligaciones=tryv(()=>ObligacionesMes.rows(R.today.slice(0,7)),[]);
       s.campanas=tryv(()=>{const range=ctx.vista==='campanas'?window.OkenMeta?.rango()||null:null;
         const gastos=gastosMarketing(range);
-        return state.campanas.filter(c=>ctx.vista!=='campanas'||!ctx.filtro||c.estado===ctx.filtro).map(c=>{const ads=new Set(state.anuncios.filter(a=>a.campanaId===c.id).map(a=>a.id));const msj=window.MktMensajes?.cuenta(gastos.filter(e=>e.campanaId===c.id||ads.has(e.anuncioId)));return {...c,m:calcularMetricasCampana(c.id,range),msj};});
+        return campanasMarketing().filter(c=>ctx.vista!=='campanas'||!ctx.filtro||c.estado===ctx.filtro).map(c=>{const ads=new Set(anunciosMarketing(c.id).map(a=>a.id));const msj=window.MktMensajes?.cuenta(gastos.filter(e=>e.campanaId===c.id||ads.has(e.anuncioId)));return {...c,m:calcularMetricasCampana(c.id,range),msj};});
       },[]);
       s.pasivos=tryv(()=>(state.balance.pasivos||[]).filter(d=>d.fecha<=R.today).map(d=>({id:d.id,nombre:d.nombre,grupo:grupoPasivo(d.tipo),saldo:saldoDeuda(d,R.today),vencido:importeVencePasivo(d,R.today,R.today,false),vence30:importeVencePasivo(d,R.today,shift(R.today,30))})),[]);
       s.activos=tryv(()=>(state.balance.activos||[]).filter(a=>a.fecha<=R.today).map(a=>({id:a.id,nombre:a.nombre,grupo:grupoActivo(a.tipo),costo:C.num(a.costo),valor:valorActivo(a,R.today),dep:depAcumulada(a,R.today),depMes:depAcumulada(a,R.today)-depAcumulada(a,shift(R.today.slice(0,7)+'-01',-1))})),[]);
