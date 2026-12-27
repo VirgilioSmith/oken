@@ -204,11 +204,52 @@ function formGasto(){
     const cuentas=$id('egre-cuenta')?.options.length>1;
     if(cuentas){const hayCuentas=[...$id('egre-cuenta').options].map(o=>o.value).filter(Boolean),ultima=recordada();
         if(!hayCuentas.includes(gasto.cuenta))gasto.cuenta=hayCuentas.includes(ultima)?ultima:hayCuentas.length===1?hayCuentas[0]:'';}
-    return `<form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
+    return `<button type="button" class="mv-hist-link mv-gasto-distribucion" data-gasto-distribucion>${icono('pie-chart')} Distribución del mes ${icono('chevron-right')}</button><form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
     <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
     ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta)}</select></label>`:''}
     ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<select class="mv-campo" id="mv-concepto" required><option value="">Elige el concepto</option>${GastoForm.CONCEPTOS.map(c=>`<option ${c===gasto.concepto?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
     <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
+}
+/* Distribución mensual: mismos egresos pagados y categorías de la vista PC. */
+let gastoMes='',gastoDetalle='',gastoDetalleLimite=12;
+function modeloDistribucionMovil(mes){
+    const datos=datosEgresosPeriodo(mes),total=Number(datos.total)||0;
+    const filas=datos.filas.map(f=>({...f,m:Number(f.m)||0,registros:datos.lista.filter(f.matches).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.creadoEn||'').localeCompare(String(a.creadoEn||'')))}))
+      .sort((a,b)=>b.m-a.m);
+    return {total,filas,n:datos.lista.length};
+}
+function desplazarMesGasto(mes,direccion){
+    const [y,m]=mes.split('-').map(Number),d=new Date(y,m-1+direccion,1);
+    const nuevo=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    return nuevo>hoyISO().slice(0,7)?hoyISO().slice(0,7):nuevo;
+}
+function abrirDistribucionGasto(){
+    if(hoja)return;
+    gastoMes=hoyISO().slice(0,7);gastoDetalle='';gastoDetalleLimite=12;
+    hoja=document.createElement('section');hoja.id='mv-hoja';hoja.setAttribute('role','dialog');hoja.setAttribute('aria-modal','true');hoja.setAttribute('aria-labelledby','mv-egresos-titulo');
+    caja.appendChild(hoja);pintarDistribucionGasto();
+}
+function pintarDistribucionGasto(){
+    if(!hoja)return;
+    const {total,filas,n}=modeloDistribucionMovil(gastoMes),scroll=hoja.scrollTop;
+    const fmtPct=new Intl.NumberFormat('es-DO',{minimumFractionDigits:1,maximumFractionDigits:1});
+    const distribucion=filas.map(f=>{
+        const pct=total>0?100*f.m/total:0,ancho=Math.max(0,Math.min(100,pct)),nombre=f.label.replace(/^Gastos (de )?/i,'').replace(/^./,x=>x.toUpperCase()),abierta=gastoDetalle===f.key;
+        const detalle=abierta?'<div class="mv-eg-detalle">'+f.registros.slice(0,gastoDetalleLimite).map(e=>{
+            const concepto=String(e.concepto||e.proveedorNombre||f.label).trim(),fecha=String(e.fecha||'').slice(0,10).split('-').reverse().join('/');
+            return `<div class="mv-eg-registro"><span><strong>${esc(concepto)}</strong><small>${esc(fecha)}${e.proveedorNombre&&e.proveedorNombre!==concepto?' · '+esc(e.proveedorNombre):''}</small></span><b>${rd(e.monto)}</b></div>`;
+        }).join('')+(f.registros.length>gastoDetalleLimite?`<button type="button" class="mv-more" data-gasto-detalle-mas>Ver más egresos ${icono('chevron-down')}</button>`:'')+'</div>':'';
+        return `<div class="mv-eg-categoria">
+        <button type="button" class="mv-eg-categoria-boton" data-gasto-categoria="${esc(f.key)}" aria-expanded="${abierta}" ${f.registros.length?'':'disabled'}>
+            <span class="mv-eg-categoria-top"><strong>${esc(nombre)}</strong><b>${rd(f.m)}</b></span>
+            <span class="mv-eg-categoria-inferior"><span class="mv-eg-track" aria-hidden="true"><span style="width:${ancho}%;background:${f.color}"></span></span><span class="mv-eg-pct">${fmtPct.format(pct)}%</span>${f.registros.length?icono(abierta?'chevron-up':'chevron-down'):''}</span>
+        </button>${detalle}</div>`;
+    }).join('');
+    hoja.innerHTML=`<div class="mv-hist-head mv-eg-head"><div class="mv-linea"><h3 id="mv-egresos-titulo">Egresos del mes</h3><button type="button" class="mv-x" data-cerrar aria-label="Volver a registrar gasto">${icono('x')}</button></div></div>
+      <div class="mv-eg-mes"><button type="button" data-gasto-mes="-1" aria-label="Mes anterior">${icono('chevron-left')}</button><strong aria-live="polite">${esc(mesLabel(gastoMes))}</strong><button type="button" data-gasto-mes="1" aria-label="Mes siguiente" ${gastoMes>=hoyISO().slice(0,7)?'disabled':''}>${icono('chevron-right')}</button></div>
+      <div class="mv-card mv-eg-total"><small>Egresos pagados</small><strong>${rd(total)}</strong><small>${n} ${n===1?'registro':'registros'}</small></div>
+      ${n?`<div class="mv-card mv-eg-distribucion">${distribucion}</div>`:`<div class="mv-card mv-eg-vacio">${icono('pie-chart')}<strong>Sin egresos registrados</strong><small>No hay pagos registrados en este mes.</small></div>`}`;
+    hoja.scrollTop=scroll;iconos();
 }
 function abrirHistorialMovil(){
     if(historial)return;
@@ -534,6 +575,10 @@ function montar(){
         if('clientesCerrar' in d)return cerrarSelectorClientes();
         if('clienteElegir' in d)return elegirCliente(d.clienteElegir);
         if('clienteMas' in d){clienteLimite+=25;return pintarSelectorClientes();}
+        if('gastoDistribucion' in d)return abrirDistribucionGasto();
+        if(d.gastoMes){gastoMes=desplazarMesGasto(gastoMes,Number(d.gastoMes));gastoDetalle='';gastoDetalleLimite=12;pintarDistribucionGasto();hoja.scrollTop=0;return;}
+        if(d.gastoCategoria){gastoDetalle=gastoDetalle===d.gastoCategoria?'':d.gastoCategoria;gastoDetalleLimite=12;return pintarDistribucionGasto();}
+        if('gastoDetalleMas' in d){gastoDetalleLimite+=12;return pintarDistribucionGasto();}
         if('historial' in d){capturarBorrador();return abrirHistorialMovil();}
         if('histCerrar' in d)return cerrarHistorialMovil();
         if('histLimpiar' in d){histBusca='';histMes='';histLimite=25;$('#mv-hist-busca').value='';$('#mv-hist-mes').value='';return pintarHistorialMovil();}
