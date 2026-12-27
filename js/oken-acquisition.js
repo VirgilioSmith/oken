@@ -1,10 +1,10 @@
 /* Oken acquisition: only explicit Meta referrals and unambiguous contact identity. */
 window.OkenAcq=(()=>{
  'use strict';
- const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',ad:'Anuncios',channel:'Canal de contacto',platform:'Plataforma publicitaria',placement:'Ubicación publicitaria',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
+ const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',ad:'Anuncios',channel:'Ventas por WhatsApp',platform:'Plataforma publicitaria',placement:'Ubicación publicitaria',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
  const agg=new Set(['platform','placement','demographic','age','gender','country','region','device']);
  const dimensionKey=v=>v==='platform'?'placement':['age','gender'].includes(v)?'demographic':v;
- let scope='',events=[],links=new Map(),byPhone=new Map(),loaded=false,busy=null,last=0,data=[],coverage=[],statuses=[],error='',view='overview',campaign='',ad='',range=null,period='',cfg=null,cfgChecked=false,connection=null,connectionChecked=false,loading=false,version=0,datasets=new Map(),datasetErrors=new Map();
+ let scope='',events=[],links=new Map(),byPhone=new Map(),loaded=false,busy=null,last=0,data=[],coverage=[],statuses=[],error='',view='overview',campaign='',ad='',range=null,period='',cfg=null,cfgChecked=false,connection=null,connectionChecked=false,loading=false,version=0,datasets=new Map(),datasetErrors=new Map(),waFilter='relevant';
  const n=x=>Number(x)||0, sum=(xs,f)=>xs.reduce((a,x)=>a+n(f(x)),0), escx=x=>esc(String(x??'')), money=x=>rd(x), date=x=>String(x||'').slice(0,10);
  const eligible=()=>!!window.OkenMeta?.automatico()&&!!window.NubeSesion&&!!window.Nube;
  function phone(x){const raw=String(x||'').trim();if(!raw||! /^[+0-9() .\-]+$/.test(raw))return '';let digits=raw.replace(/\D/g,'');if(/^(809|829|849)\d{7}$/.test(digits))digits='1'+digits;return /^\d{11,15}$/.test(digits)?digits:''}
@@ -195,12 +195,12 @@ window.OkenAcq=(()=>{
  function executiveKpis(f){
    const cov=coverageInfo(),count=f.verified.length+f.registered.length,c=cohort(),covered=OkenMeta.liquidacionContexto?.()?.covered,allAttributedCovered=[...f.verified,...f.registered].every(x=>covered?.has(date(x.v.fecha)));
    const cpa=cov.known&&count>0&&allAttributedCovered?money(f.spend/count):'—';
-   const cv=c.contacts?pct(c.buyers,c.contacts):'—';
+   const cv=c.contacts?pct(c.buyers,c.contacts):'—',ratio=!c.contacts&&f.messages>0&&count>0&&cov.known&&allAttributedCovered?pct(count,f.messages):'—';
    return '<div class="acq-kpis">'+
     kpi('Inversión',cov.known?money(f.spend):'—',cov.known?cov.days+' días de Meta':'Sin datos para el corte')+
     kpi('Conversaciones',cov.known?knownNum(f.messages):'—','Meta · agregado')+
     kpi('Ventas atribuidas',knownNum(count),f.verified.length+' verificadas · '+f.registered.length+' registradas')+
-    kpi('Conversión observada',cv,c.contacts?c.buyers+' de '+c.contacts+' contactos WhatsApp':'Sin cohorte vinculable')+
+    kpi(c.contacts?'Conversión observada':'Ventas / conversaciones',c.contacts?cv:ratio,c.contacts?c.buyers+' de '+c.contacts+' contactos WhatsApp':ratio==='—'?'Sin cohorte vinculable':'Relación orientativa · no verificada')+
     kpi('Costo por venta',cpa,count&&!allAttributedCovered?'Cobertura insuficiente':'Inversión / ventas atribuidas')+
     kpi('Ingresos atribuidos',money(f.verifiedIncome+f.registeredIncome),'Solo ventas confirmadas')+'</div>';
  }
@@ -223,18 +223,44 @@ window.OkenAcq=(()=>{
    const base=x=>[campaignView?(names.get(x.k)||(x.k==='__none'?'Sin atribución':'Sin identificar')):view==='client'?(names.get(x.k)||'Sin cliente identificado'):x.k,x.g.sales.length,x.ver,x.reg,money(x.income)];
    return campaignView?table([view==='campaign'?'Campaña':'Anuncio','Ventas','Verificadas','Registradas','Ingresos','Conversaciones Meta','Inversión','Ganancia neta atribuida','ROI atribuido'],out.map(x=>[...base(x),x.g.known?x.g.messages:'—',x.g.known?money(x.g.spend):'—',x.g.known&&x.k!=='__none'?money(x.margin-x.g.spend):'—',x.g.spend>0?((x.margin-x.g.spend)/x.g.spend*100).toFixed(1)+'%':'—']),'Sin actividad dentro del corte.'):table([dimensions[view],'Ventas','Verificadas','Registradas','Ingresos','Margen antes de publicidad'],out.map(x=>[...base(x),money(x.margin)]),'Sin ventas confirmadas.');
  }
- function contactTable(){
-   const ids=new Set(OkenMeta.anuncios().filter(a=>(!campaign||a.campanaId===campaign)&&(!ad||a.id===ad)).map(a=>String(a.metaId)));
-   const referred=events.filter(e=>e.event_kind==='ad_referral'&&inPeriod(dayAt(e.occurred_at),range)&&((!campaign&&!ad)||ids.has(String(e.ad_id))));
-   const sold=confirmed(null).filter(x=>x.a?.tipo==='verificada'&&(!campaign||x.a.campanaId===campaign)&&(!ad||x.a.anuncioId===ad)), evidence=new Set(sold.map(x=>x.a.eventoId)),byDate=confirmed(range);
-   const rows=['WhatsApp','Messenger','Instagram'].map(c=>{
-     const es=referred.filter(e=>e.channel===c),key=e=>e.asset_id+'|'+e.contact_ref,contacts=new Set(es.map(key)),buyers=new Set(es.filter(e=>evidence.has(e.event_id)).map(key)),sales=byDate.filter(x=>x.a?.tipo==='verificada'&&x.a.canal===c&&(!campaign||x.a.campanaId===campaign)&&(!ad||x.a.anuncioId===ad));
-     const margin=sum(sales,x=>ventaIngreso(x.v)-n(x.v.costo_fifo)-n(window.EnvioInterno?.pagado(x.v)));
-     return [c,contacts.size,c==='WhatsApp'?buyers.size:'—',c==='WhatsApp'&&contacts.size?(buyers.size/contacts.size*100).toFixed(1)+'%':'—',c==='WhatsApp'?sales.length:'—',c==='WhatsApp'?money(margin):'—'];
-   });
-   return '<h4>Conversión observada por canal</h4>'+table(['Canal','Contactos referidos','Contactos con venta','Conversión observada','Ventas verificadas del período','Margen antes de publicidad'],rows,'Sin referencias recibidas.')+'<p class="acq-note">Cohorte de contactos referidos en el período con ventas confirmadas hasta hoy. La conversión es parcial si faltan referencias. Messenger e Instagram requieren una relación de identidad verificable antes de calcular conversiones. No se asigna el gasto de una plataforma publicitaria a un canal de contacto sin evidencia.</p>'
+ function waContact(v){
+   if(!loaded||scope!==String(Nube.leer(Nube.UID))+'|'+LS_KEY)return null;
+   const o=original(v),t=Date.parse(o.creadoEn),clients=state.clientes||[],p=phone(clients.find(c=>c.id===o.clienteId)?.telefono);
+   if(!p||!Number.isFinite(t)||clients.filter(c=>phone(c.telefono)===p).length!==1||(o.acqPhone&&o.acqPhone!==p))return null;
+   return (byPhone.get(p)||[]).filter(e=>e.channel==='WhatsApp'&&Date.parse(e.occurred_at)<=t&&Date.parse(e.occurred_at)>=t-DAYS*D).sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at))[0]||null;
  }
- function trace(f){
+ function waRows(f){
+   return f.all.map(x=>{const contact=waContact(x.v),verified=x.a?.tipo==='verificada'&&x.a.canal==='WhatsApp';return {...x,contact,kind:verified?'verified':contact?'contact':x.a?.tipo==='registrada'?'registered':'unknown'}}).sort((a,b)=>String(b.v.fecha).localeCompare(String(a.v.fecha))||String(b.v.id).localeCompare(String(a.v.id)));
+ }
+ const waLabels={verified:'Verificada',contact:'Contacto identificado',registered:'Origen registrado',unknown:'Sin evidencia'};
+ function waStatus(){
+   if(!connectionChecked)return 'Consultando WhatsApp…';
+   if(!connection?.whatsappId)return 'WhatsApp sin conectar';
+   if(!connection.verified)return 'Pendiente de validar';
+   return events.some(e=>e.channel==='WhatsApp'&&e.asset_id===connection.whatsappId)?'WhatsApp activo':'Webhook validado · esperando mensajes';
+ }
+ function waSelect(v){if(!['relevant','verified','contact','registered','unknown','all'].includes(v))return;waFilter=v;if(active())paint()}
+ function whatsappView(f){
+   const rows=waRows(f),verified=rows.filter(x=>x.kind==='verified'),contact=rows.filter(x=>x.kind==='contact'),registered=rows.filter(x=>x.kind==='registered'),unknown=rows.filter(x=>x.kind==='unknown'),camps=new Map(OkenMeta.campanas().map(c=>[c.id,c.nombre])),clients=new Map((state.clientes||[]).map(c=>[c.id,c.nombre]));
+   const options=[['relevant','Adquisición ('+(verified.length+contact.length+registered.length)+')'],['verified','Verificadas ('+verified.length+')'],['contact','Contacto identificado ('+contact.length+')'],['registered','Origen registrado ('+registered.length+')'],['unknown','Sin evidencia ('+unknown.length+')'],['all','Todas las ventas ('+rows.length+')']];
+   const selected=rows.filter(x=>waFilter==='all'||(waFilter==='relevant'?x.kind!=='unknown':x.kind===waFilter));
+   return '<section class="acq-panel acq-wa-panel"><div class="acq-panel-title"><div><h4>Ventas por WhatsApp</h4><p class="acq-note">'+escx(waStatus())+'</p></div><button type="button" class="secondary-action" onclick="OkenAcq.settings()">'+(connection?.whatsappId?'Configurar WhatsApp':'Conectar WhatsApp')+'</button></div>'+
+    (!connection?.whatsappId||!connection.verified?'<p class="acq-wa-callout">Conecta WhatsApp para identificar automáticamente las ventas por el teléfono del cliente y la referencia del anuncio.</p>':'')+
+    '<div class="acq-wa-kpis">'+kpi('Ventas verificadas',knownNum(verified.length),money(sum(verified,x=>ventaIngreso(x.v))))+kpi('Ventas con contacto',knownNum(contact.length),'Sin origen publicitario confirmado')+kpi('Origen registrado',knownNum(registered.length),'Pendientes de verificación')+'</div>'+
+    '<label class="acq-wa-filter">Mostrar<select class="input-premium" onchange="OkenAcq.waSelect(this.value)">'+opt(options,waFilter)+'</select></label>'+
+    (selected.length?'<div class="acq-table acq-wa-table"><table><thead><tr><th>Cliente / factura</th><th>Estado de atribución</th><th>Campaña</th><th>Ingreso</th><th>Detalle</th></tr></thead><tbody>'+selected.map(x=>{
+     const {v,a,kind}=x;return '<tr><td data-label="Cliente / factura"><strong>'+escx(clients.get(v.clienteId)||v.cliente||'Sin cliente')+'</strong><small class="acq-sale-ref">'+escx(date(v.fecha).split('-').reverse().join('/'))+' · '+escx(v.id)+'</small></td><td data-label="Estado de atribución"><span class="acq-sale-status '+(kind==='verified'?'is-verified':'')+'">'+escx(waLabels[kind])+'</span></td><td data-label="Campaña">'+escx(camps.get(a?.campanaId)||'—')+'</td><td data-label="Ingreso">'+escx(money(ventaIngreso(v)))+'</td><td data-label="Detalle"><button type="button" class="acq-link" data-sale="'+escx(v.id)+'" onclick="OkenAcq.saleDetail(this.dataset.sale)">Ver factura</button></td></tr>';
+    }).join('')+'</tbody></table></div>':'<p class="acq-note">No hay ventas en este filtro.</p>')+
+    '<p class="acq-note">Solo ventas confirmadas. El contacto reconocido no demuestra que la compra provenga del anuncio. Las ventas con origen registrado no se cuentan como WhatsApp verificadas hasta recibir evidencia.</p></section>';
+ }
+ function saleDetail(id){
+   const row=waRows(facts(range)).find(x=>String(x.v.id)===String(id));if(!row)return;
+   const {v,a,kind,contact}=row,client=(state.clientes||[]).find(c=>c.id===v.clienteId),camp=OkenMeta.campanas().find(c=>c.id===a?.campanaId),ad=OkenMeta.anuncios().find(ad=>ad.id===a?.anuncioId);
+   const dt=x=>x?new Date(x).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}):'—';
+   abrirModal('Factura · '+String(v.id),'<div class="acq-root"><div class="acq-panel"><div class="acq-panel-title"><h4>'+escx(client?.nombre||v.cliente||'Sin cliente')+'</h4><span class="acq-sale-status '+(kind==='verified'?'is-verified':'')+'">'+escx(waLabels[kind])+'</span></div><p class="acq-note">'+escx(date(v.fecha).split('-').reverse().join('/'))+' · Confirmada</p><div class="acq-wa-total">'+escx(money(ventaIngreso(v)))+'</div>'+table(['Artículo','Unidades'],(v.detalle||[]).map(d=>[d.nombre||'Artículo',d.cantidad??'—']),'Sin detalle de artículos.')+'<div class="acq-detail-grid"><label>Campaña<strong>'+escx(camp?.nombre||'—')+'</strong></label><label>Anuncio<strong>'+escx(ad?.nombre||'—')+'</strong></label><label>Referencia WhatsApp<strong>'+escx(dt(a?.fechaInteraccion||contact?.occurred_at))+'</strong></label><label>Origen<strong>'+escx(kind==='verified'?'WhatsApp · anuncio verificado':kind==='contact'?'Contacto reconocido · origen no confirmado':kind==='registered'?'Campaña registrada':'Sin evidencia')+'</strong></label></div></div><button type="button" class="secondary-action" onclick="OkenAcq.back()">Volver a ventas</button></div>','max-w-xl');
+   resetScroll();
+ }
+  function trace(f){
    const camps=new Map(OkenMeta.campanas().map(c=>[c.id,c.nombre])),ads=new Map(OkenMeta.anuncios().map(a=>[a.id,a.nombre])),clients=new Map((state.clientes||[]).map(c=>[c.id,c.nombre])), dt=x=>x?new Date(x).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}):'—';
    const pending=(state.ventas||[]).filter(v=>ventaPendiente(v)&&inPeriod(v.fecha,range)).map(v=>({v,a:resolver(v)})).filter(x=>(!campaign||x.a?.campanaId===campaign)&&(!ad||x.a?.anuncioId===ad));
    const rows=[...f.all.map(x=>({...x,confirmed:true})),...pending.map(x=>({...x,confirmed:false}))].sort((a,b)=>String(b.v.creadoEn||b.v.fecha).localeCompare(String(a.v.creadoEn||a.v.fecha))).map(({v,a,confirmed})=>[v.id,clients.get(v.clienteId)||v.cliente||'Sin cliente',a?.tipo==='verificada'?'Verificada':a?.tipo==='registrada'?'Registrada':'Sin atribución',a?.canal||'—',dt(a?.primeraInteraccion),dt(a?.fechaInteraccion),camps.get(a?.campanaId)||'—',ads.get(a?.anuncioId)||'—',confirmed?'Confirmada · '+date(v.fecha):'Agendada · '+date(v.fecha_entrega||v.fecha),confirmed?money(ventaIngreso(v)):'—']);
@@ -242,45 +268,56 @@ window.OkenAcq=(()=>{
  }
  function toolbar(){
    const adState=cfg?.last_sync?(cfg.last_error?'Meta · último intento con error':cfg.enabled?'Meta conectado':'Meta pausado'):cfg?'Meta pendiente de sincronización':cfgChecked?'Meta sin conectar':'Consultando Meta…';
-   const msgState=connectionChecked?(connection?(connection.verified?'Webhook verificado':'Webhook pendiente'):'Mensajería pendiente'):'Mensajería · consultando';
-   return '<div class="acq-toolbar"><label class="acq-period">Período<select class="input-premium" onchange="OkenAcq.period(this.value)">'+opt([['ALL','Histórico'],...months().map(m=>[m,monthName(m)])],period)+'</select></label><div class="acq-statuses"><span class="acq-status '+(cfg?.last_sync&&cfg.enabled&&!cfg.last_error?'is-ok':'')+'">'+escx(adState)+'</span><span class="acq-status '+(connection?.verified?'is-ok':'')+'">'+escx(msgState)+'</span></div><div class="acq-toolbar-actions"><button class="secondary-action" type="button" onclick="OkenAcq.settings()">'+(connection?'Mensajería':'Conectar mensajería')+'</button><button class="secondary-action" type="button" onclick="OkenAcq.reload()" aria-label="Actualizar vista">Actualizar</button></div></div>';
+   const msgState=waStatus();
+   return '<div class="acq-toolbar"><label class="acq-period">Período<select class="input-premium" onchange="OkenAcq.period(this.value)">'+opt([['ALL','Histórico'],...months().map(m=>[m,monthName(m)])],period)+'</select></label><div class="acq-statuses"><span class="acq-status '+(cfg?.last_sync&&cfg.enabled&&!cfg.last_error?'is-ok':'')+'">'+escx(adState)+'</span><span class="acq-status '+(connection?.whatsappId&&connection.verified?'is-ok':'')+'">'+escx(msgState)+'</span></div><div class="acq-toolbar-actions"><button class="secondary-action acq-wa-nav" type="button" aria-pressed="'+(view==='channel')+'" onclick="OkenAcq.change(\'channel\')">WhatsApp · ventas</button><button class="secondary-action" type="button" onclick="OkenAcq.reload()" aria-label="Actualizar vista">Actualizar</button></div></div>';
  }
  function paint(){
    if(!active())return;const root=$id('acq-root'),f=facts(range),r=effectiveRange(),cov=coverageInfo();
    root.innerHTML=toolbar()+choices()+
-    '<div class="acq-intel"><strong>Oken Intelligence</strong><p>'+escx(advice(f))+'</p></div>'+
-    executiveKpis(f)+
     (error?'<p role="status" class="acq-note">'+escx(error)+'</p>':'')+
-    (view==='overview'?overview(f):agg.has(view)?aggregate():view==='trace'?trace(f):commercial(f))+
-    (view==='channel'?contactTable():'')+
+    (view==='channel'?whatsappView(f):'<div class="acq-intel"><strong>Oken Intelligence</strong><p>'+escx(advice(f))+'</p></div>'+
+    executiveKpis(f)+
+    (view==='overview'?overview(f):agg.has(view)?aggregate():view==='trace'?trace(f):commercial(f)))+
     '<p class="acq-note">Meta disponible desde '+escx(cfg?.start_date||'la primera sincronización')+' · '+(cov.known?cov.days+' días en el corte. ':'Sin días sincronizados en este corte. ')+'Solo ventas confirmadas; última referencia explícita anterior a la orden, hasta 7 días. Las ventas registradas manualmente se distinguen de las verificadas.</p>';
  }
  async function getConfig(){
    const [r,c]=await Promise.all([db().from('oken_meta_config').select('start_date,currency,last_sync,last_error,enabled').eq('workspace',LS_KEY).maybeSingle(),api('status').catch(()=>null)]);
    if(!r.error){cfg=r.data;cfgChecked=true;}
-   if(c){connectionChecked=true;connection=c.connection?{verified:!!c.connection.verified_at,lastReceived:c.connection.last_received||null}:null;}
+   if(c){connectionChecked=true;connection=c.connection?{whatsappId:c.connection.whatsapp_id||null,verified:!!c.connection.verified_at,lastReceived:c.connection.last_received||null}:null;}
  }
+ function resetScroll(){const body=$id('mg-body');if(body)body.scrollTop=0;}
+ function showDashboard(){abrirModal('Inteligencia de adquisición','<div id="acq-root" class="acq-root acq-dashboard"><p>Cargando…</p></div>','max-w-6xl');resetScroll();paint();}
+ async function back(){showDashboard();try{await getConfig();await refresh();}catch(e){error=e.message}if(active())paint();if(active()&&(view==='overview'||agg.has(view)))await loadDimension();}
  async function abrir(){
    if(!eligible())return abrirModal('Inteligencia de adquisición','<p>Disponible en el negocio personal con sesión iniciada.</p>','max-w-md');
-   const inherited=OkenMeta.rango();period=inherited?.from?.slice(0,7)||hoyISO().slice(0,7);range=inherited||periodRange(period);view='overview';campaign='';ad='';version++;loading=true;datasets.clear();datasetErrors.clear();abrirModal('Inteligencia de adquisición','<div id="acq-root" class="acq-root"><p>Cargando…</p></div>','max-w-6xl');paint();
+   const inherited=OkenMeta.rango();period=inherited?.from?.slice(0,7)||hoyISO().slice(0,7);range=inherited||periodRange(period);view='overview';campaign='';ad='';waFilter='relevant';version++;loading=true;datasets.clear();datasetErrors.clear();showDashboard();
    try{await refresh(true);await getConfig();}catch(e){error=e.message}
-   if(active())await loadDimension();
+   if(active()){if(view==='overview'||agg.has(view))await loadDimension();else paint();}
  }
  async function reload(){try{await Promise.all([refresh(true),OkenMeta.refresh?.(true)]);await getConfig()}catch(e){error=e.message}if(view==='overview'||agg.has(view))await loadDimension(true);else paint()}
- function change(v){if(!(v in dimensions))return;view=v;version++;loading=false;if(v==='overview'||agg.has(v))loadDimension();else paint()}
+ function change(v){if(!(v in dimensions))return;view=v;version++;loading=false;if(v==='channel')waFilter='relevant';resetScroll();if(v==='overview'||agg.has(v))loadDimension();else paint()}
  function setCampaign(v){if(v&&!OkenMeta.campanas().some(c=>c.id===v))return;campaign=v;ad='';paint()}
  function setAd(v){if(v&&!OkenMeta.anuncios(campaign||undefined).some(a=>a.id===v))return;ad=v;paint()}
  async function settings(){
-   abrirModal('Conexión de mensajería Meta','<div id="acq-settings" class="acq-root"><p>Consultando conexión…</p></div>','max-w-xl');
+   abrirModal('Conectar WhatsApp','<div id="acq-settings" class="acq-root acq-setup"><p>Consultando conexión…</p></div>','max-w-lg');resetScroll();
    const root=$id('acq-settings');
-   try{const result=await api('status');if($id('acq-settings')!==root)return;const c=result.connection;
-    root.innerHTML='<p class="acq-note"><strong>1. Conecta tu app de Meta.</strong> En <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Meta Developers</a>, abre la app de mensajería. En Configuración básica está el secreto; en WhatsApp → Configuración de API aparece el ID del número. No introduzcas tu número de teléfono ni el token publicitario. Solo se guardan referencias, identificadores y fechas; no textos de mensajes.</p><form class="acq-config" id="acq-config">'+
-      [['whatsapp_id','ID del número de WhatsApp (no el teléfono)'],['page_id','ID de página de Facebook (Messenger)'],['instagram_id','ID profesional de Instagram']].map(([key,name])=>'<label>'+escx(name)+'<input class="input-premium" name="'+key+'" inputmode="numeric" autocomplete="off" value="'+escx(c?.[key]||'')+'"></label>').join('')+
-      '<label>Secreto de la app de Meta<input class="input-premium" name="app_secret" type="password" autocomplete="new-password" '+(c?'placeholder="Conservar secreto actual"':'required')+'></label><button class="secondary-action" type="submit">Guardar conexión</button></form>'+
-      (c?'<div class="acq-note">'+(c.verified_at?'Webhook verificado':'Pendiente de verificación en Meta')+' · '+(c.last_received?'Último evento: '+escx(new Date(c.last_received).toLocaleString('es-DO')):'Sin eventos recibidos')+'</div><label>URL de devolución de llamada<input class="input-premium" id="acq-callback" readonly value="'+escx(c.callback)+'"></label><label>Token de verificación<input class="input-premium" readonly value="'+escx(c.verify_token)+'"></label><p class="acq-note"><strong>2. Valida en Meta.</strong> Copia la URL y el token de verificación en Webhooks de la misma app. Suscribe el evento messages de WhatsApp; para Facebook/Instagram, suscribe los eventos de mensajes y referencias disponibles. Asocia los activos a la app. Después, vuelve aquí y comprueba el estado. No desconectes ni migres tu número actual para hacer esta configuración; utiliza una conexión de WhatsApp Business Platform compatible. Los eventos anteriores a la conexión no se recuperan por webhook.</p>':'')+'<button class="secondary-action" onclick="OkenAcq.abrir()">Volver a adquisición</button>';
-    $id('acq-config').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),fields=Object.fromEntries(new FormData(e.target));b.disabled=true;try{await api('configure',fields);showToast('Conexión guardada. Verifica el webhook en Meta.');settings()}catch(err){showToast(err.message,'error');b.disabled=false}};
-   }catch(e){root.innerHTML='<p class="acq-note">'+escx(e.message)+'</p><button class="secondary-action" onclick="OkenAcq.abrir()">Volver</button>'}
+   try{const result=await api('status');if($id('acq-settings')!==root)return;const c=result.connection,configured=!!c?.whatsapp_id;
+    root.innerHTML='<div class="acq-setup-head"><h4>'+ (configured?'Conexión guardada':'Identifica tus ventas automáticamente')+'</h4><p class="acq-note">Vincula el teléfono del cliente con la referencia del anuncio recibida en WhatsApp.</p></div>'+
+      '<form class="acq-config" id="acq-config"><label>ID del número de WhatsApp<input class="input-premium" name="whatsapp_id" inputmode="numeric" pattern="[0-9]{1,32}" required autocomplete="off" placeholder="ID del número en Meta" value="'+escx(c?.whatsapp_id||'')+'"></label>'+
+      '<label>Secreto de la app de Meta<input class="input-premium" name="app_secret" type="password" autocomplete="new-password" '+(c?'placeholder="Conservar secreto actual"':'required placeholder="Secreto de la app"')+'></label>'+
+      '<a class="acq-link" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Abrir Meta para obtener los datos</a>'+
+      '<button class="secondary-action acq-primary" type="submit">'+(configured?'Guardar cambios':'Guardar y continuar')+'</button></form>'+
+      (configured?'<section class="acq-panel acq-setup-step"><h4>Validar en Meta</h4><p class="acq-note">'+(c.verified_at?'Webhook validado. Suscribe messages y comprueba que se reciban eventos.':'Copia estos dos datos en WhatsApp → Configuración → Webhooks.')+'</p>'+
+      '<label>URL de devolución de llamada<div class="acq-copy"><input class="input-premium" id="acq-callback" readonly value="'+escx(c.callback)+'"><button class="secondary-action" type="button" data-copy="acq-callback">Copiar</button></div></label>'+
+      '<label>Token de verificación<div class="acq-copy"><input class="input-premium" id="acq-verify" readonly value="'+escx(c.verify_token)+'"><button class="secondary-action" type="button" data-copy="acq-verify">Copiar</button></div></label><p class="acq-note">En Meta, verifica la URL y suscribe el evento <strong>messages</strong> de WhatsApp. Tu número debe estar conectado a WhatsApp Business Platform.</p>'+
+      '<button class="secondary-action" type="button" onclick="OkenAcq.settings()">Comprobar conexión</button></section>':'')+
+      '<details class="acq-setup-help"><summary>¿Dónde encuentro los datos?</summary><p>En Meta Developers, abre la app que tiene WhatsApp. En WhatsApp → Configuración de API, copia el ID del número (no el teléfono). En Configuración de la app → Básica, copia el secreto de la app. No uses el token publicitario ni cambies tu número actual. Si usas WhatsApp Business en el teléfono, conserva tu número y utiliza una conexión compatible con la plataforma.</p></details>'+
+      '<button type="button" class="secondary-action" onclick="OkenAcq.back()">Volver a ventas</button>';
+    root.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const input=$id(b.dataset.copy);if(!input)return;try{await navigator.clipboard.writeText(input.value);b.textContent='Copiado'}catch{input.focus();input.select();showToast('Copia el valor seleccionado.')}}));
+    $id('acq-config').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),fields=Object.fromEntries(new FormData(e.target));fields.whatsapp_id=String(fields.whatsapp_id||'').trim();if(!/^[0-9]{1,32}$/.test(fields.whatsapp_id)){showToast('Indica el ID del número de WhatsApp.','error');return;}if(c?.page_id)fields.page_id=c.page_id;if(c?.instagram_id)fields.instagram_id=c.instagram_id;b.disabled=true;try{await api('configure',fields);showToast('Conexión guardada. Valida el webhook en Meta.');settings()}catch(err){showToast(err.message,'error');b.disabled=false}};
+   }catch(e){if($id('acq-settings')===root)root.innerHTML='<p class="acq-note">'+escx(e.message)+'</p><button class="secondary-action" onclick="OkenAcq.back()">Volver</button>'}
  }
+ 
  addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,capturar,atribuirVista,insight});
+ return Object.freeze({abrir,refresh,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,capturar,atribuirVista,insight});
 })();
