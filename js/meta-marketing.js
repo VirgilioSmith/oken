@@ -230,7 +230,7 @@ window.OkenMeta=(()=>{
     const a=renderAnunciosCampana;renderAnunciosCampana=function(id){const x=a.apply(this,arguments);protectAds(id);return x};
     const c=abrirModalFormCampana;abrirModalFormCampana=function(id){if(automatico())return showToast('Las campañas se gestionan en Meta.','error');const x=c.apply(this,arguments);editCamp(id);return x};
     const del=eliminarRegistro;eliminarRegistro=function(tipo,id){if((tipo==='CAMPANA'&&metaLinked(state.campanas.find(c=>c.id===id)))||(tipo==='ANUNCIO'&&metaLinked(state.anuncios.find(a=>a.id===id))))return showToast('El registro está sincronizado desde Meta. Su histórico se conserva.','error');return del.apply(this,arguments)};
-    pintarControles();timer(7000);
+    pintarControles();protectList();timer(7000);
   });
   addEventListener('nube-lista',()=>refresh());addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   return Object.freeze({automatico,campanas,anuncios,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial});
