@@ -20,8 +20,8 @@ function estilos(){
 #bienvenida .bv-campos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}#bienvenida .bv-campos label{font-size:12px;font-weight:700;opacity:.8}
 #bienvenida .bv-campos input{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:13px;border:1px solid #e3e4e8;background:#fff;color:inherit;font:400 14px 'Open Sans',system-ui,sans-serif}
 #bienvenida button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:14px;background:#13151C;color:#fff;font:800 14px 'Open Sans',system-ui,sans-serif;cursor:pointer}#bienvenida button:disabled{opacity:.55}
-html[data-theme=dark] #bienvenida{background:#13151C;color:#f4f5f7}html[data-theme=dark] #bienvenida .bv-op,html[data-theme=dark] #bienvenida .bv-campos input{background:#1d202a;border-color:#2e3240}
-html[data-theme=dark] #bienvenida .bv-op:has(input:checked){border-color:#f4f5f7}html[data-theme=dark] #bienvenida button{background:#f4f5f7;color:#13151C}`;
+html[data-theme=dark] #bienvenida{background:#000000;color:#f5f5f5}html[data-theme=dark] #bienvenida .bv-op,html[data-theme=dark] #bienvenida .bv-campos input{background:#151515;border-color:#303030}
+html[data-theme=dark] #bienvenida .bv-op:has(input:checked){border-color:#f5f5f5}html[data-theme=dark] #bienvenida button{background:#f5f5f5;color:#000000}`;
     document.head.appendChild(s);
 }
 /* Devuelve true si mostró la bienvenida. */

@@ -3,30 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=1280">
-    <meta name="theme-color" content="#f4f6fb">
+    <meta name="theme-color" content="#000000">
     <meta name="color-scheme" content="light dark">
-    <script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#000000":"#f4f6fb";}catch(e){}</script>
-    <!-- La pantalla no se muestra hasta que la interfaz nueva está montada: así nunca se ve el menú anterior. -->
-    <style>html.arrancando{background:#f4f6fb}html[data-theme=dark].arrancando{background:#000000}html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}html[data-theme=dark].arrancando::after{color:#f5f5f5;background:#000000}  body:not([data-business-template="liquor"]) div:has(>#agenda-date-filter){display:none!important}
-</style>
-    <script>document.documentElement.classList.add('arrancando');window.listoArranque=()=>document.documentElement.classList.remove('arrancando');setTimeout(listoArranque,20000);</script>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="öken">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="manifest.webmanifest">
+    <style id="oken-arranque">
+        html{background:#f4f6fb;color-scheme:light}
+        @media(prefers-color-scheme:dark){html:not([data-theme]){background:#000000;color-scheme:dark}}
+        html[data-theme=dark]{background:#000000;color-scheme:dark}
+        html[data-theme=dark] body{background-color:#000000}
+        html.arrancando{background:#f4f6fb}
+        html[data-theme=dark].arrancando{background:#000000}
+        html.arrancando::after{content:"öken";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;font:900 30px "Open Sans",system-ui,sans-serif;letter-spacing:-.02em;color:#13151c;background:#f4f6fb}
+        html[data-theme=dark].arrancando::after{color:#f5f5f5;background:#000000}
+        body:not([data-business-template="liquor"]) div:has(>#agenda-date-filter){display:none!important}
+    </style>
+    <script>
+    (function(){
+        const root=document.documentElement;
+        let tema=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+        try{const guardado=localStorage.getItem("elbien_theme");if(guardado==="dark"||guardado==="light")tema=guardado;}catch(e){}
+        root.dataset.theme=tema;root.classList.add("arrancando");
+        const oscuro=tema==="dark";
+        document.querySelector('meta[name="theme-color"]').content=oscuro?"#000000":"#f4f6fb";
+        document.querySelector('link[rel="manifest"]').setAttribute("href",oscuro?"manifest.webmanifest":"manifest-claro.webmanifest");
+        try{
+            let plantilla="principal";const r=JSON.parse(localStorage.getItem("oken_negocios_v1")||"null");
+            if(r?.lista?.length)plantilla=(r.lista.find(n=>n.id===r.activo)||r.lista[0]).plantilla;
+            const movil=Math.min(screen.width,screen.height)<=500&&matchMedia("(pointer:coarse)").matches&&plantilla!=="liquor"&&!localStorage.getItem("oken_vista_pc");
+            if(movil){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content=oscuro?"black-translucent":"default";}
+        }catch(e){}
+        window.listoArranque=()=>root.classList.remove("arrancando");
+        setTimeout(window.listoArranque,20000);
+    })();
+    </script>
     <link rel="preload" href="fonts/open-sans-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/open-sans-bold.woff2" as="font" type="font/woff2" crossorigin>
     <title>öken - ERP Suite</title>
 <link rel="icon" type="image/svg+xml" href="img/logo-oken.svg">
 <link rel="apple-touch-icon" href="img/icono-180.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+
     <script src="nube/simulacion.js?v=1"></script>
-    <script src="nube/movil.js?v=3-auditoria"></script>
+    <script src="nube/movil.js?v=4-negro-arranque"></script>
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="vendor/fflate-0.8.4.min.js"></script>
     <script src="js/almacen.js?v=1"></script>
     <script src="nube/comun.js?v=1"></script>
     <script src="nube/sesion.js?v=20261226-auditoria"></script>
-    <script src="nube/bienvenida.js?v=1"></script>
-    <script src="nube/tutorial.js?v=5"></script>
+    <script src="nube/bienvenida.js?v=2-negro-arranque"></script>
+    <script src="nube/tutorial.js?v=6-negro-arranque"></script>
     <script src="js/negocios-registro.js?v=3"></script>
     <style>html{min-width:1024px;overflow-x:auto}body{min-width:1024px}html:has(body[data-business-template="liquor"]),body[data-business-template="liquor"]{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
@@ -6223,6 +6252,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   function applyTheme(t, persist) {
     root.dataset.theme = t; if (persist) store.set('elbien_theme', t);
     const m = $q('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#000000' : window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5';
+    const manifest=$q('link[rel=manifest]');if(manifest){const ruta=t==='dark'?'manifest.webmanifest':'manifest-claro.webmanifest';if(manifest.getAttribute('href')!==ruta)manifest.setAttribute('href',ruta);}
     const status = $q('meta[name=apple-mobile-web-app-status-bar-style]'); if (status && window.OkenMovil?.activa) status.content = t === 'dark' ? 'black-translucent' : 'default';
     const b = $q('#theme-toggle'); if (b) { b.setAttribute('aria-pressed', String(t === 'dark')); b.setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); b.title = b.getAttribute('aria-label'); b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}" class="w-[18px] h-[18px]"></i>`; if (window.lucide) lucide.createIcons({ root: b }); }
     try { if (typeof renderDashboard === 'function' && $q('#view-dashboard.active')) renderDashboard(); } catch (e) { }
@@ -6739,7 +6769,7 @@ if(businessTemplate!=='liquor'){
     }catch(e){console.warn('No se pudo recuperar el borrador de esta pestaña',e);}},300));
 }
 </script>
-<script>addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(listoArranque)));</script>
+<script>addEventListener('load',()=>{const limite=Date.now()+2000;const listo=()=>{if(window.OkenMovil?.activa&&!document.getElementById('movil')&&Date.now()<limite){requestAnimationFrame(listo);return;}requestAnimationFrame(listoArranque);};requestAnimationFrame(listo);});</script>
 <style id="oken-negro-canvas">html[data-theme="dark"],html[data-theme="dark"] body{background-color:#000000;color-scheme:dark}html[data-theme="dark"] body::before{background:none!important}</style>
 
 <style id="oken-auditoria-layout">

@@ -1,19 +1,32 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=1280"><script>if(Math.min(screen.width,screen.height)<=500)document.querySelector("meta[name=viewport]").content="width=device-width,initial-scale=1,viewport-fit=cover";</script><meta name="color-scheme" content="light dark">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>öken · Entrar</title>
 <link rel="icon" type="image/svg+xml" href="img/logo-oken.svg">
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F5F5F5">
-<script>try{var t=localStorage.getItem("elbien_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==="dark"?"#13151C":"#F5F5F5");}catch(e){}</script>
+<style>html{background:#F5F5F5;color-scheme:light}@media(prefers-color-scheme:dark){html:not([data-theme]){background:#000000;color-scheme:dark}}html[data-theme=dark]{background:#000000;color-scheme:dark}</style>
+<script>
+(function(){
+    let t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+    try{const g=localStorage.getItem("elbien_theme");if(g==="dark"||g==="light")t=g;}catch(e){}
+    document.documentElement.dataset.theme=t;
+    const oscuro=t==="dark";
+    document.querySelector('meta[name="theme-color"]').content=oscuro?"#000000":"#F5F5F5";
+    document.querySelector('link[rel="manifest"]').setAttribute("href",oscuro?"manifest.webmanifest":"manifest-claro.webmanifest");
+    if(Math.min(screen.width,screen.height)<=500){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content=oscuro?"black-translucent":"default";}
+})();
+</script>
 <style>
 @font-face{font-family:'Open Sans';src:url(fonts/open-sans-regular.woff2) format('woff2');font-weight:400}
 @font-face{font-family:'Open Sans';src:url(fonts/open-sans-bold.woff2) format('woff2');font-weight:700 800}
 :root{--bg:#F5F5F5;--card:#fff;--ink:#13151C;--mute:#5b606e;--line:#e3e4e8;--campo:#efeff2}
-html[data-theme=dark]{--bg:#13151C;--card:#1d202a;--ink:#f4f5f7;--mute:#a4a9b6;--line:#2e3240;--campo:#262a35}
+html[data-theme=dark]{--bg:#000000;--card:#151515;--ink:#f5f5f5;--mute:#adadad;--line:#303030;--campo:#242424}
 *{box-sizing:border-box;margin:0}body{min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:'Open Sans',system-ui,sans-serif}
 main{width:400px;max-width:calc(100vw - 28px);padding:34px;border-radius:26px;background:var(--card);border:1px solid var(--line)}
 h1{font-size:30px;font-weight:800;letter-spacing:-.02em}h1+p{color:var(--mute);font-size:13px;margin:4px 0 22px}
@@ -28,6 +41,8 @@ form>button:disabled{opacity:.55;cursor:default}
 #mensaje{font-size:13px;line-height:1.5;margin-top:14px;min-height:20px}#mensaje.error{color:#dc2626}
 [hidden]{display:none!important}
 .abriendo nav,.abriendo form{display:none}.abriendo #mensaje{text-align:center}
+html[data-theme=dark] main.abriendo{background:#000000;border-color:transparent;text-align:center}
+html[data-theme=dark] #mensaje.error{color:#fda4af}
 @media (max-device-width:932px) and (pointer:coarse){input:not([type=checkbox]){font-size:16px}body{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 14px)}main{padding:26px 22px}nav button{min-height:44px}form>button{min-height:50px}}
 @media (max-height:500px){body{place-items:start center}}
 </style>

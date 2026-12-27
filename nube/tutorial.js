@@ -37,13 +37,13 @@ function estilos(){
     s.textContent=`#tutorial{position:fixed;inset:0;z-index:500;font-family:'Open Sans',system-ui,sans-serif}
 #tutorial .tu-luz{position:fixed;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(10,11,16,.68);transition:left .3s,top .3s,width .3s,height .3s;pointer-events:none}
 #tutorial .tu-card{position:fixed;width:360px;padding:22px 24px;border-radius:22px;background:#fff;color:#13151C;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:left .3s,top .3s}
-html[data-theme=dark] #tutorial .tu-card{background:#1d202a;color:#f4f5f7;border:1px solid #2e3240}
+html[data-theme=dark] #tutorial .tu-card{background:#151515;color:#f5f5f5;border:1px solid #303030}
 #tutorial small{font-size:11px;font-weight:800;opacity:.55}#tutorial h2{font-size:19px;font-weight:800;margin:4px 0 6px}#tutorial p{font-size:13px;line-height:1.55;opacity:.8}
 #tutorial .tu-barra{height:4px;border-radius:4px;background:rgba(127,130,145,.25);margin:16px 0 14px}#tutorial .tu-barra i{display:block;height:100%;border-radius:4px;background:currentColor;transition:width .3s}
 #tutorial .tu-botones{display:flex;gap:8px;align-items:center;justify-content:flex-end}#tutorial button{white-space:nowrap;font:800 12px 'Open Sans',system-ui,sans-serif;padding:9px 14px;border-radius:11px;cursor:pointer;border:0;background:none;color:inherit}
 #tutorial .tu-libre{border:1px solid rgba(127,130,145,.4)}
 #tutorial .tu-saltar{margin-right:auto;padding-left:0;opacity:.6}#tutorial .tu-atras{border:1px solid rgba(127,130,145,.4)}#tutorial .tu-sigue{background:#13151C;color:#fff}
-html[data-theme=dark] #tutorial .tu-sigue{background:#f4f5f7;color:#13151C}
+html[data-theme=dark] #tutorial .tu-sigue{background:#f5f5f5;color:#000000}
 @media (prefers-reduced-motion:reduce){#tutorial *{transition:none!important}}`;
     document.head.appendChild(s);
 }
