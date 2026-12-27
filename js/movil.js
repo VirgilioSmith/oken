@@ -204,7 +204,7 @@ function formGasto(){
     const cuentas=$id('egre-cuenta')?.options.length>1;
     if(cuentas){const hayCuentas=[...$id('egre-cuenta').options].map(o=>o.value).filter(Boolean),ultima=recordada();
         if(!hayCuentas.includes(gasto.cuenta))gasto.cuenta=hayCuentas.includes(ultima)?ultima:hayCuentas.length===1?hayCuentas[0]:'';}
-    return `<button type="button" class="mv-hist-link mv-gasto-distribucion" data-gasto-distribucion>${icono('pie-chart')} Distribución del mes ${icono('chevron-right')}</button><form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
+    return `<button type="button" class="mv-hist-link mv-gasto-distribucion" data-gasto-distribucion>${icono('pie-chart')} Distribución del mes ${icono('chevron-right')}</button><button type="button" class="mv-hist-link" data-gasto-marketing>${icono('megaphone')} Marketing y ROI ${icono('chevron-right')}</button><form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
     <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
     ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta)}</select></label>`:''}
     ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<select class="mv-campo" id="mv-concepto" required><option value="">Elige el concepto</option>${GastoForm.CONCEPTOS.map(c=>`<option ${c===gasto.concepto?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
@@ -497,7 +497,7 @@ function seguirAgenda(){
 function menu(){
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(Negocios.activo().nombre)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
-    <button type="button" data-m="marketing">${icono('megaphone')}Marketing y ROI</button><button type="button" data-m="meta">${icono('settings')}Ajustes de Marketing</button><button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
+    <button type="button" data-m="meta">${icono('settings')}Ajustes de Marketing</button><button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
     iconos();
 }
 /* El borrador de la pestaña se conserva únicamente durante una recarga de la aplicación.
@@ -578,6 +578,7 @@ function montar(){
         if('clienteElegir' in d)return elegirCliente(d.clienteElegir);
         if('clienteMas' in d){clienteLimite+=25;return pintarSelectorClientes();}
         if('gastoDistribucion' in d)return abrirDistribucionGasto();
+        if('gastoMarketing' in d)return window.OkenMeta?.movil();
         if(d.gastoMes){gastoMes=desplazarMesGasto(gastoMes,Number(d.gastoMes));gastoDetalle='';gastoDetalleLimite=12;pintarDistribucionGasto();hoja.scrollTop=0;return;}
         if(d.gastoCategoria){gastoDetalle=gastoDetalle===d.gastoCategoria?'':d.gastoCategoria;gastoDetalleLimite=12;return pintarDistribucionGasto();}
         if('gastoDetalleMas' in d){gastoDetalleLimite+=12;return pintarDistribucionGasto();}
@@ -630,7 +631,7 @@ function montar(){
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();return;}
-        if(d.m==='marketing'||d.m==='meta'){hoja.remove();hoja=null;return d.m==='marketing'?window.OkenMeta?.movil():window.OkenMeta?.ajustes();}
+        if(d.m==='meta'){hoja.remove();hoja=null;return window.OkenMeta?.ajustes();}
         if(d.m==='pc')return M.verPC();
         if(d.m==='salir')return window.NubeSesion.salir();
     });
