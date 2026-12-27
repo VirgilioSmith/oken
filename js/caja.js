@@ -70,21 +70,22 @@ window.Caja=(()=>{
 
   const puede=(cid,tipo,monto,fecha)=>{const c=cuenta(cid);return !!c&&cuentaMovValido(c,[{tipo,monto:cents(monto),fecha,creadoEn:new Date().toISOString()}]);};
   /* Para gastos y compras: devuelve {caja} o null (con aviso) si falta la cuenta o no alcanza. */
-  function conTarjeta(id,selector,monto,fecha){
+  function conTarjeta(id,selector,monto,fecha,detalle){
     const d=tarjetas().find(x=>x.id===id),no=t=>{showToast(t,'error');$id(selector)?.focus();return null;};
     if(!d)return no('Elige de dónde sale el dinero.');
-    const u=selector==='iny-cuenta'&&$id('iny-moneda')?.value==='USD'?enDolar(d):null;
+    const esUsd=detalle?.moneda==='USD'||(selector==='iny-cuenta'&&$id('iny-moneda')?.value==='USD');
+    const u=esUsd?enDolar(d):null;
     if(fecha<(u||d).fecha)return no('La tarjeta se registró después de esa fecha.');
     if(u){
-      const usd=Number($id('iny-usd').value)||0,debe=cents(sumBy(u.movimientos||[],m=>m.tipo==='PAGO'?-(m.usd||0):(m.usd||0)));
+      const usd=Number(detalle?.montoOriginal??$id('iny-usd')?.value)||0,debe=cents(sumBy(u.movimientos||[],m=>m.tipo==='PAGO'?-(m.usd||0):(m.usd||0)));
       if(usd>cents(u.usd.limite-debe))return no('No alcanza el disponible en dólares de esa tarjeta.');
     }else if(limite(d)&&cents(monto)>disponible(d))return no('No alcanza el disponible de esa tarjeta.');
     return {tarjeta:d.id,metodoPago:'Tarjeta de crédito'};
   }
-  function pago(selector,monto,fecha){
+  function pago(selector,monto,fecha,detalle){
     if(!cuentasBal().length&&!tarjetas().length)return {};
     const cid=$id(selector)?.value;
-    if(cid?.startsWith('TJ:'))return conTarjeta(cid.slice(3),selector,monto,fecha);
+    if(cid?.startsWith('TJ:'))return conTarjeta(cid.slice(3),selector,monto,fecha,detalle);
     if(!cid){showToast('Elige de qué cuenta sale el dinero.','error');$id(selector)?.focus();return null;}
     if(!puede(cid,'EGRESO',monto,fecha)){showToast('Fondos insuficientes en esa cuenta en la fecha indicada, o la cuenta se abrió después.','error');return null;}
     return {caja:cid};
@@ -95,7 +96,7 @@ window.Caja=(()=>{
 
   const guardada=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
   const recordar=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
-  const selectores=[['pos-cuenta','oken_cuenta_cobro',''],['egre-cuenta','oken_cuenta_pago','Elige la cuenta'],['iny-cuenta','oken_cuenta_pago','Elige la cuenta']];
+  const selectores=[['pos-cuenta','oken_cuenta_cobro',''],['egre-cuenta','oken_cuenta_pago','Elige la cuenta'],['iny-cuenta','oken_cuenta_pago','Elige la cuenta'],['meta-liq-cuenta','oken_cuenta_pago','Elige la cuenta']];
   function pintar(){
     const cs=cuentasBal();
     for(const [sel,clave,vacio] of selectores){
