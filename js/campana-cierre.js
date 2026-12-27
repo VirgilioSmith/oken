@@ -15,7 +15,7 @@ window.CierreCampana=(()=>{
   function abiertos(c){const fijos=new Set((c.cierres||[]).flatMap(x=>x.gastos));return enDolares(c.id).filter(e=>!fijos.has(e.id));}
   function costo(e){
     const pagado=Number(e.monto)||0,usd=Number(e.monto_usd);
-    if(!principal()||!(usd>0))return pagado;
+    if(e.metaSincronizado||!principal()||!(usd>0))return pagado;
     const id=e.campanaId||state.anuncios.find(a=>a.id===e.anuncioId)?.campanaId,camp=state.campanas.find(c=>c.id===id);
     /* Lo que ya se cerró conserva su dólar aunque la campaña se retome y se vuelva a cerrar. */
     const actual=e.metaSincronizado&&camp?.cierre?.fecha&&String(e.fecha)>camp.cierre.fecha?null:camp?.cierre?.tasa;
@@ -86,7 +86,7 @@ window.CierreCampana=(()=>{
   const marca=t=>`<p class="text-[10px] font-bold text-slate-500 mt-1 whitespace-nowrap">${t}</p>`;
   const etiqueta=c=>!principal()?'':c.cierre?marca('Cierre US$ '+c.cierre.tasa.toFixed(2)):c.cierres?.length?marca('Retomada '+dia(c.cierres.at(-1).reabierta)):'';
   function resumen(c){
-    if(!principal()||!c||!(c.cierre||c.cierres?.length))return '';
+    if(!principal()||!c||window.OkenMeta?.automatico()||!(c.cierre||c.cierres?.length))return '';
     const dato=(t,v)=>`<div><p class="text-[10px] font-black text-slate-500 uppercase">${t}</p><p class="font-black">${v}</p></div>`;
     const fila=(cierre,gastos,extra)=>{
       const {usd,dop}=suma(gastos),al=cents(usd*cierre.tasa),dif=cents(al-dop);
