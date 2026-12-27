@@ -92,8 +92,10 @@ Deno.serve(async(req:Request)=>{
     if(e.ad_id){const key=await digest("ad|"+k+"|"+e.ad_id+"|"+e.occurred_at);rows.set(key,{...base,event_id:key,event_kind:"ad_referral",ad_id:e.ad_id})}
    }
    if(rows.size){
-    await db("/rest/v1/oken_acq_events?on_conflict=user_id,workspace,event_id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify([...rows.values()])});
+    await rpc("oken_acq_receive",{p_user:c.user_id,p_workspace:c.workspace,p_rows:[...rows.values()]});
     await db(connections+qs({connection_id:"eq."+connection}),{method:"PATCH",body:JSON.stringify({last_received:new Date().toISOString()})});
+    // Best-effort durable reconciliation; hourly sync retries if the order has not reached Supabase yet.
+    try{await rpc("oken_acq_reconcile",{p_user:c.user_id,p_workspace:c.workspace})}catch{}
    }
    return json({ok:true});
   }
@@ -105,6 +107,7 @@ Deno.serve(async(req:Request)=>{
   const user=String((await a.json()).id),b=await req.json().catch(()=>({})),workspace=String(b.workspace||"");
   if(!uuid(user)||!/^(oken_|elbien_|empeiria_)[A-Za-z0-9_\-]{1,100}$/.test(workspace))return json({error:"Negocio no válido"},400);
   if(b.action==="status")return json(await status(user,workspace));
+  if(b.action==="reconcile"){return json({ok:true,linked:await rpc("oken_acq_reconcile",{p_user:user,p_workspace:workspace})})}
   if(b.action!=="configure")return json({error:"Acción no válida"},400);
   const w=id(b.whatsapp_id),p=id(b.page_id),i=id(b.instagram_id),secret=typeof b.app_secret==="string"?b.app_secret.trim():"";
   if(!w&&!p&&!i||[b.whatsapp_id,b.page_id,b.instagram_id].some(x=>x&&!id(x))||secret&&(secret.length<16||secret.length>256))return json({error:"Indica identificadores válidos y el secreto de la app"},400);

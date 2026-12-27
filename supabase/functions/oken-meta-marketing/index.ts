@@ -39,7 +39,7 @@ async function graph(token:string,path:string,params:Record<string,string>={}){
     if(code===190)fail("El token de Meta venció o fue revocado. Renueva la conexión en Ajustes.");
     if([4,17,32,613,80004].includes(code)||r.status===429)fail("Meta limitó temporalmente la consulta. Se reintentará automáticamente.");
     if([10,200,294].includes(code)||r.status===401||r.status===403)fail("Meta no concedió acceso de lectura a esta cuenta publicitaria. Revisa ads_read.");
-    fail("Meta rechazó la consulta (código "+(Number.isFinite(code)?code:r.status)+").");
+    fail("Meta rechazó "+(path.endsWith("/campaigns")?"el directorio de campañas":path.endsWith("/ads")?"el directorio de anuncios":path.endsWith("/insights")?"los resultados publicitarios":"la consulta")+" (código "+(Number.isFinite(code)?code:r.status)+(Number.isFinite(Number(d.error?.error_subcode))?", subcódigo "+Number(d.error.error_subcode):"")+").");
   }
   return d;
 }
@@ -73,8 +73,9 @@ async function directory(token:string,account:string){
   const campaign=new Map<string,any>(),ad=new Map<string,any>();
   const root="act_"+account;
   const cf="id,name,effective_status,objective",af="id,name,campaign_id,effective_status";
+  // The account directory rejects DELETED; historical deleted ads are retained by existing upserts and Insights stubs.
   for(const archived of [false,true]){
-    const filter=archived?{effective_status:JSON.stringify(["ARCHIVED","DELETED"])}:{};
+    const filter=archived?{effective_status:JSON.stringify(["ARCHIVED"])}:{};
     const [cs,as]=await Promise.all([pages(token,root+"/campaigns",{fields:cf,...filter}),pages(token,root+"/ads",{fields:af,...filter})]);
     for(const c of cs)if(validId(c.id))campaign.set(c.id,{meta_id:c.id,name:str(c.name)||c.id,status:str(c.effective_status,80)||null,objective:str(c.objective,80)||null});
     for(const a of as)if(validId(a.id)&&validId(a.campaign_id))ad.set(a.id,{meta_id:a.id,campaign_id:a.campaign_id,name:str(a.name)||a.id,status:str(a.effective_status,80)||null});
@@ -160,13 +161,19 @@ async function sync(user:string,workspace:string){
   try{
     const token=await rpc("oken_meta_token",{p_id:c.secret_id});if(!token)fail("No se encontró el token. Configura Meta de nuevo.");
     const current=today(c.timezone),recent=max(c.start_date,add(current,-7));
-    const dir=await directory(token,c.account_id);
-    // Update recent days first (including corrected attribution), then advance the initial daily history in chunks.
-    await batch(c,token,lease,recent,current,dir,c.next_date>=recent);
-    if(c.next_date<recent){const end=min(add(c.next_date,20),add(recent,-1));await batch(c,token,lease,c.next_date,end,dir,true)}
+    try{
+      const dir=await directory(token,c.account_id);
+      // Update recent days first, then advance the initial daily history in chunks.
+      await batch(c,token,lease,recent,current,dir,c.next_date>=recent);
+      if(c.next_date<recent){const end=min(add(c.next_date,20),add(recent,-1));await batch(c,token,lease,c.next_date,end,dir,true)}
+    }catch(e){error=safe(e)}
+    // Acquisition breakdowns may remain available if the directory or consolidated endpoint fails.
     try{await syncDimensions(c,token,lease,recent,current)}catch{/* Existing Marketing sync is independent. */}
   }catch(e){error=safe(e)}
-  finally{try{await rpc("oken_meta_finish",{p_user:user,p_workspace:workspace,p_lease:lease,p_error:error})}catch{}}
+  finally{
+    try{await rpc("oken_acq_reconcile",{p_user:user,p_workspace:workspace})}catch{/* No financial state is modified. */}
+    try{await rpc("oken_meta_finish",{p_user:user,p_workspace:workspace,p_lease:lease,p_error:error})}catch{}
+  }
 }
 function bg(p:Promise<unknown>){const rt=(globalThis as any).EdgeRuntime;if(rt?.waitUntil)rt.waitUntil(p.catch(()=>{}));else p.catch(()=>{})}
 Deno.serve(async req=>{
