@@ -475,6 +475,8 @@ function montar(){
     caja=document.createElement('div');caja.id='movil';
     caja.innerHTML=`<header><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}" title="${t}">${icono(i)}</button>`).join('')}</nav>`;
     document.body.appendChild(caja);
+    const sincronizarLogo=()=>{const img=caja.querySelector('header img');if(img)img.src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';};
+    new MutationObserver(sincronizarLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     caja.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;
         if('clientesAbrir' in d)return abrirSelectorClientes();
@@ -529,7 +531,7 @@ function montar(){
         if(d.cat){gasto.cat=d.cat;return pintar();}
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
-        if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();caja.querySelector('header img').src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';return;}
+        if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();return;}
         if(d.m==='pc')return M.verPC();
         if(d.m==='salir')return window.NubeSesion.salir();
     });
