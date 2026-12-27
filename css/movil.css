@@ -457,3 +457,5 @@ html.movil[data-mv-teclado=true] #toast-container{
 #movil .mv-eg-registro>b{font-size:12px;text-align:right;flex:0 1 auto;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #movil .mv-eg-vacio{text-align:center;display:grid;justify-items:center;gap:8px;padding:26px 14px}
 #movil .mv-eg-vacio>svg{width:24px;height:24px;color:var(--mv-muted)}
+
+html.movil .mv-order .mv-messenger{color:var(--ink);font-weight:600;margin-top:3px}

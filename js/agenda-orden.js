@@ -3,6 +3,33 @@
 (function(){
   if(businessTemplate==='liquor')return;
   const orden=()=>state.ventas.find(x=>x.id===$id('agenda-orden-id').value);
+  const origenActual=v=>({campana:String(v?.campanaId||''),anuncio:v?.anuncioId?String(v.anuncioId):'DIRECTO'});
+  const opcion=(id,nombre)=>'<option value="'+esc(id)+'">'+esc(nombre)+'</option>';
+  function pintarOrigen(v,reset=false){
+    const check=$id('agenda-origen-marketing'),c=$id('agenda-origen-campana'),a=$id('agenda-origen-anuncio');if(!check||!v)return;
+    const actual=origenActual(v),prev=reset?actual.campana:c.value,ad=reset?actual.anuncio:a.value;
+    if(reset)check.checked=!!actual.campana;
+    const cs=campanasParaOrigen(),prevActual=actual.campana&&!cs.some(x=>x.id===actual.campana);
+    c.innerHTML='<option value="">Seleccionar campaña</option>'+cs.map(x=>opcion(x.id,x.nombre)).join('')+(prevActual?opcion(actual.campana,(campanasMarketing().find(x=>x.id===actual.campana)?.nombre||'Origen anterior')+' · actual'):'');
+    c.value=Array.from(c.options).some(x=>x.value===prev)?prev:'';
+    pintarAnuncios(v,ad);
+    $id('agenda-origen-campos').hidden=!check.checked;
+  }
+  function pintarAnuncios(v,prev=''){
+    const c=$id('agenda-origen-campana'),a=$id('agenda-origen-anuncio'),actual=origenActual(v),ads=anunciosParaOrigen(c.value);
+    const extra=c.value===actual.campana&&actual.anuncio!=='DIRECTO'&&!ads.some(x=>x.id===actual.anuncio);
+    a.innerHTML='<option value="">Seleccionar anuncio</option><option value="DIRECTO">Campaña directa</option>'+ads.map(x=>opcion(x.id,x.nombre)).join('')+(extra?opcion(actual.anuncio,(anunciosMarketing(c.value).find(x=>x.id===actual.anuncio)?.nombre||'Anuncio anterior')+' · actual'):'');
+    a.disabled=!c.value;a.value=[...a.options].some(x=>x.value===prev)?prev:(c.value?'DIRECTO':'');
+  }
+  function leerOrigen(v){
+    const actual=origenActual(v),enabled=$id('agenda-origen-marketing').checked;
+    if(!enabled)return {campana:null,anuncio:null,cambio:!!(v.campanaId||v.anuncioId)};
+    const c=$id('agenda-origen-campana').value,a=$id('agenda-origen-anuncio').value;
+    const sinCambios=c===actual.campana&&a===actual.anuncio;
+    if(!c||!a||!sinCambios&&(!campanasParaOrigen().some(x=>x.id===c)||a!=='DIRECTO'&&!anunciosParaOrigen(c).some(x=>x.id===a))){showToast('Selecciona una campaña y un anuncio del período, o campaña directa.','error');return false;}
+    return {campana:c,anuncio:a==='DIRECTO'?null:a,cambio:!sinCambios};
+  }
+  window.AgendaOrigen={refrescar(){if($id('modal-agenda')?.classList.contains('opacity-100')&&$id('agenda-origen-marketing'))pintarOrigen(orden());}};
   function montar(){
     const selector=$id('agenda-modal-estado'),bloque=selector.parentElement,guardar=document.querySelector('#modal-agenda button[onclick="guardarEstadoAgenda()"]');
     const fecha=document.createElement('div');fecha.id='agenda-reagendar';
@@ -11,6 +38,11 @@
     const cuenta=document.createElement('div');cuenta.id='agenda-cuenta-cobro';
     cuenta.innerHTML='<label for="agenda-nueva-cuenta">Método de pago · Cuenta de cobro</label><select id="agenda-nueva-cuenta" class="input-premium"></select>';
     bloque.before(cuenta);
+    const origen=document.createElement('div');origen.id='agenda-origen-comercial';
+    origen.innerHTML='<label class="agenda-origen-label"><input id="agenda-origen-marketing" type="checkbox"><span>Venta originada por marketing</span></label><div id="agenda-origen-campos" hidden><label>Campaña<select id="agenda-origen-campana" class="input-premium"></select></label><label>Anuncio<select id="agenda-origen-anuncio" class="input-premium"></select></label></div>';
+    bloque.before(origen);
+    $id('agenda-origen-marketing').addEventListener('change',()=>{$id('agenda-origen-campos').hidden=!$id('agenda-origen-marketing').checked;});
+    $id('agenda-origen-campana').addEventListener('change',()=>pintarAnuncios(orden()));
     const cobro=document.createElement('p');cobro.id='agenda-modal-total';$id('agenda-modal-orden').after(cobro);
     const cancelar=document.createElement('button');cancelar.type='button';cancelar.id='agenda-cancelar-orden';cancelar.textContent='Cancelar orden';
     cancelar.onclick=()=>{const id=orden()?.id;if(!id)return;anularVenta(id);if(!state.ventas.some(x=>x.id===id))cerrarModalAgenda();};
@@ -33,12 +65,18 @@
     s.innerHTML=(actual&&!cs.some(c=>String(c.id)===actual)?'<option value="'+esc(actual)+'">Cuenta anterior no disponible</option>':'')+
       (!actual?'<option value="">Sin cuenta asignada</option>':'')+
       cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nombre)+' · '+esc(rd(saldoCuenta(c)))+'</option>').join('');
-    s.value=actual;
+    s.value=actual;pintarOrigen(v,true);
   }
   /* La cuenta del POS (v.caja) se puede rectificar mientras la orden está pendiente.
      No se altera Contraentrega, el método operativo, los productos ni los importes. */
   function leerCambios(){
-    const v=orden();if(!v||agendaEstado(v)!=='Planificada')return null;
+    const v=orden();if(!v)return null;const origen=leerOrigen(v);if(origen===false)return false;
+    const abierta=agendaEstado(v)==='Planificada';if(!abierta){
+      if(!origen.cambio)return null;
+      const pago=$id('agenda-envio-pagado');if(pago&&pago.value!==''&&pago.value!==pago.defaultValue){showToast('Guarda primero el cambio del pago al mensajero y después el origen comercial.','error');return false;}
+      const estado=$id('agenda-modal-estado').value;
+      return {v,origen,fechaCambio:false,cuentaCambio:false,pagoCambio:false,entregada:false,estadoCambio:estado!==agendaEstado(v)?estado:null};
+    }
     const fecha=$id('agenda-nueva-fecha').value,hora=$id('agenda-nueva-hora').value;
     const nueva=String($id('agenda-nueva-cuenta').value||''),actual=String(v.caja||'');
     const fechaCambio=fecha!==String(v.fecha_entrega||'').slice(0,10)||hora!==(v.hora_entrega||'');
@@ -55,11 +93,11 @@
     const pago=$id('agenda-envio-pagado'),pagoCambio=!!pago&&pago.value!==''&&pago.value!==pago.defaultValue;
     const pagoNuevo=pagoCambio?Number(pago.value):null;
     if(pagoCambio&&(!Number.isFinite(pagoNuevo)||pagoNuevo<0||pagoNuevo>Number.MAX_SAFE_INTEGER/100))return error('Indica un importe válido para el mensajero.');
-    return {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo};
+    return {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo,origen};
   }
   function actualizarOrden(c){
-    if(!c||!c.fechaCambio&&!c.cuentaCambio&&!c.pagoCambio)return false;
-    const {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo}=c;
+    if(!c||!c.fechaCambio&&!c.cuentaCambio&&!c.pagoCambio&&!c.origen?.cambio)return false;
+    const {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo,origen,estadoCambio}=c;
     const antes={...v},comprasAntes=state.compras,notas=[];
     if(pagoCambio){if(!window.EnvioInterno?.aplicarPago(v,pagoNuevo)){showToast('Revisa el importe pagado al mensajero.','error');return true;}notas.push('Pago al mensajero actualizado');}
     if(fechaCambio){v.fecha_entrega=fecha;v.hora_entrega=hora;v.estado_entrega='Reprogramada';notas.push('Reagendada para '+fecha+(hora?' '+hora:''));}
@@ -67,15 +105,17 @@
       const nombre=id=>cuentasBal().find(x=>String(x.id)===id)?.nombre||(id?'Cuenta anterior':'Sin asignar');
       v.caja=nueva;notas.push('Cuenta de cobro: '+nombre(actual)+' → '+nombre(nueva));
     }
+    if(origen?.cambio){v.campanaId=origen.campana;v.anuncioId=origen.anuncio;notas.push('Origen comercial actualizado');}
     if(entregada){
       const error=actualizarInventarioAgenda(v,'Entregada');
       if(error){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;showToast(error,'error');return true;}
       v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();
     }
+    if(estadoCambio){const error=actualizarInventarioAgenda(v,estadoCambio);if(error){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;showToast(error,'error');return true;}v.estado_entrega=estadoCambio;if(estadoCambio==='Entregada')v.fecha_entregada_real=new Date().toISOString();else delete v.fecha_entregada_real;}
     v.historial_estados=[...(v.historial_estados||[]),{estado:v.estado_entrega,fecha:new Date().toISOString(),nota:notas.join(' · ')}];
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;return true;}
     renderAll();renderAgenda();cerrarModalAgenda();
-    showToast(entregada?'Orden entregada.':fechaCambio?(cuentaCambio?'Orden reagendada y cuenta de cobro actualizada.':'Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.'):cuentaCambio?'Cuenta de cobro actualizada.':'Pago al mensajero actualizado.');
+    showToast(entregada?'Orden entregada.':fechaCambio?(cuentaCambio?'Orden reagendada y cuenta de cobro actualizada.':'Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.'):cuentaCambio?'Cuenta de cobro actualizada.':origen?.cambio?'Origen comercial actualizado.':'Pago al mensajero actualizado.');
     return true;
   }
   window.addEventListener('load',()=>{

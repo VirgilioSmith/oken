@@ -37,7 +37,12 @@ renderProveedores=function(){
         b.textContent='Abrir ficha';
         for(const otro of b.parentElement.querySelectorAll('button[onclick*="detalleGastosProveedor"]'))otro.remove();
     }
-    return r;
+    // Acciones reconocibles sin perder sus etiquetas accesibles.
+    const iconos=[['historialProveedor','folder-open'],['abrirFormularioProveedor','pencil'],['cambiarEstadoProveedor','power']];
+    for(const [fn,ico] of iconos)for(const b of document.querySelectorAll('#prov-grid button[onclick*="'+fn+'"]')){
+      if(!b.querySelector('svg,i[data-lucide]'))b.insertAdjacentHTML('afterbegin','<i data-lucide="'+ico+'" class="w-4 h-4 inline-block mr-1" aria-hidden="true"></i>');
+    }
+    window.lucide?.createIcons();return r;
 };
 window.ProveedoresFicha={ver,
     facturas(id){facturas(id);conVuelta(id);},

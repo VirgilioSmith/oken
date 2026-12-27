@@ -91,6 +91,7 @@ function agenda(){
         const tel=telefonoLimpio(cliente(v)?.telefono),lugar=Territorio.label(Territorio.saleLocation(v)),envio=Territorio.shipment(v)===true;
         return `<div class="mv-time-row"><div class="mv-time">${esc(hora(v.hora_entrega))}</div><article class="mv-order">${factura(v,envio?'Con envío':'Sin envío')}
         ${envio&&lugar?`<small class="mv-location">${icono('map-pin')}${esc(lugar)}</small>`:''}
+        ${envio||agendaMensajeroNombre(v)!=='Sin asignar'?`<small class="mv-location mv-messenger">${icono('bike')}${esc(agendaMensajeroNombre(v))}</small>`:''}
         <div class="mv-quick-actions" role="group" aria-label="Acciones de entrega">
         ${tel?`<a href="tel:${tel}" aria-label="Llamar" title="Llamar">${icono('phone')}</a>`:''}
         <button type="button" class="mv-quick-wa" data-wsp="${esc(v.id)}" aria-label="WhatsApp" title="WhatsApp">${waIcono()}</button>

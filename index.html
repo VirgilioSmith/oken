@@ -2914,7 +2914,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(isMarketing) {
                 campanaId = document.getElementById('vent-campana-select').value;
                 anuncioId = document.getElementById('vent-anuncio-select').value;
-                if(!campanasMarketing().some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !anunciosMarketing(campanaId).some(a=>a.id===anuncioId))) return showToast("Selecciona una campaña y una subcampaña válida, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
+                if(!campanasParaOrigen().some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !anunciosParaOrigen(campanaId).some(a=>a.id===anuncioId))) return showToast("Selecciona una campaña y una subcampaña válida, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
             }
 
             const fecha = document.getElementById('vent-fecha').value; if (!fecha || fecha > hoyISO()) return showToast('Indica una fecha de venta válida.', 'error');
@@ -3076,7 +3076,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const time=c.estado==='Contactado'&&c.contactadoEn?new Date(c.contactadoEn).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):atraso?c.fecha.split('-').reverse().join('/'):(agendaPorMes()?agendaDiaCorto(c.fecha)+' · ':'')+(c.hora||'Sin hora');
             return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-contact-head"><strong>${esc(nombre)}</strong><span class="agenda-card-time ${atraso?'overdue':''}" ${atraso?'title="Pendiente anterior"':''}>${esc(time)}</span></div><div class="agenda-contact-outcome">${agendaResultadoBadge(c)}${withStatus?`<span class="agenda-card-tag">${esc(c.estado)}</span>`:''}</div>${c.nota||tel?`<div class="agenda-contact-foot">${c.nota?`<span class="agenda-card-meta agenda-card-note" title="${esc(c.nota)}">${esc(c.nota)}</span>`:'<span></span>'}${tel?`<span class="agenda-card-meta agenda-contact-tel">${esc(tel)}</span>`:''}</div>`:''}</button>`;
         }
+        function agendaMensajeroNombre(v){return [v?.mensajero,v?.repartidor].map(x=>String(x||'').trim()).find(x=>x&&!/^por asignar$|^sin asignar$/i.test(x))||'Sin asignar';}
         function agendaOrdenCard(v,withStatus=false){
+            if(businessTemplate==='liquor')return agendaOrdenCardLiquor(v,withStatus);
+            const n=sumBy(v.detalle||[],d=>Number(d.cantidad)||0),loc=puntoEntregaDe(v)||Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v),prior=v.prioridad&&v.prioridad!=='Normal'&&v.prioridad!=='Media'?v.prioridad:'',mensajero=agendaMensajeroNombre(v);
+            return `<button type="button" draggable="true" class="agenda-desk-card agenda-order-simple" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time${estatus==='Planificada'&&v.fecha_entrega<hoyISO()?' overdue':''}">${agendaPorMes()?esc(agendaDiaCorto(v.fecha_entrega))+' · ':''}${esc(v.hora_entrega||'Sin hora')}${estatus==='Planificada'&&v.fecha_entrega<hoyISO()?' · Vencida':''}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}${withStatus||estatus==='Cancelada'?`<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${esc(estatus)}</span>`:''}</span></div><strong class="agenda-card-nombre">${esc(v.cliente||'Consumidor Final')}<em>${rd(v.total)}</em></strong><span class="agenda-card-meta">${n} ${n===1?'artículo':'artículos'} · ${esc(agendaEnvioTxt(v))}</span>${loc?`<span class="agenda-order-info"><i data-lucide="map-pin" aria-hidden="true"></i><span>${esc(loc)}</span></span>`:''}${Territorio.shipment(v)===true||mensajero!=='Sin asignar'?`<span class="agenda-order-info agenda-messenger"><i data-lucide="bike" aria-hidden="true"></i><span>${esc(mensajero)}</span></span>`:''}</button>`;
+        }
+        function agendaOrdenCardLiquor(v,withStatus=false){
             const detalle=(v.detalle||[]).map(d=>d.nombre).filter(Boolean).join(', '),loc=Territorio.label(Territorio.saleLocation(v)),estatus=agendaEstado(v),prior=v.prioridad&&v.prioridad!=='Normal'&&v.prioridad!=='Media'?v.prioridad:'';
             return `<button type="button" draggable="true" class="agenda-desk-card" data-id="${esc(v.id)}" ondragstart="drag(event,this.dataset.id)" ondragend="this.classList.remove('dragging')" onclick="abrirModalAgenda(this.dataset.id)"><div class="agenda-card-top"><span class="agenda-card-time${estatus==='Planificada'&&v.fecha_entrega<hoyISO()?' overdue':''}">${agendaPorMes()?esc(agendaDiaCorto(v.fecha_entrega))+' · ':''}${esc(v.hora_entrega||'Sin hora')}${estatus==='Planificada'&&v.fecha_entrega<hoyISO()?' · Vencida':''}</span><span class="agenda-card-tags">${prior?`<span class="agenda-card-tag ${prior==='Alta'?'cancel':''}">${esc(prior)}</span>`:''}<span class="agenda-card-tag ${estatus==='Entregada'?'done':estatus==='Cancelada'?'cancel':'plan'}">${estatus==='Cancelada'?'Cancelada':(withStatus?estatus+' · ':'')+agendaEnvioTxt(v)}</span></span></div><strong class="agenda-card-nombre">${esc(v.cliente||'Consumidor Final')}${businessTemplate!=='liquor'?`<em>${rd(v.total)}</em>`:''}</strong>${v.mensajero&&(puntoEntregaDe(v)||v.repartidor!==v.mensajero)?`<span class="agenda-card-meta">Lo lleva ${esc(v.mensajero)}</span>`:''}${detalle?`<span class="agenda-card-meta agenda-card-note">${esc(detalle)}</span>`:''}<span class="agenda-card-meta">${puntoEntregaDe(v)?esc(puntoEntregaDe(v)):esc(loc)+(v.mensajero&&v.repartidor!==v.mensajero?'':' · '+esc(v.repartidor&&v.repartidor!=='Por Asignar'?v.repartidor:'Sin asignar'))}</span></button>`;
         }
@@ -3087,7 +3093,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><div class="agenda-col-actions">${cls==='contact'?'<button type="button" class="secondary-action agenda-new-inline" onclick="abrirContactoAgenda(\'\',true)">+ Nuevo cliente</button>':''}<span class="agenda-col-count">${count}</span></div></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
             $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
-            if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);
+            if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);window.lucide?.createIcons();
         }
         function renderTimelineDesktop(fecha){
             if(!fecha)return;
@@ -3096,7 +3102,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 ...d.contactados.map(c=>({hora:c.contactadoEn?new Date(c.contactadoEn).toTimeString().slice(0,5):c.hora||'',fecha:c.contactadoFecha||(c.contactadoEn?fechaLocal(new Date(c.contactadoEn)):c.fecha),html:agendaContactoCard(c,fecha,true)})),
                 ...[...d.planificadas,...d.entregadas,...d.canceladas].map(v=>({hora:v.hora_entrega||'',fecha:v.fecha_entrega,html:agendaOrdenCard(v,true)}))
             ].sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'23:59').localeCompare(b.hora||'23:59'));
-            $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${agendaPorMes()?esc(agendaDiaCorto(x.fecha)):x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para '+(agendaPorMes()?'este período':'este día')+'.</p>';
+            $id('timeline-container').innerHTML=items.map(x=>`<div class="agenda-desk-time-row"><time>${agendaPorMes()?esc(agendaDiaCorto(x.fecha)):x.fecha<fecha?esc(x.fecha.split('-').reverse().join('/')):esc(x.hora||'Sin hora')}</time><div>${x.html}</div></div>`).join('')||'<p class="agenda-desk-empty">No hay actividades para '+(agendaPorMes()?'este período':'este día')+'.</p>';window.lucide?.createIcons();
         }
         function abrirContactoAgenda(id=''){
             const c=agendaContactos().find(x=>x.id===id),v=c||{clienteId:'',nombre:'',telefono:'',fecha:$id('agenda-date-filter').value||hoyISO(),hora:'',nota:'',estado:'Por contactar',resultado:'En seguimiento'};
@@ -3283,7 +3289,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('agenda-modal-envio').textContent=Territorio.shipment(v)===true?(patrimonioEscritorio()?'Con envío':'Sí'):Territorio.shipment(v)===false?(patrimonioEscritorio()?'Sin envío':'No'):'Sin informar';
             $id('agenda-modal-punto-wrap').hidden=!(patrimonioEscritorio()&&Territorio.shipment(v)===false);$id('agenda-modal-punto').textContent=puntoEntregaDe(v)||'Sin informar';
             document.getElementById('agenda-modal-fecha').innerText = `${String(v.fecha_entrega||'').split('-').reverse().join('/')} ${v.hora_entrega ? `(${v.hora_entrega})` : ''}`;
-            document.getElementById('agenda-modal-rep').innerText = v.repartidor || 'Sin asignar';
+            document.getElementById('agenda-modal-rep').innerText = businessTemplate==='liquor'?(v.repartidor||'Sin asignar'):agendaMensajeroNombre(v);
             const selector=$id('agenda-modal-estado');
             if(patrimonioEscritorio()){
                 selector.innerHTML='<option value="Planificada">Planificada</option><option value="Entregada">Entregada</option><option value="Reprogramada">Reprogramar</option><option value="Cancelada">Cancelada</option>';
@@ -3319,18 +3325,21 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             cerrarModalAgenda();
         }
 
+        function campanasParaOrigen(){return window.OkenMeta?.automatico()?OkenMeta.campanasAnaliticas().filter(sumaEnMarketing):campanasMarketing().filter(c=>c.estado==='Activa'||c.estado==='Pausada');}
+        function anunciosParaOrigen(id){return window.OkenMeta?.automatico()?OkenMeta.anunciosAnaliticos(id):anunciosMarketing(id).filter(a=>a.estado==='Activa'||a.estado==='Pausada');}
         function renderCampanasSelects() {
-            const activasOPausadas = campanasMarketing().filter(c => c.estado === 'Activa' || c.estado === 'Pausada');
+            const activasOPausadas = campanasParaOrigen();
             const options = activasOPausadas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
-            const html = options ? `<option value="" disabled selected>-- Elige una campaña --</option>${options}` : (businessTemplate!=='liquor'&&!modoDemo?'<option value="" disabled selected>No hay campañas sincronizadas disponibles</option>':'<option value="" disabled selected>No hay campañas macro activas</option>');
+            const html = options ? `<option value="" disabled selected>-- Elige una campaña --</option>${options}` : (businessTemplate!=='liquor'&&!modoDemo?'<option value="" disabled selected>Sin campañas con inversión en el período</option>':'<option value="" disabled selected>No hay campañas macro activas</option>');
             if(document.getElementById('vent-campana-select')) { const c=$id('vent-campana-select'), a=$id('vent-anuncio-select'), prev=c.value, ad=a?.value; c.innerHTML=html; if(activasOPausadas.some(x=>x.id===prev))c.value=prev; actualizarAnunciosVenta(); if(a&&Array.from(a.options).some(x=>x.value===ad))a.value=ad; }
+            window.AgendaOrigen?.refrescar();
         }
 
         function actualizarAnunciosVenta() {
             const campId = document.getElementById('vent-campana-select').value;
             const select = document.getElementById('vent-anuncio-select');
             if(!campId) { select.innerHTML = '<option value="" disabled selected>-- Primero elige campaña --</option>'; return; }
-            const ads = anunciosMarketing(campId).filter(a => a.estado === 'Activa' || a.estado === 'Pausada');
+            const ads = anunciosParaOrigen(campId);
             select.innerHTML = '<option value="" disabled selected>-- Selecciona una opción --</option><option value="DIRECTO">Campaña principal (directa)</option>' + ads.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
         }
 
@@ -4507,7 +4516,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             }
             if($id('vent-has-campana').checked){
                 const c=$id('vent-campana-select').value,a=$id('vent-anuncio-select').value;
-                if(!campanasMarketing().some(x=>x.id===c)||!a||(a!=='DIRECTO'&&!anunciosMarketing(c).some(x=>x.id===a)))return 'Selecciona la campaña y su subcampaña.';
+                if(!campanasParaOrigen().some(x=>x.id===c)||!a||(a!=='DIRECTO'&&!anunciosParaOrigen(c).some(x=>x.id===a)))return 'Selecciona la campaña y su subcampaña.';
             }
             return '';
         }
@@ -5990,6 +5999,7 @@ function datosProveedores() {
   const sinProv = sumBy(state.egresos.filter(e => !e.proveedorId && enPeriodo(e)), e => e.monto);
   return { filas, sinProv };
 }
+function iconoProveedor(tipos=[]){const t=tipos.join(' ').toLowerCase();return t.includes('inventario')?'package':t.includes('marketing')?'megaphone':/log[ií]stic/.test(t)?'truck':'building-2';}
 function renderProveedores() {
   const keepSearch=matchMedia('(min-width:1px)').matches&&document.activeElement?.id==='prov-q';
   const grid = $id('prov-grid'); if (!grid) return;
@@ -6014,7 +6024,7 @@ function renderProveedores() {
   if(desk){
     grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Directorio de proveedores"><thead><tr><th>Proveedor</th><th>Tipos de gasto</th><th class="money">Movimientos</th><th class="money">Gastado</th><th class="money">Saldo pendiente</th><th>Último movimiento</th><th>Acciones</th></tr></thead><tbody>${list.map(f=>{
       const p=f.p,ina=p.activo===false,share=total?pctTxt(f.gasto/total*100):'0%';
-      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(p.nombre.slice(0,1).toUpperCase())}</span><div><span class="font-black text-slate-800">${esc(p.nombre)}</span><p class="text-xs ${ina?'text-slate-500':'text-emerald-700'}">${ina?'Inactivo':'Activo'}</p></div></div></td><td><span class="text-sm text-slate-600">${f.tipos.length?f.tipos.map(esc).join(' · '):'—'}</span></td><td class="money">${f.n}</td><td class="money"><span class="font-black">${rd(f.gasto)}</span><p class="text-xs text-slate-500">${share} del gasto</p></td><td class="money font-black">${rd(f.deuda)}</td><td>${f.ultimo?esc(f.ultimo.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="historialProveedor(this.dataset.id)">Historial</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="proveedorGastoRango=(periodo==='ALL'?String(new Date().getFullYear()):periodo);detalleGastosProveedor(this.dataset.id)">Gastos</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="abrirFormularioProveedor(this.dataset.id)">Editar</button><button type="button" class="secondary-action ${ina?'':'text-rose-600'}" data-id="${esc(p.id)}" onclick="cambiarEstadoProveedor(this.dataset.id)">${ina?'Activar':'Desactivar'}</button></div></td></tr>`;
+      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="${iconoProveedor(f.tipos)}" class="w-4 h-4" aria-hidden="true"></i></span><div><span class="font-black text-slate-800">${esc(p.nombre)}</span><p class="text-xs ${ina?'text-slate-500':'text-emerald-700'}">${ina?'Inactivo':'Activo'}</p></div></div></td><td><span class="text-sm text-slate-600">${f.tipos.length?f.tipos.map(esc).join(' · '):'—'}</span></td><td class="money">${f.n}</td><td class="money"><span class="font-black">${rd(f.gasto)}</span><p class="text-xs text-slate-500">${share} del gasto</p></td><td class="money font-black">${rd(f.deuda)}</td><td>${f.ultimo?esc(f.ultimo.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="historialProveedor(this.dataset.id)">Historial</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="proveedorGastoRango=(periodo==='ALL'?String(new Date().getFullYear()):periodo);detalleGastosProveedor(this.dataset.id)">Gastos</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="abrirFormularioProveedor(this.dataset.id)">Editar</button><button type="button" class="secondary-action ${ina?'':'text-rose-600'}" data-id="${esc(p.id)}" onclick="cambiarEstadoProveedor(this.dataset.id)">${ina?'Activar':'Desactivar'}</button></div></td></tr>`;
     }).join('')||`<tr><td colspan="7" class="text-center py-10 text-slate-500">${filas.length?'No hay proveedores que coincidan con el filtro.':(businessTemplate==='liquor'?'Aún no hay proveedores registrados.':'Aún no hay proveedores registrados. <button type="button" class="secondary-action" style="margin-left:8px" onclick="abrirFormularioProveedor(\'\', \'directorio\')">Registrar el primero</button>')}</td></tr>`}</tbody></table>`;
     return;
   }
@@ -6024,7 +6034,7 @@ function renderProveedores() {
   grid.innerHTML = list.map(f => {
     const p = f.p, ina = p.activo === false;
     return `<article class="mk-card${ina ? ' prov-off' : ''}">
-      <div class="mk-card-top"><div style="min-width:0"><span class="mk-estado ${ina ? 'Archivada' : 'Activa'}">${ina ? 'Inactivo' : 'Activo'}</span><h3>${esc(p.nombre)}</h3><p class="mk-meta">${f.ultimo ? 'Último movimiento: ' + esc(f.ultimo) : 'Sin movimientos aún'}</p></div></div>
+      <div class="mk-card-top"><div style="min-width:0"><span class="mk-estado ${ina ? 'Archivada' : 'Activa'}">${ina ? 'Inactivo' : 'Activo'}</span><h3 class="flex items-center gap-2"><i data-lucide="${iconoProveedor(f.tipos)}" class="w-4 h-4" aria-hidden="true"></i>${esc(p.nombre)}</h3><p class="mk-meta">${f.ultimo ? 'Último movimiento: ' + esc(f.ultimo) : 'Sin movimientos aún'}</p></div></div>
       ${f.tipos.length ? `<div class="prov-tags">${f.tipos.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
       <dl class="mk-card-kpis">
         <div class="big"><dt>Gastado</dt><dd>${rd(f.gasto)}</dd></div>${desk?`<div><dt>Saldo pendiente</dt><dd>${rd(f.deuda)}</dd></div><div><dt>Movimientos del período</dt><dd>${f.n}</dd></div>`: ''}
@@ -6755,21 +6765,21 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/bancos.js?v=13-cambio"></script>
 <script src="js/pagos.js?v=2"></script>
 <script src="js/clientes-ficha.js?v=3.1"></script>
-<script src="js/proveedores-ficha.js?v=1"></script>
+<script src="js/proveedores-ficha.js?v=20261227-agenda-origen"></script>
 <script src="js/evolucion-extra.js?v=4"></script>
 <script src="js/productos-directorio.js?v=95"></script>
 <script src="js/caja.js?v=14-meta-pagos"></script>
 <script src="js/mensajeros.js?v=5.1.3"></script>
 <link rel="stylesheet" href="css/envio-interno.css?v=5">
 <link rel="stylesheet" href="css/ingresos.css?v=4">
-<link rel="stylesheet" href="css/agenda-orden.css?v=3.2">
+<link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261226-auditoria"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=20261227-inventario-confirmado"></script>
+<script src="js/agenda-orden.js?v=20261227-agenda-origen"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
-<link rel="stylesheet" href="css/movil.css?v=29-egresos-mes">
-<script src="js/movil.js?v=20261227-meta-consumo"></script>
+<link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
+<script src="js/movil.js?v=20261227-agenda-origen"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
