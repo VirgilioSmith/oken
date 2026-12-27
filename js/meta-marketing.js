@@ -220,6 +220,97 @@ window.OkenMeta=(()=>{
     paintStatus();window.lucide?.createIcons();
   }
   function movil(){abrirModal('Marketing y ROI','<div id="meta-mobile-content"></div>','max-w-md');pintarMovil();refresh()}
+
+  // Vista Meta: nunca altera directorios, ventas, pagos ni registros históricos.
+  let displayCurrency='DOP';
+  try{if(localStorage.getItem('oken-meta-display-currency')==='USD')displayCurrency='USD'}catch{}
+  const positive=(id,key)=>datosBrutos(rango()).some(e=>e[key]===id&&Number(e.monto_original)>0);
+  function metaAmount(rows,dop,divisor=1){
+    if(displayCurrency!=='USD')return rd(dop);
+    if(!divisor)return '—';
+    if(rows.some(e=>e.moneda!=='USD'))return '—';
+    return 'US$ '+formatMoney(sumBy(rows,e=>e.monto_original)/divisor);
+  }
+  function switchAt(host,refresh){
+    if(!host)return;
+    host.querySelector(':scope > .meta-currency-view')?.remove();
+    const wrap=document.createElement('span');wrap.className='meta-currency-view';wrap.style.cssText='display:inline-flex;gap:3px;align-items:center;margin-inline:8px';
+    for(const c of ['DOP','USD']){
+      const b=document.createElement('button');b.type='button';b.className='secondary-action';b.textContent=c==='USD'?'US
+    const base=abrirModal;abrirModal=function(t,...args){const r=base.apply(this,arguments);if(t==='Ajustes de negocios'&&businessTemplate!=='liquor'){
+      const box=$id('mg-body'),d=document.createElement('div');d.className='meta-settings-entry';d.innerHTML='<div><strong>Meta Marketing</strong><p data-meta-status></p></div><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Configurar</button>';box?.insertBefore(d,box.querySelector('.nube-cuenta')||null);paintStatus();
+    }return r};
+  });
+  addEventListener('load',()=>{
+    const r=renderCampanas;renderCampanas=function(){const original=campanasMarketing;let x;try{if(automatico())campanasMarketing=()=>original().filter(c=>positive(c.id,'campanaId'));x=r.apply(this,arguments)}finally{campanasMarketing=original}pintarControles();protectList();paintMain();return x};
+    const a=renderAnunciosCampana;renderAnunciosCampana=function(id){const x=a.apply(this,arguments);protectAds(id);paintDetail(id,false);return x};
+    const report=abrirModalReporteCampana;abrirModalReporteCampana=function(id){const x=report.apply(this,arguments);paintDetail(id,true);return x};
+    const c=abrirModalFormCampana;abrirModalFormCampana=function(id){if(automatico())return showToast('Las campañas se gestionan en Meta.','error');const x=c.apply(this,arguments);editCamp(id);return x};
+    const del=eliminarRegistro;eliminarRegistro=function(tipo,id){if((tipo==='CAMPANA'&&metaLinked(state.campanas.find(c=>c.id===id)))||(tipo==='ANUNCIO'&&metaLinked(state.anuncios.find(a=>a.id===id))))return showToast('El registro está sincronizado desde Meta. Su histórico se conserva.','error');return del.apply(this,arguments)};
+    pintarControles();protectList();timer(7000);
+  });
+  addEventListener('nube-lista',()=>refresh());addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  return Object.freeze({automatico,campanas,anuncios,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial});
+})();
+:'RD
+    const base=abrirModal;abrirModal=function(t,...args){const r=base.apply(this,arguments);if(t==='Ajustes de negocios'&&businessTemplate!=='liquor'){
+      const box=$id('mg-body'),d=document.createElement('div');d.className='meta-settings-entry';d.innerHTML='<div><strong>Meta Marketing</strong><p data-meta-status></p></div><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Configurar</button>';box?.insertBefore(d,box.querySelector('.nube-cuenta')||null);paintStatus();
+    }return r};
+  });
+  addEventListener('load',()=>{
+    const r=renderCampanas;renderCampanas=function(){const x=r.apply(this,arguments);pintarControles();protectList();return x};
+    const a=renderAnunciosCampana;renderAnunciosCampana=function(id){const x=a.apply(this,arguments);protectAds(id);return x};
+    const c=abrirModalFormCampana;abrirModalFormCampana=function(id){if(automatico())return showToast('Las campañas se gestionan en Meta.','error');const x=c.apply(this,arguments);editCamp(id);return x};
+    const del=eliminarRegistro;eliminarRegistro=function(tipo,id){if((tipo==='CAMPANA'&&metaLinked(state.campanas.find(c=>c.id===id)))||(tipo==='ANUNCIO'&&metaLinked(state.anuncios.find(a=>a.id===id))))return showToast('El registro está sincronizado desde Meta. Su histórico se conserva.','error');return del.apply(this,arguments)};
+    pintarControles();protectList();timer(7000);
+  });
+  addEventListener('nube-lista',()=>refresh());addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  return Object.freeze({automatico,campanas,anuncios,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial});
+})();
+;b.setAttribute('aria-pressed',String(c===displayCurrency));if(c===displayCurrency)b.style.fontWeight='900';
+      b.onclick=()=>{displayCurrency=c;try{localStorage.setItem('oken-meta-display-currency',c)}catch{}renderCampanas();refresh?.()};wrap.append(b);
+    }
+    host.append(wrap);
+  }
+  function paintMain(){
+    if(!automatico())return;
+    switchAt($id('meta-marketing-controls')?.querySelector('.meta-controls'));
+    const rows=datosBrutos(rango()),grid=$id('campanas-grid');
+    for(const tr of grid?.querySelectorAll('tbody tr')||[]){
+      const id=tr.querySelector('button[data-id]')?.dataset.id;if(!id)continue;
+      const list=rows.filter(e=>e.campanaId===id),m=calcularMetricasCampana(id);
+      if(tr.cells[2])tr.cells[2].textContent=metaAmount(list,m.inversion);
+      const msg=tr.querySelector('.mkt-msj-linea'),n=sumBy(list,e=>e.mensajes);
+      if(msg&&n>0&&displayCurrency==='USD')msg.textContent=n.toLocaleString('en-US')+' mensajes · '+metaAmount(list,0,n)+' c/u';
+    }
+    const k=$id('mkt-kpi-inversion');if(k&&displayCurrency==='USD')k.textContent=metaAmount(rows,0);
+    // La variación monetaria original está en DOP; no mezclarla con USD.
+    const note=k?.parentElement.querySelector('.mkt-ing-var');if(note)note.hidden=displayCurrency==='USD';
+  }
+  function paintDetail(id,report){
+    if(!automatico())return;
+    const modal=$id(report?'modal-reporte-campana':'modal-anuncios'),panel=$id(report?'rf-report-layout':'rf-sub-kpis');
+    if(!modal||!panel)return;
+    const title=modal.querySelector('h3')||$id('rep-campana-nombre');
+    switchAt(title?.parentElement,()=>report?abrirModalReporteCampana(id):renderAnunciosCampana(id));
+    const rows=datosBrutos(rango()).filter(e=>e.campanaId===id),m=calcularMetricasCampana(id);
+    const inv=panel.querySelector('.rf-kpi strong');if(inv)inv.textContent=metaAmount(rows,m.inversion);
+    const msg=$id(report?'mkt-reporte-msj':'mkt-msj-kpis'),n=sumBy(rows,e=>e.mensajes);
+    if(displayCurrency==='USD'&&n>0)for(const d of msg?.querySelectorAll('div')||[]){if(d.firstElementChild?.textContent==='Costo por mensaje'&&d.lastElementChild?.tagName==='STRONG')d.lastElementChild.textContent=metaAmount(rows,0,n)}
+    const table=report?[...panel.querySelectorAll('table')].pop():$id('anuncios-body')?.closest('table');
+    if(!table)return;
+    const ads=anuncios(id),ordered=report?ads:ads.slice().reverse();
+    const head=table.tHead?.rows[0];if(head?.cells[2])head.cells[2].textContent='Inversión ('+displayCurrency+')';
+    for(const [i,tr] of [...(table.tBodies[0]?.rows||[])].entries()){
+      if(tr.cells.length===1)continue;
+      const a=ordered[i];if(!a)continue;
+      const list=rows.filter(e=>e.anuncioId===a.id),x=calcularMetricasAnuncio(a.id),count=sumBy(list,e=>e.mensajes);
+      if(!positive(a.id,'anuncioId')){tr.hidden=true;tr.style.display='none';continue}
+      tr.cells[2].textContent=metaAmount(list,x.inversion);
+      const j=[...(head?.cells||[])].findIndex(h=>/costo\/mensaje/i.test(h.textContent));
+      if(displayCurrency==='USD'&&j>=0&&tr.cells[j])tr.cells[j].textContent=count?metaAmount(list,0,count):'—';
+    }
+  }
   addEventListener('DOMContentLoaded',()=>{
     const base=abrirModal;abrirModal=function(t,...args){const r=base.apply(this,arguments);if(t==='Ajustes de negocios'&&businessTemplate!=='liquor'){
       const box=$id('mg-body'),d=document.createElement('div');d.className='meta-settings-entry';d.innerHTML='<div><strong>Meta Marketing</strong><p data-meta-status></p></div><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Configurar</button>';box?.insertBefore(d,box.querySelector('.nube-cuenta')||null);paintStatus();
