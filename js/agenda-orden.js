@@ -105,8 +105,9 @@
       const nombre=id=>cuentasBal().find(x=>String(x.id)===id)?.nombre||(id?'Cuenta anterior':'Sin asignar');
       v.caja=nueva;notas.push('Cuenta de cobro: '+nombre(actual)+' → '+nombre(nueva));
     }
-    if(origen?.cambio){v.campanaId=origen.campana;v.anuncioId=origen.anuncio;notas.push('Origen comercial actualizado');}
+    if(origen?.cambio){v.campanaId=origen.campana;v.anuncioId=origen.anuncio;v.adquisicion={tipo:origen.campana?'registrada':'sin_atribuir',campanaId:origen.campana||null,anuncioId:origen.anuncio||null,clienteId:v.clienteId||null};notas.push('Origen comercial actualizado');}
     if(entregada){
+      window.OkenAcq?.capturar(v);
       const error=actualizarInventarioAgenda(v,'Entregada');
       if(error){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;showToast(error,'error');return true;}
       v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();

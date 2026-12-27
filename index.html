@@ -2966,6 +2966,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             };
 
             Object.assign(obj,window.EnvioInterno?.venta(tipoEntrega,isAgendada,gananciaPura)||{});
+            window.OkenAcq?.capturar(obj);
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
             const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes, puntoAntes=state.puntoHabitual;
             if(!isAgendada)state.compras = comprasVirt;
@@ -6775,7 +6776,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261226-auditoria"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=20261227-agenda-origen"></script>
+<script src="js/agenda-orden.js?v=20261227-acquisition"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
@@ -6793,8 +6794,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/refinado-global-escritorio.css?v=11-paleta">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=8-negro">
 <script src="inteligencia/calculo.js?v=2"></script>
-<script src="inteligencia/contexto.js?v=20261227-meta-consumo"></script>
-<script src="inteligencia/reglas.js?v=6-meta"></script>
+<script src="inteligencia/contexto.js?v=20261227-acquisition"></script>
+<script src="inteligencia/reglas.js?v=20261227-acquisition"></script>
 <script src="inteligencia/motor.js?v=3"></script>
 <script src="inteligencia/ui.js?v=5"></script>
 <script>
@@ -6947,6 +6948,8 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<script src="js/meta-marketing.js?v=20261227-meta-consumo"></script>
+<link rel="stylesheet" href="css/adquisicion.css?v=1">
+<script src="js/meta-marketing.js?v=20261227-acquisition"></script>
+<script src="js/oken-acquisition.js?v=1"></script>
 </body>
 </html>

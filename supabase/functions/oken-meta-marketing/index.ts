@@ -111,6 +111,47 @@ async function batch(c:any,token:string,lease:string,from:string,to:string,dir:{
   for(const a of dir.ad.values())if(!dir.campaign.has(a.campaign_id))dir.campaign.set(a.campaign_id,{meta_id:a.campaign_id,name:a.campaign_id,status:null,objective:null});
   await rpc("oken_meta_apply",{p_user:c.user_id,p_workspace:c.workspace,p_lease:lease,p_from:from,p_to:to,p_campaigns:[...dir.campaign.values()],p_ads:[...dir.ad.values()],p_rows:[...rows.values()],p_advance:advance});
 }
+
+/* Separate dimension datasets: never join demographics/placement to individual clients. */
+const breakdowns:Record<string,string[]>={
+ placement:["publisher_platform","platform_position"],demographic:["age","gender"],country:["country"],region:["region"],device:["impression_device"]
+};
+async function syncDimensions(c:any,token:string,lease:string,from:string,to:string){
+ const range=(dimension:string)=>qs({user_id:"eq."+c.user_id,workspace:"eq."+c.workspace,dimension:"eq."+dimension});
+ const update=(dimension:string,status:string,detail:string|null)=>db("/rest/v1/oken_acq_status?on_conflict=user_id,workspace,dimension",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:c.user_id,workspace:c.workspace,dimension,status,detail,last_attempt:new Date().toISOString()})});
+ async function run(d:string,keys:string[],a:string,b:string){
+   const raw=await pages(token,"act_"+c.account_id+"/insights",{fields:"ad_id,date_start,date_stop,spend,actions",level:"ad",time_increment:"1",time_range:JSON.stringify({since:a,until:b}),action_report_time:"impression",breakdowns:keys.join(",")});
+   const rows=new Map();
+   for(const r of raw){
+     if(!validId(r.ad_id)||!validDate(r.date_start)||r.date_start!==r.date_stop||r.date_start<a||r.date_start>b)fail("Fechas o anuncios de desglose inconsistentes.");
+     const spend=Number(r.spend);if(!Number.isFinite(spend)||spend<0)fail("Inversión de desglose inválida.");
+     const parts=keys.map(k=>str(r[k],100)||"unknown"),bucket=parts.join("|"),key=r.ad_id+"|"+r.date_start+"|"+bucket;
+     const msgs=(Array.isArray(r.actions)?r.actions:[]).filter((x:any)=>x.action_type==="onsite_conversion.messaging_conversation_started_7d");
+     const messages=msgs.length===1?Number(msgs[0].value):null;
+     if(msgs.length>1||messages!==null&&(!Number.isSafeInteger(messages)||messages<0)||rows.has(key))fail("Desglose duplicado o incompleto.");
+     rows.set(key,{day:r.date_start,ad_id:r.ad_id,bucket,label:parts.join(" · "),spend,messages});
+   }
+   await rpc("oken_acq_apply",{p_user:c.user_id,p_workspace:c.workspace,p_lease:lease,p_dimension:d,p_from:a,p_to:b,p_rows:[...rows.values()]});
+ }
+ await Promise.all(Object.entries(breakdowns).map(async([d,keys])=>{
+   try{
+     await run(d,keys,from,to);
+     // One bounded historical chunk per cycle; retain existing daily history if Meta rejects a query.
+     if(c.start_date<from){
+       const seen=new Set<string>();let complete=false;
+       for(let i=0;i<20;i++){
+         const covered=await db("/rest/v1/oken_acq_coverage?"+range(d)+"&select=day&day=lt."+from+"&order=day&offset="+(i*1000)+"&limit=1000");
+         for(const x of covered||[])seen.add(x.day);
+         if((covered||[]).length<1000){complete=true;break}
+       }
+       let start=c.start_date;while(start<from&&seen.has(start))start=add(start,1);
+       if(complete&&start<from)await run(d,keys,start,min(add(start,6),add(from,-1)));
+     }
+     await update(d,"ok",null);
+   }catch(e){try{await update(d,"error",safe(e))}catch{}}
+ }));
+}
+
 async function sync(user:string,workspace:string){
   const lease=crypto.randomUUID();
   const c=(await rpc("oken_meta_claim",{p_user:user,p_workspace:workspace,p_lease:lease}))?.[0];
@@ -123,6 +164,7 @@ async function sync(user:string,workspace:string){
     // Update recent days first (including corrected attribution), then advance the initial daily history in chunks.
     await batch(c,token,lease,recent,current,dir,c.next_date>=recent);
     if(c.next_date<recent){const end=min(add(c.next_date,20),add(recent,-1));await batch(c,token,lease,c.next_date,end,dir,true)}
+    try{await syncDimensions(c,token,lease,recent,current)}catch{/* Existing Marketing sync is independent. */}
   }catch(e){error=safe(e)}
   finally{try{await rpc("oken_meta_finish",{p_user:user,p_workspace:workspace,p_lease:lease,p_error:error})}catch{}}
 }

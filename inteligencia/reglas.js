@@ -312,15 +312,16 @@
   });
 
   /* ───── Marketing y ROI ───── */
+  rule('mkt.adquisicion',['marketing'],(s,f)=>{const a=s.adquisicion;if(!a||!a.loaded)return;return {tipo:'Diagnóstica',prio:'info',titulo:'Calidad de atribución comercial',porque:a.text,efecto:'Las referencias verificadas y las ventas registradas no equivalen a conversiones publicitarias agregadas.',accion:'Consultar Inteligencia de adquisición y revisar la cobertura de mensajería.',ev:[['Verificadas',String(a.verified)],['Registradas',String(a.registered)],['Sin atribución',String(a.unattributed)]],ir:'campanas'};});
   rule('mkt.retorno',['marketing','inicio','finanzas'],(s,f)=>{
     const l=s.campanas.filter(c=>c.m.inversion>0);if(!l.length)return;
     const out=[],bad=l.filter(c=>c.m.gananciaNeta<0).sort((a,b)=>a.m.gananciaNeta-b.m.gananciaNeta),good=l.filter(c=>c.m.gananciaNeta>0).sort((a,b)=>b.m.roi-a.m.roi);
-    if(bad.length)out.push({key:'pierde',tipo:'Diagnóstica',prio:'atencion',impacto:-C.sum(bad,c=>c.m.gananciaNeta),titulo:`${bad[0].nombre} no recupera su inversión (${f.rd(-bad[0].m.gananciaNeta)} en negativo)`,
+    if(bad.length)out.push({key:'pierde',tipo:'Diagnóstica',prio:'atencion',impacto:-C.sum(bad,c=>c.m.gananciaNeta),titulo:`${bad[0].nombre} presenta retorno atribuido negativo (${f.rd(-bad[0].m.gananciaNeta)})`,
       porque:`En total gastó ${f.rd(bad[0].m.inversion)} y sus ventas atribuidas dejan ${f.rd(bad[0].m.ingresos-bad[0].m.costosProd)} de margen.${bad.length>1?` Hay ${bad.length-1} más en la misma situación.`:''}`,
-      efecto:bad[0].estado==='Activa'?'Sigue activa: continúa restando del neto.':'Ya restó del neto; conviene no repetirla igual.',accion:'Revisar anuncio, producto y presupuesto.',ev:[['Pedidos atribuidos',String(bad[0].m.pedidos)],['ROI',bad[0].m.roi.toFixed(1)+'%']],ir:'campanas'});
+      efecto:bad[0].estado==='Activa'?'Sigue activa: revisar la cobertura comercial antes de concluir.':'El retorno atribuido no incluye ventas sin origen conocido.',accion:'Revisar anuncio, producto y presupuesto.',ev:[['Pedidos atribuidos',String(bad[0].m.pedidos)],['ROI',bad[0].m.roi.toFixed(1)+'%']],ir:'campanas'});
     if(good.length)out.push({key:'mejor',tipo:'Prescriptiva',prio:'oportunidad',impacto:good[0].m.gananciaNeta,titulo:`${good[0].nombre} es la campaña con mejor retorno (${good[0].m.roi.toFixed(0)}%)`,
       porque:`${f.rd(good[0].m.inversion)} invertidos y ${pl(good[0].m.pedidos,'pedido','pedidos')}: ${f.rd(good[0].m.inversion/Math.max(1,good[0].m.pedidos))} por pedido.`,
-      efecto:'La atribución depende de que las ventas se marquen con su campaña.',accion:'Evaluar ampliar su presupuesto de forma gradual.',ev:good.slice(0,4).map(c=>[c.nombre,c.m.roi.toFixed(0)+'%']),ir:'campanas'});
+      efecto:'La atribución depende de que las ventas se marquen con su campaña.',accion:'Verificar volumen, cobertura de atribución y evolución antes de ampliar presupuesto.',ev:good.slice(0,4).map(c=>[c.nombre,c.m.roi.toFixed(0)+'%']),ir:'campanas'});
     return out;
   });
 
@@ -330,7 +331,7 @@
     const c=l[0],x=c.msj,conversion=c.m.pedidos/x.mensajes*100;
     return {tipo:'Comparativa',prio:'info',impacto:c.m.inversion,titulo:c.nombre+' · '+f.rd(x.porMensaje)+' por mensaje',
       porque:uds(x.mensajes)+' mensajes y '+pl(c.m.pedidos,'venta atribuida','ventas atribuidas')+'.',
-      efecto:'Conversión de mensajes a ventas: '+conversion.toFixed(1)+'%. La atribución comercial procede de Oken.',
+      efecto:'Relación entre ventas atribuidas y conversaciones: '+conversion.toFixed(1)+'%. No es una conversión individual verificada.',
       accion:'Contrastar costo por mensaje y retorno antes de ajustar la inversión.',ev:[['Mensajes',String(x.mensajes)],['Costo por mensaje',f.rd(x.porMensaje)],['ROI',c.m.roi.toFixed(1)+'%']],ir:'campanas'};
   });
 
