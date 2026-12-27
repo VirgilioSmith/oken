@@ -7,7 +7,7 @@ window.CierreCampana=(()=>{
   const cents=n=>Math.round(n*100)/100;
   function enDolares(id){
     const ads=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id));
-    return state.egresos.filter(e=>(e.campanaId===id||ads.has(e.anuncioId))&&Number(e.monto_usd)>0);
+    return gastosMarketing(null).filter(e=>(e.campanaId===id||ads.has(e.anuncioId))&&Number(e.monto_usd)>0);
   }
   const suma=g=>({usd:cents(sumBy(g,e=>Number(e.monto_usd))),dop:cents(sumBy(g,e=>Number(e.monto)))});
   const dolares=id=>suma(enDolares(id));
@@ -18,7 +18,8 @@ window.CierreCampana=(()=>{
     if(!principal()||!(usd>0))return pagado;
     const id=e.campanaId||state.anuncios.find(a=>a.id===e.anuncioId)?.campanaId,camp=state.campanas.find(c=>c.id===id);
     /* Lo que ya se cerró conserva su dólar aunque la campaña se retome y se vuelva a cerrar. */
-    const tasa=camp?.cierres?.find(x=>x.gastos.includes(e.id))?.tasa??camp?.cierre?.tasa;
+    const actual=e.metaSincronizado&&camp?.cierre?.fecha&&String(e.fecha)>camp.cierre.fecha?null:camp?.cierre?.tasa;
+    const tasa=camp?.cierres?.find(x=>x.gastos.includes(e.id))?.tasa??actual;
     return tasa>0?cents(usd*tasa):pagado;
   }
   function campos(){
@@ -89,7 +90,7 @@ window.CierreCampana=(()=>{
     const dato=(t,v)=>`<div><p class="text-[10px] font-black text-slate-500 uppercase">${t}</p><p class="font-black">${v}</p></div>`;
     const fila=(cierre,gastos,extra)=>{
       const {usd,dop}=suma(gastos),al=cents(usd*cierre.tasa),dif=cents(al-dop);
-      return `<div style="display:flex;flex-wrap:wrap;gap:10px 36px">${dato('Cerrada el '+dia(cierre.fecha),'US$1 = '+rd(cierre.tasa)+(cierre.automatica?' · automática':''))}${usd?dato('Gastado en dólares','US$ '+formatMoney(usd))+dato('Pagado',rd(dop))+dato('Al dólar de cierre',rd(al))+dato('Diferencia',(dif>0?'+':dif<0?'−':'')+rd(Math.abs(dif))):''}${extra}</div>`;
+      return `<div style="display:flex;flex-wrap:wrap;gap:10px 36px">${dato('Cerrada el '+dia(cierre.fecha),'US$1 = '+rd(cierre.tasa)+(cierre.automatica?' · automática':''))}${usd?dato('Gastado en dólares','US$ '+formatMoney(usd))+dato(gastos.some(e=>e.metaSincronizado)?'Convertido a DOP':'Pagado',rd(dop))+dato('Al dólar de cierre',rd(al))+dato('Diferencia',(dif>0?'+':dif<0?'−':'')+rd(Math.abs(dif))):''}${extra}</div>`;
     };
     const todos=enDolares(c.id);
     const pasados=(c.cierres||[]).map(x=>fila(x,todos.filter(e=>x.gastos.includes(e.id)),dato('Retomada',dia(x.reabierta))));
@@ -105,7 +106,7 @@ window.CierreCampana=(()=>{
       if(principal())for(const b of $id('campanas-grid')?.querySelectorAll('tbody button[data-id]')||[]){
         if(b.textContent.trim()!=='Editar'||b.previousElementSibling?.dataset.ciclo)continue;
         const camp=state.campanas.find(x=>x.id===b.dataset.id),cerrada=camp?.estado==='Finalizada';
-        if(!camp||!(cerrada||camp.estado==='Activa'||camp.estado==='Pausada'))continue;
+        if(!camp||window.OkenMeta?.metaLinked(camp)||!(cerrada||camp.estado==='Activa'||camp.estado==='Pausada'))continue;
         const n=document.createElement('button');n.type='button';n.className='secondary-action';n.dataset.ciclo='1';n.textContent=cerrada?'Retomar':'Cerrar';
         n.onclick=()=>cerrada?retomar(camp.id):cerrar(camp.id);
         b.before(n);

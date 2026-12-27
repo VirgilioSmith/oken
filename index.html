@@ -59,11 +59,11 @@
     <script src="js/negocios-registro.js?v=3"></script>
     <style>html{min-width:1024px;overflow-x:auto}body{min-width:1024px}html:has(body[data-business-template="liquor"]),body[data-business-template="liquor"]{min-width:1280px}</style>
     <script src="vendor/lucide-1.96.0.min.js" defer></script>
-    <script src="js/campana-cierre.js?v=4" defer></script>
+    <script src="js/campana-cierre.js?v=5-meta" defer></script>
     <link rel="stylesheet" href="css/facturacion.css?v=1">
     <script src="js/facturacion.js?v=1" defer></script>
     <link rel="stylesheet" href="css/marketing-mensajes.css?v=5">
-    <script src="js/marketing-mensajes.js?v=7" defer></script>
+    <script src="js/marketing-mensajes.js?v=8-meta" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -2463,6 +2463,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                         </button>
                     </div>
 
+                    <div id="meta-marketing-controls" hidden></div>
                     <section id="mkt-resumen" class="mk-panel" aria-label="Resumen global de marketing"></section>
 <div id="mkt-tools" class="mk-tools"></div>
 <!-- GRID DE CAMPAÑAS (Contenedores de anuncios) -->
@@ -3367,7 +3368,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             obj.proveedorId=prov?.id||null;obj.proveedorNombre=prov?.nombre||'';
             vincularTipoProveedor(prov,'Gastos de marketing');
             if(matchMedia('(min-width:1px)').matches&&typeof rfCampaignIcon==='function')obj.icono=rfCampaignIcon();
-            if(window.CierreCampana&&!CierreCampana.aplicar(obj))return;
+            if(window.CierreCampana&&!window.OkenMeta?.metaLinked(obj)&&!CierreCampana.aplicar(obj))return;
             window.MktMensajes?.aplicar(obj);
             const idx = state.campanas.findIndex(c => c.id === id);
             if(idx >= 0) state.campanas[idx] = obj; else state.campanas.push(obj);
@@ -3378,9 +3379,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
            Las finanzas siguen mostrando lo que de verdad se pagó. */
         function sumaEnMarketing(c){return c.estado==='Activa'||c.estado==='Pausada'||c.estado==='Finalizada'&&businessTemplate!=='liquor';}
         function costoCampana(e){return window.CierreCampana?CierreCampana.costo(e):Number(e.monto)||0;}
-        function calcularMetricasAnuncio(anuncioId) {
-            const vnt = ventasContables().filter(v => v.anuncioId === anuncioId);
-            const egr = state.egresos.filter(e => e.anuncioId === anuncioId);
+        function gastosMarketing(r){return window.OkenMeta?OkenMeta.gastos(r):state.egresos;}
+        function ventasMarketing(r){return window.OkenMeta?OkenMeta.ventas(r):ventasContables();}
+        function calcularMetricasAnuncio(anuncioId,r) {
+            const vnt = ventasMarketing(r).filter(v => v.anuncioId === anuncioId);
+            const egr = gastosMarketing(r).filter(e => e.anuncioId === anuncioId);
             
             const ingresos = vnt.reduce((acc, v) => acc + ventaIngreso(v), 0);
             const costosProd = vnt.reduce((acc, v) => acc + (v.costo_fifo || 0), 0);
@@ -3473,6 +3476,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function handleCrearAnuncio(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault();
             const campanaId = document.getElementById('anuncio-campana-id').value;
+            if(window.OkenMeta?.metaLinked(state.campanas.find(c=>c.id===campanaId)))return showToast('Los anuncios de esta campaña se sincronizan desde Meta.','error');
             const obj = { id: uid('AD-'), campanaId, nombre: document.getElementById('anuncio-nombre').value.trim(), estado: document.getElementById('anuncio-estado').value };
             state.anuncios.push(obj); if(!persistir("GUARDAR_ANUNCIO", obj)){state=JSON.parse(respaldoOperacion);return false;}
             document.getElementById('anuncio-nombre').value = '';
@@ -3520,7 +3524,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const met = calcularMetricasCampana(id);
             
             document.getElementById('rep-campana-nombre').innerText = c.nombre;
-            const title=$id('rep-campana-nombre');let scope=$id('rep-campana-alcance');if(!scope){scope=document.createElement('p');scope.id='rep-campana-alcance';scope.className='text-xs text-slate-500 mt-1';title.after(scope);}scope.textContent='Histórico completo registrado de esta campaña · ventas atribuidas por vinculación a campaña o subcampaña; ROI = ganancia neta ÷ inversión.';
+            const title=$id('rep-campana-nombre');let scope=$id('rep-campana-alcance');if(!scope){scope=document.createElement('p');scope.id='rep-campana-alcance';scope.className='text-xs text-slate-500 mt-1';title.after(scope);}scope.textContent=(window.OkenMeta?.rango()?mesLabel(OkenMeta.rango().from.slice(0,7)):'Histórico completo')+' · ventas atribuidas a la campaña y sus anuncios.';
             document.getElementById('rep-ingresos').innerText = `RD$ ${formatMoney(met.ingresos)}`; document.getElementById('rep-gastos').innerText = `RD$ ${formatMoney(met.inversion)}`; document.getElementById('rep-costos').innerText = `RD$ ${formatMoney(met.costosProd)}`;
             
             const ganCard = document.getElementById('rep-ganancia-card'); const isProfitable = met.gananciaNeta >= 0;
@@ -5815,17 +5819,17 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         // Marketing: los anuncios preexistentes son subcampañas; cada gasto es un egreso independiente.
         // Variación mensual de los ingresos atribuidos; no altera los acumulados históricos.
         function campanaIngresosVariacion(ids,inversion=false){
-            const today=hoyISO(),cmp=dashboardComparison(today.slice(0,7),today);
+            const today=hoyISO(),cmp=dashboardComparison(window.OkenMeta?.rango()?.from.slice(0,7)||today.slice(0,7),today);
             if(!cmp)return '';
             const adIds=new Set(state.anuncios.filter(a=>ids.includes(a.campanaId)).map(a=>a.id));
-            const vs=(inversion?state.egresos:ventasContables()).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
+            const vs=(inversion?gastosMarketing(null):ventasContables()).filter(v=>ids.includes(v.campanaId)||adIds.has(v.anuncioId));
             const total=(from,to)=>sumBy(vs.filter(v=>{const d=String(v.fecha||'').slice(0,10);return d>=from&&d<=to;}),v=>inversion?costoCampana(v):v.total);
             const actual=total(cmp.start,cmp.currentEnd),prev=total(cmp.priorStart,cmp.priorEnd);
             const label='vs mes anterior';
             return dashboardVariation(actual,prev,cmp.flowLabel,false,label);
         }
-        function calcularMetricasCampana(id){
-            const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=ventasContables().filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=state.egresos.filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
+        function calcularMetricasCampana(id,r){
+            const adIds=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id)),vs=ventasMarketing(r).filter(v=>v.campanaId===id||adIds.has(v.anuncioId)),es=gastosMarketing(r).filter(e=>e.campanaId===id||adIds.has(e.anuncioId));
             const ingresos=sumBy(vs,ventaIngreso),costosProd=sumBy(vs,v=>v.costo_fifo),inversion=sumBy(es,costoCampana),gananciaNeta=ingresos-costosProd-inversion-sumBy(vs,v=>window.EnvioInterno?.pagado(v)||0),pedidos=vs.length,items=sumBy(vs,v=>sumBy(v.detalle||[],d=>d.cantidad));
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
@@ -5845,8 +5849,8 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             $id('iny-anuncio').innerHTML='<option value="DIRECTO">Campaña principal (gasto directo)</option>'+ads.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
             const met=calcularMetricasCampana(id);$id('sum-anuncios-inv').innerText=rd(met.inversion);$id('sum-anuncios-ventas').innerText=rd(met.ingresos);
             $id('iny-fecha').value||=hoyISO();syncMonedaGasto();
-            const adIds=new Set(ads.map(a=>a.id)),es=[...state.egresos,...state.egresosAnulados].filter(e=>e.campanaId===id||adIds.has(e.anuncioId)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
-            $id('campana-gastos-historial').innerHTML=`<table class="w-full text-left refine-table min-w-[600px]"><thead><tr><th>Fecha / referencia</th><th>Subcampaña</th><th>Concepto</th><th class="text-right">Monto original</th><th class="text-right">DOP</th></tr></thead><tbody>${es.map(e=>`<tr><td>${esc(String(e.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(ads.find(a=>a.id===e.anuncioId)?.nombre||(e.anuncioId?'Subcampaña histórica':'Campaña principal'))}</td><td>${esc(e.concepto)}${e.anulado?'<p class="text-xs font-bold text-rose-600">Anulado · no suma al acumulado</p>':''}</td><td class="money">${e.monto_usd?'US$ '+formatMoney(e.monto_usd):rd(e.monto)}</td><td class="money text-rose-600">${rd(e.monto)}</td></tr>`).join('')||'<tr><td colspan="5" class="text-center">Sin gastos registrados.</td></tr>'}</tbody></table>`;
+            const adIds=new Set(ads.map(a=>a.id)),es=[...gastosMarketing(),...state.egresosAnulados].filter(e=>e.campanaId===id||adIds.has(e.anuncioId)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+            $id('campana-gastos-historial').innerHTML=`<table class="w-full text-left refine-table min-w-[600px]"><thead><tr><th>Fecha / referencia</th><th>Subcampaña</th><th>Concepto</th><th class="text-right">Monto original</th><th class="text-right">DOP</th></tr></thead><tbody>${es.slice(0,window.OkenMeta?.historialLimite(id)||es.length).map(e=>`<tr><td>${esc(String(e.fecha).slice(0,10).split('-').reverse().join('/'))}<p class="text-[10px] text-slate-400">${esc(e.id)}</p></td><td>${esc(ads.find(a=>a.id===e.anuncioId)?.nombre||(e.anuncioId?'Subcampaña histórica':'Campaña principal'))}</td><td>${esc(e.concepto)}${e.anulado?'<p class="text-xs font-bold text-rose-600">Anulado · no suma al acumulado</p>':''}</td><td class="money">${e.monto_usd?'US$ '+formatMoney(e.monto_usd):rd(e.monto)}</td><td class="money text-rose-600">${rd(e.monto)}</td></tr>`).join('')||'<tr><td colspan="5" class="text-center">Sin gastos registrados.</td></tr>'}</tbody></table>${window.OkenMeta&&es.length>OkenMeta.historialLimite(id)?`<button type="button" class="secondary-action mt-2" onclick="OkenMeta.masHistorial('${esc(id)}')">Mostrar más · ${Math.min(OkenMeta.historialLimite(id),es.length)} de ${es.length}</button>`:''}`;
         };
         // Proteger relaciones históricas de campañas y subcampañas.
         {const del=eliminarRegistro;eliminarRegistro=function(tipo,id,sheet){if(tipo==='CAMPANA'){const ids=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id));if([...state.ventas,...state.ventasAnuladas,...state.egresos,...state.egresosAnulados].some(x=>x.campanaId===id||ids.has(x.anuncioId)))return showToast('La campaña tiene movimientos vinculados. Puedes archivarla para conservar el historial.','error');}if(tipo==='ANUNCIO'&&[...state.ventas,...state.ventasAnuladas,...state.egresos,...state.egresosAnulados].some(x=>x.anuncioId===id))return showToast('La subcampaña tiene movimientos relacionados y debe conservarse.','error');if(tipo==='VENTA')return anularVenta(id);if(tipo==='EGRESO')return eliminarEgreso(id);return del(tipo,id,sheet);};}
@@ -6226,8 +6230,8 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const all=state.campanas||[];
     const rows=all.map(c=>({c,m:calcularMetricasCampana(c.id)}));
     // KPIs globales: activas, pausadas y (negocio principal) finalizadas.
-    const g=rows.filter(r=>sumaEnMarketing(r.c)).reduce((a,r)=>({inv:a.inv+r.m.inversion,ing:a.ing+r.m.ingresos,cp:a.cp+r.m.costosProd,ped:a.ped+r.m.pedidos}),{inv:0,ing:0,cp:0,ped:0});
-    const gan=g.ing-g.cp-g.inv,roas=g.inv?g.ing/g.inv:0,roi=g.inv?gan/g.inv*100:0,cpa=g.ped?g.inv/g.ped:0,ticket=g.ped?g.ing/g.ped:0;
+    const g=rows.filter(r=>sumaEnMarketing(r.c)).reduce((a,r)=>({inv:a.inv+r.m.inversion,ing:a.ing+r.m.ingresos,cp:a.cp+r.m.costosProd,ped:a.ped+r.m.pedidos,net:a.net+r.m.gananciaNeta}),{inv:0,ing:0,cp:0,ped:0,net:0});
+    const gan=g.net,roas=g.inv?g.ing/g.inv:0,roi=g.inv?gan/g.inv*100:0,cpa=g.ped?g.inv/g.ped:0,ticket=g.ped?g.ing/g.ped:0;
     const vg=veredicto({inversion:g.inv,ingresos:g.ing,gananciaNeta:gan,roas});
     const nAct=rows.filter(r=>r.c.estado==='Activa').length,nPau=rows.filter(r=>r.c.estado==='Pausada').length;
     const nFin=businessTemplate==='liquor'?0:rows.filter(r=>r.c.estado==='Finalizada').length,finTxt=nFin?' · '+nFin+(nFin===1?' finalizada':' finalizadas'):'';
@@ -6236,7 +6240,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const per=gan<0?Math.min(-gan,g.inv+g.cp):0;
     const kpisDesktop=`<dl class="mk-kpis mkt-executive"><div class="mk-kpi"><dt>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id),true)}</dd></div><div class="mk-kpi"><dt>Ingresos brutos</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id))}</dd></div><div class="mk-kpi"><dt>Ganancias netas</dt><dd class="${cls(gan)}">${rd(gan)}</dd></div><div class="mk-kpi"><dt>ROI</dt><dd id="mkt-kpi-roi" class="${cls(roi)}">${g.inv?pct(roi):'—'}</dd></div><div class="mk-kpi"><dt>Costo por pedido</dt><dd>${g.ped?rd(cpa):'—'}</dd></div></dl>`;
     $('mkt-resumen').innerHTML=`
-      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">Histórico completo · ${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'}${finTxt}</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
+      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">${window.OkenMeta?.rango()?esc(mesLabel(OkenMeta.rango().from.slice(0,7))):"Histórico completo"} · ${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'}${finTxt}</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
       <dl class="mk-kpis">
         <div class="mk-kpi"><dt><i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i>Total invertido</dt><dd id="mkt-kpi-inversion">${rd(g.inv)}</dd><dd class="mk-note">Suma de gastos de campañas y subcampañas</dd></div>
         <div class="mk-kpi"><dt><i data-lucide="trending-up" class="w-4 h-4" aria-hidden="true"></i>Ingreso bruto</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note">${g.ped} pedido${g.ped===1?'':'s'} · ticket ${rd(ticket)}</dd></div>
@@ -6752,7 +6756,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=29-egresos-mes">
-<script src="js/movil.js?v=31-inventario-confirmado"></script>
+<script src="js/movil.js?v=32-meta"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6766,8 +6770,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/refinado-global-escritorio.css?v=11-paleta">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=8-negro">
 <script src="inteligencia/calculo.js?v=2"></script>
-<script src="inteligencia/contexto.js?v=4"></script>
-<script src="inteligencia/reglas.js?v=5"></script>
+<script src="inteligencia/contexto.js?v=5-meta"></script>
+<script src="inteligencia/reglas.js?v=6-meta"></script>
 <script src="inteligencia/motor.js?v=3"></script>
 <script src="inteligencia/ui.js?v=5"></script>
 <script>
@@ -6873,5 +6877,35 @@ html:not(.movil) #modal-agenda .p-8{max-height:calc(100dvh - 115px);overflow-y:a
     sincronizar();
 })();
 </script>
+<style>
+.meta-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;padding:5px 0;color:var(--muted,var(--ink))}
+.meta-controls>[data-meta-status]{font-size:11px;flex:1;min-width:140px;color:var(--muted,#888)}
+.meta-controls .secondary-action{padding:6px 11px;display:flex;align-items:center;gap:6px;min-height:34px}
+.meta-controls .secondary-action[hidden]{display:none}
+.meta-controls svg{width:15px;height:15px}
+.meta-period{font-size:11px;display:flex;align-items:center;gap:5px}
+.meta-period select{width:auto;min-width:100px;padding:6px 8px!important;font-size:12px}
+.meta-settings{display:flex;flex-direction:column;gap:14px;color:var(--ink);min-width:0}
+.meta-settings-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.meta-settings-entry strong{font-size:13px}.meta-settings-entry p,.meta-note{font-size:12px;color:var(--muted,#858585);line-height:1.5}
+.meta-field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
+.meta-field input,.meta-field select{width:100%;min-width:0;font-size:16px}
+.meta-status-line{font-size:12px;color:var(--muted,#858585);border-bottom:1px solid var(--line);padding-bottom:10px}
+.meta-actions{display:flex;gap:8px;flex-wrap:wrap}.meta-actions .rs-primary{flex:1;min-height:42px}
+.meta-error{color:#e05b65;font-size:12px}
+#meta-mobile-content{display:grid;gap:14px;color:var(--ink)}
+.meta-mobile-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.meta-mobile-kpis>div{padding:10px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.meta-mobile-kpis small,.meta-mobile-list small{font-size:11px;color:var(--muted,#858585);display:block}
+.meta-mobile-kpis strong{font-size:15px;font-variant-numeric:tabular-nums}
+.meta-mobile-list details{border-bottom:1px solid var(--line);padding:10px 0}
+.meta-mobile-list summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;min-height:44px;padding:3px 0}
+.meta-mobile-list details[open] summary{margin-bottom:10px}
+.meta-mobile-ad{padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.meta-mobile-ad>div{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:12px}
+html.movil .meta-controls>[data-meta-status]{flex-basis:100%}
+html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+<script src="js/meta-marketing.js?v=1"></script>
 </body>
 </html>

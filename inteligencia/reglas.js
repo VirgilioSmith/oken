@@ -324,6 +324,16 @@
     return out;
   });
 
+  rule('mkt.mensajes',['marketing'],(s,f)=>{
+    const l=s.campanas.filter(c=>c.tipo==='mensajes'&&c.msj?.mensajes>0&&Number.isFinite(c.msj.porMensaje)).sort((a,b)=>a.msj.porMensaje-b.msj.porMensaje);
+    if(!l.length)return;
+    const c=l[0],x=c.msj,conversion=c.m.pedidos/x.mensajes*100;
+    return {tipo:'Comparativa',prio:'info',impacto:c.m.inversion,titulo:c.nombre+' · '+f.rd(x.porMensaje)+' por mensaje',
+      porque:uds(x.mensajes)+' mensajes y '+pl(c.m.pedidos,'venta atribuida','ventas atribuidas')+'.',
+      efecto:'Conversión de mensajes a ventas: '+conversion.toFixed(1)+'%. La atribución comercial procede de Oken.',
+      accion:'Contrastar costo por mensaje y retorno antes de ajustar la inversión.',ev:[['Mensajes',String(x.mensajes)],['Costo por mensaje',f.rd(x.porMensaje)],['ROI',c.m.roi.toFixed(1)+'%']],ir:'campanas'};
+  });
+
   /* ───── Metas ───── */
   rule('met.ritmo',['metas','inicio','ventas'],(s,f)=>{
     const meta=C.num(s.meta?.global);

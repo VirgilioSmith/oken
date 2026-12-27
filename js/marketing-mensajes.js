@@ -8,7 +8,7 @@ window.MktMensajes=(()=>{
   const rotulo='block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1';
   function gastos(id){
     const ads=new Set(state.anuncios.filter(a=>a.campanaId===id).map(a=>a.id));
-    return state.egresos.filter(e=>e.campanaId===id||ads.has(e.anuncioId));
+    return gastosMarketing().filter(e=>e.campanaId===id||ads.has(e.anuncioId));
   }
   /* Solo entran los gastos que tienen mensajes anotados: así uno sin contar no encarece el promedio. */
   function cuenta(lista){
@@ -60,7 +60,7 @@ window.MktMensajes=(()=>{
 
   /* ── Gasto: campo de mensajes ── */
   function leer(){
-    if(!porMensajes(actual()))return {};
+    if(window.OkenMeta?.metaLinked(actual())||!porMensajes(actual()))return {};
     const v=$id('iny-mensajes').value,n=Number(v);
     if(v===''||!Number.isInteger(n)||n<0){showToast('Escribe cuántos mensajes llegaron (puede ser 0).','error');return null;}
     return {mensajes:n};
@@ -105,7 +105,7 @@ window.MktMensajes=(()=>{
     if(id==='mkt-nueva')modoSubcampana(state.anuncios.find(a=>a.id===sub));
     if(id==='mkt-gasto'){
       if(sub)$id('iny-anuncio').value=sub;
-      const c=actual(),msj=porMensajes(c);
+      const c=actual(),msj=porMensajes(c)&&!window.OkenMeta?.metaLinked(c);
       $id('iny-bloque-mensajes').hidden=!msj;$id('iny-mensajes').required=msj;calcular();
       if($id('iny-moneda').value==='USD'&&!$id('iny-tasa').value)syncMonedaGasto();
     }
@@ -208,14 +208,15 @@ window.MktMensajes=(()=>{
     const cab=t.tHead.rows[0],vacia=t.tBodies[0].rows[0]?.cells.length===1;
     cab.cells[2].remove();cab.appendChild(document.createElement('th'));
     if(vacia){t.tBodies[0].rows[0].cells[0].colSpan=cab.cells.length;return;}
+    const registros=new Map(gastosMarketing().map(e=>[e.id,e]));
     for(const tr of [...t.tBodies[0].rows]){
-      const id=tr.cells[0].querySelector('p')?.textContent,e=state.egresos.find(x=>x.id===id);
+      const id=tr.cells[0].querySelector('p')?.textContent,e=registros.get(id);
       /* Lo borrado ya no se lista; queda guardado aparte como anulado y no suma. */
       if(!e){tr.remove();continue;}
       tr.cells[2].remove();
       if(e?.monto_usd>0)tr.cells[2].insertAdjacentHTML('beforeend',`<p class="mkt-tasa-nota">a ${formatMoney(e.tasa_usd||cents(e.monto/e.monto_usd))}</p>`);
       const td=document.createElement('td');td.className='money';
-      if(e){const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-lapiz';b.innerHTML='<i data-lucide="pencil" class="w-4 h-4"></i>';b.title='Corregir monto y tasa';b.setAttribute('aria-label','Corregir gasto del '+e.fecha.slice(0,10));b.onclick=()=>editarGasto(e.id);td.appendChild(b);
+      if(e.metaSincronizado){td.textContent='Meta';}else{const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-lapiz';b.innerHTML='<i data-lucide="pencil" class="w-4 h-4"></i>';b.title='Corregir monto y tasa';b.setAttribute('aria-label','Corregir gasto del '+e.fecha.slice(0,10));b.onclick=()=>editarGasto(e.id);td.appendChild(b);
         const z=document.createElement('button');z.type='button';z.className='secondary-action mkt-zafacon';z.innerHTML='<i data-lucide="trash-2" class="w-4 h-4"></i>';z.title='Borrar gasto';z.setAttribute('aria-label','Borrar gasto del '+e.fecha.slice(0,10));z.onclick=()=>borrarGasto(e.id);td.appendChild(z);}
       tr.appendChild(td);
     }
@@ -259,7 +260,7 @@ window.MktMensajes=(()=>{
     for(const tr of hist.tBodies[0].rows){
       if(tr.cells.length===1)continue;
       const ref=tr.cells[0].querySelector('p')?.textContent,e=lista.find(x=>x.id===ref),td=document.createElement('td');td.className='money';
-      if(e){const inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.className='mkt-msj-campo';inp.value=e.mensajes??'';inp.setAttribute('aria-label','Mensajes de '+e.concepto);inp.onchange=()=>anotar(e.id,inp.value,id);td.appendChild(inp);}
+      if(e?.metaSincronizado){td.textContent=String(e.mensajes??0);}else if(e){const inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.className='mkt-msj-campo';inp.value=e.mensajes??'';inp.setAttribute('aria-label','Mensajes de '+e.concepto);inp.onchange=()=>anotar(e.id,inp.value,id);td.appendChild(inp);}
       tr.appendChild(td);
     }
   }
