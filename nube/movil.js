@@ -6,7 +6,7 @@ let plantilla='principal';
 try{const r=JSON.parse(leer('oken_negocios_v1'));plantilla=(r.lista.find(n=>n.id===r.activo)||r.lista[0]).plantilla;}catch(e){}
 const telefono=Math.min(screen.width,screen.height)<=500&&matchMedia('(pointer:coarse)').matches&&plantilla!=='liquor';
 const activa=telefono&&!leer(PC);
-const vista=v=>{try{v?localStorage.setItem(PC,'1'):localStorage.removeItem(PC);}catch(e){}location.reload();};
+const vista=v=>{try{window.conservarCarrito?.();v?localStorage.setItem(PC,'1'):localStorage.removeItem(PC);}catch(e){}location.reload();};
 window.OkenMovil={activa,telefono,verPC:()=>vista(true),verMovil:()=>vista(false)};
 if(activa){
     document.documentElement.classList.add('movil');

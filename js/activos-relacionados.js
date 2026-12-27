@@ -79,7 +79,7 @@ function abrirGasto(id){
     const cuentas=cuentasBal().map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} · disponible ${rd(saldoCuenta(c))}</option>`).join('');
     abrirModal('Gasto · '+p.nombre,`<form onsubmit="ActivosRel.guardarGasto(event,this.dataset.id)" data-id="${esc(id)}" class="ar narrow">${volver(id)}<p class="ar-sub">Lo que mantiene o repara el activo. Queda como gasto operativo y no aumenta su valor.</p><div class="ar-fields"><label class="field wide">Concepto<input id="rel-concepto" required maxlength="150" placeholder="Ej.: pintura, reparación, protector" class="input-premium"></label><label class="field">Monto (DOP)<input id="rel-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label><label class="field">Fecha<input id="rel-fecha" type="date" required min="${esc(p.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="field wide">Pagar desde<select id="rel-cuenta" class="input-premium"><option value="">Solo registrar el egreso (no descontar de una cuenta)</option>${cuentas}</select></label></div><button type="submit" class="ar-primary">Guardar gasto</button></form>`,'max-w-xl');
 }
-function guardarGasto(e,id){
+function guardarGasto(e,id){const respaldoOperacion=JSON.stringify(state);
     e.preventDefault();
     const p=buscar(id),concepto=$id('rel-concepto').value.trim(),monto=cents(Number($id('rel-monto').value)),fecha=$id('rel-fecha').value,cid=$id('rel-cuenta').value;
     if(!p||!concepto||!(monto>0)||!fechaBalanceValida(fecha)||fecha<p.fecha)return showToast('Indica concepto, monto y una fecha desde que tienes el activo.','error');
@@ -101,7 +101,7 @@ eliminarEgreso=function(id){
     if(!g?.activoRelacionadoId||!g.cuentaId||state.egresos.some(e=>e.id===id))return;
     const c=cuentasBal().find(x=>x.id===g.cuentaId);if(!c)return;
     c.movimientos=(c.movimientos||[]).filter(m=>m.refId!==id);
-    persistir();renderAll();
+    if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}renderAll();
 };
 
 /* ── Venta (baja en cuentas, modelo del costo) ──

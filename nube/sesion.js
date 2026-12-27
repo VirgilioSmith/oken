@@ -49,7 +49,7 @@ async function ponerAlDia(){
     if(detenido)return;
     if(await sincronizar()!=='ok')return;
     try{
-        if(document.querySelector('#modal-generico:not(.hidden),#tutorial,#bienvenida'))return;
+        if(document.querySelector('#modal-generico:not(.hidden),#modal-agenda:not(.opacity-0),dialog[open],#tutorial,#bienvenida'))return;
         if((await Nube.bajar()).cambios){window.conservarCarrito?.();location.reload();return 'recargando';}
     }catch(e){}
 }

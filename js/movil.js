@@ -79,7 +79,7 @@ function agenda(){
     const cliente=v=>(state.clientes||[]).find(c=>c.id===v.clienteId);
     const unidades=v=>sumBy((v.detalle||[]),l=>Number(l.cantidad)||0);
     const contar=v=>`${unidades(v)} ${unidades(v)===1?'artículo':'artículos'}`;
-    const hora=valor=>{const [h,min]=String(valor||'').split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(min)?`${h%12||12}:${String(min).padStart(2,'0')} ${h<12?'a. m.':'p. m.'}`:'Sin hora';};
+    const hora=valor=>{const [h,min]=String(valor||'').split(':').map(Number);return Number.isInteger(h)&&h>=0&&h<24&&Number.isInteger(min)&&min>=0&&min<60?`${h%12||12}:${String(min).padStart(2,'0')} ${h<12?'a. m.':'p. m.'}`:'Sin hora';};
     const fechaTitulo=d=>{
         if(!d)return 'Sin fecha';
         const f=new Date(d+'T12:00');if(!Number.isFinite(f.getTime()))return 'Sin fecha';const dif=Math.round((f-new Date(hoy+'T12:00'))/864e5);
@@ -247,9 +247,10 @@ const VISTAS={
     gasto:['Registrar gasto',()=>new Date(hoyISO()+'T12:00').toLocaleDateString('es-DO',{day:'numeric',month:'short'}),formGasto]
 };
 function pintar(){
+    const scroll=$('main')?.scrollTop||0;
     const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
     $('header h3').textContent=titulo;$('header small').textContent=sub();
-    $('main').innerHTML=html;
+    $('main').innerHTML=html;$('main').scrollTop=scroll;
     $('#mv-barra').innerHTML=tab==='vender'?barra():'';
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
     iconos();
@@ -260,6 +261,7 @@ function ir(t,desdeNav=false){
     if(t==='cobros'||t==='contactos'||t==='agenda'){agendaModo=t==='agenda'?'entregas':t;t='agenda';}
     if(t==='bajo'){bajo=true;t='inventario';quien='';invRuta=[];invEstado='';invAbierto=false;limiteInv=PAGINA_PRODUCTOS;busquedas.inventario='';scrollVistas.inventario=0;}
     else if(t==='inventario'&&!desdeNav)bajo=false;
+    if(!Object.prototype.hasOwnProperty.call(VISTAS,t))return;
     tab=t;busca=busquedas[t]||'';pintar();
     $('main').scrollTop=desdeNav&&anterior!==t?(scrollVistas[t]||0):0;
 }
@@ -304,7 +306,7 @@ function pintarHoja(){
     if(!hoja)return;
     if(!carritoPOS.length){reiniciarVenta();return cerrarHoja();}
     const envio=envioVenta(),campos=envio?ubicacion().map(e=>{
-        const obligatorio=e.id==='vent-provincia'||e.id==='vent-sector'||e.id==='vent-ciudad-select'&&!e.disabled;
+        const obligatorio=e.id==='vent-provincia'||e.id==='vent-sector'||(e.id==='vent-ciudad-select'||e.id==='vent-ciudad')&&!e.disabled;
         return `<label>${rotulosUbic[e.id]}${e.tagName==='SELECT'?`<select class="mv-campo" data-ubic="${e.id}" ${obligatorio?'required':''} ${e.disabled?'disabled':''}>${opciones(e.id)}</select>`:`<input class="mv-campo" data-ubic="${e.id}" value="${esc(e.value)}" maxlength="100" ${obligatorio?'required':''}>`}</label>`;
     }).join(''):'';
     const puntos=!envio&&!posAllowsCounterSale()?`<label>Punto de entrega<select class="mv-campo" data-v="punto" required>${puntoEntregaOpciones(venta.punto)}</select></label>`:'';
@@ -340,7 +342,7 @@ function prepararFormulario(){
 /* Selector compacto: buscar nombre o teléfono y elegir; aprovecha el mismo cliente del POS. */
 function clientesCoincidentes(){
     const q=invNorm(clienteBusca.trim()),digitos=clienteBusca.replace(/\D/g,''),soloTel=/^[+\d\s().-]+$/.test(clienteBusca)&&digitos.length>=3;
-    return (state.clientes||[]).filter(c=>posClientMatches(c,q)||(soloTel&&String(c.telefono||'').replace(/\D/g,'').includes(digitos))).sort((a,b)=>String(clientesRecientes.get(b.id)||'').localeCompare(String(clientesRecientes.get(a.id)||''))||a.nombre.localeCompare(b.nombre,'es'));
+    return (state.clientes||[]).filter(c=>posClientMatches(c,q)||(soloTel&&String(c.telefono||'').replace(/\D/g,'').includes(digitos))).sort((a,b)=>String(clientesRecientes.get(b.id)||'').localeCompare(String(clientesRecientes.get(a.id)||''))||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
 }
 function pintarSelectorClientes(){
     if(!selectorClientes)return;
@@ -358,7 +360,7 @@ function abrirSelectorClientes(){
     selectorClientes.innerHTML=`<div class="mv-hist-head"><div class="mv-linea"><h3 id="mv-clientes-titulo">Seleccionar cliente</h3><button type="button" class="mv-x" data-clientes-cerrar aria-label="Cerrar selector">${icono('x')}</button></div><input class="mv-campo" type="search" id="mv-cliente-busca" placeholder="Nombre o teléfono" autocomplete="off" aria-label="Buscar cliente"></div><div id="mv-clientes-lista"></div>`;
     pintarSelectorClientes();if((state.clientes||[]).length>10)selectorClientes.querySelector('#mv-cliente-busca').focus({preventScroll:true});
 }
-function cerrarSelectorClientes(enfocar=true){if(!selectorClientes)return;selectorClientes.remove();selectorClientes=null;if(enfocar)hoja?.querySelector('#mv-cliente-toggle')?.focus({preventScroll:true});}
+function cerrarSelectorClientes(enfocar=true){if(!selectorClientes)return;selectorClientes.remove();selectorClientes=null;if(enfocar)requestAnimationFrame(()=>hoja?.querySelector('#mv-cliente-toggle')?.focus({preventScroll:true}));}
 function elegirCliente(id){
     if(id&&!(state.clientes||[]).some(c=>c.id===id))return showToast('El cliente no está disponible.','error');
     if(venta.cliente!==id){venta.cliente=id;venta.ubicacion=null;venta.guardarUbicacion=null;$id('vent-cliente').value=id;posSelectClient();}
@@ -368,9 +370,9 @@ function elegirCliente(id){
 function guardarNuevo(){
     const nombre=venta.nuevo.nombre.trim();if(!nombre)return showToast('Escribe el nombre del cliente.','error');
     abrirModalCRM();$id('crm-nombre').value=nombre;$id('crm-telefono').value=venta.nuevo.tel.trim();
-    const antes=state.clientes.length;guardarCliente({preventDefault(){}});
+    const idsAntes=new Set(state.clientes.map(c=>c.id)),antes=state.clientes.length;guardarCliente({preventDefault(){}});
     if(state.clientes.length===antes){const m=$id('modal-generico');if(m)m.dataset.dirty='0';return cerrarModal();}
-    const id=state.clientes.find(c=>c.nombre===nombre)?.id||'';venta.nuevo=null;
+    const id=state.clientes.find(c=>!idsAntes.has(c.id))?.id||'';venta.nuevo=null;
     renderVentasSelect();elegirCliente(id);
 }
 function registrar(){
@@ -455,26 +457,75 @@ function menu(){
     <button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
     iconos();
 }
+/* El borrador de la pestaña se conserva únicamente durante una recarga de la aplicación.
+   No crea ventas, pagos ni egresos y no escribe en la cuenta. */
+function capturarMovil(){
+    if(!caja)return null;
+    capturarBorrador();
+    const checkout=!!hoja?.querySelector('#mv-venta');
+    const camposPC=[];
+    if(ventaActiva&&carritoPOS.length){
+        camposPC.push(['vent-cliente',venta.cliente||''],['vent-has-agenda','on',!!venta.despues],['vent-tipo-entrega',venta.modalidad||'Pickup'],['vent-agenda-fecha',venta.fecha||''],['vent-agenda-hora',venta.hora||''],['vent-costo-envio',venta.envio||''],['vent-envio-pagado',venta.pago||''],['vent-agenda-repartidor',venta.repartidor||'Por Asignar'],['pos-cuenta',venta.cuenta||''],['vent-punto-entrega',venta.punto||''],['vent-save-location','on',!!venta.guardarUbicacion],['pos-origen',origen()]);
+        if(venta.ubicacion){camposPC.push(['vent-provincia',venta.ubicacion.provincia||''],['vent-ciudad-select',venta.ubicacion.ciudad||''],['vent-ciudad',venta.ubicacion.ciudad||''],['vent-sector',venta.ubicacion.sector||'']);}
+    }
+    if(tab==='gasto'&&(gasto.monto||gasto.concepto)){camposPC.push(['egre-tipo-registro','OPERATIVO'],['egre-monto',gasto.monto],['egre-categoria',gasto.cat],['egre-concepto',gasto.concepto],['egre-cuenta',gasto.cuenta]);}
+    return {tab,agendaModo,busquedas:{...busquedas,[tab]:busca},scroll:$('main').scrollTop,scrollVistas:{...scrollVistas},origen:origen(),
+        ventaActiva:ventaActiva&&!!carritoPOS.length,venta:ventaActiva&&carritoPOS.length?{...venta}:null,ventaScroll:checkout?hoja.scrollTop:ventaScroll,checkout,
+        gasto:{...gasto},invRuta:[...invRuta],invEstado,invAbierto,bajo,quien,camposPC};
+}
+function restaurarMovil(g){
+    if(!caja)return;
+    if(g&&typeof g==='object'){
+        const restaurarVista=Object.prototype.hasOwnProperty.call(VISTAS,g.tab)?g.tab:'resumen';
+        if(['entregas','cobros','contactos'].includes(g.agendaModo))agendaModo=g.agendaModo;
+        for(const t of ['vender','inventario']){busquedas[t]=String(g.busquedas?.[t]||'');scrollVistas[t]=Math.max(0,Number(g.scrollVistas?.[t])||0);}
+        if(g.gasto)for(const k of Object.keys(gasto))gasto[k]=String(g.gasto[k]??'');
+        invRuta=Array.isArray(g.invRuta)?g.invRuta.filter(x=>typeof x==='string').slice(0,5):[];
+        invEstado=['available','low','empty','restricted'].includes(g.invEstado)?g.invEstado:'';
+        invAbierto=!!g.invAbierto;bajo=!!g.bajo;quien=['tu','men'].includes(g.quien)?g.quien:'';
+        if(g.ventaActiva&&carritoPOS.length&&g.venta){
+            Object.assign(venta,g.venta);ventaActiva=true;ventaScroll=Math.max(0,Number(g.ventaScroll)||0);
+            if(venta.cliente&&!state.clientes.some(c=>c.id===venta.cliente)){venta.cliente='';venta.ubicacion=null;venta.guardarUbicacion=null;showToast('El cliente del borrador ya no está disponible. Selecciónalo de nuevo.','error');}
+        }
+        if($id('pos-origen')){window.Manos?.pintarOrigen();const sel=$id('pos-origen');if([...sel.options].some(o=>o.value===g.origen))sel.value=g.origen;}
+        tab=restaurarVista;busca=busquedas[tab]||'';renderCartPOS();pintar();$('main').scrollTop=Math.max(0,Number(g.scroll)||0);
+        if(g.checkout&&ventaActiva&&carritoPOS.length&&tab==='vender')abrirHoja();
+    }else if(carritoPOS.length){
+        const f=id=>$id(id)?.value||'';
+        if($id('vent-has-agenda')?.checked||f('vent-cliente')||f('pos-cuenta')){
+            Object.assign(venta,{nuevo:null,cliente:f('vent-cliente'),despues:!!$id('vent-has-agenda')?.checked,modalidad:f('vent-tipo-entrega')||'Pickup',fecha:f('vent-agenda-fecha')||hoyISO(),hora:f('vent-agenda-hora'),envio:f('vent-costo-envio'),pago:f('vent-envio-pagado'),repartidor:f('vent-agenda-repartidor')||'Por Asignar',cuenta:f('pos-cuenta'),punto:f('vent-punto-entrega'),ubicacion:Territorio.read('vent'),guardarUbicacion:!!$id('vent-save-location')?.checked});ventaActiva=true;
+        }
+        tab='vender';pintar();
+    }
+}
+window.OkenBorradorMovil={capturar:capturarMovil,restaurar:restaurarMovil};
 /* iPhone/Android: el área visible se adapta al teclado sin mover la interfaz fuera de él. */
 function ajustarTeclado(){
     const vv=window.visualViewport;if(!vv)return;let frame=0,altoNormal=vv.height,anchoNormal=vv.width;
     const medir=()=>{
         frame=0;if(!caja||!caja.isConnected||Math.abs(vv.scale-1)>.02)return;
-        const activo=document.activeElement,editando=!!activo&&caja.contains(activo)&&activo.matches('input:not([type=checkbox]):not([type=radio]),textarea');
+        const activo=document.activeElement,editando=!!activo&&(caja.contains(activo)||!!activo.closest?.('#modal-generico,#modal-agenda,#rs-cobro-dialog'))&&activo.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]');
         if(Math.abs(vv.width-anchoNormal)>80){altoNormal=vv.height;anchoNormal=vv.width;}
         if(!editando)altoNormal=Math.max(altoNormal,vv.height);
         const teclado=editando&&Math.max(window.innerHeight,altoNormal)-vv.height>120;
-        caja.dataset.teclado=String(teclado);
-        if(teclado){caja.style.setProperty('--mv-altura-teclado',vv.height+'px');caja.style.setProperty('--mv-top-teclado',vv.offsetTop+'px');}
-        else{caja.style.removeProperty('--mv-altura-teclado');caja.style.removeProperty('--mv-top-teclado');}
+        const root=document.documentElement;caja.dataset.teclado=String(teclado);root.dataset.mvTeclado=String(teclado);
+        if(teclado){const h=vv.height+'px',t=vv.offsetTop+'px';caja.style.setProperty('--mv-altura-teclado',h);caja.style.setProperty('--mv-top-teclado',t);root.style.setProperty('--mv-viewport-height',h);root.style.setProperty('--mv-viewport-top',t);}
+        else{caja.style.removeProperty('--mv-altura-teclado');caja.style.removeProperty('--mv-top-teclado');root.style.removeProperty('--mv-viewport-height');root.style.removeProperty('--mv-viewport-top');}
     };
     const solicitar=()=>{if(!frame)frame=requestAnimationFrame(medir);};
-    vv.addEventListener('resize',solicitar);vv.addEventListener('scroll',solicitar);caja.addEventListener('focusin',solicitar);caja.addEventListener('focusout',solicitar);window.addEventListener('orientationchange',()=>{altoNormal=vv.height;anchoNormal=vv.width;solicitar();});solicitar();
+    vv.addEventListener('resize',solicitar);vv.addEventListener('scroll',solicitar);document.addEventListener('focusin',solicitar);document.addEventListener('focusout',solicitar);window.addEventListener('orientationchange',()=>{altoNormal=vv.height;anchoNormal=vv.width;solicitar();});solicitar();
 }
 function montar(){
     caja=document.createElement('div');caja.id='movil';
     caja.innerHTML=`<header><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}" title="${t}">${icono(i)}</button>`).join('')}</nav>`;
     document.body.appendChild(caja);
+    const sincronizarCapas=()=>{
+        const capas=[...caja.querySelectorAll(':scope > #mv-hoja,:scope > #mv-historial,:scope > #mv-clientes')];
+        const encima=capas.at(-1);
+        for(const e of caja.children)e.inert=!!encima&&e!==encima;
+        if(encima&&!encima.hasAttribute('role')){encima.setAttribute('role','dialog');encima.setAttribute('aria-modal','true');encima.setAttribute('aria-label',encima.querySelector('h3')?.textContent||'Detalle');}
+    };
+    new MutationObserver(sincronizarCapas).observe(caja,{childList:true});
     const sincronizarLogo=()=>{const img=caja.querySelector('header img');if(img)img.src='img/logo-oken'+(document.documentElement.dataset.theme==='dark'?'':'-negro')+'.svg';};
     new MutationObserver(sincronizarLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     caja.addEventListener('click',e=>{
@@ -507,7 +558,7 @@ function montar(){
         if(d.quien!==undefined){quien=d.quien;limiteInv=PAGINA_PRODUCTOS;if(quien&&invEstado==='restricted')invEstado='';return pintar();}
         if(d.origen!==undefined){capturarBorrador();const s=$id('pos-origen');Manos.pintarOrigen();s.value=d.origen;s.dispatchEvent(new Event('change',{bubbles:true}));if(ventaActiva)venta.repartidor=d.origen||'Por Asignar';if(hoja&&!grupo){pintarHoja();return;}return pintar();}
         if(d.sumar){
-            const p=prodPorId(d.sumar);if(!p||libre(p.id)<1)return;
+            const p=prodPorId(d.sumar);if(!p||p.activo===false||libre(p.id)<1)return;
             if(!(Number(p.precio)>0))return showToast('Ese producto no tiene precio de venta.','error');
             const l=carritoPOS.find(l=>l.productoId===p.id);if(l)l.cantidad++;else carritoPOS.push({productoId:p.id,nombre:p.nombre,cantidad:1,precio:Number(p.precio)});
             renderCartPOS();if(grupo)pintarColores();actualizarCatalogoVenta();return;
@@ -542,11 +593,11 @@ function montar(){
         if(t.id==='mv-busca'){busca=t.value;if(Object.prototype.hasOwnProperty.call(busquedas,tab))busquedas[tab]=busca;if(tab==='vender'){limiteVenta=PAGINA_PRODUCTOS;actualizarCatalogoVenta();}else{limiteInv=PAGINA_PRODUCTOS;actualizarInventario();}return;}
         if(t.id==='mv-monto')gasto.monto=t.value;
         if(t.id==='mv-concepto')gasto.concepto=t.value;
-        if(t.dataset.nc)venta.nuevo[t.dataset.nc]=t.value;
+        if(t.dataset.nc&&venta.nuevo)venta.nuevo[t.dataset.nc]=t.value;
         if(t.dataset.v==='envio'||t.dataset.v==='pago'){venta[t.dataset.v]=t.value;if(t.dataset.v==='envio')actualizarTotalHoja();}
         if(t.dataset.ubic&&t.tagName==='INPUT'){const o=$id(t.dataset.ubic);if(o)o.value=t.value;}
         if(t.dataset.guardarUbic!==undefined)$id('vent-save-location').checked=t.checked;
-        if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0){carritoPOS[t.dataset.precio].precio=v;actualizarTotalHoja();}}
+        if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio],v=cents(Number(t.value));if(l&&Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100){l.precio=v;actualizarTotalHoja();}}
     });
     caja.addEventListener('change',e=>{
         const t=e.target;
@@ -554,8 +605,8 @@ function montar(){
         if(t.dataset.invEstado!==undefined){invEstado=t.value;limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if(t.dataset.invNivel!==undefined){const i=Number(t.dataset.invNivel);invRuta=invRuta.slice(0,i);if(t.value)invRuta.push(t.value);limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if(t.id==='mv-cuenta'){gasto.cuenta=t.value;try{localStorage.setItem('oken_mv_cuenta',t.value)}catch(e){}}
-        if(t.dataset.precio!==undefined){const v=cents(Number(t.value));if(v>0)carritoPOS[t.dataset.precio].precio=v;else t.value=carritoPOS[t.dataset.precio].precio;renderCartPOS();actualizarTotalHoja();return;}
-        if(t.dataset.ubic){const o=$id(t.dataset.ubic);if(!o)return;o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));if(t.dataset.ubic==='vent-provincia')return pintarHoja();Territorio.edited('vent');return;}
+        if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio];if(!l)return;const v=cents(Number(t.value));if(Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100)l.precio=v;else t.value=l.precio;renderCartPOS();actualizarTotalHoja();return;}
+        if(t.dataset.ubic){const o=$id(t.dataset.ubic);if(!o)return;o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));venta.ubicacion=Territorio.read('vent');if(t.dataset.ubic==='vent-provincia'||t.dataset.ubic==='vent-ciudad-select'){venta.guardarUbicacion=hoja?.querySelector('[data-guardar-ubic]')?.checked??null;return pintarHoja();}Territorio.edited('vent');return;}
         if(t.dataset.v){
             if(t.dataset.v==='modalidad'||t.dataset.v==='punto'){capturarBorrador();prepararFormulario();if(t.dataset.v==='modalidad')pintarHoja();}
             else venta[t.dataset.v]=t.value;

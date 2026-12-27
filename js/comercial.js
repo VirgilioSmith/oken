@@ -90,13 +90,13 @@ function syncClasificacion(prefix,from=0,target=null){
     el.disabled=i>0&&chosen.length!==i;if(list.includes(wanted))chosen.push(wanted);
   }
 }
-function crearNivelComercial(prefix,i){
+function crearNivelComercial(prefix,i){const respaldoOperacion=JSON.stringify(state);
   const path=leerClasificacion(prefix).slice(0,i);if(path.length!==i||!Comercial.assignable(state,path))return showToast('Selecciona una clasificación definida en los niveles anteriores.','error');
   const name=(prompt('Nombre de '+Comercial.labels[i]+(path.length?' dentro de «'+path.at(-1)+'»':'')+':')||'').trim();
   if(!name)return;if(Comercial.isPending(name))return showToast('Usa un nombre de clasificación definido.','error');
   const duplicate=Comercial.children(state,path).find(v=>v.toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
   if(duplicate){syncClasificacion(prefix,0,[...path,duplicate]);return showToast('La clasificación ya existe.','info');}
-  path.push(name);Comercial.ensurePath(state,path);persistir();syncClasificacion(prefix,0,path);
+  path.push(name);Comercial.ensurePath(state,path);if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}syncClasificacion(prefix,0,path);
 }
 function camposClasificacion(prefix){
   return Comercial.labels.map((name,i)=>`<div><label for="${prefix}-clas-${i}" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">${i+1}. ${name}</label><div class="flex gap-2"><select id="${prefix}-clas-${i}" onchange="syncClasificacion('${prefix}',${i+1})" class="input-premium !p-3.5 !text-sm appearance-none bg-white shadow-sm"></select><button id="${prefix}-crear-${i}" type="button" onclick="crearNivelComercial('${prefix}',${i})" class="bg-white border border-slate-200 px-4 rounded-xl text-indigo-600 hover:bg-slate-50 shadow-sm shrink-0 font-black disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Crear ${name}">+</button></div></div>`).join('')+`<button type="button" class="text-xs font-bold underline text-slate-600" style="display:block;margin-top:6px;margin-bottom:-14px" onclick="completarClasificacion('${prefix}')">Completar con «Varios»</button>`;
@@ -112,7 +112,7 @@ function editarClasificacionProducto(id){
   abrirModal('Clasificación · '+p.nombre,`<form class="space-y-5" onsubmit="guardarClasificacionProducto(event)"><input type="hidden" id="edit-clas-id" value="${esc(id)}">${camposClasificacion('edit')}<p class="text-xs text-slate-500">La clasificación cambia sin modificar identidad, inventario, ventas, costos ni metas del producto.</p><button type="submit" class="${BTN_DARK} w-full">Guardar clasificación</button></form>`,'max-w-xl');
   syncClasificacion('edit',0,Comercial.full(p));
 }
-function guardarClasificacionProducto(e){
+function guardarClasificacionProducto(e){const respaldoOperacion=JSON.stringify(state);
   e.preventDefault();const p=prodPorId($id('edit-clas-id').value),path=leerClasificacion('edit');if(!p||!Comercial.assignable(state,path,true))return showToast('Completa los cinco niveles con una clasificación válida.','error');
-  p.clasificacionComercial=Comercial.object(path);persistir();cerrarModal();renderAll();renderCatalogoSelects();showToast('Clasificación actualizada.');
+  p.clasificacionComercial=Comercial.object(path);if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}cerrarModal();renderAll();renderCatalogoSelects();showToast('Clasificación actualizada.');
 }

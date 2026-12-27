@@ -394,3 +394,32 @@ html.movil #modal-agenda .p-8{max-height:calc(var(--mv-usable-height) - 86px)}
 
 html[data-theme=dark] #movil .mv-cobro-total{background:var(--mv-surface);color:var(--mv-text);border:1px solid var(--mv-border)}
 html[data-theme=dark] #movil .mv-cobro-total small{color:var(--mv-muted)}
+
+/* Los formularios del escritorio abiertos desde móvil también siguen el área visible. */
+html.movil[data-mv-teclado=true]{
+    --mv-usable-height:calc(var(--mv-viewport-height,100dvh) - 16px);
+}
+html.movil[data-mv-teclado=true] :is(#modal-generico,#modal-agenda){
+    top:var(--mv-viewport-top,0px)!important;bottom:auto!important;
+    height:var(--mv-viewport-height,100dvh)!important;
+    padding:8px max(8px,var(--mv-safe-right)) 8px max(8px,var(--mv-safe-left));
+}
+html.movil[data-mv-teclado=true] #rs-cobro-dialog[open]{
+    position:fixed;top:calc(var(--mv-viewport-top,0px) + 12px);bottom:auto;
+    margin:0 auto;max-height:calc(var(--mv-viewport-height,100dvh) - 24px);
+    overflow-y:auto;overscroll-behavior:contain;
+}
+html.movil[data-mv-teclado=true] #toast-container{
+    top:calc(var(--mv-viewport-top,0px) + max(10px,env(safe-area-inset-top,0px)))!important;
+    bottom:auto!important;
+}
+#movil :is(.mv-linea,.mv-order-open,.mv-checkout-head,.mv-checkout-title)>*{min-width:0}
+#movil :is(.mv-order-open,.mv-linea) strong{overflow-wrap:anywhere}
+#movil .mv-cobro-confirmar{white-space:normal;text-align:center}
+#movil .mv-campo:focus-visible,#movil button:focus-visible,#movil a:focus-visible{outline:2px solid var(--mv-action);outline-offset:2px}
+@media(max-width:359px){
+    #movil .mv-quick-actions{gap:4px}
+    #movil .mv-hist-checkout{font-size:11px;gap:4px}
+    #movil .mv-hist-quick{gap:4px;flex-shrink:0}
+    #movil .mv-checkout-head h3{font-size:18px}
+}

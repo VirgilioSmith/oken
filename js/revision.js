@@ -352,13 +352,13 @@ function detallePasivoDesktop(d){
   const creditor=`<details class="balance-rules pas-detail-fold"><summary>Datos de la obligación</summary><form class="space-y-3 pt-3" onsubmit="guardarIdentidadPasivo(event)"><input id="ident-pas-id" type="hidden" value="${id}"><label class="block text-xs font-bold text-slate-500">Nombre<input id="ident-pas-nombre" class="input-premium" maxlength="150" required value="${esc(d.nombre)}"></label><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Tipo de acreedor<select id="ident-pas-tipo" class="input-premium" ${linked?'disabled':''}>${opcionesAcreedor(tipoEntidad)}</select></label><label class="text-xs font-bold text-slate-500">Acreedor<input id="ident-pas-entidad" class="input-premium" maxlength="100" ${linked?'disabled':''} value="${esc(d.proveedorNombre||d.entidad||'')}"></label></div><button type="submit" class="${BTN_DARK} w-full">Guardar datos</button></form></details>`;
   abrirModal(d.nombre,`<div class="pas-detail-desktop"><div class="pas-detail-identity"><div><span class="font-black text-slate-800">${esc(tipo)} · ${esc(nombreAcreedor(d))}</span><p class="text-xs text-slate-500">${esc(tipoEntidad)}</p>${typeof estadoPatrimonialPasivo==='function'?estadoPatrimonialPasivo(d,hoyISO()):''}</div><div class="text-right text-xs text-slate-500">Apertura: ${fechaPas(d.fecha)}<br>Vencimiento: ${fechaPas(fechaVencimientoValida(d.vencimiento)?d.vencimiento:null)}</div></div><div class="pas-detail-metrics pas-detail-main">${metric('Capital / cargos',rd(c.cargos))}${metric('Capital pagado',rd(c.pagos))}${metric('Saldo pendiente',rd(c.saldo))}</div><div class="pas-detail-actions">${act(c.saldo>0?'Abonar':'Interés / comisión',"abrirMovimientoPasivo(this.dataset.id,'PAGO')",true)}${act('Registrar cargo',"abrirMovimientoPasivo(this.dataset.id,'CARGO')")}${act('Historial','historialPasivo(this.dataset.id)')}</div>${plan}${notes.length?`<div class="pas-detail-links">${notes.join(' · ')}</div>`:''}${condiciones}${creditor}${(loan||card||d.origenVive)?`<details class="balance-rules pas-detail-fold"><summary>Desglose financiero</summary>${resumenVivePasivo(d)}</details>`:''}</div>`,'max-w-3xl');
 }
-function guardarIdentidadPasivo(e){
+function guardarIdentidadPasivo(e){const respaldoOperacion=JSON.stringify(state);
   e.preventDefault();const d=state.balance.pasivos.find(x=>x.id===valorPas('ident-pas-id'));if(!d)return;
   const nombre=valorPas('ident-pas-nombre').trim(),tipo=valorPas('ident-pas-tipo'),entidad=valorPas('ident-pas-entidad').trim();
   if(!nombre||(!d.proveedorId&&!d.proveedorNombre&&!TIPOS_ACREEDOR.includes(tipo)))return showToast('Completa los datos de la obligación.','error');
   if(state.balance.pasivos.some(x=>x.id!==d.id&&x.nombre.toLowerCase()===nombre.toLowerCase()&&x.tipo===d.tipo&&x.fecha===d.fecha))return showToast('Ya existe una obligación con ese nombre, tipo y fecha.','error');
   d.nombre=nombre;if(!d.proveedorId&&!d.proveedorNombre){d.acreedorTipo=tipo;d.entidad=entidad;}
-  persistir();renderAll();renderPasivos();detallePasivo(d.id);showToast('Datos actualizados.');
+  if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}renderAll();renderPasivos();detallePasivo(d.id);showToast('Datos actualizados.');
 }
 function detallePasivo(id){
 
@@ -366,14 +366,14 @@ function detallePasivo(id){
   if(typeof patrimonioEscritorio==='function'&&patrimonioEscritorio())return detallePasivoDesktop(d);
   abrirModal('Detalle · '+d.nombre,`<form class="space-y-4" onsubmit="guardarDetallePasivo(event)"><input id="detalle-pas-id" type="hidden" value="${esc(d.id)}"><p class="text-sm text-slate-500">${esc(d.tipo)} · ${esc(d.proveedorNombre||d.entidad||'Sin acreedor')} · apertura ${fechaPas(d.fecha)}</p><div class="pas-preview">${vPas('Saldo actual',rd(saldoDeuda(d)))}</div>${resumenVivePasivo(d)}<details class="balance-rules" ${VivePasivos.vigente(d,hoyISO())?'':'open'}><summary>Condiciones de la obligación</summary><div class="space-y-3 pt-2"><div class="grid sm:grid-cols-2 gap-3">${inputPas('Vencimiento total','detalle-pas-vence','date',fechaVencimientoValida(d.vencimiento)?d.vencimiento:'',`min="${esc(d.fecha)}"`)}${inputPas('Tasa anual (%)','detalle-pas-tasa','number',d.tasaAnual,'min="0" max="500" step="0.01"')}</div>${camposPlanPasivo(d.tipo,d)}<p class="text-xs text-slate-500">Los cambios de condiciones crean una vigencia sin modificar los pagos, el capital ni la caja de períodos anteriores.</p><button type="submit" class="${BTN_DARK} w-full">Guardar datos</button></div></details><button type="button" data-id="${esc(d.id)}" onclick="historialPasivo(this.dataset.id)" class="secondary-action w-full">Historial real</button></form>`,'max-w-2xl');
 }
-function guardarDetallePasivo(e){
+function guardarDetallePasivo(e){const respaldoOperacion=JSON.stringify(state);
   e.preventDefault();const d=state.balance.pasivos.find(x=>x.id===$id('detalle-pas-id').value);if(!d)return;
   const vencimiento=valorPas('detalle-pas-vence')||null;
   if(vencimiento&&(!fechaVencimientoValida(vencimiento)||vencimiento<d.fecha))return showToast('El vencimiento debe ser posterior o igual a la apertura.','error');
   const p=reglasPasivoFormulario(d.fecha,d);if(p.error)return showToast(p.error,'error');
   if(p.reglas?.tipo==='prestamo'&&vencimiento&&vencimiento<VivePasivos.fechaCuota(p.reglas.primera,p.reglas.frecuencia,p.reglas.cuotas-1))return showToast('El vencimiento total no puede preceder la última cuota del plan.','error');
   Object.assign(d,{vencimiento,tasaAnual:p.tasa},p.extra);aplicarPlanPasivo(d,p,hoyISO());
-  persistir();cerrarModal();renderAll();renderPasivos();showToast('Condiciones actualizadas sin modificar movimientos.');
+  if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}cerrarModal();renderAll();renderPasivos();showToast('Condiciones actualizadas sin modificar movimientos.');
 }
 function previsualizarMovimientoPasivo(){
   const preview=$id('dm-preview'), submit=$id('dm-submit');if(!preview||!submit)return false;actualizarAsistentePasivo();

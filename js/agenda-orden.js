@@ -44,7 +44,7 @@
     const fechaCambio=fecha!==String(v.fecha_entrega||'').slice(0,10)||hora!==(v.hora_entrega||'');
     const cuentaCambio=nueva!==actual,entregada=$id('agenda-modal-estado').value==='Entregada';
     const error=t=>{showToast(t,'error');return false;};
-    if(fechaCambio&&!fecha)return error('Elige la nueva fecha de entrega.');
+    if(fechaCambio&&(!fecha||!hora))return error('Elige la nueva fecha y hora de entrega.');
     if(fechaCambio&&fecha<String(v.fecha).slice(0,10))return error('La entrega no puede ser antes de la venta.');
     if(cuentaCambio){
       const c=cuentasBal().find(x=>String(x.id)===nueva);
@@ -52,12 +52,16 @@
       const cobro=entregada?hoyISO():[fecha,hoyISO()].sort().at(-1);
       if(c.fecha&&String(c.fecha).slice(0,10)>cobro)return error('La cuenta se abrió después de la fecha prevista de cobro.');
     }
-    return {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada};
+    const pago=$id('agenda-envio-pagado'),pagoCambio=!!pago&&pago.value!==''&&pago.value!==pago.defaultValue;
+    const pagoNuevo=pagoCambio?Number(pago.value):null;
+    if(pagoCambio&&(!Number.isFinite(pagoNuevo)||pagoNuevo<0||pagoNuevo>Number.MAX_SAFE_INTEGER/100))return error('Indica un importe válido para el mensajero.');
+    return {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo};
   }
   function actualizarOrden(c){
-    if(!c||!c.fechaCambio&&!c.cuentaCambio)return false;
-    const {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada}=c;
+    if(!c||!c.fechaCambio&&!c.cuentaCambio&&!c.pagoCambio)return false;
+    const {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo}=c;
     const antes={...v},notas=[];
+    if(pagoCambio){if(!window.EnvioInterno?.aplicarPago(v,pagoNuevo)){showToast('Revisa el importe pagado al mensajero.','error');return true;}notas.push('Pago al mensajero actualizado');}
     if(fechaCambio){v.fecha_entrega=fecha;v.hora_entrega=hora;v.estado_entrega='Reprogramada';notas.push('Reagendada para '+fecha+(hora?' '+hora:''));}
     if(cuentaCambio){
       const nombre=id=>cuentasBal().find(x=>String(x.id)===id)?.nombre||(id?'Cuenta anterior':'Sin asignar');
@@ -67,7 +71,7 @@
     v.historial_estados=[...(v.historial_estados||[]),{estado:v.estado_entrega,fecha:new Date().toISOString(),nota:notas.join(' · ')}];
     if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return true;}
     renderAll();renderAgenda();cerrarModalAgenda();
-    showToast(entregada?'Orden entregada.':fechaCambio?(cuentaCambio?'Orden reagendada y cuenta de cobro actualizada.':'Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.'):'Cuenta de cobro actualizada.');
+    showToast(entregada?'Orden entregada.':fechaCambio?(cuentaCambio?'Orden reagendada y cuenta de cobro actualizada.':'Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.'):cuentaCambio?'Cuenta de cobro actualizada.':'Pago al mensajero actualizado.');
     return true;
   }
   window.addEventListener('load',()=>{
@@ -87,7 +91,7 @@
       const cambios=leerCambios();if(cambios===false)return;
       /* Validar fecha/cuenta antes de conservar el pago de mensajería. */
       const pago=$id('agenda-envio-pagado');
-      if(pago&&pago.value!==''&&pago.value!==pago.defaultValue&&!window.EnvioInterno?.confirmar(orden()?.id))return;
+      if(!cambios&&pago&&pago.value!==''&&pago.value!==pago.defaultValue&&!window.EnvioInterno?.confirmar(orden()?.id))return;
       return actualizarOrden(cambios)?undefined:guardar.apply(this,arguments);
     };
   });

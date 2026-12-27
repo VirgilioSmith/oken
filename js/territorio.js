@@ -271,11 +271,11 @@ const Territorio = (() => {
     pickupPrevious['ter-sale']=null;configure('ter-sale',saleLocation(v));
     pickupChanged('ter-sale');
   }
-  function saveSale(e){
+  function saveSale(e){const respaldoOperacion=JSON.stringify(state);
     e.preventDefault();const v=state.ventas.find(x=>x.id===$id('ter-sale-id').value);if(!v)return;
     const punto=$id('ter-sale-punto')?.value;if(punto&&((punto!==v.puntoEntrega&&!puntoEntregaValido(punto))||shipment(v)!==false))return showToast('Selecciona un punto de entrega válido.','error');
     const l=(punto&&pickupLocation(punto))||read('ter-sale'), error=validate(l,false);if(error)return showToast(error,'error');
-    Object.assign(v,l);if(punto)v.puntoEntrega=punto;persistir();cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
+    Object.assign(v,l);if(punto)v.puntoEntrega=punto;if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}cerrarModal();renderAll();showToast('Ubicación de orden actualizada.');
   }
   return {seleccion:()=>({metric,delivery,selected}),names,concentration,paint,intensity,localBreakdown,seedDemo,location,pickupLocation,pickupChanged,saleLocation,label,complete,shipment,fields,configure,read,change,edited,selectedClient,posClient,fromEnvio,fromModalidad,resetPos,validate,render,aggregate,clientKey,editSale,saveSale};
 })();

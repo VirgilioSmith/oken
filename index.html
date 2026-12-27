@@ -18,13 +18,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script src="nube/simulacion.js?v=1"></script>
-    <script src="nube/movil.js?v=2"></script>
+    <script src="nube/movil.js?v=3-auditoria"></script>
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="vendor/fflate-0.8.4.min.js"></script>
     <script src="js/almacen.js?v=1"></script>
     <script src="nube/comun.js?v=1"></script>
-    <script src="nube/sesion.js?v=7"></script>
+    <script src="nube/sesion.js?v=20261226-auditoria"></script>
     <script src="nube/bienvenida.js?v=1"></script>
     <script src="nube/tutorial.js?v=5"></script>
     <script src="js/negocios-registro.js?v=3"></script>
@@ -2824,7 +2824,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         
         const emptyStateHTML = (icon, title, desc, colspan) => `<tr><td colspan="${colspan}"><div class="flex flex-col items-center justify-center py-16 text-center"><div class="w-16 h-16 bg-slate-50 rounded-[1.25rem] flex items-center justify-center mb-4 text-slate-400 border border-slate-100 shadow-inner"><i data-lucide="${icon}" class="w-8 h-8"></i></div><p class="text-sm font-black text-slate-700 tracking-tight">${title}</p><p class="text-xs font-bold text-slate-400 mt-1">${desc}</p></div></td></tr>`;
 
-        function eliminarRegistro(tipo, id, sheetName) {
+        function eliminarRegistro(tipo, id, sheetName) { const respaldoOperacion=JSON.stringify(state);
             if(!confirm(`¿Estás seguro de eliminar este registro?`)) return;
             
             if(tipo === 'VENTA') state.ventas = state.ventas.filter(x => x.id !== id);
@@ -2835,7 +2835,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             else if(tipo === 'CAMPANA') { state.campanas = state.campanas.filter(x => x.id !== id); state.anuncios = state.anuncios.filter(x => x.campanaId !== id); }
             else if(tipo === 'ANUNCIO') state.anuncios = state.anuncios.filter(x => x.id !== id);
             
-            if(!persistir('DELETE', { sheetName, id }))return;
+            if(!persistir('DELETE', { sheetName, id })){state=JSON.parse(respaldoOperacion);return false;}
             renderAll(); showToast('Registro eliminado con éxito', 'info');
             
             const modalKardex = document.getElementById('modal-kardex');
@@ -2915,6 +2915,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if (!fechaAgenda || !horaAgenda || fechaAgenda < fecha) return showToast('Indica fecha y hora de entrega válidas.', 'error');
             }
 
+            if(carritoPOS.some(item=>prodPorId(item.productoId)?.activo===false))return showToast('Hay productos inactivos en la orden. Retíralos antes de registrar.','error');
             const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(errorManos,'error');
             const errorEnvio=window.EnvioInterno?.problema();if(errorEnvio)return showToast(errorEnvio,'error');
 
@@ -2950,19 +2951,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             Object.assign(obj,window.EnvioInterno?.venta(tipoEntrega,isAgendada,gananciaPura)||{});
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
-            const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes;
+            const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes, puntoAntes=state.puntoHabitual;
             state.compras = comprasVirt;
             state.ventas = [...ventasAntes,obj];
             if(puntoEntregaValido(puntoEntrega))state.puntoHabitual=puntoEntrega;
             if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) state.clientes=clientesAntes.map(c=>c===cliente||c.id===cliente.id?{...c,...ubicacion}:c);
             const ventaGuardada = persistir("VENTA", obj);
             if(!ventaGuardada){
-                state.compras=comprasAntes;state.ventas=ventasAntes;state.clientes=clientesAntes;
+                state.compras=comprasAntes;state.ventas=ventasAntes;state.clientes=clientesAntes;if(puntoAntes===undefined)delete state.puntoHabitual;else state.puntoHabitual=puntoAntes;
                 renderCartPOS();
                 return showToast('No se pudo guardar la venta. El carrito y el inventario se mantienen sin cambios.','error');
             }
             
-            carritoPOS = []; if($id('pos-origen'))$id('pos-origen').value=''; renderCartPOS();
+            carritoPOS = []; window.OkenBorradorPC?.limpiar('form-venta');
+            try{ if($id('pos-origen'))$id('pos-origen').value=''; renderCartPOS();
             document.getElementById('form-venta').reset(); Territorio.resetPos(); setPosLocationOpen(false);
             document.getElementById('vent-fecha').value = hoyISO();
             if(document.getElementById('vent-has-campana')) { document.getElementById('vent-has-campana').checked = false; toggleVentCampana(); }
@@ -2970,8 +2972,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             toggleEnvio(); renderVentasSelect(); renderVentas(); 
             if(isMarketing) renderCampanas();
             renderAgenda(); renderAll(); updateMonthFilterOptions();
+            }catch(error){console.warn('La venta fue guardada; no se pudo refrescar una vista',error);}
             showToast('Orden procesada y stock descargado.');
-            if(ventaGuardada && window.FacturasEstacionales) FacturasEstacionales.alProcesar(obj);
+            try{if(ventaGuardada && window.FacturasEstacionales) FacturasEstacionales.alProcesar(obj);}catch(error){console.warn('La venta se guardó; no se pudo preparar la factura visual',error);}
         }
 
         function setAgendaView(view) {
@@ -3281,7 +3284,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         function cerrarModalAgenda() { const modal = document.getElementById('modal-agenda'); modal.classList.add('pointer-events-none'); modal.classList.replace('opacity-100', 'opacity-0'); modal.querySelector('div.relative').classList.replace('scale-100', 'scale-95'); }
 
-        function guardarEstadoAgenda() {
+        function guardarEstadoAgenda() { const respaldoOperacion=JSON.stringify(state);
             const id = document.getElementById('agenda-orden-id').value;
             const nuevoEstado = document.getElementById('agenda-modal-estado').value;
             const v = state.ventas.find(x => x.id === id);
@@ -3291,7 +3294,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if(!v.historial_estados) v.historial_estados = [];
                 v.historial_estados.push({estado: nuevoEstado, fecha: new Date().toISOString(), nota: 'Actualizado via Modal'});
                 if(nuevoEstado === 'Entregada') v.fecha_entregada_real = new Date().toISOString();
-                persistir("VENTA", v);
+                if(!persistir("VENTA", v)){state=JSON.parse(respaldoOperacion);return false;}
                 renderAgenda(); showToast('Estado de entrega actualizado');
             }
             cerrarModalAgenda();
@@ -3336,7 +3339,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         function cerrarModalFormCampana() { const modal = document.getElementById('modal-form-campana'); modal.classList.add('pointer-events-none'); modal.classList.replace('opacity-100', 'opacity-0'); modal.querySelector('div.relative').classList.replace('scale-100', 'scale-95'); }
 
-        function handleGuardarCampana(e) {
+        function handleGuardarCampana(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault();
             const id = $id('campana-id').value || uid('MKT-');
             const obj = { ...state.campanas.find(c=>c.id===id), id, nombre: document.getElementById('campana-nombre').value.trim(), objetivo: document.getElementById('campana-objetivo').value.trim(), presupuesto: state.campanas.find(c=>c.id===id)?.presupuesto || 0, estado: document.getElementById('campana-estado').value, horas: parseInt(document.getElementById('campana-horas').value) || 0, notas: document.getElementById('campana-notas').value.trim() };
@@ -3350,7 +3353,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             window.MktMensajes?.aplicar(obj);
             const idx = state.campanas.findIndex(c => c.id === id);
             if(idx >= 0) state.campanas[idx] = obj; else state.campanas.push(obj);
-            if(!persistir("GUARDAR_CAMPANA", obj))return; cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast(businessTemplate==='liquor'?'Estrategia guardada con éxito.':'Campaña guardada.');
+            if(!persistir("GUARDAR_CAMPANA", obj)){state=JSON.parse(respaldoOperacion);return false;} cerrarModalFormCampana(); renderCampanas(); renderCampanasSelects(); showToast(businessTemplate==='liquor'?'Estrategia guardada con éxito.':'Campaña guardada.');
         }
 
         /* Lo que cuenta como invertido: si la campaña está cerrada, sus gastos en dólares van al dólar de cierre.
@@ -3449,11 +3452,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function cerrarModalAnuncios() { const modal = document.getElementById('modal-anuncios'); modal.classList.add('pointer-events-none'); modal.classList.replace('opacity-100', 'opacity-0'); modal.querySelector('div.relative').classList.replace('scale-100', 'scale-95'); }
 
-        function handleCrearAnuncio(e) {
+        function handleCrearAnuncio(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault();
             const campanaId = document.getElementById('anuncio-campana-id').value;
             const obj = { id: uid('AD-'), campanaId, nombre: document.getElementById('anuncio-nombre').value.trim(), estado: document.getElementById('anuncio-estado').value };
-            state.anuncios.push(obj); if(!persistir("GUARDAR_ANUNCIO", obj))return;
+            state.anuncios.push(obj); if(!persistir("GUARDAR_ANUNCIO", obj)){state=JSON.parse(respaldoOperacion);return false;}
             document.getElementById('anuncio-nombre').value = '';
             renderAnunciosCampana(campanaId); renderCampanas(); renderCampanasSelects(); showToast('Subcampaña creada.');
         }
@@ -3592,9 +3595,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const json=JSON.stringify(state);
                 const next=negocioActivo.plantilla==='liquor'?json:Almacen.empaquetar(json);
                 if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
-                window.Caja?.pintar();
-                window.OkenIntel?.invalidar();
-                avisarEspacio();
+                // El registro ya está guardado: una falla de refresco visual no debe simular que falló el guardado.
+                try{window.Caja?.pintar();}catch(e){console.warn('Actualización visual de cuentas',e);}
+                try{window.OkenIntel?.invalidar();}catch(e){console.warn('Actualización de inteligencia',e);}
+                try{avisarEspacio();}catch(e){console.warn('Aviso de almacenamiento',e);}
                 return true;
             }catch(e){deshacer?.();storageWarning('No se pudo guardar en este navegador. Comprueba el espacio de almacenamiento y recarga. Los registros previamente guardados se conservan.');return false;}
         };
@@ -4149,6 +4153,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 if(!persistir()){state=JSON.parse(before);return false;}
                 $id('egre-monto').value = ''; $id('egre-concepto').value = ''; $id('egre-proveedor').value=''; showToast(`Gasto registrado: ${rd(monto)}.`);
             }
+            window.OkenBorradorPC?.limpiar('form-egreso');
             updateMonthFilterOptions(); renderAll();return true;
         }
         function eliminarEgreso(id) {
@@ -4175,8 +4180,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             navigate = function (v) { _nav(v); const sc = document.querySelector('main .overflow-auto'); if (sc) sc.scrollTo(0, 0); if (v === 'gastos') renderEgresos(); if (v === 'metas') renderMetas(); };
         }
         function renderAll() {
-            renderDashboard(); renderEgresos(); renderSelectCategoriasGastos(); renderSelectProveedores();
-            ['renderInventario', 'renderCatalogo', 'renderVentas', 'renderMetas', 'renderCRM', 'renderCampanas', 'renderAgenda','renderActivos','renderPasivos',...($id('view-territorio').classList.contains('active')?['renderTerritorio']:[])].forEach(n => { try { window[n](); } catch (e) { console.warn(n, e); } });
+            ['renderDashboard','renderEgresos','renderSelectCategoriasGastos','renderSelectProveedores','renderInventario', 'renderCatalogo', 'renderVentas', 'renderMetas', 'renderCRM', 'renderCampanas', 'renderAgenda','renderActivos','renderPasivos',...($id('view-territorio').classList.contains('active')?['renderTerritorio']:[])].forEach(n => { try { window[n](); } catch (e) { console.warn(n, e); } });
         }
 
         /* ═══════════════════════════════════════════════════════════════
@@ -4214,14 +4218,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             box.innerHTML = state.formAtributos.map((a, i) => `<div class="flex gap-2 items-center"><input type="text" value="${esc(a.clave)}" oninput="setAtributo(${i},'clave',this.value)" placeholder="Ej: Color" aria-label="Atributo" class="input-premium !py-3 !text-sm"><input type="text" value="${esc(a.valor)}" oninput="setAtributo(${i},'valor',this.value)" placeholder="Ej: Verde oliva" aria-label="Valor" class="input-premium !py-3 !text-sm"><button type="button" onclick="quitarAtributo(${i})" aria-label="Quitar atributo" class="text-slate-300 hover:text-rose-500 text-2xl leading-none px-2">×</button></div>`).join('');
         }
         function handleCrearProducto(e) {
-            e.preventDefault();
+            e.preventDefault(); const respaldoOperacion=JSON.stringify(state);
             const nombre=$id('prod-nombre').value.trim(),path=leerClasificacion('prod');
             const precio = parseFloat($id('prod-precio-base').value), costo = parseFloat($id('prod-costo-ref').value) || 0, desc = parseFloat($id('prod-descuento').value) || 0, cant = Number($id('prod-cant-inicial').value) || 0, vencimiento=$id('prod-venc-inicial').value, loteRef=$id('prod-lote-inicial').value.trim();
             const minimo=$id('prod-min')?.value===''||!$id('prod-min')?STOCK_MINIMO:Number($id('prod-min').value);
             if(!Number.isInteger(minimo)||minimo<0)return showToast('El stock mínimo es un número entero, desde 0.','error');
             if(!nombre||!Comercial.assignable(state,path,true))return showToast('Completa el nombre y los cinco niveles de clasificación comercial.','error');
-            if (!(precio > 0)) return showToast('El precio de venta debe ser mayor que cero.', 'error');
-            if (costo < 0 || desc < 0 || desc > 100 || cant < 0 || !Number.isInteger(cant) || (vencimiento && vencimiento<hoyISO())) return showToast('Revisa costo, descuento y stock inicial.', 'error');
+            if (!Number.isFinite(precio)||!(precio > 0)||precio>Number.MAX_SAFE_INTEGER/100) return showToast('El precio de venta debe ser válido y mayor que cero.', 'error');
+            if (!Number.isFinite(costo)||!Number.isFinite(desc)||costo>Number.MAX_SAFE_INTEGER/100||costo < 0 || desc < 0 || desc > 100 || cant < 0 || !Number.isSafeInteger(cant) || (vencimiento && vencimiento<hoyISO())) return showToast('Revisa costo, descuento y stock inicial.', 'error');
             const colores=businessTemplate!=='liquor'&&window.Variantes?Variantes.colores($id('prod-colores')?.value):[];
             const nombres=colores.length?colores.map(c=>`${nombre} – ${c}`):[nombre];
             if (state.catalogo.some(p => nombres.some(n=>p.nombre.toLowerCase() === n.toLowerCase()))) return showToast('Ya existe un producto con ese nombre.', 'error');
@@ -4230,7 +4234,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             state.catalogo.push({ id, nombre, clasificacionComercial:Comercial.object(path), precio, costo, descuento: desc, stockMin: minimo, atributos: state.formAtributos.filter(a => a.clave.trim() && a.valor.trim()) });
             if (cant > 0) { const lid=uid('CMP-I-'); state.compras.push({ id: lid, productoId:id, fecha:hoyISO(), creadoEn:new Date().toISOString(), cantidad:cant, cantidad_restante:cant, costo, lote:loteRef||lid, vencimiento:vencimiento||null, origen:'Alta inicial' }); }
             }
-            state.formAtributos = [{ clave: '', valor: '' }]; $id('form-producto').reset(); syncClasificacion('prod',0,[]); persistir(); renderAll(); renderCatalogoSelects(); renderAtributosForm();
+            state.formAtributos = [{ clave: '', valor: '' }]; if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} $id('form-producto').reset(); syncClasificacion('prod',0,[]); renderAll(); renderCatalogoSelects(); renderAtributosForm();
             showToast(nombres.length>1 ? `${nombres.length} colores creados.` : cant > 0 ? `Producto creado con ${cant} unidades en inventario.` : 'Producto creado.');
         }
         function renderCatalogo() {
@@ -4238,11 +4242,11 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const lista = [...state.catalogo].sort((a, b) => ruta(a).localeCompare(ruta(b), 'es') || a.nombre.localeCompare(b.nombre, 'es'));
             body.innerHTML = lista.length ? lista.map(p => `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4"><p class="font-black text-slate-800">${esc(p.nombre)}</p><p class="text-[11px] font-bold text-slate-400">${(p.atributos || []).map(a => esc(a.clave) + ': ' + esc(a.valor)).join(' · ')}</p></td><td class="px-4 py-4 text-sm font-bold text-slate-500">${esc(rutaCorta(p))}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(p.precio)}</td><td class="px-6 py-4 text-center"><button type="button" data-id="${esc(p.id)}" onclick="editarClasificacionProducto(this.dataset.id)" class="secondary-action !text-xs">Clasificación</button> <button type="button" onclick="eliminarProducto('${esc(p.id)}')" aria-label="Eliminar ${esc(p.nombre)}" class="text-slate-300 hover:text-rose-500 text-xl leading-none">×</button></td></tr>`).join('') : '<tr><td colspan="4" class="px-6 py-10 text-center font-bold text-slate-400">Aún no hay productos.</td></tr>';
         }
-        function eliminarProducto(id) {
+        function eliminarProducto(id) { const respaldoOperacion=JSON.stringify(state);
             const p = prodPorId(id); if (!p) return;
             if (state.compras.some(l=>l.productoId===id && l.egresoId) || (state.ventasAnuladas||[]).some(v=>(v.detalle||[]).some(d=>d.productoId===id)) || state.ventas.some(v => (v.detalle || []).some(d => d.productoId === id))) return showToast('Ese producto tiene ventas registradas; no se puede eliminar.', 'error');
             if (!confirm(`¿Eliminar «${p.nombre}» y su stock?`)) return;
-            state.catalogo = state.catalogo.filter(x => x.id !== id); state.compras = state.compras.filter(l => l.productoId !== id); if(!persistir())return; renderAll(); renderCatalogoSelects(); showToast('Producto eliminado.', 'info');
+            state.catalogo = state.catalogo.filter(x => x.id !== id); state.compras = state.compras.filter(l => l.productoId !== id); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} renderAll(); renderCatalogoSelects(); showToast('Producto eliminado.', 'info');
         }
 
         /* ── Modal genérico ── */
@@ -4646,11 +4650,11 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
               <div><p class="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">Meta por producto (opcional)</p><div class="grid sm:grid-cols-2 gap-3 max-h-[40vh] overflow-auto custom-scrollbar pr-1">${[...state.catalogo].sort((a, b) => ruta(a).localeCompare(ruta(b), 'es')).map(p => `<label class="flex items-center gap-3 bg-slate-50 rounded-2xl px-4 py-2.5"><span class="flex-1 min-w-0"><span class="block text-sm font-bold text-slate-700 truncate">${esc(p.nombre)}</span><span class="block text-[10px] font-bold text-slate-400 truncate">${esc(rutaCorta(p))}</span></span><input type="number" min="0" step="1" data-pid="${esc(p.id)}" value="${(m.productos || {})[p.id] || ''}" aria-label="Meta ${esc(p.nombre)}" class="plan-prod w-20 input-premium !py-2 !px-3 !text-sm text-center"></label>`).join('')}</div></div>
               <button type="submit" class="${BTN_DARK} w-full !py-4">Guardar metas</button></form>`);
         }
-        function guardarPlanner(e) {
+        function guardarPlanner(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const g = parseInt($id('plan-global').value) || 0, prods = {};
             document.querySelectorAll('.plan-prod').forEach(i => { const v = parseInt(i.value) || 0; if (v > 0) prods[i.dataset.pid] = v; });
             state.metasGlobales = state.metasGlobales || {}; state.metasGlobales[$id('plan-mes').value || mesMetaSeleccionado()] = { global: g, productos: prods };
-            persistir(); cerrarModal(); renderMetas(); showToast('Metas guardadas.');
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderMetas(); showToast('Metas guardadas.');
         }
 
         /* ── CRM B2B ── */
@@ -4671,15 +4675,15 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event)" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}<div class="grid sm:grid-cols-2 gap-4">${f('Contacto', 'crm-contacto', c.contacto)}${f('Teléfono', 'crm-telefono', c.telefono)}</div>${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
             Territorio.configure('crm',c);
         }
-        function guardarCliente(e) {
+        function guardarCliente(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const id = $id('crm-id').value, nombre = $id('crm-nombre').value.trim(); if (!nombre) return;
             if (state.clientes.some(c => c.nombre.toLowerCase() === nombre.toLowerCase() && c.id !== id)) return showToast('Ya existe un cliente con ese nombre.', 'error');
             const ubicacion=Territorio.read('crm'), error=Territorio.validate(ubicacion,false);if(error)return showToast(error,'error');
             const obj = { ...state.clientes.find(c=>c.id===id), ...ubicacion, id: id || uid('CLI-'), nombre, contacto: $id('crm-contacto').value.trim(), telefono: $id('crm-telefono').value.trim(), ...($id('crm-email')?{email:$id('crm-email').value.trim()}:{}) };
             const i = state.clientes.findIndex(c => c.id === id); if (i >= 0) { const anterior=state.clientes[i]; state.ventas.forEach(v=>{if(v.clienteId===id || (!v.clienteId && v.cliente===anterior.nombre)){v.clienteId=id;v.cliente=nombre;}}); state.clientes[i] = obj; } else state.clientes.push({...obj,fechaRegistro:hoyISO()});
-            persistir(); cerrarModal(); renderAll(); showToast('Cliente guardado.');
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); showToast('Cliente guardado.');
         }
-        function eliminarCliente(id) { const c = state.clientes.find(x => x.id === id); if (!c || !confirm(`¿Eliminar a ${c.nombre}? Sus ventas se conservan.`)) return; state.clientes = state.clientes.filter(x => x.id !== id); if(!persistir())return; renderAll(); showToast('Cliente eliminado.', 'info'); }
+        function eliminarCliente(id) { const respaldoOperacion=JSON.stringify(state); const c = state.clientes.find(x => x.id === id); if (!c || !confirm(`¿Eliminar a ${c.nombre}? Sus ventas se conservan.`)) return; state.clientes = state.clientes.filter(x => x.id !== id); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} renderAll(); showToast('Cliente eliminado.', 'info'); }
 
         /* ── Proveedores · registro y compras vinculadas ── */
         const normalizarProveedor=v=>String(v||'').trim().toLocaleLowerCase('es').replace(/\s+/g,' ');
@@ -4704,7 +4708,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const p=state.proveedores.find(x=>x.id===id)||{},origen=desdeCompra===true?'compra':typeof desdeCompra==='string'?desdeCompra:'directorio';
             abrirModal(id?'Editar proveedor':'Registrar proveedor',`<form onsubmit="guardarProveedor(event)" class="space-y-4"><input type="hidden" id="prov-id" value="${esc(id)}"><input type="hidden" id="prov-origen" value="${origen}"><label class="block text-xs font-bold text-slate-500">Nombre del negocio<input id="prov-nombre" type="text" required maxlength="200" value="${esc(p.nombre||'')}" class="input-premium !py-3 mt-1" placeholder="Nombre del negocio"></label><div class="flex gap-2"><button type="button" class="secondary-action" onclick="${origen!=='directorio'?'cerrarModal()':'abrirProveedores()'}">Cancelar</button><button type="submit" class="${BTN_DARK} flex-1">Guardar</button></div></form>`,'max-w-md');
         }
-        function guardarProveedor(e){
+        function guardarProveedor(e){ const respaldoOperacion=JSON.stringify(state);
             e.preventDefault();const id=$id('prov-id').value,origen=$id('prov-origen').value,nombre=$id('prov-nombre').value.trim();
             if(!nombre)return showToast('Indica el nombre del negocio.','error');
             if(state.proveedores.some(p=>p.id!==id&&normalizarProveedor(p.nombre)===normalizarProveedor(nombre)))return showToast('Ya existe un proveedor con ese nombre.','error');
@@ -4712,7 +4716,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if(id&&!anterior)return showToast('El proveedor ya no existe.','error');
             const p={...anterior,id:id||uid('PROV-'),nombre,activo:anterior?.activo!==false};
             if(anterior)state.proveedores[state.proveedores.indexOf(anterior)]=p;else state.proveedores.push(p);
-            vincularTipoProveedor(p,tipoOrigenProveedor(origen));persistir();renderSelectProveedores(proveedorCampo[origen]?p.id:undefined,proveedorCampo[origen]||'compra-proveedor');
+            vincularTipoProveedor(p,tipoOrigenProveedor(origen));if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}renderSelectProveedores(proveedorCampo[origen]?p.id:undefined,proveedorCampo[origen]||'compra-proveedor');
             if(origen!=='directorio')cerrarModal();else abrirProveedores();
             showToast('Proveedor guardado.');
         }
@@ -5094,7 +5098,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             $id('act-ayuda').textContent = rev ? 'Puedes actualizar su valor de mercado después con «Actualizar valor»; la ganancia o pérdida no realizada se muestra aparte y no afecta el resultado del negocio.' : 'Se deprecia en línea recta según la tasa indicada.';
         }
         function syncActivoOrigen() { const o = $id('act-origen').value; $id('act-deuda-wrap').classList.toggle('hidden', o !== 'financiado'); $id('act-deuda').required = o === 'financiado'; $id('act-cuenta-wrap').classList.toggle('hidden', o !== 'contado'); }
-        function guardarActivo(e) {
+        function guardarActivo(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const nombre = $id('act-nombre').value.trim(), tipo = $id('act-tipo').value, fecha = $id('act-fecha').value, monto = Number($id('act-costo').value), tasa = Number($id('act-tasa').value), origen = $id('act-origen').value, inicial = Number($id('act-inicial').value || 0);
             const enUSD = $id('act-moneda').value === 'USD', tasaHoy = window.Tasa?.actual()?.valor, tasaCierre = enUSD ? Number($id('act-cierre').value) || tasaHoy : 1;
             if (enUSD && !(tasaCierre > 0)) return showToast('Escribe la tasa de cierre del dólar.', 'error');
@@ -5120,7 +5124,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 if (cid) { cta = cuentasBal().find(c => c.id === cid); movC = { id: uid('CTA-MOV-'), tipo: 'EGRESO', monto: a.costo, fecha, concepto: 'Compra de activo · ' + nombre, refTipo: 'activo', refId: a.id, creadoEn: new Date().toISOString() }; if (!cta || !cuentaMovValido(cta, [movC])) return showToast('Fondos insuficientes en la cuenta en esa fecha (o la fecha es anterior a la apertura de la cuenta).', 'error'); cta.movimientos.push(movC); a.cuentaId = cta.id; }
                 const id = uid('EGR-'); state.egresos.push({ id, fecha, concepto: 'Compra de activo · ' + nombre, monto: a.costo, categoria_gasto: 'Gastos operativos', tipoFinanciero: 'activo_fijo', metodoPago: cta ? cta.tipo : 'Efectivo', activoId: a.id, cuentaId: cta ? cta.id : null }); a.egresoId = id;
             }
-            state.balance.activos.push(a); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Activo registrado.');
+            state.balance.activos.push(a); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Activo registrado.');
         }
 
         function camposValorActivo(prefix,modo,tasa){
@@ -5142,51 +5146,51 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const v=condicionValor(a),historico=condicionesValor(a);
             abrirModal('Valoración · '+a.nombre,`<div class="space-y-4">${resumenHistorialPatrimonial(a.moneda==='USD'?'Costo original · '+notaDolarActivo(a):'Costo original',rd(a.costo),a.depInicial>0?'Depreciación acumulada · '+a.depInicial+'% de inicio':'Depreciación acumulada',rd(depAcumulada(a,hoyISO())),'Valor actual',rd(valorActivo(a,hoyISO())))}<div>${comportamientoPatrimonial(a,hoyISO())}</div><form class="space-y-3" onsubmit="guardarCondicionActivo(event)"><input type="hidden" id="cv-id" value="${esc(id)}"><div class="grid grid-cols-2 gap-3">${camposValorActivo('cv',v.modo,v.tasa)}</div><label class="text-xs font-bold text-slate-500">Vigente desde<input id="cv-fecha" class="input-premium" type="date" required min="${esc(a.fecha)}" max="${hoyISO()}" value="${hoyISO()}"></label><p class="text-xs text-slate-500">El cambio se aplica desde la fecha indicada y conserva el histórico anterior.</p><button type="submit" class="${BTN_DARK} w-full">Guardar comportamiento</button></form><details class="balance-rules"><summary>Historial de condiciones</summary>${historico.map(x=>`<p class="text-xs py-1">${esc(x.desde)} · ${MODOS_VALOR[x.modo]} · ${x.tasa}%</p>`).join('')}</details><button type="button" data-id="${esc(id)}" class="secondary-action w-full" onclick="abrirValoracion(this.dataset.id)">Actualizar valor de mercado</button></div>`,'max-w-2xl');syncModoActivo('cv');
         }
-        function guardarCondicionActivo(e){
+        function guardarCondicionActivo(e){ const respaldoOperacion=JSON.stringify(state);
             e.preventDefault();
             const a=state.balance.activos.find(x=>x.id===$id('cv-id').value),desde=$id('cv-fecha').value,modo=$id('cv-modo').value,tasa=Number($id('cv-tasa').value);
             if(!a||!fechaBalanceValida(desde)||desde<a.fecha||!Object.hasOwn(MODOS_VALOR,modo)||!Number.isFinite(tasa)||tasa<0||tasa>100||(modo!=='estable'&&tasa===0))return showToast('Indica una fecha y tasa válidas.','error');
             const prev=(a.condicionesValor||[]).map(x=>x.desde).sort().at(-1);
             if(prev&&desde<prev)return showToast('La vigencia debe ser igual o posterior al último cambio.','error');
             a.condicionesValor=[...(a.condicionesValor||[]).filter(x=>x.desde!==desde),{desde,modo,tasa:modo==='estable'?0:tasa}];
-            persistir();cerrarModal();renderAll();renderActivos();showToast('Comportamiento actualizado.');
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}cerrarModal();renderAll();renderActivos();showToast('Comportamiento actualizado.');
         }
         function abrirValoracion(id) {
 
             const a = state.balance.activos.find(x => x.id === id); if (!a) return; const corte = corteBalance();
             abrirModal('Actualizar valor · ' + a.nombre, `<form onsubmit="guardarValoracion(event)" class="space-y-4"><input type="hidden" id="val-id" value="${esc(id)}"><div class="grid grid-cols-2 gap-3"><div class="bg-slate-50 rounded-xl p-3"><p class="text-xs font-bold text-slate-500">Costo original</p><p class="font-black">${rd(a.costo)}</p></div><div class="bg-slate-50 rounded-xl p-3"><p class="text-xs font-bold text-slate-500">Valor actual registrado</p><p class="font-black">${rd(valorActivo(a, hoyISO()))}</p></div></div><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha de la valoración<input id="val-fecha" type="date" required min="${esc(a.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Nuevo valor de mercado (DOP)<input id="val-valor" type="number" min="0" step="0.01" required class="input-premium"></label></div><p class="text-xs text-slate-500">Las valoraciones anteriores se conservan en el historial. La plusvalía o minusvalía no es ingreso ni gasto del negocio hasta venderse.</p>${(a.valoraciones || []).length ? `<div class="text-xs text-slate-600"><p class="font-black mb-1">Historial</p>${(a.valoraciones || []).map(v => `<p>${fechaPas(v.fecha)} · ${rd(v.valor)}</p>`).join('')}</div>` : ''}<button type="submit" class="${BTN_DARK} w-full">Guardar valoración</button></form>`, 'max-w-lg');
         }
-        function guardarValoracion(e) {
+        function guardarValoracion(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const a = state.balance.activos.find(x => x.id === $id('val-id').value), fecha = $id('val-fecha').value, valor = Number($id('val-valor').value);
             const ult = (a && a.valoraciones || []).map(v => v.fecha).sort().at(-1) || (a && a.fecha);
             if (!a || !fechaBalanceValida(fecha) || fecha < a.fecha || $id('val-valor').value === '' || !Number.isFinite(valor) || valor < 0) return showToast('Indica una fecha y un valor válidos.', 'error');
             if ((a.valoraciones || []).some(v => v.fecha === fecha)) return showToast('Ya existe una valoración en esa fecha.', 'error');
             a.valoraciones = [...(a.valoraciones || []), { id: uid('VAL-'), fecha, valor: cents(valor) }].sort((x, y) => x.fecha.localeCompare(y.fecha));
-            persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Valor actualizado.');
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Valor actualizado.');
         }
         /* ── Efectivo y cuentas ── */
         function abrirCuenta() {
             abrirModal('Nueva caja o cuenta', `<form onsubmit="guardarCuenta(event)" class="space-y-4"><label class="block text-xs font-bold text-slate-500">Nombre<input id="cta-nombre" required maxlength="100" placeholder="Ej.: Caja principal, Cuenta corriente Banco X" class="input-premium"></label><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Tipo<select id="cta-tipo" class="input-premium">${CUENTA_TIPOS.map(t => `<option>${t}</option>`).join('')}</select></label><label class="text-xs font-bold text-slate-500">Banco / entidad<input id="cta-entidad" maxlength="100" class="input-premium" placeholder="Opcional"></label><label class="text-xs font-bold text-slate-500">Fecha de apertura / saldo inicial<input id="cta-fecha" type="date" required max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Saldo inicial (DOP)<input id="cta-saldo" type="number" min="0" step="0.01" required value="0" class="input-premium"></label></div><p class="text-xs text-slate-500">El saldo cambia con ingresos, egresos, transferencias, pagos de deudas y compras de activos que hagas desde esta cuenta.</p><button type="submit" class="${BTN_DARK} w-full">Guardar cuenta</button></form>`, 'max-w-xl');
         }
-        function guardarCuenta(e) {
+        function guardarCuenta(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const nombre = $id('cta-nombre').value.trim(), tipo = $id('cta-tipo').value, fecha = $id('cta-fecha').value, saldo = Number($id('cta-saldo').value);
             if (!nombre || !CUENTA_TIPOS.includes(tipo) || !fechaBalanceValida(fecha) || $id('cta-saldo').value === '' || !Number.isFinite(saldo) || saldo < 0) return showToast('Completa una cuenta válida.', 'error');
             if (cuentasBal().some(c => c.nombre.toLowerCase() === nombre.toLowerCase())) return showToast('Ya existe una cuenta con ese nombre.', 'error');
             cuentasBal().push({ id: uid('CTA-'), nombre, tipo, entidad: $id('cta-entidad').value.trim(), fecha, saldoInicial: cents(saldo), movimientos: [] });
-            persistir(); cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Cuenta registrada.');
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Cuenta registrada.');
         }
-        function eliminarCuenta(id) { const c = cuentasBal().find(x => x.id === id); if (!c || (c.movimientos || []).length) return showToast('Solo se eliminan cuentas sin movimientos.', 'error'); if (!confirm('¿Eliminar la cuenta «' + c.nombre + '»?')) return; state.balance.cuentas = cuentasBal().filter(x => x.id !== id); if(!persistir())return; renderAll(); renderActivos(); showToast('Cuenta eliminada.', 'info'); }
+        function eliminarCuenta(id) { const respaldoOperacion=JSON.stringify(state); const c = cuentasBal().find(x => x.id === id); if (!c || (c.movimientos || []).length) return showToast('Solo se eliminan cuentas sin movimientos.', 'error'); if (!confirm('¿Eliminar la cuenta «' + c.nombre + '»?')) return; state.balance.cuentas = cuentasBal().filter(x => x.id !== id); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} renderAll(); renderActivos(); showToast('Cuenta eliminada.', 'info'); }
         function abrirMovCuenta(id, tipo) {
             const c = cuentasBal().find(x => x.id === id); if (!c) return; const aj = tipo === 'AJUSTE';
             abrirModal((tipo === 'INGRESO' ? 'Ingreso · ' : tipo === 'EGRESO' ? 'Egreso · ' : 'Ajuste de saldo · ') + c.nombre, `<form onsubmit="guardarMovCuenta(event)" class="space-y-4"><input type="hidden" id="cm-id" value="${esc(id)}"><input type="hidden" id="cm-tipo" value="${tipo}"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs font-bold text-slate-500">Saldo actual</p><p class="text-xl font-black">${rd(saldoCuenta(c))}</p></div><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha<input id="cm-fecha" type="date" required min="${esc(c.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Monto (DOP)<input id="cm-monto" type="number" min="0.01" step="0.01" required class="input-premium"></label>${aj ? '<label class="text-xs font-bold text-slate-500">Dirección del ajuste<select id="cm-dir" class="input-premium"><option value="IN">Aumentar el saldo</option><option value="OUT">Disminuir el saldo</option></select></label>' : ''}<label class="text-xs font-bold text-slate-500 ${aj ? '' : 'sm:col-span-2'}">${aj ? 'Motivo (obligatorio)' : 'Concepto'}<input id="cm-concepto" ${aj ? 'required' : ''} maxlength="150" class="input-premium" placeholder="${aj ? 'Ej.: conciliación bancaria' : tipo === 'INGRESO' ? 'Ej.: depósito de ventas del día' : 'Ej.: retiro para caja chica'}"></label></div><button type="submit" class="${BTN_DARK} w-full">Guardar movimiento</button></form>`, 'max-w-xl');
         }
-        function guardarMovCuenta(e) {
+        function guardarMovCuenta(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const c = cuentasBal().find(x => x.id === $id('cm-id').value), t = $id('cm-tipo').value, monto = Number($id('cm-monto').value), fecha = $id('cm-fecha').value, concepto = $id('cm-concepto').value.trim();
             if (!c || $id('cm-monto').value === '' || !Number.isFinite(monto) || cents(monto) <= 0) return showToast('Indica un monto mayor que cero.', 'error');
             const tipo = t === 'AJUSTE' ? ($id('cm-dir').value === 'IN' ? 'AJUSTE_IN' : 'AJUSTE_OUT') : t;
             const m = { id: uid('CTA-MOV-'), tipo, monto: cents(monto), fecha, concepto: concepto || (t === 'INGRESO' ? 'Ingreso' : 'Egreso'), creadoEn: new Date().toISOString() };
             if (!cuentaMovValido(c, [m])) return showToast('El movimiento dejaría la cuenta con saldo negativo (en esa fecha o después) o es anterior a su apertura.', 'error');
-            c.movimientos.push(m); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Movimiento registrado.');
+            c.movimientos.push(m); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderActivos(); showToast('Movimiento registrado.');
         }
         // Registro contable de transferencias liquidadas; no envía dinero a bancos.
         const TR_METODOS={INTERNA:'Interna / efectivo',ACH:'ACH',LBTR:'Al instante (LBTR)'};
@@ -5315,7 +5319,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             $id('pas-cuenta-wrap').classList.toggle('hidden',!aplica);$id('pas-cuenta-ayuda').classList.toggle('hidden',!aplica);
             $id('pas-extra').innerHTML=camposPlanPasivo(t);
         }
-        function guardarPasivo(e) {
+        function guardarPasivo(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); if(!validarRegistroPasivo())return; const nombre = $id('pas-nombre').value.trim(), tipo = typeof tipoPasivoRegistro==='function'?tipoPasivoRegistro():$id('pas-tipo').value, fecha = $id('pas-fecha').value, monto = Number($id('pas-monto').value), vence = $id('pas-vence').value, tasaTxt = $id('pas-tasa').value, tasa = Number(tasaTxt);
             if (!nombre || !PASIVO_TIPOS.includes(tipo) || !fechaBalanceValida(fecha) || !Number.isFinite(monto) || monto < 0 || $id('pas-monto').value === '') return showToast('Completa una obligación válida.', 'error');
             if (vence && (!fechaVencimientoValida(vence) || vence < fecha)) return showToast('El vencimiento no puede ser anterior a la fecha de apertura.', 'error');
@@ -5338,13 +5342,13 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             }
             aplicarPlanPasivo(d,plan,fecha);
             if(origen.nuevo)for(const p of origen.partes.filter(x=>x.monto>0)){const c=cuentasBal().find(x=>x.id===cid);state.egresos.push({id:uid('EGR-'),fecha,concepto:p.concepto+' · '+nombre,monto:p.monto,categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',deudaId:d.id,origenVive:true,modoCosto:p.modo,metodoPago:c&&p.modo==='directo'?c.tipo:'Sin movimiento de cuenta',cuentaId:c&&p.modo==='directo'?c.id:null});}
-            state.balance.pasivos.push(d); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast('Deuda registrada.');
+            state.balance.pasivos.push(d); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast('Deuda registrada.');
         }
         function abrirMovimientoPasivo(id, tipo) {
             const d = state.balance.pasivos.find(d => d.id === id); if (!d) return; const cs = cuentasBal();
             abrirModal((tipo === 'PAGO' ? (saldoDeuda(d)>0?'Abonar · ':'Intereses o comisiones · ') : 'Registrar cargo · ') + d.nombre, `<form onsubmit="guardarMovimientoPasivo(event)" oninput="previsualizarMovimientoPasivo()" onchange="previsualizarMovimientoPasivo()" class="space-y-4"><input type="hidden" id="dm-id" value="${esc(id)}"><input type="hidden" id="dm-tipo" value="${tipo}"><div class="bg-slate-50 rounded-xl p-4"><p class="text-xs text-slate-500 font-bold">Saldo pendiente actual</p><p class="text-xl font-black">${rd(saldoDeuda(d))}</p></div><section id="dm-ayuda" hidden></section><div class="grid sm:grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Fecha<input id="dm-fecha" required type="date" min="${esc(d.fecha)}" max="${hoyISO()}" value="${hoyISO()}" class="input-premium"></label><label class="text-xs font-bold text-slate-500">${tipo === 'PAGO' ? 'Abono a capital' : 'Nuevo capital / cargo'} (DOP)<input id="dm-capital" required ${tipo==='PAGO'&&saldoDeuda(d)<=0?'value="0" readonly':''} type="number" min="${tipo === 'PAGO' ? 0 : 0.01}" step="0.01" class="input-premium"></label>${tipo === 'PAGO' ? '<label class="text-xs font-bold text-slate-500">Intereses (DOP)<input id="dm-interes" type="number" min="0" step="0.01" value="0" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Seguro (DOP)<input id="dm-seguro" type="number" min="0" step="0.01" value="0" class="input-premium"></label><label class="text-xs font-bold text-slate-500">Comisiones / cargos (DOP)<input id="dm-comision" type="number" min="0" step="0.01" value="0" class="input-premium"></label>' : ''}<label class="text-xs font-bold text-slate-500">Concepto<input id="dm-concepto" class="input-premium" placeholder="Opcional"></label></div>${tipo === 'PAGO' ? `<label class="block text-xs font-bold text-slate-500">Pagar desde<select id="dm-cuenta" class="input-premium">${cs.length?'<option value="?">Elige la cuenta</option>':''}${cs.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} · disponible ${rd(saldoCuenta(c))}</option>`).join('')}<option value="">Solo registrar el pago (no descontar de una cuenta)</option></select></label><p class="text-xs text-slate-500">Al elegir una cuenta, su saldo baja por capital + intereses + seguros + comisiones. Solo el capital reduce la deuda.</p>` : ''}<div id="dm-preview" class="pas-preview" aria-live="polite"></div><button id="dm-submit" type="submit" class="${BTN_DARK} w-full" disabled>Guardar movimiento</button></form>`, 'max-w-xl'); previsualizarMovimientoPasivo();
         }
-        function guardarMovimientoPasivo(e) {
+        function guardarMovimientoPasivo(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); if(!previsualizarMovimientoPasivo())return; const d = state.balance.pasivos.find(d => d.id === $id('dm-id').value), tipo = $id('dm-tipo').value, fecha = $id('dm-fecha').value, capital = Number($id('dm-capital').value), interes = tipo === 'PAGO' ? Number($id('dm-interes').value) : 0, seguro=tipo==='PAGO'?numeroPas('dm-seguro'):0, comision=tipo==='PAGO'?numeroPas('dm-comision'):0, concepto = $id('dm-concepto').value.trim();
             if (!d || !['PAGO', 'CARGO'].includes(tipo) || $id('dm-capital').value === '' || !Number.isFinite(capital) || !Number.isFinite(interes) || capital < 0 || interes < 0 || ![seguro,comision].every(x=>Number.isFinite(x)&&x>=0) || cents(capital) + cents(interes) + cents(seguro) + cents(comision) <= 0) return showToast('Indica cantidades válidas.', 'error');
             const m = { id: uid('DEU-MOV-'), tipo, capital: cents(capital), interes: cents(interes), seguro:cents(seguro), comision:cents(comision), fecha, concepto: concepto || (tipo === 'PAGO' ? 'Abono' : 'Nuevo cargo'), creadoEn: new Date().toISOString() };
@@ -5362,7 +5366,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 if (m.capital > 0 && !d.origenEgresoId) state.egresos.push({ id: uid('EGR-'), fecha, concepto: 'Abono a capital · ' + d.nombre, monto: m.capital, categoria_gasto: 'Gastos operativos', tipoFinanciero: 'abono_capital', deudaId: d.id, deudaMovimientoId: m.id, metodoPago: c ? c.tipo : 'Efectivo', cuentaId: c ? c.id : null });
                 for(const [k,l] of [['interes','Intereses'],['seguro','Seguro'],['comision','Comisiones / cargos']])if(m[k]>0)state.egresos.push({id:uid('EGR-'),fecha,concepto:l+' · '+d.nombre,monto:m[k],categoria_gasto:'Gastos operativos',tipoFinanciero:'interes',deudaId:d.id,deudaMovimientoId:m.id,metodoPago:c?c.tipo:'Efectivo',cuentaId:c?c.id:null});
             }
-            d.movimientos.push(m); if(!persistir())return; cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast(tipo === 'PAGO' ? 'Pago registrado' + (c ? ' y descontado de ' + c.nombre : '') + '.' : 'Cargo registrado.');
+            d.movimientos.push(m); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); updateMonthFilterOptions(); renderAll(); renderPasivos(); showToast(tipo === 'PAGO' ? 'Pago registrado' + (c ? ' y descontado de ' + c.nombre : '') + '.' : 'Cargo registrado.');
         }
         function historialPasivo(id) {
             const d = state.balance.pasivos.find(d => d.id === id); if (!d) return; let saldo = 0;const cifras=cifrasObligaciones([d],hoyISO());
@@ -5582,7 +5586,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function syncMetaSegmento(){const depth=Number($id('dia-nivel').value),segments=uniq(state.catalogo.map(p=>Comercial.encode(Comercial.full(p).slice(0,depth))));$id('dia-segmento').innerHTML=segments.map(k=>`<option value="${esc(k)}">${esc(Comercial.label(Comercial.decode(k)))}</option>`).join('');}
         function distribuirSegmento(){const path=Comercial.decode($id('dia-segmento').value),t=Number($id('dia-unidades').value);if(!path.length||!Number.isInteger(t)||t<0||$id('dia-unidades').value==='')return showToast('Indica unidades enteras y un segmento.','error');const inputs=[...document.querySelectorAll('.dia-prod')].filter(el=>Comercial.prefix(Comercial.full(prodPorId(el.dataset.pid)||{}),path));if(!inputs.length)return;inputs.forEach((el,i)=>el.value=Math.floor(t/inputs.length)+(i<t%inputs.length?1:0));actualizarAsignacion();}
         function actualizarAsignacion(){const meta=Number($id('dia-global').value)||0,total=sumBy([...document.querySelectorAll('.dia-prod')],i=>Number(i.value));$id('dia-resumen').innerText='Asignado: '+total+' de '+meta+' · '+(total>meta?'Excede por '+(total-meta):'Sin asignar: '+(meta-total));$id('dia-resumen').classList.toggle('text-rose-700',total>meta);}
-        function guardarMetaDiaria(e){e.preventDefault();const fecha=$id('meta-fecha').value||hoyISO(),global=Number($id('dia-global').value),productos={};let inválido=!Number.isInteger(global)||global<0;document.querySelectorAll('.dia-prod').forEach(el=>{const n=Number(el.value);if(!Number.isInteger(n)||n<0)inválido=true;if(n>0)productos[el.dataset.pid]=n;});if(inválido||sumBy(Object.values(productos))>global)return showToast('La distribución debe ser entera y no superar la meta general.','error');state.metasDiarias[fecha]={global,productos};persistir();cerrarModal();metaVista='dia';renderMetas();showToast('Meta diaria guardada.');}
+        function guardarMetaDiaria(e){ const respaldoOperacion=JSON.stringify(state);e.preventDefault();const fecha=$id('meta-fecha').value||hoyISO(),global=Number($id('dia-global').value),productos={};let inválido=!Number.isInteger(global)||global<0;document.querySelectorAll('.dia-prod').forEach(el=>{const n=Number(el.value);if(!Number.isInteger(n)||n<0)inválido=true;if(n>0)productos[el.dataset.pid]=n;});if(inválido||sumBy(Object.values(productos))>global)return showToast('La distribución debe ser entera y no superar la meta general.','error');state.metasDiarias[fecha]={global,productos};if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}cerrarModal();metaVista='dia';renderMetas();showToast('Meta diaria guardada.');}
         // Clientes: la identidad estable mantiene las ventas aun si cambia su nombre.
         // El movimiento mensual de altas solo utiliza fechas reales de registro; la semilla demo tiene fecha de inicio conocida.
         function clientesRegistradosVariacion(clients){
@@ -5745,13 +5749,13 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             return {ingresos,costosProd,inversion,gananciaNeta,pedidos,items,roas:inversion?ingresos/inversion:0,roi:inversion?gananciaNeta/inversion*100:0,ticket:pedidos?ingresos/pedidos:0,margen:ingresos?gananciaNeta/ingresos*100:0};
         }
         function syncMonedaGasto(){const usd=$id('iny-moneda').value==='USD';$id('iny-tasa').value=usd?(businessTemplate!=='liquor'&&window.Tasa?.actual()?.valor.toFixed(2)||''):1;$id('iny-tasa').disabled=!usd;$id('iny-tasa').required=usd&&businessTemplate==='liquor';if(businessTemplate!=='liquor')$id('iny-tasa').placeholder='Automática';}
-        function handleInyeccionMarketing(e){
+        function handleInyeccionMarketing(e){ const respaldoOperacion=JSON.stringify(state);
             e.preventDefault();const campanaId=$id('anuncio-campana-id').value,sel=$id('iny-anuncio').value,anuncioId=sel==='DIRECTO'?null:sel,c=state.campanas.find(c=>c.id===campanaId),a=state.anuncios.find(a=>a.id===anuncioId&&a.campanaId===campanaId),fecha=$id('iny-fecha').value,concepto=businessTemplate!=='liquor'?[c?.nombre,a?.nombre].filter(Boolean).join(' · '):$id('iny-concepto').value.trim(),moneda=$id('iny-moneda').value,monto=Number($id('iny-usd').value),tasa=moneda==='USD'?(Number($id('iny-tasa').value)||(businessTemplate!=='liquor'&&!$id('iny-tasa').value&&window.Tasa?.actual()?.valor)||0):1;
             if(!c||!sel||(anuncioId&&!a)||!fecha||fecha>hoyISO()||!concepto||!Number.isFinite(monto)||monto<=0||!Number.isFinite(tasa)||tasa<=0)return showToast('Completa campaña, concepto, fecha, monto y tasa válidos.','error');
             const proveedorId=$id('iny-proveedor').value,proveedor=proveedorId?state.proveedores.find(p=>p.id===proveedorId&&p.activo!==false):null;if(proveedorId&&!proveedor)return showToast('Selecciona un proveedor activo.','error');
             const dop=Math.round(monto*tasa*100)/100;if(dop<=0)return showToast('El gasto convertido debe ser mayor que cero.','error');
             const mensajes=window.MktMensajes?MktMensajes.leer():{};if(!mensajes)return;const origen=window.Caja?Caja.pago('iny-cuenta',dop,fecha):{};if(!origen)return;vincularTipoProveedor(proveedor,'Gastos de marketing');state.egresos.push({...origen,...mensajes,id:uid('EGR-'),fecha,concepto,monto:dop,categoria_gasto:'Marketing',proveedorId:proveedor?.id||null,proveedorNombre:proveedor?.nombre||'',clasificacionComercial:Comercial.object(Comercial.pathOf(c)),campanaId,anuncioId,metodoPago:origen.metodoPago||'Efectivo',moneda,monto_original:monto,monto_usd:moneda==='USD'?monto:undefined,tasa_usd:moneda==='USD'?tasa:undefined});
-            persistir();$id('iny-usd').value='';$id('iny-concepto').value='';updateMonthFilterOptions();renderAll();renderAnunciosCampana(campanaId);showToast('Gasto registrado: '+rd(dop));
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;}$id('iny-usd').value='';$id('iny-concepto').value='';updateMonthFilterOptions();renderAll();renderAnunciosCampana(campanaId);showToast('Gasto registrado: '+rd(dop));
         }
         // Wrapper de la versión original del gestor (se conserva su tabla y acciones).
         const renderSubsBase=renderAnunciosCampana;
@@ -6624,9 +6628,9 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="js/territorio-mapa.js"></script>
     <script src="js/puntos.js?v=1"></script>
     <script src="js/simulador.js?v=12-fecha"></script>
-    <script src="js/territorio.js?v=20261228-plural"></script>
-    <script src="js/revision.js?v=20261223-fechas"></script>
-    <script src="js/comercial.js?v=4"></script>
+    <script src="js/territorio.js?v=20261226-auditoria"></script>
+    <script src="js/revision.js?v=20261226-auditoria"></script>
+    <script src="js/comercial.js?v=20261226-auditoria"></script>
     <script src="js/liquor-operaciones.js?v=20261222-resumen-1-oken-hibrido-limpio-oi"></script>
     <link rel="stylesheet" href="css/gastos-gestion.css?v=20261221-1-pc-oken">
     <script src="js/gastos-gestion.js?v=20261222-3-oken-cta"></script>
@@ -6646,7 +6650,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/obligaciones-mes.js?v=3"></script>
 <script src="js/resumen-ejecutivo.js?v=20261227-check-unico"></script>
 <link rel="stylesheet" href="css/activos-relacionados.css?v=4">
-<script src="js/activos-relacionados.js?v=20261223-costo"></script>
+<script src="js/activos-relacionados.js?v=20261226-auditoria"></script>
 <script src="js/pasivos-ficha.js?v=2"></script>
 <link rel="stylesheet" href="css/bancos.css?v=8">
 <script src="js/tasa.js?v=3"></script>
@@ -6661,13 +6665,13 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/envio-interno.css?v=5">
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=3.2">
-<script src="js/envio-interno.js?v=8"></script>
+<script src="js/envio-interno.js?v=20261226-auditoria"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=5"></script>
+<script src="js/agenda-orden.js?v=20261226-auditoria"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
-<link rel="stylesheet" href="css/movil.css?v=27-negro">
-<script src="js/movil.js?v=28-negro"></script>
+<link rel="stylesheet" href="css/movil.css?v=28-auditoria">
+<script src="js/movil.js?v=29-auditoria"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6686,35 +6690,107 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="inteligencia/motor.js?v=3"></script>
 <script src="inteligencia/ui.js?v=5"></script>
 <script>
-/* Lo que está a medias (la orden y lo escrito en los formularios) sobrevive a la recarga
-   que trae los cambios de otro equipo. Solo negocio principal. */
+/* Los borradores sobreviven a una actualización de la sesión o a un cambio de vista.
+   Solo se conservan en esta pestaña, nunca como operaciones ya registradas. */
 if(businessTemplate!=='liquor'){
     const FORMULARIOS='#form-producto,#form-venta,#form-egreso';
     const anotar=e=>{if(e.isTrusted&&e.target.closest?.(FORMULARIOS))e.target.dataset.escrito='1';};
+    const limpiar=f=>{const form=typeof f==='string'?$id(f):f;if(form)for(const e of form.elements||[])delete e.dataset.escrito;};
+    window.OkenBorradorPC={limpiar};
     document.addEventListener('input',anotar,true);document.addEventListener('change',anotar,true);
+    document.addEventListener('reset',e=>{if(e.target.matches?.(FORMULARIOS))limpiar(e.target);},true);
     window.conservarCarrito=()=>{try{
-        const campos=[...document.querySelectorAll(FORMULARIOS)].flatMap(f=>[...f.elements])
-            .filter(e=>e.id&&e.dataset.escrito&&e.value&&!['file','password','checkbox','radio'].includes(e.type)).map(e=>[e.id,e.value]);
-        if(!carritoPOS.length&&!campos.length)return;
-        sessionStorage.setItem('oken_carrito',JSON.stringify({negocio:LS_KEY,lineas:carritoPOS,campos,
-            vista:document.querySelector('.view-section.active')?.id.slice(5),tipoGasto:$id('egre-tipo-registro')?.value}));
+        const movil=window.OkenBorradorMovil?.capturar()||null;
+        let campos=[...document.querySelectorAll(FORMULARIOS)].flatMap(f=>[...f.elements])
+            .filter(e=>e.id&&e.dataset.escrito&&!['file','password','button','submit','reset'].includes(e.type))
+            .map(e=>['checkbox','radio'].includes(e.type)?[e.id,e.value,e.checked]:[e.id,e.value]);
+        if(movil?.camposPC?.length){const porId=new Map(campos.map(c=>[c[0],c]));movil.camposPC.forEach(c=>porId.set(c[0],c));campos=[...porId.values()];}
+        const compras=(state.formComprasItems||[]).filter(c=>c.productoId||Number(c.costo)>0||c.lote||c.vencimiento);
+        const atributos=(state.formAtributos||[]).filter(a=>a.clave||a.valor);
+        let vista=document.querySelector('.view-section.active')?.id.slice(5);
+        if(movil?.tab==='vender'&&carritoPOS.length)vista='ventas';
+        if(movil?.tab==='gasto'&&(movil.gasto?.monto||movil.gasto?.concepto))vista='finanzas';
+        if(!carritoPOS.length&&!campos.length&&!compras.length&&!atributos.length&&!movil){sessionStorage.removeItem('oken_carrito');return;}
+        sessionStorage.setItem('oken_carrito',JSON.stringify({negocio:LS_KEY,lineas:carritoPOS,campos,compras,atributos,movil,vista,tipoGasto:movil?.tab==='gasto'?'OPERATIVO':$id('egre-tipo-registro')?.value}));
     }catch(e){}};
     addEventListener('load',()=>setTimeout(()=>{try{
-        const g=JSON.parse(sessionStorage.getItem('oken_carrito'));sessionStorage.removeItem('oken_carrito');
+        const raw=sessionStorage.getItem('oken_carrito');if(!raw)return;
+        const g=JSON.parse(raw);sessionStorage.removeItem('oken_carrito');
         if(g?.negocio!==LS_KEY)return;
-        carritoPOS=g.lineas.filter(l=>prodPorId(l.productoId));
-        if(g.vista&&g.campos?.length){navigate(g.vista);if(g.vista==='finanzas'&&g.tipoGasto)setGastoType(g.tipoGasto);}
-        for(const [id,valor] of g.campos||[]){
-            const e=$id(id);if(!e)continue;
-            e.value=valor;e.dataset.escrito='1';
+        const lineas=Array.isArray(g.lineas)?g.lineas:[];
+        carritoPOS=lineas.filter(l=>l&&prodPorId(l.productoId)&&Number.isSafeInteger(l.cantidad)&&l.cantidad>0&&Number.isFinite(l.precio)&&l.precio>0);
+        if(g.vista&&$id('view-'+g.vista)&&(g.campos?.length||carritoPOS.length||g.compras?.length||g.atributos?.length)){navigate(g.vista);if(g.vista==='finanzas'&&g.tipoGasto)setGastoType(g.tipoGasto);}
+        for(const item of Array.isArray(g.campos)?g.campos:[]){
+            if(!Array.isArray(item)||item.length<2)continue;
+            const [id,valor,checked]=item,e=$id(id);if(!e)continue;
+            if(typeof checked==='boolean'&&['checkbox','radio'].includes(e.type))e.checked=checked;
+            else if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===String(valor)))continue;
+            else e.value=valor??'';
+            e.dataset.escrito='1';
             e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
         }
+        if(Array.isArray(g.compras)&&g.compras.length){state.formComprasItems=g.compras.filter(c=>!c.productoId||prodPorId(c.productoId));if(state.formComprasItems.length)renderFormComprasItems();}
+        if(Array.isArray(g.atributos)&&g.atributos.length){state.formAtributos=g.atributos;renderAtributosForm();}
         if(carritoPOS.length)renderCartPOS();
-        if(carritoPOS.length||g.campos?.length)showToast('Lo que tenías a medias sigue aquí. Revísalo antes de guardar.','info');
-    }catch(e){}},300));
+        window.OkenBorradorMovil?.restaurar(g.movil);
+        const hayMovil=g.movil?.ventaActiva||g.movil?.gasto?.monto||g.movil?.gasto?.concepto;
+        if(lineas.length!==carritoPOS.length)showToast('Algunos productos del borrador ya no están disponibles. Revisa la orden antes de guardar.','error');
+        else if(carritoPOS.length||g.campos?.length||g.compras?.length||g.atributos?.length||hayMovil)showToast('El borrador sigue aquí. Revísalo antes de guardar.','info');
+    }catch(e){console.warn('No se pudo recuperar el borrador de esta pestaña',e);}},300));
 }
 </script>
 <script>addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(listoArranque)));</script>
 <style id="oken-negro-canvas">html[data-theme="dark"],html[data-theme="dark"] body{background-color:#000000;color-scheme:dark}html[data-theme="dark"] body::before{background:none!important}</style>
+
+<style id="oken-auditoria-layout">
+html:not(.movil) #mg-box{max-height:min(90vh,calc(100dvh - 24px));min-width:0}
+html:not(.movil) #mg-box>div:first-child{flex:none}
+html:not(.movil) #mg-body{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+html:not(.movil) #modal-agenda>div.relative{max-height:calc(100dvh - 24px);min-width:0}
+html:not(.movil) #modal-agenda .p-8{max-height:calc(100dvh - 115px);overflow-y:auto;overscroll-behavior:contain}
+#toast-container>div{min-width:0;max-width:100%}
+#toast-container p{min-width:0;overflow-wrap:anywhere}
+</style>
+<script>
+/* Las ventanas personalizadas funcionan también con teclado y lectores de pantalla. */
+(()=>{
+    const observados=new WeakSet();let actual=null,activador=null,pendiente=false;
+    const obtener=()=>[$id('modal-generico'),$id('modal-agenda')].filter(Boolean);
+    const estaAbierto=m=>m.id==='modal-agenda'?!m.classList.contains('opacity-0')&&!m.classList.contains('pointer-events-none'):!m.classList.contains('hidden');
+    const elementos=m=>[...m.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]')].filter(e=>e.tabIndex>=0&&e.getClientRects().length&&!e.closest('[inert]')&&getComputedStyle(e).visibility!=='hidden');
+    const observar=()=>{for(const m of obtener())if(!observados.has(m)){observados.add(m);new MutationObserver(programar).observe(m,{attributes:true,attributeFilter:['class']});}};
+    function sincronizar(){
+        pendiente=false;observar();
+        if(document.querySelector('dialog[open]'))return;
+        const ventanas=obtener(),abierta=ventanas.find(estaAbierto)||null;
+        for(const m of ventanas){
+            const activa=m===abierta;m.inert=!activa;m.setAttribute('role','dialog');m.setAttribute('aria-modal',String(activa));m.setAttribute('aria-hidden',String(!activa));
+            m.setAttribute('aria-labelledby',m.id==='modal-generico'?'mg-titulo':'agenda-modal-cliente');
+        }
+        if(abierta&&abierta!==actual){
+            if(!actual)activador=document.activeElement;actual=abierta;
+            if(!abierta.contains(document.activeElement)){
+                const titulo=$id(abierta.getAttribute('aria-labelledby'));
+                if(titulo){titulo.tabIndex=-1;titulo.focus({preventScroll:true});}
+                else elementos(abierta)[0]?.focus({preventScroll:true});
+            }
+        }else if(!abierta&&actual){
+            actual=null;const foco=activador;activador=null;
+            if(foco?.isConnected&&!foco.closest('[inert]'))foco.focus({preventScroll:true});
+        }
+    }
+    function programar(){if(!pendiente){pendiente=true;requestAnimationFrame(sincronizar);}}
+    new MutationObserver(programar).observe(document.body,{childList:true});
+    document.addEventListener('keydown',e=>{
+        if(e.key!=='Tab'||document.querySelector('dialog[open]'))return;
+        const m=obtener().find(estaAbierto);if(!m)return;
+        const items=elementos(m);if(!items.length){e.preventDefault();return;}
+        const primero=items[0],ultimo=items.at(-1),f=document.activeElement;
+        if(e.shiftKey&&(f===primero||!items.includes(f))){e.preventDefault();ultimo.focus();}
+        else if(!e.shiftKey&&(f===ultimo||!items.includes(f))){e.preventDefault();primero.focus();}
+    },true);
+    sincronizar();
+})();
+</script>
 </body>
 </html>

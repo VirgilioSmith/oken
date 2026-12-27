@@ -11,7 +11,7 @@ window.EnvioInterno=(()=>{
   const cobrado=()=>Math.max(0,Number($id('vent-costo-envio')?.value)||0);
   /* Vacío: se le pagó lo mismo que se cobró. */
   const escrito=()=>campo()?.value===''||!campo()?cobrado():Number(campo().value);
-  const problema=()=>activo()&&conEnvio()&&!(escrito()>=0&&Number.isFinite(escrito()))?'Lo pagado al mensajero no puede ser negativo.':'';
+  const problema=()=>activo()&&conEnvio()&&!(escrito()>=0&&Number.isFinite(escrito())&&escrito()<=Number.MAX_SAFE_INTEGER/100)?'Indica un importe válido para el mensajero.':'';
   /* Lo pagado en una orden; las de antes guardaban solo lo puesto de más. */
   const pagado=v=>v.pagoMensajero??(v.envioAdicional>0?cents((Number(v.costoEnvio)||0)+v.envioAdicional):0);
   /* Un importe previamente registrado (incluido cero) es diferente de uno sin registrar. */
