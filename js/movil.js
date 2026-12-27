@@ -247,8 +247,8 @@ function pintarDistribucionGasto(){
     }).join('');
     hoja.innerHTML=`<div class="mv-hist-head mv-eg-head"><div class="mv-linea"><h3 id="mv-egresos-titulo">Egresos del mes</h3><button type="button" class="mv-x" data-cerrar aria-label="Volver a registrar gasto">${icono('x')}</button></div></div>
       <div class="mv-eg-mes"><button type="button" data-gasto-mes="-1" aria-label="Mes anterior">${icono('chevron-left')}</button><strong aria-live="polite">${esc(mesLabel(gastoMes))}</strong><button type="button" data-gasto-mes="1" aria-label="Mes siguiente" ${gastoMes>=hoyISO().slice(0,7)?'disabled':''}>${icono('chevron-right')}</button></div>
-      <div class="mv-card mv-eg-total"><small>Egresos pagados</small><strong>${rd(total)}</strong><small>${n} ${n===1?'registro':'registros'}</small></div>
-      ${n?`<div class="mv-card mv-eg-distribucion">${distribucion}</div>`:`<div class="mv-card mv-eg-vacio">${icono('pie-chart')}<strong>Sin egresos registrados</strong><small>No hay pagos registrados en este mes.</small></div>`}`;
+      <div class="mv-card mv-eg-total"><small>Egresos del mes</small><strong>${rd(total)}</strong><small>${n} ${n===1?'registro':'registros'}</small></div>
+      ${n?`<div class="mv-card mv-eg-distribucion">${distribucion}</div>`:`<div class="mv-card mv-eg-vacio">${icono('pie-chart')}<strong>Sin egresos registrados</strong><small>No hay egresos en este mes.</small></div>`}`;
     hoja.scrollTop=scroll;iconos();
 }
 function abrirHistorialMovil(){

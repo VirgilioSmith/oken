@@ -36,7 +36,7 @@ function seedHistory(o){
 }
 function monthKeys(){
  const t=today().slice(0,7),keys=new Set([t]);
- for(const x of [...(state.ventas||[]),...(state.egresos||[]),...(state.agendaContactos||[]),...(state.resumenEjecutivo?.pedidos||[]),...(state.resumenEjecutivo?.estrategias||[])]){const m=date(x.fecha||x.creada).slice(0,7);if(/^\d{4}-\d{2}$/.test(m)&&m<=t)keys.add(m);}
+ for(const x of [...(state.ventas||[]),...egresosResultadoEstadisticos(),...(state.agendaContactos||[]),...(state.resumenEjecutivo?.pedidos||[]),...(state.resumenEjecutivo?.estrategias||[])]){const m=date(x.fecha||x.creada).slice(0,7);if(/^\d{4}-\d{2}$/.test(m)&&m<=t)keys.add(m);}
  return [...keys].sort().reverse();
 }
 function periodOptions(value){return monthKeys().map(m=>`<option value="${m}" ${m===value?'selected':''}>${esc(mesLabel(m))}</option>`).join('');}

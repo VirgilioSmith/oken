@@ -52,7 +52,7 @@
 
   function months(today,n){
     const [y,m]=today.slice(0,7).split('-').map(Number);
-    const first=[...state.ventas,...state.egresos].map(x=>String(x.fecha||'').slice(0,7)).filter(Boolean).sort()[0];
+    const first=[...state.ventas,...egresosResultadoEstadisticos()].map(x=>String(x.fecha||'').slice(0,7)).filter(Boolean).sort()[0];
     const out=[];
     for(let i=n;i>=1;i--){const d=new Date(Date.UTC(y,m-1-i,1)).toISOString().slice(0,7);if(!first||d<first)continue;
       const r=dashboardIntervalResult(d+'-01',finMesBalance(d));if(r)out.push({month:d,...r});}
@@ -77,16 +77,16 @@
       s.products=state.catalogo.filter(p=>inScope(p,ruta));
       s.stock=new Map(s.products.map(p=>[p.id,stockDisponible(p.id,R.today)]));
       s.compra=tryv(()=>CompraIntel.calculate(state,R.today).results.filter(r=>s.stock.has(r.id)),[]);
-      s.gastos=state.egresos.filter(esEgresoResultado);
+      s.gastos=egresosResultadoEstadisticos().filter(esEgresoResultado);
       /* Dinero pagado, agrupado igual que la pantalla de Egresos. */
-      s.pagos=state.egresos.filter(e=>!esStock(e)).map(e=>({fecha:e.fecha,monto:e.monto,categoria:categoriaEjecutiva(e)}));s.lotes=state.compras;
+      s.pagos=egresosDistribucionEstadisticos().filter(e=>!esStock(e)).map(e=>({fecha:e.fecha,monto:e.monto,categoria:categoriaEjecutiva(e)}));s.lotes=state.compras;
       s.ventasHist=state.ventas;
       s.porCobrar=tryv(()=>Caja.porCobrar(corteBalance()),[]);
       s.principal=businessTemplate!=='liquor';
       s.manos=tryv(()=>!window.Manos?[]:Manos.personas().map(p=>({persona:p,unidades:C.sum(state.catalogo,x=>Math.max(0,Manos.tiene(p,x.id))),
         dinero:C.sum(s.porCobrar.filter(v=>String(v.mensajero||'').toLowerCase()===p.toLowerCase()),v=>v.total)})),[]);
       s.obligaciones=tryv(()=>ObligacionesMes.rows(R.today.slice(0,7)),[]);
-      s.campanas=tryv(()=>{const range=ctx.vista==='campanas'?window.OkenMeta?.rango()||null:null;
+      s.campanas=tryv(()=>{const range=ctx.vista==='campanas'?window.OkenMeta?.rango()||null:{from:R.from,to:R.to};
         const gastos=gastosMarketing(range);
         return campanasMarketing().filter(c=>ctx.vista!=='campanas'||!ctx.filtro||c.estado===ctx.filtro).map(c=>{const ads=new Set(anunciosMarketing(c.id).map(a=>a.id));const msj=window.MktMensajes?.cuenta(gastos.filter(e=>e.campanaId===c.id||ads.has(e.anuncioId)));return {...c,m:calcularMetricasCampana(c.id,range),msj};});
       },[]);

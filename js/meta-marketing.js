@@ -2,7 +2,7 @@
 /* öken · Marketing Meta: publicidad en servidor; ventas y pagos siguen en Oken. */
 window.OkenMeta=(()=>{
   'use strict';
-  let cfg=null,snapshot=null,stamp='',busy=null,err='',mktPeriod='ALL',poll=null,histId='',histPeriod='',histLimit=60;
+  let cfg=null,snapshot=null,stamp='',busy=null,err='',mktPeriod='ALL',poll=null,histId='',histPeriod='',histLimit=60,monedaVista='DOP';
   const automatico=()=>businessTemplate!=='liquor'&&!modoDemo;
   const eligible=()=>automatico()&&!!window.NubeSesion&&!!window.Nube;
   const db=()=>Nube.cliente();
@@ -28,7 +28,7 @@ window.OkenMeta=(()=>{
       const c=camps.get(String(x.campaign_id)),a=ads.get(String(x.ad_id));if(!c||!a||!covered.has(x.day))continue;
       const spend=Number(x.spend),rate=Number(x.rate),messages=Number(x.messages);
       if(!Number.isFinite(spend)||spend<0||!Number.isFinite(rate)||rate<=0||!Number.isSafeInteger(messages)||messages<0)continue;
-      meta.push({id:'META-EGR-'+x.ad_id+'-'+x.day,metaSincronizado:true,metaCuenta:String(cfg.account_id),metaCampana:String(x.campaign_id),fecha:x.day,concepto:'Meta · '+a.nombre,categoria_gasto:'Marketing',campanaId:c.id,anuncioId:a.id,moneda:x.currency,monto_original:spend,monto:money(spend*rate),...(x.currency==='USD'?{monto_usd:spend,tasa_usd:rate}:{}),mensajes:messages});
+      meta.push({id:'META-EGR-'+x.ad_id+'-'+x.day,metaSincronizado:true,metaCuenta:String(cfg.account_id),metaCampana:String(x.campaign_id),fecha:x.day,concepto:'Meta · '+a.nombre,categoria_gasto:'Marketing',campanaId:c.id,anuncioId:a.id,clasificacionComercial:c.clasificacionComercial,moneda:x.currency,monto_original:spend,monto:money(spend*rate),...(x.currency==='USD'?{monto_usd:spend,tasa_usd:rate}:{}),mensajes:messages,metodoPago:'Devengado'});
     }
     brutoCache={snapshot,account:cfg.account_id,camps:state.campanas,ads:state.anuncios,rows:meta};
     return r?meta.filter(x=>inRange(x,r)):meta;
@@ -41,7 +41,36 @@ window.OkenMeta=(()=>{
     return r?valorCache.rows.filter(x=>inRange(x,r)):valorCache.rows;
   }
   const gastos=(r=rango())=>datos(r);
-  function ventas(r=rango()){const vs=ventasContables().filter(v=>inRange(v,r));if(!automatico())return vs;if(!snapshot||!cfg)return [];const cs=new Set(campanas().map(c=>c.id)),as=new Set(anuncios().map(a=>a.id));return vs.filter(v=>snapshot.covered.has(String(v.fecha||'').slice(0,10))&&(cs.has(v.campanaId)||as.has(v.anuncioId)))}
+  // Directorio operativo completo; el filtro de consumo se aplica solo al análisis.
+  const anunciosAnaliticos=(id,r=rango())=>!automatico()?anuncios(id):anuncios(id).filter(a=>gastos(r).some(e=>e.anuncioId===a.id&&e.monto_original>0));
+  const campanasAnaliticas=(r=rango())=>!automatico()?campanas():campanas().filter(c=>gastos(r).some(e=>e.campanaId===c.id&&e.monto_original>0));
+  const usaUSD=()=>automatico()&&cfg?.currency==='USD'&&monedaVista==='USD';
+  const formato=(dop,usd)=>usaUSD()?'US$ '+formatMoney(usd||0):rd(dop);
+  const switchMoneda=()=>automatico()&&cfg?.currency==='USD'?'<div class="meta-currency" role="group" aria-label="Moneda de la inversión"><button type="button" class="mk-chip" aria-pressed="'+(!usaUSD())+'" onclick="OkenMeta.moneda(\'DOP\')">RD$</button><button type="button" class="mk-chip" aria-pressed="'+usaUSD()+'" onclick="OkenMeta.moneda(\'USD\')">US$</button></div>':'';
+  function moneda(m){if(!['DOP','USD'].includes(m)||m==='USD'&&cfg?.currency!=='USD')return;monedaVista=m;redraw();}
+  // Proyección exclusivamente estadística: sustituye la parte de un pago ya
+  // representada por consumos diarios. El registro de caja nunca se modifica.
+  function liquidacionRepresentada(e){const p=e.metaLiquidacion;return automatico()&&!!snapshot&&!!cfg&&String(p?.cuentaMeta)===String(cfg.account_id)&&!!window.OkenLiquidaciones?.integridad(e)&&p.dias.every(d=>snapshot.covered.has(d.fecha));}
+  function egresosEstadisticos(entries=state.egresos||[]){
+    if(!automatico()||!snapshot||!cfg)return entries;
+    const rows=datos(null).filter(e=>e.monto_original>0),paid=new Map(),key=(c,d,m)=>JSON.stringify([String(c),d,m]);
+    for(const row of rows){const k=key(row.metaCampana,row.fecha,row.moneda);paid.set(k,(paid.get(k)||0)+Math.round((row.metaDopLiquidado||0)*100))}
+    const applied=new Map(),groups=new Map();
+    for(const e of state.egresos||[]){
+      const p=e.metaLiquidacion;
+      if(e.anulado||String(p?.cuentaMeta)!==String(cfg.account_id)||!window.OkenLiquidaciones?.integridad(e))continue;
+      for(const d of p.dias){const k=key(p.campanaMeta,d.fecha,p.moneda);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({id:e.id,cents:d.dopCentavos})}
+    }
+    for(const [k,parts] of groups){
+      const total=parts.reduce((a,x)=>a+x.cents,0),n=Math.min(total,paid.get(k)||0);
+      if(!n)continue;
+      const amounts=window.OkenLiquidaciones.repartir(n,parts.map(x=>x.cents));
+      parts.forEach((x,i)=>applied.set(x.id,(applied.get(x.id)||0)+amounts[i]));
+    }
+    const retained=entries.flatMap(e=>{const n=applied.get(e.id)||0;if(!n)return [e];const remaining=Math.max(0,Math.round(Number(e.monto)*100)-n);return remaining?[{...e,monto:remaining/100}]:[]});
+    return retained.concat(rows);
+  }
+  function ventas(r=rango()){const vs=ventasContables().filter(v=>inRange(v,r));if(!automatico())return vs;if(!snapshot||!cfg)return [];const cs=new Set(campanas().map(c=>c.id)),as=new Set(anuncios().map(a=>a.id));return vs.filter(v=>cs.has(v.campanaId)||as.has(v.anuncioId))}
   function refs(id,kind){
     const arrays=[state.ventas,state.ventasAnuladas,state.egresos,state.egresosAnulados].filter(Array.isArray);
     return arrays.some(arr=>arr.some(x=>kind==='campana'?x.campanaId===id:x.anuncioId===id));
@@ -106,11 +135,16 @@ window.OkenMeta=(()=>{
     document.querySelectorAll('[data-meta-link]').forEach(b=>b.hidden=!snapshot||!cfg);
   }
   function timer(delay=65000){clearTimeout(poll);if(eligible())poll=setTimeout(()=>{if(!document.hidden)refresh();else timer()},delay)}
-  function redraw(){
+  function redraw(actualizaFinanzas=false){
     const camp=$id('vent-campana-select')?.value,ad=$id('vent-anuncio-select')?.value;
     try{renderCampanas();renderCampanasSelects();if(camp&&[...($id('vent-campana-select')?.options||[])].some(o=>o.value===camp)){$id('vent-campana-select').value=camp;actualizarAnunciosVenta();if(ad&&[...$id('vent-anuncio-select').options].some(o=>o.value===ad))$id('vent-anuncio-select').value=ad}
-      window.OkenIntel?.invalidar();if($id('meta-mobile-content'))pintarMovil();
+      if($id('modal-reporte-campana')?.classList.contains('opacity-100')&&reportId&&campanas().some(c=>c.id===reportId))abrirModalReporteCampana(reportId);
+      if($id('modal-anuncios')?.classList.contains('opacity-100')&&$id('anuncio-campana-id')?.value)renderAnunciosCampana($id('anuncio-campana-id').value);
+      if($id('meta-mobile-content'))pintarMovil();window.OkenIntel?.invalidar();
     }catch(e){console.warn('Oken Meta: refresco visual pendiente',e)}
+    if(actualizaFinanzas){
+      for(const f of [()=>updateMonthFilterOptions(),()=>{if($id('view-dashboard')?.classList.contains('active')){renderDashboard();renderCharts()}},()=>{if($id('view-gastos')?.classList.contains('active'))renderEgresos()},()=>window.Resumen?.render?.()])try{f()}catch(e){console.warn('Meta: vista pendiente',e)}
+    }
     paintStatus();
   }
   async function refresh(force=false){
@@ -119,7 +153,7 @@ window.OkenMeta=(()=>{
     busy=(async()=>{
       try{
         const c=await getConfig();cfg=c;err='';paintStatus();
-        if(!c){snapshot=null;stamp='';redraw();return}
+        if(!c){snapshot=null;stamp='';redraw(true);return}
         if(working()){timer(7000);return}
         if(force||!snapshot||stamp!==c.updated_at){
           const [campaigns,ads,daily,days]=await Promise.all([
@@ -131,7 +165,10 @@ window.OkenMeta=(()=>{
           if(end?.updated_at!==c.updated_at||end?.lease_until!==c.lease_until){cfg=end;timer(7000);return}
           const next={campaigns,ads,daily,covered:new Set(days.map(d=>d.day))};
           if(!mergeDirectory(next))return;
-          snapshot=next;stamp=c.updated_at;redraw();
+          snapshot=next;stamp=c.updated_at;redraw(true);
+        }else{
+          const prevC=state.campanas,prevA=state.anuncios;
+          if(mergeDirectory(snapshot)&&(state.campanas!==prevC||state.anuncios!==prevA))redraw(true);
         }
       }catch(e){err=e.message||'Meta no disponible; se conserva la última lectura.'}
       finally{busy=null;paintStatus();if(!working())timer()}
@@ -167,7 +204,7 @@ window.OkenMeta=(()=>{
   }
   async function sync(){if(!cfg?.enabled||working())return;try{await action('sync');showToast('Sincronización solicitada.');timer(3500);await refresh()}catch(e){showToast(e.message,'error')}}
   function months(){return [...new Set([...datos(null).map(e=>String(e.fecha||'').slice(0,7)),...ventas(null).map(e=>String(e.fecha||'').slice(0,7)),...(automatico()&&snapshot?Array.from(snapshot.covered,d=>d.slice(0,7)):[])].filter(s=>/^\d{4}-\d{2}$/.test(s)))].sort().reverse()}
-  function controls(){return `<div class="meta-controls"><span data-meta-status role="status">${esc(status())}</span><label class="meta-period">Período<select class="input-premium" onchange="OkenMeta.periodo(this.value)"><option value="ALL">Histórico</option>${months().map(m=>`<option value="${m}" ${m===mktPeriod?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select></label><button type="button" class="secondary-action" data-meta-sync onclick="OkenMeta.sync()" ${!cfg?.enabled?'hidden':''}><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Meta</button></div>`}
+  function controls(){return `<div class="meta-controls"><span data-meta-status role="status">${esc(status())}</span><label class="meta-period">Período<select class="input-premium" onchange="OkenMeta.periodo(this.value)"><option value="ALL">Histórico</option>${months().map(m=>`<option value="${m}" ${m===mktPeriod?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select></label>${switchMoneda()}<button type="button" class="secondary-action" data-meta-sync onclick="OkenMeta.sync()" ${!cfg?.enabled?'hidden':''}><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Meta</button></div>`}
   function pintarControles(){const slot=$id('meta-marketing-controls');if(!slot)return;slot.hidden=!automatico();if(!automatico())return;slot.innerHTML=controls();paintStatus()}
   function periodo(p){if(p!=='ALL'&&!months().includes(p))return;mktPeriod=p;histLimit=60;redraw()}
   function historialLimite(id){if(histId!==id||histPeriod!==mktPeriod){histId=id;histPeriod=mktPeriod;histLimit=60}return histLimit}
@@ -213,10 +250,12 @@ window.OkenMeta=(()=>{
   }
   function pintarMovil(){
     const root=$id('meta-mobile-content');if(!root)return;
-    const selected=campanas().filter(sumaEnMarketing),rows=selected.map(c=>({c,m:calcularMetricasCampana(c.id)})).sort((a,b)=>b.m.inversion-a.m.inversion);
-    const t=rows.reduce((a,{m})=>({inv:a.inv+m.inversion,ing:a.ing+m.ingresos,net:a.net+m.gananciaNeta,ped:a.ped+m.pedidos}),{inv:0,ing:0,net:0,ped:0});
+    const opened=new Set([...root.querySelectorAll('details[open][data-meta-campaign]')].map(x=>x.dataset.metaCampaign));
+    const all=campanas().filter(sumaEnMarketing).map(c=>({c,m:calcularMetricasCampana(c.id)}));
+    const rows=all.filter(({m})=>!automatico()||m.inversion>0).sort((a,b)=>b.m.inversion-a.m.inversion);
+    const t=all.reduce((a,{m})=>({inv:a.inv+m.inversion,usd:a.usd+m.inversionUSD,ing:a.ing+m.ingresos,net:a.net+m.gananciaNeta,ped:a.ped+m.pedidos}),{inv:0,usd:0,ing:0,net:0,ped:0});
     const k=(label,value)=>`<div><small>${label}</small><strong>${value}</strong></div>`;
-    root.innerHTML=controls()+`<div class="meta-mobile-kpis">${k('Total invertido',rd(t.inv))}${k('Ingresos brutos',rd(t.ing))}${k('Ganancias netas',rd(t.net))}${k('ROI',t.inv?(t.net/t.inv*100).toFixed(1)+'%':'—')}${k('Costo por pedido',t.ped?rd(t.inv/t.ped):'—')}</div><div class="meta-mobile-list">${rows.map(({c,m})=>`<details><summary><div><strong>${esc(c.nombre)}</strong><small>${esc(c.estado)} · ${rd(m.inversion)}</small></div><strong>${m.inversion?m.roi.toFixed(1)+'%':'—'}</strong></summary><div class="meta-mobile-kpis">${k('Ingresos',rd(m.ingresos))}${k('Ganancia neta',rd(m.gananciaNeta))}${k('Costo por pedido',m.pedidos?rd(m.inversion/m.pedidos):'—')}</div>${window.OkenLiquidaciones?`<div class="meta-liq-action">${window.OkenLiquidaciones.corto(c.id)}${window.OkenLiquidaciones.boton(c.id,true)}</div>`:''}${anuncios(c.id).map(a=>{const x=calcularMetricasAnuncio(a.id),msg=MktMensajes?.cuenta(gastos().filter(e=>e.anuncioId===a.id));return `<div class="meta-mobile-ad"><strong>${esc(a.nombre)}</strong><small>${rd(x.inversion)} · ${msg?.mensajes??0} mensajes</small><div><span>Ingresos ${rd(x.ingresos)}</span><span>ROI ${x.inversion?x.roi.toFixed(1)+'%':'—'}</span></div></div>`}).join('')||'<p class="meta-note">Sin anuncios.</p>'}</details>`).join('')||'<p class="meta-note">Sin campañas sincronizadas. Conecta Meta en Ajustes para cargar el histórico.</p>'}</div>`;
+    root.innerHTML=controls()+`<div class="meta-mobile-kpis">${k('Total invertido',formato(t.inv,t.usd))}${k('Ingresos brutos',rd(t.ing))}${k('Ganancias netas',rd(t.net))}${k('ROI',t.inv?(t.net/t.inv*100).toFixed(1)+'%':'—')}${k('Costo por pedido',t.ped?rd(t.inv/t.ped):'—')}</div><div class="meta-mobile-list">${rows.map(({c,m})=>`<details data-meta-campaign="${esc(c.id)}" ${opened.has(c.id)?'open':''}><summary><div><strong>${esc(c.nombre)}</strong><small>${esc(c.estado)} · ${formato(m.inversion,m.inversionUSD)}</small></div><strong>${m.inversion?m.roi.toFixed(1)+'%':'—'}</strong></summary><div class="meta-mobile-kpis">${k('Ingresos',rd(m.ingresos))}${k('Ganancia neta',rd(m.gananciaNeta))}${k('Costo por pedido',m.pedidos?rd(m.inversion/m.pedidos):'—')}</div>${window.OkenLiquidaciones?`<div class="meta-liq-action">${window.OkenLiquidaciones.corto(c.id)}${window.OkenLiquidaciones.boton(c.id,true)}</div>`:''}${anunciosAnaliticos(c.id).map(a=>{const x=calcularMetricasAnuncio(a.id),msg=MktMensajes?.cuenta(gastos().filter(e=>e.anuncioId===a.id));return `<div class="meta-mobile-ad"><strong>${esc(a.nombre)}</strong><small>${formato(x.inversion,x.inversionUSD)} · ${msg?.mensajes??0} mensajes${msg?.porMensaje!=null?' · '+formato(msg.porMensaje,msg.porMensajeUSD)+'/mensaje':''}</small><div><span>Ingresos ${rd(x.ingresos)}</span><span>ROI ${x.inversion?x.roi.toFixed(1)+'%':'—'}</span></div></div>`}).join('')||'<p class="meta-note">Sin anuncios.</p>'}</details>`).join('')||'<p class="meta-note">'+(snapshot?'Sin inversión publicitaria en este período.':'Esperando información de Meta.')+'</p>'}</div>`;
     paintStatus();window.lucide?.createIcons();
   }
   function movil(){abrirModal('Marketing y ROI','<div id="meta-mobile-content"></div>','max-w-md');pintarMovil();refresh()}
@@ -225,7 +264,9 @@ window.OkenMeta=(()=>{
       const box=$id('mg-body'),d=document.createElement('div');d.className='meta-settings-entry';d.innerHTML='<div><strong>Meta Marketing</strong><p data-meta-status></p></div><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Configurar</button>';box?.insertBefore(d,box.querySelector('.nube-cuenta')||null);paintStatus();
     }return r};
   });
+  let reportId=null;
   addEventListener('load',()=>{
+    const report=abrirModalReporteCampana;abrirModalReporteCampana=function(id){reportId=id;return report.apply(this,arguments)};
     const r=renderCampanas;renderCampanas=function(){const x=r.apply(this,arguments);pintarControles();protectList();return x};
     const a=renderAnunciosCampana;renderAnunciosCampana=function(id){const x=a.apply(this,arguments);protectAds(id);return x};
     const c=abrirModalFormCampana;abrirModalFormCampana=function(id){if(automatico())return showToast('Las campañas se gestionan en Meta.','error');const x=c.apply(this,arguments);editCamp(id);return x};
@@ -233,5 +274,5 @@ window.OkenMeta=(()=>{
     pintarControles();protectList();timer(7000);
   });
   addEventListener('nube-lista',()=>refresh());addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  return Object.freeze({automatico,campanas,anuncios,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial});
+  return Object.freeze({automatico,campanas,anuncios,campanasAnaliticas,anunciosAnaliticos,usaUSD,formato,switchMoneda,moneda,egresosEstadisticos,liquidacionRepresentada,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial});
 })();

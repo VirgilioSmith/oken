@@ -13,14 +13,15 @@ window.MktMensajes=(()=>{
   /* Solo entran los gastos que tienen mensajes anotados: así uno sin contar no encarece el promedio. */
   function cuenta(lista){
     const con=lista.filter(e=>Number.isInteger(e.mensajes)),mensajes=sumBy(con,e=>e.mensajes),costo=sumBy(con,costoCampana);
-    return {mensajes,costo,porMensaje:mensajes>0?costo/mensajes:null,sinContar:lista.length-con.length};
+    const costoUSD=sumBy(con,e=>e.moneda==='USD'?e.monto_original??e.monto_usd:0);
+    return {mensajes,costo,costoUSD,porMensajeUSD:mensajes>0?costoUSD/mensajes:null,porMensaje:mensajes>0?costo/mensajes:null,sinContar:lista.length-con.length};
   }
-  const precio=n=>n==null?'—':rd(n);
+  const precio=x=>x.porMensaje==null?'—':formatoMarketing(x.porMensaje,x.porMensajeUSD);
   /* De cada 100 mensajes, cuántos terminaron en pedido. */
   const conversion=(pedidos,mensajes)=>mensajes>0?pctTxt(100*pedidos/mensajes):'—';
   /* La subcampaña con el mensaje más barato, solo si hay con qué compararla. */
   function masBarata(c){
-    const xs=anunciosMarketing(c.id).map(a=>({id:a.id,v:cuenta(gastos(c.id).filter(e=>e.anuncioId===a.id)).porMensaje})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
+    const xs=anunciosAnaliticos(c.id).map(a=>({id:a.id,v:cuenta(gastos(c.id).filter(e=>e.anuncioId===a.id)).porMensaje})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
     return xs.length>1&&xs[0].v<xs[1].v?xs[0].id:null;
   }
 
@@ -232,13 +233,14 @@ window.MktMensajes=(()=>{
     const tabla=$id('anuncios-body').closest('table'),cab=tabla.querySelector('thead tr');
     cab.querySelectorAll('[data-msj]').forEach(x=>x.remove());
     if(msj)for(const t of ['Mensajes','Costo/mensaje']){const th=document.createElement('th');th.className='money';th.dataset.msj='1';th.textContent=t;cab.insertBefore(th,cab.lastElementChild);}
-    const subs=anunciosMarketing(id).slice().reverse(),barata=msj?masBarata(c):null;
+    const subs=anunciosAnaliticos(id).slice().reverse(),barata=msj?masBarata(c):null;
     [...$id('anuncios-body').rows].forEach((tr,i)=>{
       if(tr.cells.length===1){tr.cells[0].colSpan=cab.cells.length;return;}
       const a=subs[i];if(!a)return;
       const acciones=tr.lastElementChild;
       if(a.id===barata){const s=document.createElement('span');s.className='mkt-barata';s.textContent='Mensaje más barato';tr.cells[0].appendChild(s);}
-      if(msj){const x=cuenta(lista.filter(e=>e.anuncioId===a.id));celda(tr,String(x.mensajes),acciones);celda(tr,precio(x.porMensaje),acciones);}
+      if(msj){const x=cuenta(lista.filter(e=>e.anuncioId===a.id));celda(tr,String(x.mensajes),acciones);celda(tr,precio(x),acciones);}
+      if(window.OkenMeta?.automatico())return;
       const b=document.createElement('button');b.type='button';b.className='secondary-action mkt-gasto-sub';b.textContent='+ Gasto';
       b.setAttribute('aria-label','Registrar gasto en '+a.nombre);b.onclick=()=>abrir('mkt-gasto',a.id);
       const ed=document.createElement('button');ed.type='button';ed.className='secondary-action mkt-editar-sub';ed.textContent='Editar';
@@ -251,7 +253,7 @@ window.MktMensajes=(()=>{
       const x=cuenta(lista),d=document.createElement('div');d.id='mkt-msj-kpis';
       const dato=(t,v)=>`<div><p>${t}</p><strong>${v}</strong></div>`;
       const pedidos=calcularMetricasCampana(id).pedidos;
-      d.innerHTML=dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x.porMensaje))+dato('Pedidos',pedidos)+dato('Conversión',conversion(pedidos,x.mensajes))+(x.sinContar?dato('Gastos sin mensajes anotados',x.sinContar):'');
+      d.innerHTML=dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x))+dato('Pedidos',pedidos)+dato('Conversión',conversion(pedidos,x.mensajes))+(x.sinContar?dato('Gastos sin mensajes anotados',x.sinContar):'');
       const arriba=$id('rf-sub-kpis');arriba?arriba.after(d):$id('modal-anuncios').querySelector('.overflow-y-auto').prepend(d);
     }
     /* historial: los mensajes se pueden anotar o corregir después */
@@ -274,25 +276,25 @@ window.MktMensajes=(()=>{
   function linea(c){
     if(!porMensajes(c))return '';
     const x=cuenta(gastos(c.id));
-    return `<p class="mkt-msj-linea">${x.mensajes.toLocaleString('en-US')} mensajes${x.porMensaje==null?'':' · '+rd(x.porMensaje)+' c/u'}</p>`;
+    return `<p class="mkt-msj-linea">${x.mensajes.toLocaleString('en-US')} mensajes${x.porMensaje==null?'':' · '+precio(x)+' c/u'}</p>`;
   }
 
   /* Reporte: mensajes, conversión y dólar de cierre. */
   function reporte(id){
     const c=campana(id),panel=$id('rf-report-layout');if(!c||!panel)return;
-    const seccion=panel.querySelector('.rf-panel');
+    const seccion=panel.querySelector('.rf-panel');if(!seccion)return;
     seccion.insertAdjacentHTML('beforebegin',window.CierreCampana?.resumen(c)||'');
     if(!porMensajes(c))return;
     const lista=gastos(id),x=cuenta(lista),pedidos=calcularMetricasCampana(id).pedidos;
     const dato=(t,v)=>`<div><span>${t}</span><strong>${v}</strong></div>`;
-    seccion.insertAdjacentHTML('beforebegin',`<section class="rf-panel" id="mkt-reporte-msj"><h4>Mensajes</h4><div class="rf-report-stats">${dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x.porMensaje))+dato('Conversión a pedido',conversion(pedidos,x.mensajes))}</div></section>`);
+    seccion.insertAdjacentHTML('beforebegin',`<section class="rf-panel" id="mkt-reporte-msj"><h4>Mensajes</h4><div class="rf-report-stats">${dato('Mensajes',x.mensajes.toLocaleString('en-US'))+dato('Costo por mensaje',precio(x))+dato('Conversión a pedido',conversion(pedidos,x.mensajes))}</div></section>`);
     const tabla=[...panel.querySelectorAll('table')].pop();if(!tabla)return;
     for(const t of ['Mensajes','Costo/mensaje']){const th=document.createElement('th');th.className='money';th.textContent=t;tabla.tHead.rows[0].appendChild(th);}
-    const subs=anunciosMarketing(id);
+    const subs=anunciosAnaliticos(id);
     [...tabla.tBodies[0].rows].forEach((tr,i)=>{
       if(tr.cells.length===1){tr.cells[0].colSpan=8;return;}
       const y=cuenta(lista.filter(e=>e.anuncioId===subs[i]?.id));
-      for(const v of [String(y.mensajes),precio(y.porMensaje)]){const td=document.createElement('td');td.className='money';td.textContent=v;tr.appendChild(td);}
+      for(const v of [String(y.mensajes),precio(y)]){const td=document.createElement('td');td.className='money';td.textContent=v;tr.appendChild(td);}
     });
   }
 
