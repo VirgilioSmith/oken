@@ -452,13 +452,15 @@ const requierePagoEntrega=v=>!!window.EnvioInterno&&(Territorio.shipment(v)===tr
 /* Una sola escritura: entregar, confirmar importe real y mantener el único gasto ENV de la venta. */
 function guardarEntregaMovil(id,pago){
     const v=state.ventas.find(v=>v.id===id);if(!v||!v.is_agendada||v.anulada||v.fecha_anulacion||agendaEstado(v)!=='Planificada')return false;
-    const usaPago=requierePagoEntrega(v),antes={...v},ahora=new Date().toISOString();
+    const usaPago=requierePagoEntrega(v),antes={...v},comprasAntes=state.compras,ahora=new Date().toISOString();
     if(usaPago&&(pago==null||pago===''||!Number.isFinite(Number(pago))||Number(pago)<0||Number(pago)>Number.MAX_SAFE_INTEGER/100||!EnvioInterno.aplicarPago(v,pago)))return false;
+    const problema=actualizarInventarioAgenda(v,'Entregada');
+    if(problema){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;return problema;}
     if(usaPago)v.pagoMensajeroConfirmadoEn=ahora;
     v.estado_entrega='Entregada';v.fecha_entregada_real=ahora;
     v.historial_estados=[...(v.historial_estados||[]),{estado:'Entregada',fecha:ahora,nota:'Entrega confirmada'+(usaPago?' · Pago al mensajero confirmado':'')}];
     try{if(persistir('VENTA',v))return true;}catch(e){console.warn('No se guardó la entrega',e);}
-    Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return false;
+    Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;return false;
 }
 function entregar(id){
     const v=state.ventas.find(v=>v.id===id);if(!v||agendaEstado(v)!=='Planificada'||document.getElementById('rs-cobro-dialog'))return;
@@ -479,7 +481,7 @@ function entregar(id){
         e.preventDefault();const input=dialog.querySelector('#rs-cobro-pago'),btn=dialog.querySelector('button[type=submit]'),error=dialog.querySelector('.rs-cobro-error');
         if(input&&!input.checkValidity()){input.reportValidity();return;}
         if(btn.disabled)return;btn.disabled=true;error.hidden=true;
-        if(!guardarEntregaMovil(id,input?input.value:null)){error.textContent='No se pudo confirmar la entrega. Revisa el importe e inténtalo de nuevo.';error.hidden=false;btn.disabled=false;return;}
+        const guardado=guardarEntregaMovil(id,input?input.value:null);if(guardado!==true){error.textContent=typeof guardado==='string'?guardado:'No se pudo confirmar la entrega. Revisa el importe e inténtalo de nuevo.';error.hidden=false;btn.disabled=false;return;}
         cerrar();renderAll();pintar();showToast('Orden entregada.');
     });
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');

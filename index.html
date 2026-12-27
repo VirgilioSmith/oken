@@ -2948,24 +2948,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(errorManos,'error');
             const errorEnvio=window.EnvioInterno?.problema();if(errorEnvio)return showToast(errorEnvio,'error');
 
-            let costoTotalTicketFIFO = 0; let totalVentaBruta = 0;
-            let comprasVirt = JSON.parse(JSON.stringify(state.compras)); 
-            comprasVirt.sort((a, b) => { const d = new Date(a.fecha) - new Date(b.fecha); return d === 0 ? (String(a.creadoEn||'').localeCompare(String(b.creadoEn||''))||a.id.localeCompare(b.id)) : d; });
-            
-            let detalle = [];
-            for (const item of carritoPOS) {
-                let qty = item.cantidad, costoItemTotal = 0, asignaciones = [];
-                for (const lote of comprasVirt) {
-                    if (lote.productoId !== item.productoId || !loteVendible(lote, fecha)) continue;
-                    const take = Math.min(qty, lote.cantidad_restante);
-                    lote.cantidad_restante -= take; qty -= take; costoItemTotal += take * lote.costo;
-                    asignaciones.push({loteId:lote.id,cantidad:take,costo:lote.costo});
-                    if (!qty) break;
-                }
-                if (qty) return showToast('Stock disponible insuficiente en lotes vigentes para ' + item.nombre, 'error');
-                costoTotalTicketFIFO += costoItemTotal; totalVentaBruta += item.cantidad * item.precio;
-                detalle.push({productoId:item.productoId,nombre:item.nombre,cantidad:item.cantidad,precio:item.precio,costo_fifo:costoItemTotal,asignaciones});
-            }
+            const calculo=calcularFIFOOrden(carritoPOS,fecha);
+            if(calculo.error)return showToast(calculo.error,'error');
+            const {compras:comprasVirt,costo:costoTotalTicketFIFO,total:totalVentaBruta}=calculo;
+            const detalle=isAgendada?calculo.detalle.map(d=>({...d,asignaciones:[]})):calculo.detalle;
             const gananciaPura = totalVentaBruta - costoTotalTicketFIFO; const montoFinal = totalVentaBruta + costoEnvio;
             if(!Number.isFinite(montoFinal)||!Number.isFinite(costoTotalTicketFIFO)||costoEnvio<0||montoFinal>Number.MAX_SAFE_INTEGER/100)return showToast('Revisa el importe, los costos y el costo de envío.','error');
 
@@ -2975,13 +2961,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const obj = { 
                 id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: posAllowsCounterSale()?($id('liquor-payment').value||'Efectivo'):tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
                 tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId,
-                is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{}), ...(window.Manos?.venta()||{})
+                inventarioAplicado: !isAgendada, is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{}), ...(window.Manos?.venta()||{})
             };
 
             Object.assign(obj,window.EnvioInterno?.venta(tipoEntrega,isAgendada,gananciaPura)||{});
             if(window.FacturasEstacionales) obj.facturaDiseno = FacturasEstacionales.capturar();
             const comprasAntes = state.compras, ventasAntes = state.ventas, clientesAntes = state.clientes, puntoAntes=state.puntoHabitual;
-            state.compras = comprasVirt;
+            if(!isAgendada)state.compras = comprasVirt;
             state.ventas = [...ventasAntes,obj];
             if(puntoEntregaValido(puntoEntrega))state.puntoHabitual=puntoEntrega;
             if(cliente && !puntoEntrega && ubicacion.provincia && $id('vent-save-location').checked) state.clientes=clientesAntes.map(c=>c===cliente||c.id===cliente.id?{...c,...ubicacion}:c);
@@ -3002,7 +2988,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(isMarketing) renderCampanas();
             renderAgenda(); renderAll(); updateMonthFilterOptions();
             }catch(error){console.warn('La venta fue guardada; no se pudo refrescar una vista',error);}
-            showToast('Orden procesada y stock descargado.');
+            showToast(isAgendada?'Orden agendada. El inventario no cambia hasta confirmar la entrega.':'Venta procesada y stock descargado.');
             try{if(ventaGuardada && window.FacturasEstacionales) FacturasEstacionales.alProcesar(obj);}catch(error){console.warn('La venta se guardó; no se pudo preparar la factura visual',error);}
         }
 
@@ -3275,12 +3261,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const data = ev.dataTransfer.getData("text");
             const v = state.ventas.find(x => x.id === data);
             if(v && (patrimonioEscritorio()?agendaEstado(v)!==nuevoEstado:v.estado_entrega!==nuevoEstado)) {
+                const respaldo=JSON.stringify(state),error=actualizarInventarioAgenda(v,nuevoEstado);
+                if(error){showToast(error,'error');document.querySelectorAll('.dragging').forEach(el=>el.classList.remove('dragging'));return;}
                 v.estado_entrega = nuevoEstado;
                 if(!v.historial_estados) v.historial_estados = [];
                 v.historial_estados.push({estado: nuevoEstado, fecha: new Date().toISOString(), nota: 'Movido en Kanban'});
-                if(nuevoEstado === 'Entregada' && !v.fecha_entregada_real) v.fecha_entregada_real = new Date().toISOString();
-                persistir("VENTA", v); // Auto save
-                renderAgenda();
+                if(nuevoEstado === 'Entregada')v.fecha_entregada_real=new Date().toISOString();else delete v.fecha_entregada_real;
+                if(!persistir("VENTA",v)){state=JSON.parse(respaldo);document.querySelectorAll('.dragging').forEach(el=>el.classList.remove('dragging'));return;}
+                renderAll();renderAgenda();
             }
             document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
         }
@@ -3319,12 +3307,13 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const v = state.ventas.find(x => x.id === id);
             
             if(v && (patrimonioEscritorio()?agendaEstado(v)!==nuevoEstado:v.estado_entrega!==nuevoEstado)) {
+                const error=actualizarInventarioAgenda(v,nuevoEstado);if(error){showToast(error,'error');return false;}
                 v.estado_entrega = nuevoEstado;
                 if(!v.historial_estados) v.historial_estados = [];
                 v.historial_estados.push({estado: nuevoEstado, fecha: new Date().toISOString(), nota: 'Actualizado via Modal'});
-                if(nuevoEstado === 'Entregada') v.fecha_entregada_real = new Date().toISOString();
+                if(nuevoEstado === 'Entregada')v.fecha_entregada_real=new Date().toISOString();else delete v.fecha_entregada_real;
                 if(!persistir("VENTA", v)){state=JSON.parse(respaldoOperacion);return false;}
-                renderAgenda(); showToast('Estado de entrega actualizado');
+                renderAll();renderAgenda(); showToast('Estado de entrega actualizado');
             }
             cerrarModalAgenda();
         }
@@ -4338,7 +4327,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const query=invNorm($id('inv-search')?.value.trim()),stockStatus=$id('inv-stock-status')?.value||'';
             const lista=state.catalogo.filter(p=>{if(!Comercial.prefix(Comercial.full(p),invPath))return false;if(query&&![p.nombre,p.id,ruta(p)].some(v=>invNorm(v).includes(query)))return false;const physical=stockDe(p.id),available=stockDisponible(p.id);return !stockStatus||(stockStatus==='available'&&available>0)||(stockStatus==='low'&&bajoMinimo(p))||(stockStatus==='empty'&&available<=0)||(stockStatus==='restricted'&&physical>available);}).sort((a,b)=>ruta(a).localeCompare(ruta(b),'es')||a.nombre.localeCompare(b.nombre,'es'));
             const unidades = sumBy(lista, p => stockDe(p.id)), inversion = sumBy(lista, p => stockDe(p.id) * costoPromedio(p.id)), potencial = sumBy(lista, p => stockDe(p.id) * p.precio);
-            {const pe=businessTemplate==='liquor'?[]:state.ventas.filter(v=>ventaPendiente(v)&&agendaEstado(v)!=='Cancelada'),n=sumBy(pe,v=>sumBy(v.detalle||[],d=>d.cantidad)),a=$id('inv-apartado');a.hidden=!n;a.textContent=n?`+ ${rd(sumBy(pe,v=>v.costo_fifo))} apartados en pedidos (${n} uds.)`:'';}
+            {const pe=businessTemplate==='liquor'?[]:state.ventas.filter(v=>ventaPendiente(v)&&agendaEstado(v)!=='Cancelada'),n=sumBy(pe,v=>sumBy(v.detalle||[],d=>d.cantidad)),a=$id('inv-apartado');a.hidden=!n;a.textContent=n?`${n} uds. en órdenes agendadas`:'';}
             $id('inv-kpi-prods').innerText = unidades.toLocaleString('es-DO'); $id('inv-kpi-costo').innerText = rd(inversion); $id('inv-kpi-cpp').innerText = unidades ? rd(inversion / unidades) : 'RD$ 0.00'; $id('inv-kpi-potencial').innerText = rd(potencial);
             variacionesInventario(lista, unidades, inversion, potencial);
             window.Variantes?.pintarFiltro();
@@ -5501,7 +5490,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             // Se preservan los costos originales y no se inventan lotes cuando falta evidencia.
             state.catalogo.forEach(p=>{
                 const lotes=state.compras.filter(l=>l.productoId===p.id);
-                const ventas=state.ventas.filter(v=>(v.detalle||[]).some(d=>d.productoId===p.id));
+                const ventas=state.ventas.filter(v=>inventarioVentaAplicado(v)&&(v.detalle||[]).some(d=>d.productoId===p.id));
                 if (state.ajustesInventario.some(a=>a.productoId===p.id) || state.ventasAnuladas.some(v=>(v.detalle||[]).some(d=>d.productoId===p.id))) return;
                 const virt=lotes.map(l=>({...l,cantidad_restante:l.cantidad})).sort(ordenLote);
                 const candidatos=[]; let ok=true;
@@ -5520,11 +5509,74 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 });
                 if(ok && virt.every(l=>l.cantidad_restante===lotes.find(x=>x.id===l.id).cantidad_restante)) candidatos.forEach(([d,a])=>{d.asignaciones=a;d.trazabilidad='Reconstruida FIFO';});
             });
+            migrarInventarioAgenda();
             guardarLocal();
         }
         function ordenLote(a,b){return String(a.fecha).localeCompare(String(b.fecha))||String(a.creadoEn||'').localeCompare(String(b.creadoEn||''))||String(a.id).localeCompare(String(b.id));}
         function loteVendible(l,fecha){return l.cantidad_restante>0 && l.fecha<=fecha && (!l.vencimiento||l.vencimiento>=fecha);}
         function stockDisponible(pid,fecha=hoyISO()){return sumBy(state.compras.filter(l=>l.productoId===pid&&loteVendible(l,fecha)),l=>l.cantidad_restante);}
+        // Las órdenes de Agenda no reservan existencias. Solo una venta confirmada tiene salidas FIFO.
+        function inventarioVentaAplicado(v){return v.inventarioAplicado!==false;}
+        function calcularFIFOOrden(items,fecha){
+            const compras=state.compras.map(l=>({...l})).sort(ordenLote),detalle=[];let costo=0,total=0;
+            for(const item of items||[]){
+                if(!prodPorId(item.productoId)||!Number.isSafeInteger(item.cantidad)||item.cantidad<=0||!Number.isFinite(item.precio)||item.precio<=0)return {error:'Revisa los productos y cantidades de la orden.'};
+                let qty=item.cantidad,costoItem=0;const asignaciones=[];
+                for(const lote of compras){
+                    if(lote.productoId!==item.productoId||!loteVendible(lote,fecha))continue;
+                    const take=Math.min(qty,lote.cantidad_restante);lote.cantidad_restante-=take;qty-=take;costoItem+=take*lote.costo;
+                    asignaciones.push({loteId:lote.id,cantidad:take,costo:lote.costo});if(!qty)break;
+                }
+                if(qty)return {error:'Stock disponible insuficiente para '+(item.nombre||prodPorId(item.productoId)?.nombre||'el producto')+'.'};
+                if(!Number.isFinite(costoItem))return {error:'Revisa el costo de los lotes.'};
+                costo+=costoItem;total+=item.cantidad*item.precio;
+                const {trazabilidad,...datos}=item;
+                detalle.push({...datos,productoId:item.productoId,nombre:item.nombre,cantidad:item.cantidad,precio:item.precio,costo_fifo:costoItem,asignaciones});
+            }
+            if(!detalle.length)return {error:'La orden no contiene productos.'};
+            return {compras,detalle,costo,total};
+        }
+        // Valida las asignaciones originales antes de restaurar: nunca inventa stock ni lotes.
+        function cantidadesRestaurablesVenta(v){
+            const tot=new Map(),lotes=new Map(state.compras.map(l=>[l.id,l]));
+            for(const d of v.detalle||[]){
+                if(!d.asignaciones?.length||sumBy(d.asignaciones,a=>Number(a.cantidad))!==Number(d.cantidad))return {error:'Esta orden histórica no tiene lotes verificables. Revisa su trazabilidad.'};
+                for(const a of d.asignaciones){
+                    const l=lotes.get(a.loteId),n=Number(a.cantidad);
+                    if(!l||l.productoId!==d.productoId||!Number.isSafeInteger(n)||n<=0)return {error:'No se puede restaurar el lote original: revisar trazabilidad.'};
+                    tot.set(a.loteId,(tot.get(a.loteId)||0)+n);
+                }
+            }
+            if(!tot.size)return {error:'La orden no tiene asignaciones verificables.'};
+            for(const [lid,n] of tot){const l=lotes.get(lid);if(!Number.isFinite(l.cantidad_restante)||l.cantidad_restante<0||l.cantidad_restante+n>l.cantidad)return {error:'No se puede restaurar el lote original: revisar trazabilidad.'};}
+            return {tot};
+        }
+        function actualizarInventarioAgenda(v,nuevoEstado,fecha=hoyISO()){
+            if(!v?.is_agendada)return '';
+            const aplicar=nuevoEstado==='Entregada',actual=inventarioVentaAplicado(v);
+            if(aplicar===actual)return '';
+            if(aplicar){
+                const manos=window.Manos?.revisarOrden?.(v,fecha);if(manos)return manos;
+                const calc=calcularFIFOOrden(v.detalle,fecha);if(calc.error)return calc.error;
+                const ganancia=Number(v.ganancia),costoAnterior=Number(v.costo_fifo)||0;
+                v.ganancia=Number.isFinite(ganancia)?Math.round((ganancia+costoAnterior-calc.costo)*100)/100:calc.total-calc.costo;
+                v.costo_fifo=calc.costo;v.detalle=calc.detalle;state.compras=calc.compras;v.inventarioAplicado=true;
+            }else{
+                const r=cantidadesRestaurablesVenta(v);if(r.error)return r.error;
+                state.compras=state.compras.map(l=>r.tot.has(l.id)?{...l,cantidad_restante:l.cantidad_restante+r.tot.get(l.id)}:l);
+                v.detalle=(v.detalle||[]).map(d=>{const {trazabilidad,...resto}=d;return {...resto,asignaciones:[]};});
+                v.inventarioAplicado=false;
+            }
+            return '';
+        }
+        // Una sola migración por orden antigua: devolver únicamente las salidas pendientes verificables.
+        function migrarInventarioAgenda(){
+            let pendientes=0;
+            for(const v of state.ventas||[])if(ventaPendiente(v)&&inventarioVentaAplicado(v)){
+                const error=actualizarInventarioAgenda(v,v.estado_entrega||'Planificada');if(error){pendientes++;console.warn('Inventario de orden histórica requiere revisión:',v.id,error);}
+            }
+            if(pendientes)setTimeout(()=>showToast('Hay '+pendientes+' órdenes históricas con lotes sin verificar. No se ajustaron automáticamente.','error'),1000);
+        }
         function loteTieneHistorial(lid){return [...state.ventas,...state.ventasAnuladas].some(v=>(v.detalle||[]).some(d=>(d.asignaciones||[]).some(a=>a.loteId===lid)))||state.ajustesInventario.some(a=>a.loteId===lid);}
         // Nombres de los módulos secundarios y navegación activa.
         {const navOriginal=navigate;navigate=function(v){navOriginal(v);if(v==='catalogo')$id('nav-inventario')?.classList.add('bg-indigo-50');else $id('nav-inventario')?.classList.remove('bg-indigo-50');if(v==='finanzas')$id('nav-gastos')?.classList.add('bg-indigo-50');else $id('nav-gastos')?.classList.remove('bg-indigo-50');if(v==='ventas')renderVentasSelect();};}
@@ -5804,11 +5856,11 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const add=(m)=>{if(!id||m.prod===id)mv.push(m);};
             state.compras.forEach(l=>add({fecha:l.fecha,orden:l.creadoEn||'',ref:l.egresoId||l.id,tipo:l.origen||'Compra de stock',prod:l.productoId,lote:l.lote||l.id,loteId:l.id,vencimiento:l.vencimiento,qty:Number(l.cantidad),costo:Number(l.costo),valor:l.cantidad*l.costo}));
             function detalleMov(v,d,dev=false){
-                const asign=d.asignaciones||[],fecha=dev?v.fecha_anulacion:v.fecha,tipo=dev?'Devolución / anulación':'Venta',factor=dev?1:-1;
-                if(asign.length&&sumBy(asign,a=>a.cantidad)===Number(d.cantidad)){asign.forEach(a=>{const l=lotes.get(a.loteId);add({fecha,orden:dev?v.anuladaEn||'':v.creadoEn||'',ref:v.id,tipo,prod:d.productoId,lote:l?.lote||a.loteId,loteId:a.loteId,vencimiento:l?.vencimiento,qty:factor*a.cantidad,costo:a.costo,valor:factor*a.cantidad*a.costo,reconstruida:d.trazabilidad==='Reconstruida FIFO'});});}
+                const asign=d.asignaciones||[],fecha=dev?v.fecha_anulacion:v.is_agendada&&!ventaPendiente(v)?fechaEntregaDe(v):v.fecha,tipo=dev?'Devolución / anulación':'Venta',factor=dev?1:-1;
+                if(asign.length&&sumBy(asign,a=>a.cantidad)===Number(d.cantidad)){asign.forEach(a=>{const l=lotes.get(a.loteId);add({fecha,orden:dev?v.anuladaEn||'':v.fecha_entregada_real||v.creadoEn||'',ref:v.id,tipo,prod:d.productoId,lote:l?.lote||a.loteId,loteId:a.loteId,vencimiento:l?.vencimiento,qty:factor*a.cantidad,costo:a.costo,valor:factor*a.cantidad*a.costo,reconstruida:d.trazabilidad==='Reconstruida FIFO'});});}
                 else add({fecha,ref:v.id,tipo,prod:d.productoId,lote:'Sin lote verificable',qty:factor*d.cantidad,costo:d.cantidad?(d.costo_fifo||0)/d.cantidad:0,valor:factor*(d.costo_fifo||0),sinLote:true});
             }
-            [...state.ventas,...state.ventasAnuladas].forEach(v=>(v.detalle||[]).forEach(d=>{detalleMov(v,d);if(v.fecha_anulacion)detalleMov(v,d,true);}));
+            [...state.ventas,...state.ventasAnuladas].filter(inventarioVentaAplicado).forEach(v=>(v.detalle||[]).forEach(d=>{detalleMov(v,d);if(v.fecha_anulacion)detalleMov(v,d,true);}));
             state.ajustesInventario.forEach(a=>{if(a.tipo==='SALIDA'){const l=lotes.get(a.loteId);add({fecha:a.fecha,orden:a.creadoEn,ref:a.id,tipo:'Ajuste: '+a.concepto,prod:a.productoId,lote:l?.lote||a.loteId,loteId:a.loteId,vencimiento:l?.vencimiento,qty:-a.cantidad,costo:a.costo,valor:-a.cantidad*a.costo});}});
             return mv.sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))||String(a.orden||'').localeCompare(String(b.orden||''))||((b.qty>0)-(a.qty>0))||String(a.ref).localeCompare(String(b.ref)));
         }
@@ -5896,16 +5948,15 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function anularVenta(id){
             const v=state.ventas.find(v=>v.id===id);if(!v)return;
-            const tot=new Map();for(const d of v.detalle||[]){if(!d.asignaciones?.length||sumBy(d.asignaciones,a=>a.cantidad)!==Number(d.cantidad))return showToast('Esta venta histórica no tiene lotes verificables. No se puede devolver stock automáticamente.','error');for(const a of d.asignaciones)tot.set(a.loteId,(tot.get(a.loteId)||0)+a.cantidad);}
-            for(const [lid,n] of tot){const l=state.compras.find(l=>l.id===lid);if(!l||l.cantidad_restante+n>l.cantidad)return showToast('No se puede restaurar el lote original: revisar trazabilidad.','error');}
+            const aplicada=inventarioVentaAplicado(v),r=aplicada?cantidadesRestaurablesVenta(v):{tot:new Map()};if(r.error)return showToast(r.error,'error');const tot=r.tot;
             if(window.Caja&&!Caja.puedeAnular(v))return showToast('No se puede anular: '+Caja.nombre(v.caja)+' no tiene saldo para devolver ese dinero.','error');
-            if(!confirm((businessTemplate==='liquor'?'¿Anular la venta ':'¿Cancelar y borrar la venta ')+(window.numeroFactura?.(id)||id)+(v.cliente&&businessTemplate!=='liquor'?' de '+v.cliente:'')+' y devolver las unidades a sus lotes originales?'+(v.caja&&!Caja.contra(v)&&!ventaPendiente(v)?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
+            if(!confirm((businessTemplate==='liquor'?'¿Anular la venta ':'¿Cancelar y borrar la venta ')+(window.numeroFactura?.(id)||id)+(v.cliente&&businessTemplate!=='liquor'?' de '+v.cliente:'')+ (aplicada?' y devolver las unidades a sus lotes originales?':'? No se modificará el inventario.')+(v.caja&&!Caja.contra(v)&&!ventaPendiente(v)?' Se descontará '+rd(v.total)+' de '+Caja.nombre(v.caja)+'.':'')))return;
             const comprasAntes=state.compras, ventasAntes=state.ventas, anuladasAntes=state.ventasAnuladas;
             state.compras=comprasAntes.map(l=>tot.has(l.id)?{...l,cantidad_restante:l.cantidad_restante+tot.get(l.id)}:l);
             if(businessTemplate==='liquor')state.ventasAnuladas=[...anuladasAntes,{...v,fecha_anulacion:hoyISO(),anuladaEn:new Date().toISOString()}];state.ventas=ventasAntes.filter(x=>x.id!==id);
             const cobros=businessTemplate!=='liquor'?state.resumenEjecutivo?.cobros:null, cobro=cobros?.[id]; if(cobro)delete cobros[id];
             if(!persistir()){if(cobro)cobros[id]=cobro;state.compras=comprasAntes;state.ventas=ventasAntes;state.ventasAnuladas=anuladasAntes;return showToast('No se pudo guardar la anulación. La venta y el inventario se mantienen sin cambios.','error');}
-            renderAll();updateMonthFilterOptions();renderVentasSelect();showToast(businessTemplate==='liquor'?'Venta anulada y unidades devueltas a los lotes originales.':'Venta borrada y unidades devueltas al inventario.','info');
+            renderAll();updateMonthFilterOptions();renderVentasSelect();showToast(!aplicada?'Orden cancelada. Inventario sin cambios.':businessTemplate==='liquor'?'Venta anulada y unidades devueltas a los lotes originales.':'Venta borrada y unidades devueltas al inventario.','info');
         }
 
     </script>
@@ -6691,17 +6742,17 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/evolucion-extra.js?v=4"></script>
 <script src="js/productos-directorio.js?v=95"></script>
 <script src="js/caja.js?v=13-cobro"></script>
-<script src="js/mensajeros.js?v=5.1.2"></script>
+<script src="js/mensajeros.js?v=5.1.3"></script>
 <link rel="stylesheet" href="css/envio-interno.css?v=5">
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=3.2">
 <script src="js/envio-interno.js?v=20261226-auditoria"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=20261226-auditoria"></script>
+<script src="js/agenda-orden.js?v=20261227-inventario-confirmado"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=29-egresos-mes">
-<script src="js/movil.js?v=30-egresos-mes"></script>
+<script src="js/movil.js?v=31-inventario-confirmado"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">

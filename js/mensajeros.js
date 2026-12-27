@@ -10,7 +10,7 @@ window.Manos=(()=>{
   const personas=()=>[...movs(),...ventas().map(v=>({persona:v.mensajero}))].map(x=>x.persona).filter((p,i,l)=>l.findIndex(q=>igual(p,q))===i).sort((a,b)=>a.localeCompare(b));
   const unidades=lineas=>sumBy(lineas,l=>l.cantidad);
   const entregado=(p,pid,tipo='entrega')=>unidades(movs().filter(m=>igual(m.persona,p)&&m.productoId===pid&&m.tipo===tipo));
-  const vendido=(p,pid)=>unidades(ventas().filter(v=>igual(v.mensajero,p)).flatMap(v=>v.detalle||[]).filter(d=>d.productoId===pid));
+  const vendido=(p,pid)=>unidades(ventas().filter(v=>!ventaPendiente(v)&&igual(v.mensajero,p)).flatMap(v=>v.detalle||[]).filter(d=>d.productoId===pid));
   const tiene=(p,pid)=>entregado(p,pid)-entregado(p,pid,'devolucion')-vendido(p,pid);
   const enLaCalle=pid=>sumBy(personas(),p=>Math.max(0,tiene(p,pid)));
   const conmigo=(pid,fecha)=>Math.max(0,stockDisponible(pid,fecha)-enLaCalle(pid));
@@ -28,8 +28,7 @@ window.Manos=(()=>{
   /* ── Venta ── */
   const origen=()=>$id('pos-origen')?.value||'';
   const venta=()=>origen()?{mensajero:origen()}:{};
-  function revisar(carrito){
-    const p=origen(),fecha=$id('vent-fecha')?.value||hoyISO();
+  function revisar(carrito,p=origen(),fecha=$id('vent-fecha')?.value||hoyISO()){
     if(!p&&!movs().length)return '';
     for(const id of new Set(carrito.map(i=>i.productoId))){
       const pide=unidades(carrito.filter(i=>i.productoId===id));
@@ -164,5 +163,5 @@ window.Manos=(()=>{
   const todo=renderAll;
   renderAll=function(...a){const r=todo.apply(this,a);pintarOrigen();return r;};
   montar();
-  return {tiene,enLaCalle,conmigo,personas,venta,revisar,ver,ficha,entregar,devolver,quitar,recibi,pintarOrigen};
+  return {tiene,enLaCalle,conmigo,personas,venta,revisar,revisarOrden:(v,fecha)=>revisar(v.detalle||[],v.mensajero||'',fecha),ver,ficha,entregar,devolver,quitar,recibi,pintarOrigen};
 })();

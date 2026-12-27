@@ -1,5 +1,5 @@
 /* öken · Agenda (negocio principal): reagendar y cancelar desde la misma orden.
-   «Cancelar orden» anula la venta: devuelve las unidades al inventario y el dinero a la cuenta. */
+   «Cancelar orden» no altera existencias mientras la orden siga pendiente de confirmación. */
 (function(){
   if(businessTemplate==='liquor')return;
   const orden=()=>state.ventas.find(x=>x.id===$id('agenda-orden-id').value);
@@ -60,16 +60,20 @@
   function actualizarOrden(c){
     if(!c||!c.fechaCambio&&!c.cuentaCambio&&!c.pagoCambio)return false;
     const {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo}=c;
-    const antes={...v},notas=[];
+    const antes={...v},comprasAntes=state.compras,notas=[];
     if(pagoCambio){if(!window.EnvioInterno?.aplicarPago(v,pagoNuevo)){showToast('Revisa el importe pagado al mensajero.','error');return true;}notas.push('Pago al mensajero actualizado');}
     if(fechaCambio){v.fecha_entrega=fecha;v.hora_entrega=hora;v.estado_entrega='Reprogramada';notas.push('Reagendada para '+fecha+(hora?' '+hora:''));}
     if(cuentaCambio){
       const nombre=id=>cuentasBal().find(x=>String(x.id)===id)?.nombre||(id?'Cuenta anterior':'Sin asignar');
       v.caja=nueva;notas.push('Cuenta de cobro: '+nombre(actual)+' → '+nombre(nueva));
     }
-    if(entregada){v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();}
+    if(entregada){
+      const error=actualizarInventarioAgenda(v,'Entregada');
+      if(error){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;showToast(error,'error');return true;}
+      v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();
+    }
     v.historial_estados=[...(v.historial_estados||[]),{estado:v.estado_entrega,fecha:new Date().toISOString(),nota:notas.join(' · ')}];
-    if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);return true;}
+    if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;return true;}
     renderAll();renderAgenda();cerrarModalAgenda();
     showToast(entregada?'Orden entregada.':fechaCambio?(cuentaCambio?'Orden reagendada y cuenta de cobro actualizada.':'Orden reagendada para el '+fecha.split('-').reverse().join('/')+'.'):cuentaCambio?'Cuenta de cobro actualizada.':'Pago al mensajero actualizado.');
     return true;
