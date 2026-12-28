@@ -1,10 +1,10 @@
 /* Oken acquisition: only explicit Meta referrals and unambiguous contact identity. */
 window.OkenAcq=(()=>{
  'use strict';
- const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',adset:'Conjuntos de anuncios',ad:'Anuncios',channel:'Ventas por WhatsApp',platform:'Plataforma publicitaria',placement:'Ubicación publicitaria',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
- const agg=new Set(['platform','placement','demographic','age','gender','country','region','device']);
- const dimensionKey=v=>v==='platform'?'placement':['age','gender'].includes(v)?'demographic':v;
- let scope='',events=[],links=new Map(),byPhone=new Map(),loaded=false,busy=null,last=0,data=[],coverage=[],statuses=[],error='',view='overview',campaign='',ad='',range=null,period='',cfg=null,cfgChecked=false,connection=null,connectionChecked=false,loading=false,version=0,datasets=new Map(),datasetErrors=new Map(),waFilter='relevant';
+ const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',adset:'Conjuntos de anuncios',ad:'Anuncios',channel:'Ventas por WhatsApp',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
+ const agg=new Set(['demographic','age','gender','country','region','device']);
+ const dimensionKey=v=>['age','gender'].includes(v)?'demographic':v;
+ let scope='',events=[],links=new Map(),byPhone=new Map(),searchedPhones=new Set(),lookupBusy=new Map(),loaded=false,busy=null,last=0,data=[],coverage=[],statuses=[],error='',view='overview',campaign='',ad='',range=null,period='',cfg=null,cfgChecked=false,connection=null,connectionChecked=false,loading=false,version=0,datasets=new Map(),datasetErrors=new Map(),waFilter='relevant';
  const n=x=>Number(x)||0, sum=(xs,f)=>xs.reduce((a,x)=>a+n(f(x)),0), escx=x=>esc(String(x??'')), money=x=>rd(x), date=x=>String(x||'').slice(0,10);
  const eligible=()=>!!window.OkenMeta?.automatico()&&!!window.NubeSesion&&!!window.Nube;
  function phone(x){const raw=String(x||'').trim();if(!raw||! /^[+0-9() .\-]+$/.test(raw))return '';let digits=raw.replace(/\D/g,'');if(/^(809|829|849)\d{7}$/.test(digits))digits='1'+digits;return /^\d{11,15}$/.test(digits)?digits:''}
@@ -57,7 +57,7 @@ window.OkenAcq=(()=>{
      if(!preview&&!a&&v?.clienteId)a=resolver(v);
      if(a?.tipo==='verificada')status='Identificado automáticamente';
      else if(a?.tipo==='registrada')status='Origen registrado · pendiente de verificación';
-     else if(v?.clienteId&&p&&clients.filter(c=>phone(c.telefono)===p).length===1){if(!loaded&&eligible())status='Consultando referencias';else if(connectionChecked&&!connection?.verified)status='WhatsApp pendiente de conexión';else status='Sin referencia publicitaria disponible';}
+     else if(v?.clienteId&&p&&clients.filter(c=>phone(c.telefono)===p).length===1){if(connectionChecked&&!connection?.verified)status='Conecta WhatsApp para identificar el anuncio';else if(lookupBusy.has(p)||!loaded&&!searchedPhones.has(p)&&eligible())status='Consultando referencias';else status='Sin referencia publicitaria disponible';}
    }catch{/* La consulta nunca bloquea la venta. */}
    const c=OkenMeta.campanas().find(x=>x.id===a?.campanaId),ad=OkenMeta.anuncios().find(x=>x.id===a?.anuncioId);
    return {conjunto:ad?.metaAdsetName||(ad?.metaAdsetId?'ID '+ad.metaAdsetId:'Por identificar'),canal:a?.tipo==='verificada'?a.canal:'Por identificar',campana:c?.nombre||(c?.metaId?'ID '+c.metaId:'Por identificar'),anuncio:ad?.nombre||(a?.metaAd?'ID '+a.metaAd:'Por identificar'),status,verificada:a?.tipo==='verificada'};
@@ -77,7 +77,7 @@ window.OkenAcq=(()=>{
  function atribuirVista(v){try{const a=resolver(v);return a?{...v,campanaId:a.campanaId,anuncioId:a.anuncioId,adquisicion:a}:v}catch{return v}}
  const db=()=>Nube.cliente();
  async function identity(){const {data,error}=await db().auth.getSession();if(error||!data?.session?.user?.id)throw Error('Inicia sesión en Oken.');return {key:data.session.user.id+'|'+LS_KEY,session:data.session}}
- function reset(key){scope=key;version++;events=[];links=new Map();byPhone=new Map();loaded=false;last=0;data=[];coverage=[];statuses=[];cfg=null;cfgChecked=false;connection=null;connectionChecked=false;datasets.clear();datasetErrors.clear();error=''}
+ function reset(key){scope=key;version++;events=[];links=new Map();byPhone=new Map();searchedPhones=new Set();lookupBusy=new Map();loaded=false;last=0;data=[];coverage=[];statuses=[];cfg=null;cfgChecked=false;connection=null;connectionChecked=false;datasets.clear();datasetErrors.clear();error=''}
  async function list(table,cols,orders,filter=q=>q){
    const rows=[];
    for(let i=0;i<200;i++){
@@ -94,6 +94,7 @@ window.OkenAcq=(()=>{
    busy=(async()=>{
     try{
       const ident=await identity();if(scope!==ident.key)reset(ident.key);
+      if(!connectionChecked)await getConfig().catch(()=>{});
       if(!force&&loaded&&Date.now()-last<90000)return;
       if(force)try{await api('reconcile')}catch{/* background retry remains active */}
       const [rows,durable]=await Promise.all([list('oken_acq_events','event_id,channel,asset_id,contact_ref,occurred_at,ad_id,event_kind',['occurred_at','event_id']),list('oken_acq_sale_links','sale_id,client_id,event_id,meta_ad_id,meta_campaign_id,order_at,referred_at,first_contact_at',['sale_id'])]);
@@ -105,6 +106,20 @@ window.OkenAcq=(()=>{
       if(changed){window.OkenIntel?.invalidar();if($id('view-campanas')?.classList.contains('active'))renderCampanas();if(active()&&!loading)paint();}
     }catch(e){error=e.message||'No se pudo actualizar la atribución.'}
    })();try{await busy}finally{busy=null;window.dispatchEvent(new Event('oken-acq-origin'));}
+ }
+ async function lookupClient(clientId){
+   if(!eligible())return;
+   const clients=state.clientes||[],p=phone(clients.find(c=>c.id===clientId)?.telefono);
+   if(!p||clients.filter(c=>phone(c.telefono)===p).length!==1)return;
+   let ident;try{ident=await identity();if(scope!==ident.key)reset(ident.key)}catch{return}
+   if(lookupBusy.has(p))return lookupBusy.get(p);
+   const aliases=[p];if(/^1(809|829|849)\d{7}$/.test(p))aliases.push(p.slice(1));
+   const job=(async()=>{try{
+     const [rows]=await Promise.all([list('oken_acq_events','event_id,channel,asset_id,contact_ref,occurred_at,ad_id,event_kind',['occurred_at','event_id'],q=>q.eq('channel','WhatsApp').in('contact_ref',aliases)),!connectionChecked?getConfig().catch(()=>{}):Promise.resolve()]);
+     if(scope!==ident.key||scope!==(await identity()).key)return;
+     byPhone.set(p,rows);searchedPhones.add(p);
+   }catch{/* Keep existing evidence on connection failure. */}finally{if(scope===ident.key){lookupBusy.delete(p);window.dispatchEvent(new Event('oken-acq-origin'));}}})();
+   lookupBusy.set(p,job);window.dispatchEvent(new Event('oken-acq-origin'));return job;
  }
  const inPeriod=(x,r)=>!r||date(x)>=r.from&&date(x)<=r.to;
  function confirmed(r){return ventasContables().filter(v=>inPeriod(v.fecha,r)).map(v=>({v,a:resolver(v)}))}
@@ -142,7 +157,7 @@ window.OkenAcq=(()=>{
  }
  async function loadDimension(force=false){
    if(view!=='overview'&&!agg.has(view))return;
-   const wanted=view==='overview'?['placement','demographic']:[dimensionKey(view)],run=++version,r=effectiveRange(),cacheKey=k=>k+'|'+r.from+'|'+r.to;
+   const wanted=view==='overview'?['demographic']:[dimensionKey(view)],run=++version,r=effectiveRange(),cacheKey=k=>k+'|'+r.from+'|'+r.to;
    const missing=wanted.filter(k=>force||!datasets.has(cacheKey(k)));
    if(force)for(const k of wanted){datasets.delete(cacheKey(k));datasetErrors.delete(cacheKey(k))}
    loading=missing.length>0;
@@ -185,63 +200,8 @@ window.OkenAcq=(()=>{
  const kpi=(name,value,sub='')=>'<div class="acq-kpi"><small>'+escx(name)+'</small><strong>'+escx(value)+'</strong>'+(sub?'<span>'+escx(sub)+'</span>':'')+'</div>';
  const label=x=>({facebook:'Facebook',instagram:'Instagram',messenger:'Messenger',audience_network:'Audience Network',threads:'Threads',whatsapp:'WhatsApp',unknown:'Sin informar',male:'Hombres',female:'Mujeres',mobile_app:'App móvil',mobile_web:'Web móvil',desktop:'PC'}[x]||x.replaceAll('_',' '));
  function table(cols,rows,empty){return rows.length?'<div class="acq-table"><table><thead><tr>'+cols.map(c=>'<th>'+escx(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td data-label="'+escx(cols[i])+'">'+escx(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="acq-note">'+escx(empty)+'</p>'}
- /* Asociación por ID de anuncio: no confirma plataforma individual. 
-    Se exige cobertura completa y reconciliación de importes diarios con Meta. */
- function platformAssociation(ds,f,directory,baseCovered,r,startDate,ready){
-   const from=startDate&&startDate>r.from?startDate:r.from,to=r.to;
-   const start=Date.parse(from),end=Date.parse(to),days=(end-start)/D+1;
-   const covered=new Set(ds.coverage.map(x=>typeof x==='string'?x:x.day));
-   let complete=!!startDate&&!!ready&&!!baseCovered&&!ds.error&&!ds.missing&&Number.isInteger(days)&&days>0&&days<=1100;
-   if(complete)for(let t=start;t<=end;t+=D){const d=new Date(t).toISOString().slice(0,10);if(!covered.has(d)||!baseCovered.has(d)){complete=false;break}}
-   const eligiblePlatforms=new Set(['facebook','instagram','messenger','audience_network','threads','whatsapp']);
-   const byLocal=new Map(directory.map(a=>[a.id,a])),idCount=new Map(),byMeta=new Map();
-   for(const a of directory){const id=String(a.metaId||'');if(!id)continue;idCount.set(id,(idCount.get(id)||0)+1);byMeta.set(id,a)}
-   const unmatchedPlatforms=new Set(),entries=new Map(),entry=id=>{if(!entries.has(id))entries.set(id,{platforms:new Set(),base:new Map(),split:new Map(),activity:false});return entries.get(id)};
-   const selected=new Set(f.gastos.map(g=>String(byLocal.get(g.anuncioId)?.metaId||'')).filter(Boolean));
-   for(const x of f.gastos){
-     const id=String(byLocal.get(x.anuncioId)?.metaId||''),d=date(x.fecha);if(!id||d<from||d>to)continue;
-     const e=entry(id),total=e.base.get(d)||{spend:0,messages:0};
-     total.spend+=n(x.monto_original);total.messages+=n(x.mensajes);e.base.set(d,total);
-     if(n(x.monto_original)>0||n(x.mensajes)>0)e.activity=true;
-   }
-   for(const x of ds.data){
-     const id=String(x.ad_id),d=date(x.day),p=String(x.bucket||'unknown').split('|')[0];if(d<from||d>to)continue;
-     if(!byMeta.has(id)||!selected.has(id)){unmatchedPlatforms.add(p);continue;}
-     const e=entry(id);
-     e.platforms.add(p);
-     const total=e.split.get(d)||{spend:0,messages:0,missing:false};
-     total.spend+=n(x.spend);if(x.messages==null)total.missing=true;else total.messages+=n(x.messages);e.split.set(d,total);
-   }
-   const exclusive=new Map(),ambiguous=new Set(unmatchedPlatforms);
-   if(complete)for(const [id,e] of entries){
-     const p=[...e.platforms][0],allDays=new Set([...e.base.keys(),...e.split.keys()]);
-     const aligned=[...allDays].every(d=>{const a=e.base.get(d)||{spend:0,messages:0},b=e.split.get(d)||{spend:0,messages:0,missing:false};return Math.abs(a.spend-b.spend)<=0.010001&&(b.missing||a.messages===b.messages)&&(!(a.spend>0||a.messages>0)||e.split.has(d))});
-     if(idCount.get(id)===1&&e.activity&&e.platforms.size===1&&eligiblePlatforms.has(p)&&aligned)exclusive.set(id,p);
-     else for(const q of e.platforms)if(eligiblePlatforms.has(q))ambiguous.add(q);
-   }
-   const counts=new Map();let unresolved=f.pendingMarketing?.length||0,associated=0;
-   for(const x of [...f.verified,...f.registered]){
-     const a=x.a,meta=String(byLocal.get(a?.anuncioId)?.metaId||''),p=exclusive.get(meta);
-     const ref=a?.tipo==='verificada'?dayAt(a.fechaInteraccion):null;
-     if(!p||date(x.v.fecha)<from||date(x.v.fecha)>to||(a?.tipo==='verificada'&&(String(a.metaAd)!==meta||!ref||ref<from||ref>to))){unresolved++;continue}
-     counts.set(p,(counts.get(p)||0)+1);associated++;
-   }
-   return {counts,unresolved,associated,complete,ambiguous};
- }
- function platformTable(ds,f=facts(range)){
-   const rows=groupDimension(ds.data,'platform');
-   const directory=OkenMeta.anuncios(),ids=new Set(directory.filter(x=>(!campaign||x.campanaId===campaign)&&(!ad||x.id===ad)).map(x=>String(x.metaId))),scoped=campaign||ad?{...ds,data:ds.data.filter(x=>ids.has(String(x.ad_id)))}:ds;
-   const a=platformAssociation(scoped,f,directory,OkenMeta.liquidacionContexto?.()?.covered,effectiveRange(),cfg?.start_date,loaded);
-   const result=rows.map(x=>[x.label,nativeMoney(x.spend),reported(x),a.complete?knownNum(a.counts.get(x.key)||0):'—',a.complete&&!a.unresolved&&!a.ambiguous.has(x.key)&&x.known&&!x.missing?pct(a.counts.get(x.key)||0,x.messages):'—']);
-   if(a.unresolved)result.push(['Sin plataforma determinada','—','—',knownNum(a.unresolved),'—']);
-   return '<div class="acq-panel-title"><h4>Rendimiento por plataforma publicitaria</h4><button type="button" class="acq-link" onclick="OkenAcq.change(&quot;placement&quot;)">Ver ubicaciones</button></div>'+
-    (ds.error?'<p class="acq-note" role="status">'+escx(ds.error)+'</p>':ds.missing&&loading?'<p class="acq-note">Consultando Meta…</p>':
-    table(['Plataforma','Inversión '+(cfg?.currency||''),'Conversaciones Meta','Ventas asociadas por ID','Ventas / conversaciones'],result,ds.coverage.length?'Sin actividad en este período.':'Pendiente de datos de Meta.')+
-    '<p class="acq-note">'+escx(coverageNote(ds))+' · '+(a.complete?knownNum(a.associated)+' ventas asociadas por ID del anuncio · '+knownNum(a.unresolved)+' sin plataforma determinada.':'Cobertura insuficiente para asociar plataformas.')+' Solo se asocian anuncios observados en una plataforma durante el corte, con origen verificado o registrado. No confirma la plataforma individual del comprador. ≥ indica mensajes incompletos; no se calcula una tasa sin cobertura suficiente.</p>');
- }
  function aggregate(f){
    const ds=dataset(dimensionKey(view));
-   if(view==='platform')return '<section class="acq-panel">'+platformTable(ds,f)+'</section>';
    if(ds.error)return '<p class="acq-note" role="status">'+escx(ds.error)+'</p>';
    if(ds.missing&&loading)return '<p class="acq-note">Consultando histórico de Meta…</p>';
    const rows=groupDimension(ds.data,view);
@@ -265,9 +225,9 @@ window.OkenAcq=(()=>{
    const pendingIncome=sum(f.pendingMarketing,x=>ventaIngreso(x.v)),rows=[{label:'Verificadas automáticamente',n:f.verified.length,m:f.verifiedIncome,cls:'verified'},{label:'Origen registrado',n:f.registered.length,m:f.registeredIncome,cls:'registered'},...(f.pendingMarketing.length?[{label:'Marketing · por identificar',n:f.pendingMarketing.length,m:pendingIncome,cls:'pending'}]:[]),{label:'Sin atribución',n:f.unattributed.length-f.pendingMarketing.length,m:f.unattributedIncome-pendingIncome,cls:'unattributed'}],total=f.all.length;
    return '<section class="acq-panel"><div class="acq-panel-title"><h4>Participación en las ventas</h4><button class="acq-link" onclick="OkenAcq.change(\'trace\')" type="button">Trazabilidad</button></div><div class="acq-part-total"><strong>'+knownNum(total)+'</strong><span>ventas confirmadas · '+escx(money(f.ingresos))+'</span></div>'+
     '<div class="acq-share-track" role="img" aria-label="Distribución por evidencia">'+rows.filter(x=>x.n).map(x=>'<i class="acq-share-'+x.cls+'" style="width:'+(total?x.n/total*100:0).toFixed(4)+'%"></i>').join('')+'</div>'+
-    '<div class="acq-legend">'+rows.map(x=>'<div><i class="acq-share-'+x.cls+'"></i><span>'+escx(x.label)+'<small>'+escx(money(x.m))+'</small></span><strong>'+knownNum(x.n)+'</strong><b>'+escx(pct(x.n,total))+'</b></div>').join('')+'</div><p class="acq-note">La asociación por ID no confirma la plataforma individual del comprador.</p></section>';
+    '<div class="acq-legend">'+rows.map(x=>'<div><i class="acq-share-'+x.cls+'"></i><span>'+escx(x.label)+'<small>'+escx(money(x.m))+'</small></span><strong>'+knownNum(x.n)+'</strong><b>'+escx(pct(x.n,total))+'</b></div>').join('')+'</div><p class="acq-note">El origen publicitario se identifica por la referencia del anuncio recibida de Meta.</p></section>';
  }
- function overview(f){return '<section class="acq-panel">'+platformTable(dataset('placement'),f)+'</section><div class="acq-insight-grid">'+participation(f)+demographicPanel(dataset('demographic'))+'</div>'}
+ function overview(f){return '<section class="acq-panel"><div class="acq-panel-title"><h4>Rendimiento por campaña</h4><button class="acq-link" type="button" onclick="OkenAcq.change(&quot;ad&quot;)">Ver anuncios</button></div>'+commercial(f,'campaign')+'</section><div class="acq-insight-grid">'+participation(f)+demographicPanel(dataset('demographic'))+'</div>'}
  function executiveKpis(f){
    const cov=coverageInfo(),count=f.verified.length+f.registered.length,c=cohort(),covered=OkenMeta.liquidacionContexto?.()?.covered,allAttributedCovered=[...f.verified,...f.registered].every(x=>covered?.has(date(x.v.fecha)));
    const cpa=cov.known&&count>0&&allAttributedCovered?money(f.spend/count):'—';
@@ -289,16 +249,16 @@ window.OkenAcq=(()=>{
    if(view==='recurrence'){if(!v.clienteId)return 'Sin cliente identificado';const t=date(v.fecha);return all.some(y=>y.id!==v.id&&y.clienteId===v.clienteId&&date(y.fecha)<t)?'Recurrente':'Primera fecha de compra registrada'}
    return '';
  }
- function commercial(f){
+ function commercial(f,mode=view){
    const groups=new Map(),historic=ventasContables(),add=(key,v)=>{if(!groups.has(key))groups.set(key,{sales:[],spend:0,messages:0,known:false});if(v)groups.get(key).sales.push(v);return groups.get(key)};
-   const campaignView=['campaign','adset','ad'].includes(view);
+   const campaignView=['campaign','adset','ad'].includes(mode);
    const directories=OkenMeta.anuncios(),adsetFor=id=>directories.find(x=>x.id===id)?.metaAdsetId||'__none';
-   const names=new Map(view==='adset'?directories.filter(x=>x.metaAdsetId).map(x=>[x.metaAdsetId,x.metaAdsetName||'ID '+x.metaAdsetId]):(view==='campaign'?OkenMeta.campanas():view==='client'?(state.clientes||[]):directories).map(x=>[x.id,x.nombre]));
-   for(const x of f.all){const key=campaignView?(view==='campaign'?x.a?.campanaId:view==='adset'?adsetFor(x.a?.anuncioId):x.a?.anuncioId)||'__none':saleGroup(x,historic);add(key,x)}
-   if(campaignView)for(const g of f.gastos){const key=view==='campaign'?g.campanaId:view==='adset'?adsetFor(g.anuncioId):g.anuncioId;if(!key)continue;const o=add(key);o.spend+=costoCampana(g);o.messages+=n(g.mensajes);o.known=true}
+   const names=new Map(mode==='adset'?directories.filter(x=>x.metaAdsetId).map(x=>[x.metaAdsetId,x.metaAdsetName||'ID '+x.metaAdsetId]):(mode==='campaign'?OkenMeta.campanas():mode==='client'?(state.clientes||[]):directories).map(x=>[x.id,x.nombre]));
+   for(const x of f.all){const key=campaignView?(mode==='campaign'?x.a?.campanaId:mode==='adset'?adsetFor(x.a?.anuncioId):x.a?.anuncioId)||'__none':saleGroup(x,historic);add(key,x)}
+   if(campaignView)for(const g of f.gastos){const key=mode==='campaign'?g.campanaId:mode==='adset'?adsetFor(g.anuncioId):g.anuncioId;if(!key)continue;const o=add(key);o.spend+=costoCampana(g);o.messages+=n(g.mensajes);o.known=true}
    const out=[...groups].map(([k,g])=>{const income=sum(g.sales,x=>ventaIngreso(x.v)),margin=sum(g.sales,x=>ventaIngreso(x.v)-n(x.v.costo_fifo)-n(window.EnvioInterno?.pagado(x.v))),ver=g.sales.filter(x=>x.a?.tipo==='verificada').length,reg=g.sales.filter(x=>x.a?.tipo==='registrada').length;return {k,g,income,margin,ver,reg}}).sort((a,b)=>b.income-a.income||b.g.spend-a.g.spend);
-   const base=x=>[campaignView?(names.get(x.k)||(x.k==='__none'?'Sin atribución':'Sin identificar')):view==='client'?(names.get(x.k)||'Sin cliente identificado'):x.k,x.g.sales.length,x.ver,x.reg,money(x.income)];
-   return campaignView?table([view==='campaign'?'Campaña':view==='adset'?'Conjunto de anuncios':'Anuncio','Ventas','Verificadas','Registradas','Ingresos','Conversaciones Meta','Inversión','Ganancia neta atribuida','ROI atribuido'],out.map(x=>[...base(x),x.g.known?x.g.messages:'—',x.g.known?money(x.g.spend):'—',x.g.known&&x.k!=='__none'?money(x.margin-x.g.spend):'—',x.g.spend>0?((x.margin-x.g.spend)/x.g.spend*100).toFixed(1)+'%':'—']),'Sin actividad dentro del corte.'):table([dimensions[view],'Ventas','Verificadas','Registradas','Ingresos','Margen antes de publicidad'],out.map(x=>[...base(x),money(x.margin)]),'Sin ventas confirmadas.');
+   const base=x=>[campaignView?(names.get(x.k)||(x.k==='__none'?'Sin atribución':'Sin identificar')):mode==='client'?(names.get(x.k)||'Sin cliente identificado'):x.k,x.g.sales.length,x.ver,x.reg,money(x.income)];
+   return campaignView?table([mode==='campaign'?'Campaña':mode==='adset'?'Conjunto de anuncios':'Anuncio','Ventas','Verificadas','Registradas','Ingresos','Conversaciones Meta','Inversión','Ganancia neta atribuida','ROI atribuido'],out.map(x=>[...base(x),x.g.known?x.g.messages:'—',x.g.known?money(x.g.spend):'—',x.g.known&&x.k!=='__none'?money(x.margin-x.g.spend):'—',x.g.spend>0?((x.margin-x.g.spend)/x.g.spend*100).toFixed(1)+'%':'—']),'Sin actividad dentro del corte.'):table([dimensions[mode],'Ventas','Verificadas','Registradas','Ingresos','Margen antes de publicidad'],out.map(x=>[...base(x),money(x.margin)]),'Sin ventas confirmadas.');
  }
  function waContact(v){
    if(!loaded||scope!==String(Nube.leer(Nube.UID))+'|'+LS_KEY)return null;
@@ -334,7 +294,7 @@ window.OkenAcq=(()=>{
    const row=waRows(facts(range)).find(x=>String(x.v.id)===String(id));if(!row)return;
    const {v,a,kind,contact}=row,client=(state.clientes||[]).find(c=>c.id===v.clienteId),camp=OkenMeta.campanas().find(c=>c.id===a?.campanaId),ad=OkenMeta.anuncios().find(ad=>ad.id===a?.anuncioId);
    const dt=x=>x?new Date(x).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}):'—';
-   abrirModal('Factura · '+String(v.id),'<div class="acq-root"><div class="acq-panel"><div class="acq-panel-title"><h4>'+escx(client?.nombre||v.cliente||'Sin cliente')+'</h4><span class="acq-sale-status '+(kind==='verified'?'is-verified':'')+'">'+escx(waLabels[kind])+'</span></div><p class="acq-note">'+escx(date(v.fecha).split('-').reverse().join('/'))+' · Confirmada</p><div class="acq-wa-total">'+escx(money(ventaIngreso(v)))+'</div>'+table(['Artículo','Unidades'],(v.detalle||[]).map(d=>[d.nombre||'Artículo',d.cantidad??'—']),'Sin detalle de artículos.')+'<div class="acq-detail-grid"><label>Campaña<strong>'+escx(camp?.nombre||'—')+'</strong></label><label>Conjunto de anuncios<strong>'+escx(ad?.metaAdsetName||(ad?.metaAdsetId?'ID '+ad.metaAdsetId:'—'))+'</strong></label><label>Anuncio<strong>'+escx(ad?.nombre||'—')+'</strong></label><label>Canal de contacto<strong>'+escx(kind==='verified'||kind==='contact'?'WhatsApp':'—')+'</strong></label><label>Plataforma publicitaria<strong>No determinada individualmente</strong></label><label>Referencia WhatsApp<strong>'+escx(dt(a?.fechaInteraccion||contact?.occurred_at))+'</strong></label><label>Origen<strong>'+escx(kind==='verified'?'WhatsApp · anuncio verificado':kind==='contact'?'Contacto reconocido · origen no confirmado':kind==='registered'?'Campaña registrada':kind==='pending'?'Marketing · pendiente de identificar':'Sin evidencia')+'</strong></label></div><label class="acq-marketing-origin"><input type="checkbox" data-sale="'+escx(v.id)+'" '+(declarada(v)||kind==='verified'?'checked':'')+' '+(kind==='verified'?'disabled':'')+' onchange="OkenAcq.marcarVenta(this.dataset.sale,this.checked)"> Venta originada por marketing</label></div><button type="button" class="secondary-action" onclick="OkenAcq.back()">Volver a ventas</button></div>','max-w-xl');
+   abrirModal('Factura · '+String(v.id),'<div class="acq-root"><div class="acq-panel"><div class="acq-panel-title"><h4>'+escx(client?.nombre||v.cliente||'Sin cliente')+'</h4><span class="acq-sale-status '+(kind==='verified'?'is-verified':'')+'">'+escx(waLabels[kind])+'</span></div><p class="acq-note">'+escx(date(v.fecha).split('-').reverse().join('/'))+' · Confirmada</p><div class="acq-wa-total">'+escx(money(ventaIngreso(v)))+'</div>'+table(['Artículo','Unidades'],(v.detalle||[]).map(d=>[d.nombre||'Artículo',d.cantidad??'—']),'Sin detalle de artículos.')+'<div class="acq-detail-grid"><label>Campaña<strong>'+escx(camp?.nombre||'—')+'</strong></label><label>Conjunto de anuncios<strong>'+escx(ad?.metaAdsetName||(ad?.metaAdsetId?'ID '+ad.metaAdsetId:'—'))+'</strong></label><label>Anuncio<strong>'+escx(ad?.nombre||'—')+'</strong></label><label>Canal de contacto<strong>'+escx(kind==='verified'||kind==='contact'?'WhatsApp':'—')+'</strong></label><label>Referencia WhatsApp<strong>'+escx(dt(a?.fechaInteraccion||contact?.occurred_at))+'</strong></label><label>Origen<strong>'+escx(kind==='verified'?'WhatsApp · anuncio verificado':kind==='contact'?'Contacto reconocido · origen no confirmado':kind==='registered'?'Campaña registrada':kind==='pending'?'Marketing · pendiente de identificar':'Sin evidencia')+'</strong></label></div><label class="acq-marketing-origin"><input type="checkbox" data-sale="'+escx(v.id)+'" '+(declarada(v)||kind==='verified'?'checked':'')+' '+(kind==='verified'?'disabled':'')+' onchange="OkenAcq.marcarVenta(this.dataset.sale,this.checked)"> Venta originada por marketing</label></div><button type="button" class="secondary-action" onclick="OkenAcq.back()">Volver a ventas</button></div>','max-w-xl');
    resetScroll();
  }
   async function marcarVenta(id,enabled){
@@ -412,5 +372,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({abrir,refresh,lookupClient,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();

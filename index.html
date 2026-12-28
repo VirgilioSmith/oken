@@ -2911,7 +2911,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         function origenMarketingDisponible(){return businessTemplate!=='liquor'&&businessModuleVisible('campanas');}
         function origenManualVenta(){return modoDemo&&origenMarketingDisponible();}
-        function pintarOrigenAutomaticoPOS(){const host=$id('pos-marketing-auto'),check=$id('vent-has-campana');if(!host||!check)return;const show=origenMarketingDisponible()&&!origenManualVenta()&&check.checked;host.hidden=!show;if(!show)return;const html=window.OkenAcq?.origenPOS($id('vent-cliente')?.value,$id('vent-fecha')?.value)||'';if(host.innerHTML!==html)host.innerHTML=html;}
+        function pintarOrigenAutomaticoPOS(){const host=$id('pos-marketing-auto'),check=$id('vent-has-campana');if(!host||!check)return;const show=origenMarketingDisponible()&&!origenManualVenta()&&(check.checked||!!$id('vent-cliente')?.value);host.hidden=!show;if(!show)return;const html=window.OkenAcq?.origenPOS($id('vent-cliente')?.value,$id('vent-fecha')?.value)||'';if(host.innerHTML!==html)host.innerHTML=html;}
         window.addEventListener('oken-acq-origin',pintarOrigenAutomaticoPOS);
         function syncOrigenVenta(){const wrap=$id('pos-marketing-manual'),check=$id('vent-has-campana'),panel=$id('panel-vent-campana');if(!wrap||!check||!panel)return false;const disponible=origenMarketingDisponible(),manual=origenManualVenta();wrap.hidden=!disponible;check.disabled=!disponible;if(!disponible)check.checked=false;if(!manual)panel.classList.add('hidden');pintarOrigenAutomaticoPOS();return manual;}
         function handleVentaSubmit(e) {
@@ -4399,7 +4399,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if(patrimonioEscritorio()){
                 $id('vent-cliente-buscar').value='';renderPosClienteSelect();
             }
-            Territorio.posClient();if(patrimonioEscritorio())posUpdateCheckout();pintarOrigenAutomaticoPOS();if($id('vent-has-campana')?.checked&&!origenManualVenta())window.OkenAcq?.refresh();
+            Territorio.posClient();if(patrimonioEscritorio())posUpdateCheckout();pintarOrigenAutomaticoPOS();if(origenMarketingDisponible()&&!origenManualVenta()&&$id('vent-cliente')?.value)window.OkenAcq?.lookupClient($id('vent-cliente').value);
         }
         function renderVentasSelect() {
             syncOrigenVenta();
@@ -4630,7 +4630,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }));
         function setPosEnvio(v){if(!['No','Si'].includes(v))return;$id('vent-envio').value=v;Territorio.fromEnvio();}
         function toggleEnvio() { const t = $id('vent-tipo-entrega')?.value; if (!t) return; $id('panel-envio-costo').classList.toggle('hidden', t === 'Pickup'); document.querySelectorAll('#pos-envio-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.envio===$id('vent-envio').value))); syncPuntoEntrega(); window.EnvioInterno?.syncLocal(); renderCartPOS(); }
-        function toggleVentCampana() { const on = syncOrigenVenta() && $id('vent-has-campana').checked; $id('panel-vent-campana').classList.toggle('hidden', !on); if (on) renderCampanasSelects();else if($id('vent-has-campana').checked)window.OkenAcq?.refresh(); }
+        function toggleVentCampana() { const on = syncOrigenVenta() && $id('vent-has-campana').checked; $id('panel-vent-campana').classList.toggle('hidden', !on); if (on) renderCampanasSelects();else if($id('vent-has-campana').checked){const cliente=$id('vent-cliente')?.value;if(cliente)window.OkenAcq?.lookupClient(cliente);else window.OkenAcq?.refresh();} }
         let posHistPage=0;
         function posHistFilter(){posHistPage=0;renderVentas();}
         function posHistClear(){$id('pos-hist-q').value='';$id('pos-hist-month').value='';posHistFilter();}
@@ -6794,7 +6794,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261227-pago-mensajero"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=20261227-origen-preview"></script>
+<script src="js/agenda-orden.js?v=20261228-origen-simple"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
@@ -6968,6 +6968,6 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261227-origen-preview">
 <script src="js/meta-marketing.js?v=20261228-adset"></script>
-<script src="js/oken-acquisition.js?v=20261228-adset"></script>
+<script src="js/oken-acquisition.js?v=20261228-origen-simple"></script>
 </body>
 </html>
