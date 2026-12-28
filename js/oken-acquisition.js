@@ -196,7 +196,7 @@ window.OkenAcq=(()=>{
    const eligiblePlatforms=new Set(['facebook','instagram','messenger','audience_network','threads','whatsapp']);
    const byLocal=new Map(directory.map(a=>[a.id,a])),idCount=new Map(),byMeta=new Map();
    for(const a of directory){const id=String(a.metaId||'');if(!id)continue;idCount.set(id,(idCount.get(id)||0)+1);byMeta.set(id,a)}
-   const unmatchedPlatforms=new Set(),entries=new Map(),entry=id=>{if(!entries.has(id))entries.set(id,{platforms:new Set(),base:new Map(),split:new Map(),dailyPlatforms:new Map(),activity:false});return entries.get(id)};
+   const unmatchedPlatforms=new Set(),entries=new Map(),entry=id=>{if(!entries.has(id))entries.set(id,{platforms:new Set(),base:new Map(),split:new Map(),activity:false});return entries.get(id)};
    const selected=new Set(f.gastos.map(g=>String(byLocal.get(g.anuncioId)?.metaId||'')).filter(Boolean));
    for(const x of f.gastos){
      const id=String(byLocal.get(x.anuncioId)?.metaId||''),d=date(x.fecha);if(!id||d<from||d>to)continue;
@@ -209,9 +209,6 @@ window.OkenAcq=(()=>{
      if(!byMeta.has(id)||!selected.has(id)){unmatchedPlatforms.add(p);continue;}
      const e=entry(id);
      e.platforms.add(p);
-     if(!e.dailyPlatforms.has(d))e.dailyPlatforms.set(d,new Map());
-     const weights=e.dailyPlatforms.get(d);
-     if(x.messages!=null)weights.set(p,(weights.get(p)||0)+n(x.messages));
      const total=e.split.get(d)||{spend:0,messages:0,missing:false};
      total.spend+=n(x.spend);if(x.messages==null)total.missing=true;else total.messages+=n(x.messages);e.split.set(d,total);
    }
@@ -222,64 +219,25 @@ window.OkenAcq=(()=>{
      if(idCount.get(id)===1&&e.activity&&e.platforms.size===1&&eligiblePlatforms.has(p)&&aligned)exclusive.set(id,p);
      else for(const q of e.platforms)if(eligiblePlatforms.has(q))ambiguous.add(q);
    }
-   // Proyección agregada de ventas: no modifica ventas ni asigna una plataforma a un comprador.
-   // Se utiliza el anuncio exacto; solo si falta, los anuncios de la campaña exacta.
-   // Los mensajes deben cuadrar diariamente contra el total de Meta, incluso si hay filas nulas.
-   function weightsFor(candidates,until){
-     if(!complete||!candidates.length||!until||until<from||until>to)return null;
-     const weights=new Map();
-     for(const item of candidates){
-       const id=String(item.metaId||'');if(!id||idCount.get(id)!==1)return null;
-       const e=entries.get(id);if(!e)continue;
-       const allDays=new Set([...e.base.keys(),...e.split.keys()]);
-       for(const d of allDays){
-         if(d>until)continue;
-         const a=e.base.get(d)||{spend:0,messages:0},b=e.split.get(d)||{spend:0,messages:0};
-         if(Math.abs(a.spend-b.spend)>0.010001||a.messages!==b.messages||((a.spend>0||a.messages>0)&&!e.split.has(d)))return null;
-         for(const [p,m] of e.dailyPlatforms.get(d)||[]){
-           if(m<0||!Number.isSafeInteger(m)||(!eligiblePlatforms.has(p)&&m>0))return null;
-           if(m>0)weights.set(p,(weights.get(p)||0)+m);
-         }
-       }
-     }
-     const total=sum([...weights.values()],x=>x);
-     return total>0?{weights,total}:null;
-   }
-   const counts=new Map(),projected=new Map();let unresolved=f.pendingMarketing?.length||0,associated=0,estimated=0;
+   const counts=new Map();let unresolved=f.pendingMarketing?.length||0,associated=0;
    for(const x of [...f.verified,...f.registered]){
      const a=x.a,meta=String(byLocal.get(a?.anuncioId)?.metaId||''),p=exclusive.get(meta);
      const ref=a?.tipo==='verificada'?dayAt(a.fechaInteraccion):null;
-     if(!p||date(x.v.fecha)<from||date(x.v.fecha)>to||(a?.tipo==='verificada'&&(String(a.metaAd)!==meta||!ref||ref<from||ref>to))){
-       unresolved++;
-       const exact=byLocal.get(a?.anuncioId);
-       const candidates=a?.anuncioId?(exact&&exact.campanaId===a.campanaId?[exact]:[]):directory.filter(item=>item.campanaId===a?.campanaId);
-       const saleDay=date(x.v.fecha),creation=dayAt(x.v.creadoEn),until=a?.tipo==='verificada'?ref:(creation&&creation<=saleDay?creation:saleDay);
-       const w=weightsFor(candidates,until);
-       if(w){for(const [k,m] of w.weights)projected.set(k,(projected.get(k)||0)+m/w.total);estimated++}
-       continue
-     }
+     if(!p||date(x.v.fecha)<from||date(x.v.fecha)>to||(a?.tipo==='verificada'&&(String(a.metaAd)!==meta||!ref||ref<from||ref>to))){unresolved++;continue}
      counts.set(p,(counts.get(p)||0)+1);associated++;
    }
-   const totalWeights=weightsFor(directory.filter(a=>selected.has(String(a.metaId))),to);
-   const reconciled=complete&&!unmatchedPlatforms.size&&!!totalWeights;
-   return {counts,projected,estimated,unresolved,associated,complete,ambiguous,reconciled};
+   return {counts,unresolved,associated,complete,ambiguous};
  }
  function platformTable(ds,f=facts(range)){
    const rows=groupDimension(ds.data,'platform');
    const directory=OkenMeta.anuncios(),ids=new Set(directory.filter(x=>(!campaign||x.campanaId===campaign)&&(!ad||x.id===ad)).map(x=>String(x.metaId))),scoped=campaign||ad?{...ds,data:ds.data.filter(x=>ids.has(String(x.ad_id)))}:ds;
    const a=platformAssociation(scoped,f,directory,OkenMeta.liquidacionContexto?.()?.covered,effectiveRange(),cfg?.start_date,loaded);
-   const estimateNum=v=>'≈ '+new Intl.NumberFormat('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
-   const model=a.complete&&(a.associated+a.estimated)>0;
-   const result=rows.map(x=>{
-     const direct=a.counts.get(x.key)||0,expected=direct+(a.projected.get(x.key)||0);
-     const canRate=model&&a.reconciled&&a.unresolved===a.estimated&&x.messages>0;
-     return [x.label,nativeMoney(x.spend),reported(x),a.complete?knownNum(direct):'—',model?estimateNum(expected):'—',canRate?'≈ '+pct(expected,x.messages):'—'];
-   });
-   if(a.unresolved)result.push(['Sin plataforma determinada','—','—',knownNum(a.unresolved),model?knownNum(a.unresolved-a.estimated):'—','—']);
+   const result=rows.map(x=>[x.label,nativeMoney(x.spend),reported(x),a.complete?knownNum(a.counts.get(x.key)||0):'—',a.complete&&!a.unresolved&&!a.ambiguous.has(x.key)&&x.known&&!x.missing?pct(a.counts.get(x.key)||0,x.messages):'—']);
+   if(a.unresolved)result.push(['Sin plataforma determinada','—','—',knownNum(a.unresolved),'—']);
    return '<div class="acq-panel-title"><h4>Rendimiento por plataforma publicitaria</h4><button type="button" class="acq-link" onclick="OkenAcq.change(&quot;placement&quot;)">Ver ubicaciones</button></div>'+
     (ds.error?'<p class="acq-note" role="status">'+escx(ds.error)+'</p>':ds.missing&&loading?'<p class="acq-note">Consultando Meta…</p>':
-    table(['Plataforma','Inversión '+(cfg?.currency||''),'Conversaciones Meta','Ventas por ID único','Ventas estimadas','Conversión estimada'],result,ds.coverage.length?'Sin actividad en este período.':'Pendiente de datos de Meta.')+
-    '<p class="acq-note">'+escx(coverageNote(ds))+' · '+(a.complete?knownNum(a.associated)+' ventas por ID con plataforma única · '+knownNum(a.estimated)+' distribuidas por estimación · '+knownNum(a.unresolved-a.estimated)+' sin estimación.':'Cobertura insuficiente para asociar plataformas.')+' Las ventas estimadas incluyen las asociadas y distribuyen las restantes según conversaciones del anuncio (o campaña si no hay anuncio), hasta el registro del pedido. Se exige que los totales cuadren con Meta. No son ventas individuales verificadas ni se suman a las ventas por ID. ≥ indica desgloses con valores no informados.</p>');
+    table(['Plataforma','Inversión '+(cfg?.currency||''),'Conversaciones Meta','Ventas asociadas por ID','Ventas / conversaciones'],result,ds.coverage.length?'Sin actividad en este período.':'Pendiente de datos de Meta.')+
+    '<p class="acq-note">'+escx(coverageNote(ds))+' · '+(a.complete?knownNum(a.associated)+' ventas asociadas por ID del anuncio · '+knownNum(a.unresolved)+' sin plataforma determinada.':'Cobertura insuficiente para asociar plataformas.')+' Solo se asocian anuncios observados en una plataforma durante el corte, con origen verificado o registrado. No confirma la plataforma individual del comprador. ≥ indica mensajes incompletos; no se calcula una tasa sin cobertura suficiente.</p>');
  }
  function aggregate(f){
    const ds=dataset(dimensionKey(view));
