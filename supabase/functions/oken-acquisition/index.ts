@@ -31,7 +31,8 @@ async function status(user:string,workspace:string){
 function collect(body:any,c:any){
  const out:any[]=[];
  const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown,click:unknown=null,waba:unknown=null)=>{
-  const ref=id(contact);if(!ref||channel==="WhatsApp"&&!/^\d{8,16}$/.test(ref))return;
+  let ref=id(contact);if(!ref||channel==="WhatsApp"&&!/^\d{8,16}$/.test(ref))return;
+  if(channel==="WhatsApp"&&/^(809|829|849)\d{7}$/.test(ref))ref="1"+ref;
   let n=Number(stamp);if(n>1e12)n/=1000;
   if(!Number.isFinite(n)||n<946684800||n>Date.now()/1000+300)return;
   const occurred_at=new Date(n*1000).toISOString();
@@ -41,12 +42,12 @@ function collect(body:any,c:any){
  for(const e of Array.isArray(body?.entry)?body.entry:[]){
   if(body.object==="whatsapp_business_account"){
    for(const ch of Array.isArray(e.changes)?e.changes:[]){
-    const v=ch.value;if(ch.field!=="messages"||!c.whatsapp_id||v?.metadata?.phone_number_id!==c.whatsapp_id)continue;
+    const v=ch.value;if(ch.field!=="messages"||!c.whatsapp_id||String(v?.metadata?.phone_number_id||"")!==c.whatsapp_id||c.waba_id&&String(e.id)!==String(c.waba_id))continue;
     for(const m of Array.isArray(v.messages)?v.messages:[]){
      if(!m.id||m.type==="system")continue;
      const ref=m.referral?.source_type==="ad"?m.referral:null;
      const sender=m.from||(v.messages.length===1&&v.contacts?.length===1?v.contacts[0].wa_id:null);
-     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,ref?.source_id,ref?.ctwa_clid,e.id);
+     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,id(ref?.source_id)||id(ref?.ad_id),ref?.ctwa_clid,e.id);
     }
    }
   }else if(body.object==="page"||body.object==="instagram"){
@@ -70,6 +71,22 @@ async function graph(token:string,path:string,method="GET",params:Record<string,
   const code=Number(d.error?.code)||r.status,retry=r.status===429||r.status>=500||[4,17,32,613,80004].includes(code);
   throw new MetaError(code===190?"Token de Meta vencido o revocado.":[10,200,294,401,403].includes(code)?"Permisos insuficientes en Meta. Revisa whatsapp_business_management y whatsapp_business_manage_events.":"Meta rechazó la solicitud (código "+code+").",retry);
  }return d;
+}
+// Only check the existing app and webhook; no number registration or credential replacement.
+async function messageSubscription(c:any,app:string){
+ const result={messages_subscribed:null as boolean|null,callback_matches:null as boolean|null,webhook_active:null as boolean|null};
+ try{
+   const secret=await rpc("oken_acq_secret",{p_id:c.connection_id});
+   if(!secret?.secret)return result;
+   const d=await graph(app+"|"+secret.secret,app+"/subscriptions");
+   if(!Array.isArray(d.data))return result;
+   const rows=d.data.filter((r:any)=>r.object==="whatsapp_business_account");
+   if(!rows.length)return {messages_subscribed:false,callback_matches:false,webhook_active:false};
+   const wanted=new URL(URL_DB+"/functions/v1/oken-acquisition?connection="+c.connection_id);
+   const same=(x:any)=>{try{const u=new URL(x);return u.origin===wanted.origin&&u.pathname===wanted.pathname&&u.searchParams.get("connection")===wanted.searchParams.get("connection")}catch{return false}};
+   const row=rows.find((r:any)=>same(r.callback_url))||rows[0];
+   return {messages_subscribed:Array.isArray(row.fields)?row.fields.some((f:any)=>(typeof f==="string"?f:f?.name)==="messages"):null,callback_matches:same(row.callback_url),webhook_active:typeof row.active==="boolean"?row.active:null};
+ }catch{return result}
 }
 // A diagnostic is read-only; it reuses the protected marketing credential for the same workspace.
 async function whatsappDiagnostic(user:string,workspace:string,requestedWaba=null as string|null,requestedApp=null as string|null){
@@ -98,16 +115,17 @@ async function whatsappDiagnostic(user:string,workspace:string,requestedWaba=nul
    if(!next)return false;if(next===after)return null;after=String(next);
   }}catch{}return null;
  }
- const [perms,phoneMatch,appSubscribed]=await Promise.all([
+ const [perms,phoneMatch,appSubscribed,subscription]=await Promise.all([
   graph(token,"me/permissions").catch(()=>null),
   has(waba+"/phone_numbers",x=>String(x.id)===c.whatsapp_id,{fields:"id"}),
-  has(waba+"/subscribed_apps",x=>String(x.whatsapp_business_api_data?.id||x.id)===app)
+  has(waba+"/subscribed_apps",x=>String(x.whatsapp_business_api_data?.id||x.id)===app),
+  messageSubscription(c,app)
  ]);
  const granted=(p:string)=>Array.isArray(perms?.data)?perms.data.some((x:any)=>x.permission===p&&x.status==="granted"):null;
  const messaging=granted("whatsapp_business_messaging"),management=granted("whatsapp_business_management");
  if(requestedWaba&&requestedApp&&phoneMatch===true&&appSubscribed===true)await db(connections+qs({...filter,connection_id:"eq."+c.connection_id,whatsapp_id:"eq."+c.whatsapp_id}),{method:"PATCH",body:JSON.stringify({waba_id:waba,meta_app_id:app})});
- const state=!base.verified?"webhook_unverified":phoneMatch===false?"number_mismatch":appSubscribed===false?"app_unsubscribed":messaging===false?"permission_missing":management===false?"management_missing":base.received?"received":phoneMatch===true&&appSubscribed===true&&messaging===true&&management===true?"waiting":"unconfirmed";
- return {...base,state,phone_match:phoneMatch,app_subscribed:appSubscribed,messaging_permission:messaging,management_permission:management};
+ const state=!base.verified?"webhook_unverified":phoneMatch===false?"number_mismatch":appSubscribed===false?"app_unsubscribed":subscription.messages_subscribed===false?"messages_unsubscribed":subscription.webhook_active===false?"webhook_inactive":subscription.callback_matches===false?"callback_mismatch":messaging===false?"permission_missing":management===false?"management_missing":base.received?"received":phoneMatch===true&&appSubscribed===true&&subscription.messages_subscribed===true&&subscription.callback_matches===true&&subscription.webhook_active!==false&&messaging===true&&management===true?"waiting":"unconfirmed";
+ return {...base,...subscription,state,phone_match:phoneMatch,app_subscribed:appSubscribed,messaging_permission:messaging,management_permission:management};
 }
 async function setupConversions(user:string,workspace:string,waba:string,token:string){
  const c=(await db(connections+qs({user_id:"eq."+user,workspace:"eq."+workspace,select:"whatsapp_id,verified_at"})))?.[0];
