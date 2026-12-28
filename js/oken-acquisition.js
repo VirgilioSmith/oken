@@ -59,12 +59,22 @@ window.OkenAcq=(()=>{
      else if(a?.tipo==='registrada')status='Origen registrado · pendiente de verificación';
      else if(v?.clienteId&&p&&clients.filter(c=>phone(c.telefono)===p).length===1){if(connectionChecked&&!connection?.verified)status='Conecta WhatsApp para identificar el anuncio';else if(lookupBusy.has(p)||!loaded&&!searchedPhones.has(p)&&eligible())status='Consultando referencias';else status='Sin referencia publicitaria disponible';}
    }catch{/* La consulta nunca bloquea la venta. */}
+   // Las etiquetas existentes de Meta Suite identifican el contacto, no una conversión individual.
+   // El cruce es por teléfono exacto y los IDs deben existir en el período analítico de Oken.
+   if(!a&&p&&clients.filter(c=>phone(c.telefono)===p).length===1){
+     const evidence=cliente?.metaInbox;
+     if(evidence?.source==='meta_business_suite_inbox'&&phone(evidence.phone)===p&&Array.isArray(evidence.adIds)){
+       const ids=new Set(evidence.adIds.map(String)), campaigns=OkenMeta.campanasAnaliticas(), matches=campaigns.flatMap(c=>OkenMeta.anunciosAnaliticos(c.id).filter(ad=>ids.has(String(ad.metaId))).map(ad=>({c,ad})));
+       if(matches.length===1)return {campana:matches[0].c.nombre,anuncio:matches[0].ad.nombre,status:'Etiqueta del contacto · venta no verificada',verificada:false,contactOnly:true};
+       if(matches.length>1){const names=[...new Set(matches.map(x=>x.c.nombre))];return {campana:names.join(' · '),anuncio:matches.map(x=>x.ad.nombre).join(' · '),status:'Varias etiquetas del contacto · venta no verificada',verificada:false,contactOnly:true};}
+     }
+   }
    const c=OkenMeta.campanas().find(x=>x.id===a?.campanaId),ad=OkenMeta.anuncios().find(x=>x.id===a?.anuncioId);
    return {campana:c?.nombre||(c?.metaId?'ID '+c.metaId:'Por identificar'),anuncio:ad?.nombre||(a?.metaAd?'ID '+a.metaAd:'Por identificar'),status,verificada:a?.tipo==='verificada'};
  }
  function renderOrigen(d){
    const campo=(label,value)=>'<div class="acq-origin-field"><span>'+escx(label)+'</span><strong>'+escx(value)+'</strong></div>';
-   return '<div class="acq-origin-readout"><div class="acq-origin-status'+(d.verificada?' is-verified':'')+'"><span>Identificación automática</span><small>'+escx(d.status)+'</small></div><div class="acq-origin-fields">'+campo('Campaña',d.campana)+campo('Anuncio',d.anuncio)+'</div></div>';
+   return '<div class="acq-origin-readout"><div class="acq-origin-status'+(d.verificada?' is-verified':'')+'"><span>'+(d.contactOnly?'Origen del contacto':'Identificación automática')+'</span><small>'+escx(d.status)+'</small></div><div class="acq-origin-fields">'+campo('Campaña',d.campana)+campo('Anuncio',d.anuncio)+'</div></div>';
  }
  function origenPOS(clienteId,fecha){return renderOrigen(datosOrigen({clienteId,fecha:fecha||hoyISO(),creadoEn:new Date().toISOString()},true))}
  function origenOrden(v){return renderOrigen(datosOrigen(v))}
