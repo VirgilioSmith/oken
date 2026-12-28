@@ -95,3 +95,16 @@
 .acq-marketing-origin{display:flex;align-items:center;gap:10px;padding:13px 0 0;margin-top:12px;border-top:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer}
 .acq-marketing-origin input{width:19px;height:19px;accent-color:var(--acq-accent);flex-shrink:0}
 .acq-share-pending{background:#b88942}
+
+/* Vista automática del origen: campos informativos, nunca selectores manuales. */
+#pos-marketing-auto[hidden],#agenda-origen-auto[hidden],[data-marketing-preview][hidden]{display:none!important}
+.acq-origin-readout{margin-top:9px;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:12px;min-width:0}
+.acq-origin-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-bottom:9px}
+.acq-origin-status>span{font-weight:700;color:var(--ink)}
+.acq-origin-status small{font-size:11px;font-weight:600;color:var(--mute);line-height:1.3}
+.acq-origin-status.is-verified small{color:var(--pos)}
+.acq-origin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acq-origin-field{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:8px;min-width:0;padding:8px 10px}
+.acq-origin-field span{font-size:11px;font-weight:600;color:var(--mute)}
+.acq-origin-field strong{font-size:13px;font-weight:700;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:360px){.acq-origin-fields{grid-template-columns:1fr}}

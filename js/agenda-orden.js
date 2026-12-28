@@ -8,7 +8,7 @@
   function pintarOrigen(v,reset=false){
     const wrap=$id('agenda-origen-comercial');if(wrap)wrap.hidden=!origenMarketingDisponible();
     const check=$id('agenda-origen-marketing'),c=$id('agenda-origen-campana'),a=$id('agenda-origen-anuncio');if(!origenMarketingDisponible()||!check||!v)return;
-    if(!origenManualVenta()){const verificada=!!window.OkenAcq?.verificada(v);check.disabled=verificada;if(reset||verificada)check.checked=verificada||(window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId||v.anuncioId));$id('agenda-origen-campos').hidden=true;return;}check.disabled=false;
+    if(!origenManualVenta()){const verificada=!!window.OkenAcq?.verificada(v);check.disabled=verificada;if(reset||verificada)check.checked=verificada||(window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId||v.anuncioId));$id('agenda-origen-campos').hidden=true;const host=$id('agenda-origen-auto');if(host){host.hidden=!check.checked;if(check.checked){const html=window.OkenAcq?.origenOrden(v)||'';if(host.innerHTML!==html)host.innerHTML=html;}}return;}check.disabled=false;const auto=$id('agenda-origen-auto');if(auto)auto.hidden=true;
     const actual=origenActual(v),prev=reset?actual.campana:c.value,ad=reset?actual.anuncio:a.value;
     if(reset)check.checked=!!actual.campana;
     const cs=campanasParaOrigen(),prevActual=actual.campana&&!cs.some(x=>x.id===actual.campana);
@@ -34,6 +34,7 @@
     return {campana:c,anuncio:a==='DIRECTO'?null:a,cambio:!sinCambios};
   }
   window.AgendaOrigen={refrescar(){if($id('modal-agenda')?.classList.contains('opacity-100')&&$id('agenda-origen-marketing'))pintarOrigen(orden());}};
+  window.addEventListener('oken-acq-origin',()=>window.AgendaOrigen?.refrescar());
   function montar(){
     const selector=$id('agenda-modal-estado'),bloque=selector.parentElement,guardar=document.querySelector('#modal-agenda button[onclick="guardarEstadoAgenda()"]');
     const fecha=document.createElement('div');fecha.id='agenda-reagendar';
@@ -43,9 +44,9 @@
     cuenta.innerHTML='<label for="agenda-nueva-cuenta">Método de pago · Cuenta de cobro</label><select id="agenda-nueva-cuenta" class="input-premium"></select>';
     bloque.before(cuenta);
     const origen=document.createElement('div');origen.id='agenda-origen-comercial';origen.hidden=!origenMarketingDisponible();
-    origen.innerHTML='<label class="agenda-origen-label"><input id="agenda-origen-marketing" type="checkbox"><span>Vino por marketing</span></label><div id="agenda-origen-campos" hidden><label>Campaña<select id="agenda-origen-campana" class="input-premium"></select></label><label>Anuncio<select id="agenda-origen-anuncio" class="input-premium"></select></label></div>';
+    origen.innerHTML='<label class="agenda-origen-label"><input id="agenda-origen-marketing" type="checkbox"><span>Venta originada por marketing</span></label><div id="agenda-origen-auto" hidden aria-live="polite"></div><div id="agenda-origen-campos" hidden><label>Campaña<select id="agenda-origen-campana" class="input-premium"></select></label><label>Anuncio<select id="agenda-origen-anuncio" class="input-premium"></select></label></div>';
     bloque.before(origen);
-    $id('agenda-origen-marketing').addEventListener('change',()=>{$id('agenda-origen-campos').hidden=!origenManualVenta()||!$id('agenda-origen-marketing').checked;});
+    $id('agenda-origen-marketing').addEventListener('change',()=>{if(origenManualVenta()){$id('agenda-origen-campos').hidden=!$id('agenda-origen-marketing').checked;}else{pintarOrigen(orden());if($id('agenda-origen-marketing').checked)window.OkenAcq?.refresh();}});
     $id('agenda-origen-campana').addEventListener('change',()=>{if(origenManualVenta())pintarAnuncios(orden());});
     const cobro=document.createElement('p');cobro.id='agenda-modal-total';$id('agenda-modal-orden').after(cobro);
     const cancelar=document.createElement('button');cancelar.type='button';cancelar.id='agenda-cancelar-orden';cancelar.textContent='Cancelar orden';

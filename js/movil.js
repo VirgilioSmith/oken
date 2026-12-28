@@ -345,6 +345,7 @@ function cerrarHoja(){
     if(hoja?.querySelector('#mv-venta')){if(carritoPOS.length){capturarBorrador();ventaScroll=hoja.scrollTop;}else reiniciarVenta();}
     cerrarSelectorClientes(false);hoja?.remove();hoja=null;grupo='';pintar();
 }
+function pintarOrigenMovil(){const host=hoja?.querySelector('[data-marketing-preview]');if(!host)return;host.hidden=!venta.marketing;if(!venta.marketing)return;const html=window.OkenAcq?.origenPOS(venta.cliente,hoyISO())||'';if(host.innerHTML!==html)host.innerHTML=html;}
 function pintarHoja(){
     if(!hoja)return;
     if(!carritoPOS.length){reiniciarVenta();return cerrarHoja();}
@@ -360,7 +361,7 @@ function pintarHoja(){
     ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}" required></span><span class="mv-cant"><button type="button" data-menos="${i}" aria-label="Quitar una unidad">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}" aria-label="Añadir una unidad">+</button></span></div>`).join('')}</section>
     <section class="mv-checkout-card"><label for="mv-cliente-toggle">Cliente</label><button type="button" class="mv-cliente-toggle mv-campo" id="mv-cliente-toggle" data-clientes-abrir aria-haspopup="dialog"><span>${esc((state.clientes||[]).find(c=>c.id===venta.cliente)?.nombre||'Consumidor final')}</span>${icono('chevron-down')}</button>
     ${venta.nuevo?`<div class="mv-nuevo"><label>Nombre<input class="mv-campo" data-nc="nombre" value="${esc(venta.nuevo.nombre)}" maxlength="80" autocomplete="off"></label><label>Teléfono (WhatsApp)<input class="mv-campo" type="tel" inputmode="tel" data-nc="tel" value="${esc(venta.nuevo.tel)}" maxlength="20" autocomplete="off"></label><div class="mv-chips"><button type="button" data-nc-no>Cancelar</button><button type="button" data-nc-si aria-pressed="true">Guardar cliente</button></div></div>`:`<button type="button" class="mv-enlace" data-nc-abrir>${icono('user-plus')}Cliente nuevo</button>`}
-    ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}${origenMarketingDisponible()&&!origenManualVenta()?`<label class="mv-check"><input type="checkbox" data-marketing ${venta.marketing?'checked':''}> Vino por marketing</label>`:''}</section>
+    ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}${origenMarketingDisponible()&&!origenManualVenta()?`<label class="mv-check"><input type="checkbox" data-marketing ${venta.marketing?'checked':''}> Venta originada por marketing</label><div data-marketing-preview aria-live="polite" ${venta.marketing?'':'hidden'}>${venta.marketing?(window.OkenAcq?.origenPOS(venta.cliente,hoyISO())||''):''}</div>`:''}</section>
     <section class="mv-checkout-card"><div class="mv-chips mv-modalidad"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Se lo lleva ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
     ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${modalidadOpciones()}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${esc(venta.fecha)}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${esc(venta.hora)}" required></label></div>
     ${envio?campos+guardarUbi+`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label><div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}`:''}${puntos}${!venta.despues&&businessTemplate!=='liquor'?`<label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" max="90071992547409" step="0.01" class="mv-campo" data-v="costoLocal" value="${esc(venta.costoLocal??'')}" placeholder="0.00"><small>No se suma a la factura.</small></label>`:''}</section>
@@ -651,7 +652,7 @@ function montar(){
         if(t.dataset.v==='envio'||t.dataset.v==='pago'){venta[t.dataset.v]=t.value;if(t.dataset.v==='envio')actualizarTotalHoja();}
         if(t.dataset.ubic&&t.tagName==='INPUT'){const o=$id(t.dataset.ubic);if(o)o.value=t.value;}
         if(t.dataset.guardarUbic!==undefined)$id('vent-save-location').checked=t.checked;
-        if(t.dataset.marketing!==undefined)venta.marketing=t.checked;
+        if(t.dataset.marketing!==undefined){venta.marketing=t.checked;pintarOrigenMovil();if(t.checked)window.OkenAcq?.refresh();}
         if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio],v=cents(Number(t.value));if(l&&Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100){l.precio=v;actualizarTotalHoja();}}
     });
     caja.addEventListener('change',e=>{
@@ -675,5 +676,6 @@ function montar(){
     seguirAgenda();
     pintar();
 }
+window.addEventListener('oken-acq-origin',pintarOrigenMovil);
 window.addEventListener('load',()=>setTimeout(montar,80));
 })();
