@@ -62,8 +62,8 @@
     <script src="js/campana-cierre.js?v=6-solo-meta" defer></script>
     <link rel="stylesheet" href="css/facturacion.css?v=1">
     <script src="js/facturacion.js?v=1" defer></script>
-    <link rel="stylesheet" href="css/marketing-mensajes.css?v=5">
-    <script src="js/marketing-mensajes.js?v=20261227-meta-consumo" defer></script>
+    <link rel="stylesheet" href="css/marketing-mensajes.css?v=20261227-ejecutivo">
+    <script src="js/marketing-mensajes.js?v=20261227-ejecutivo" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
 
@@ -6278,7 +6278,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const per=gan<0?Math.min(-gan,g.inv+g.cp):0;
     const kpisDesktop=`<dl class="mk-kpis mkt-executive"><div class="mk-kpi"><dt>Total invertido</dt><dd id="mkt-kpi-inversion">${formatoMarketing(g.inv,g.usd)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id),true)}</dd></div><div class="mk-kpi"><dt>Ingresos brutos</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note mkt-ing-var">${campanaIngresosVariacion(rows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c.id))}</dd></div><div class="mk-kpi"><dt>Ganancias netas</dt><dd class="${cls(gan)}">${rd(gan)}</dd></div><div class="mk-kpi"><dt>ROI</dt><dd id="mkt-kpi-roi" class="${cls(roi)}">${g.inv?pct(roi):'—'}</dd></div><div class="mk-kpi"><dt>Costo por pedido</dt><dd>${g.ped?rd(cpa):'—'}</dd></div></dl>`;
     $('mkt-resumen').innerHTML=`
-      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">${window.OkenMeta?.rango()?esc(mesLabel(OkenMeta.rango().from.slice(0,7))):"Histórico completo"} · ${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'}${finTxt}</span></div>${kpisDesktop}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
+      ${desktop?`<div class="mk-head"><h3>Rendimiento de campañas</h3><span class="desk-mkt-count">${window.OkenMeta?.rango()?esc(mesLabel(OkenMeta.rango().from.slice(0,7))):"Histórico completo"} · ${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'}${finTxt}</span></div>${kpisDesktop}${window.MktMensajes?.globalConversion(allRows.filter(r=>sumaEnMarketing(r.c)).map(r=>r.c))||''}`:`<div class="mk-head"><div><h3>Resumen global de marketing</h3><p>${nAct} activa${nAct===1?'':'s'} · ${nPau} pausada${nPau===1?'':'s'} · histórico completo · inversión y ventas atribuidas</p></div><span class="mk-verdict ${vg.c}" role="status">${esc(vg.t)}</span></div>
       <dl class="mk-kpis">
         <div class="mk-kpi"><dt><i data-lucide="wallet" class="w-4 h-4" aria-hidden="true"></i>Total invertido</dt><dd id="mkt-kpi-inversion">${formatoMarketing(g.inv,g.usd)}</dd><dd class="mk-note">Suma de gastos de campañas y subcampañas</dd></div>
         <div class="mk-kpi"><dt><i data-lucide="trending-up" class="w-4 h-4" aria-hidden="true"></i>Ingreso bruto</dt><dd id="mkt-kpi-ingresos">${rd(g.ing)}</dd><dd class="mk-note">${g.ped} pedido${g.ped===1?'':'s'} · ticket ${rd(ticket)}</dd></div>
@@ -6305,7 +6305,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
       grid.innerHTML=`<table class="desk-crm-table refine-table text-left" aria-label="Listado de campañas"><thead><tr><th>Campaña</th><th>Estado</th><th class="money">Invertido</th><th class="money">Ingresos</th><th class="money">Ganancia neta</th><th class="money">ROI</th><th class="money">Costo/pedido</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,m})=>{
         const nSub=anunciosAnaliticos(c.id).length;
         const share=(m.inversion/maxInv*100).toFixed(0);
-        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampaña${nSub===1?'':'s'} · ${m.pedidos} pedido${m.pedidos===1?'':'s'}</p>${window.MktMensajes?.linea(c)||''}</div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span>${window.OkenMeta?.automatico()?'':window.CierreCampana?.etiqueta(c)||''}</td><td class="money">${formatoMarketing(m.inversion,m.inversionUSD)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button>${window.OkenMeta?.automatico()&&window.OkenLiquidaciones?OkenLiquidaciones.boton(c.id):''}${window.OkenMeta?.automatico()?'':`<button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button>`}</div></td></tr>`;
+        return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></span><div><span class="font-black text-slate-800">${esc(c.nombre)}</span><p class="mk-meta">${nSub} subcampaña${nSub===1?'':'s'}${window.MktMensajes?.porMensajes(c)?'':' · '+m.pedidos+' pedido'+(m.pedidos===1?'':'s')}</p>${window.MktMensajes?.linea(c,m)||''}</div></div></td><td><span class="mk-estado ${esc(c.estado)}">${esc(c.estado)}</span>${window.OkenMeta?.automatico()?'':window.CierreCampana?.etiqueta(c)||''}</td><td class="money">${formatoMarketing(m.inversion,m.inversionUSD)}</td><td class="money">${rd(m.ingresos)}</td><td class="money font-black ${cls(m.gananciaNeta)}">${rd(m.gananciaNeta)}</td><td class="money ${cls(m.roi)}">${m.inversion?pct(m.roi):'—'}</td><td class="money">${m.pedidos?rd(m.inversion/m.pedidos):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="abrirModalReporteCampana(this.dataset.id)" data-id="${esc(c.id)}">Reporte</button><button type="button" class="secondary-action" onclick="abrirModalAnuncios(this.dataset.id)" data-id="${esc(c.id)}">Subcampañas</button>${window.OkenMeta?.automatico()&&window.OkenLiquidaciones?OkenLiquidaciones.boton(c.id):''}${window.OkenMeta?.automatico()?'':`<button type="button" class="secondary-action" onclick="abrirModalFormCampana(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarRegistro('CAMPANA',this.dataset.id,'Campanas')" data-id="${esc(c.id)}">Eliminar</button>`}</div></td></tr>`;
       }).join('')}</tbody></table>`;
       if(window.lucide)lucide.createIcons();return;
     }
@@ -6768,7 +6768,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="js/jerarquia-negocio.js?v=20261227-meta-consumo"></script>
     <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
 <link rel="stylesheet" href="css/refinamiento-gestion.css?v=3-pc">
-<script src="js/refinamiento-gestion.js?v=20261227-meta-consumo"></script>
+<script src="js/refinamiento-gestion.js?v=20261227-ejecutivo"></script>
 <link rel="stylesheet" href="css/resumen-ejecutivo.css?v=5-cobro">
 <script src="js/obligaciones-mes.js?v=3"></script>
 <script src="js/resumen-ejecutivo.js?v=20261227-meta-consumo"></script>
@@ -6963,7 +6963,7 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261227-whatsapp">
-<script src="js/meta-marketing.js?v=20261227-acquisition"></script>
+<script src="js/meta-marketing.js?v=20261227-ejecutivo"></script>
 <script src="js/oken-acquisition.js?v=20261227-whatsapp"></script>
 </body>
 </html>

@@ -54,3 +54,50 @@ form.mkt-form>button[type=submit]{order:11;padding-top:12px!important;padding-bo
 /* Sin horas de trabajo (negocio principal) */
 body:not([data-business-template="liquor"]) form.mkt-form>:has(>#campana-horas),body:not([data-business-template="liquor"]) div:has(>#rep-horas){display:none!important}
 body:not([data-business-template="liquor"]) form.mkt-form>:has(#campana-proveedor){grid-column:1/-1}
+
+/* Marketing: lectura ejecutiva, cantidades y tasas juntas, siempre en el ancho disponible. */
+.mkt-conv-panel{min-width:0;padding:14px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
+.mkt-conv-panel h4{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--ink)!important}
+.mkt-conv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mkt-conv-card{min-width:0;display:flex;flex-direction:column;gap:6px;padding:12px 13px;background:var(--surface-2);border-radius:10px}
+.mkt-conv-card>span{font-size:12px;color:var(--mute);font-weight:600}
+.mkt-conv-value{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.mkt-conv-value>strong{font-size:clamp(18px,1.7vw,25px);line-height:1.2;font-weight:750;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mkt-conv-rate{color:var(--ink);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mkt-conv-card small,.mkt-conv-note{font-size:11px;line-height:1.4;color:var(--mute)}
+.mkt-conv-note{margin:9px 0 0}
+#view-campanas #mkt-resumen>.mkt-conv-panel{margin-top:10px}
+#mkt-msj-kpis.mkt-conv-host{padding:0;border:0;display:block}
+#mkt-msj-kpis .mkt-conv-panel p{font-size:11px;font-weight:400;text-transform:none}
+#mkt-msj-kpis .mkt-conv-value>strong{font-size:clamp(18px,1.7vw,25px)}
+#modal-reporte-campana .mkt-executive-report{gap:12px;padding:16px 22px;color:var(--ink)}
+.mkt-report-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--mute);font-size:12px}
+#modal-reporte-campana .mkt-executive-report>.rf-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+#modal-reporte-campana .mkt-executive-report:has(.mkt-conv-panel) .rf-report-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mkt-executive-report .rf-table-scroll{overflow-x:auto;max-width:100%;min-width:0}
+.mkt-executive-report .refine-table{width:100%;table-layout:auto}
+.mkt-executive-report .refine-table th,.mkt-executive-report .refine-table td{white-space:normal;padding:9px 8px;vertical-align:middle}
+.mkt-executive-report .refine-table td.money{font-variant-numeric:tabular-nums}
+.mkt-conv-cell{font-weight:650}
+.mkt-conv-cell small{display:block;font-weight:500;font-size:11px;color:var(--mute);margin-top:2px}
+#meta-mobile-content>.mkt-conv-panel,.meta-mobile-list details>.mkt-conv-panel{margin:10px 0}
+#meta-mobile-content .mkt-conv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#meta-mobile-content .mkt-conv-panel{padding:10px}
+#meta-mobile-content .mkt-conv-card{padding:10px}
+.mkt-mobile-rates{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:12px}
+.mkt-mobile-rates b{font-variant-numeric:tabular-nums}
+@media(max-width:1000px){#modal-reporte-campana .mkt-executive-report>.rf-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.mkt-conv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ #modal-reporte-campana .mkt-executive-report{padding:10px 12px}
+ #modal-reporte-campana .mkt-executive-report>.rf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal-reporte-campana .mkt-executive-report .rf-report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal-reporte-campana .mkt-executive-report:has(.mkt-conv-panel) .rf-report-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mkt-conv-card{padding:10px}
+ .mkt-conv-rate{font-size:13px}
+ .mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll table,.mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll tbody{display:block;min-width:0!important}
+ .mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:6px}
+ .mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll td{display:block;text-align:left!important;min-width:0;overflow-wrap:anywhere}
+ .mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll td:first-child{grid-column:1/-1;font-weight:700}
+ .mkt-executive-report:has(.mkt-conv-panel) .rf-table-scroll td:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;font-weight:500;color:var(--mute);margin-bottom:3px}
+}
