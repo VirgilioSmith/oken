@@ -350,7 +350,7 @@ function abrirHoja(){
     if(hoja||!carritoPOS.length)return;
     renderVentasSelect();Caja.pintar();window.Manos?.pintarOrigen();
     if(!ventaActiva){
-        Object.assign(venta,{nuevo:null,cliente:'',marketing:false,despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',pago:'',costoLocal:'',repartidor:origen()||'Por Asignar',cuenta:$id('pos-cuenta')?.value||'',punto:$id('vent-punto-entrega')?.value||'',ubicacion:null,guardarUbicacion:null});
+        Object.assign(venta,{nuevo:null,cliente:'',marketing:false,acqModo:modoDemo?'manual':'auto',campana:'',anuncio:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',pago:'',costoLocal:'',repartidor:origen()||'Por Asignar',cuenta:$id('pos-cuenta')?.value||'',punto:$id('vent-punto-entrega')?.value||'',ubicacion:null,guardarUbicacion:null});
         ventaActiva=true;
     }
     $id('vent-cliente').value=venta.cliente;posSelectClient();
@@ -365,7 +365,14 @@ function cerrarHoja(){
     if(hoja?.querySelector('#mv-venta')){if(carritoPOS.length){capturarBorrador();ventaScroll=hoja.scrollTop;}else reiniciarVenta();}
     cerrarSelectorClientes(false);hoja?.remove();hoja=null;grupo='';pintar();
 }
-function pintarOrigenMovil(){const host=hoja?.querySelector('[data-marketing-preview]');if(!host)return;host.hidden=!(venta.marketing||venta.cliente);if(host.hidden)return;const html=window.OkenAcq?.origenPOS(venta.cliente,hoyISO())||'';if(host.innerHTML!==html)host.innerHTML=html;}
+function origenManualMovil(){return modoDemo||venta.acqModo==='manual';}
+function camposOrigenMovil(){
+    const manual=origenManualMovil(),on=!!venta.marketing;
+    const select=(label,name,items,value,placeholder)=>'<label>'+label+'<select class="mv-campo" data-v="'+name+'"><option value="">'+placeholder+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'" '+(String(x.id)===String(value)?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></label>';
+    return (on&&!modoDemo?'<div class="acq-mode-switch" role="group" aria-label="Identificar origen"><button type="button" data-modo-origen="auto" aria-pressed="'+(!manual)+'">Automática</button><button type="button" data-modo-origen="manual" aria-pressed="'+manual+'">Manual</button></div>':'')+
+      (manual&&on?'<div class="acq-mode-fields">'+select('Campaña','campana',campanasParaOrigen(),venta.campana,'Seleccionar campaña')+select('Anuncio','anuncio',venta.campana?[{id:'DIRECTO',nombre:'Campaña directa'},...anunciosParaOrigen(venta.campana)]:[],venta.anuncio,venta.campana?'Seleccionar anuncio':'Primero elige campaña')+'</div>':!manual&&(on||venta.cliente)?(window.OkenAcq?.origenPOS(venta.cliente,hoyISO())||''):'');
+}
+function pintarOrigenMovil(){const host=hoja?.querySelector('[data-marketing-preview]');if(!host)return;host.hidden=!(venta.marketing||venta.cliente);if(host.hidden)return;const html=camposOrigenMovil();if(host.innerHTML!==html)host.innerHTML=html;}
 function pintarHoja(){
     if(!hoja)return;
     if(!carritoPOS.length){reiniciarVenta();return cerrarHoja();}
@@ -381,7 +388,7 @@ function pintarHoja(){
     ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}" required></span><span class="mv-cant"><button type="button" data-menos="${i}" aria-label="Quitar una unidad">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}" aria-label="Añadir una unidad">+</button></span></div>`).join('')}</section>
     <section class="mv-checkout-card"><label for="mv-cliente-toggle">Cliente</label><button type="button" class="mv-cliente-toggle mv-campo" id="mv-cliente-toggle" data-clientes-abrir aria-haspopup="dialog"><span>${esc((state.clientes||[]).find(c=>c.id===venta.cliente)?.nombre||'Consumidor final')}</span>${icono('chevron-down')}</button>
     ${venta.nuevo?`<div class="mv-nuevo"><label>Nombre<input class="mv-campo" data-nc="nombre" value="${esc(venta.nuevo.nombre)}" maxlength="80" autocomplete="off"></label><label>Teléfono (WhatsApp)<input class="mv-campo" type="tel" inputmode="tel" data-nc="tel" value="${esc(venta.nuevo.tel)}" maxlength="20" autocomplete="off"></label><div class="mv-chips"><button type="button" data-nc-no>Cancelar</button><button type="button" data-nc-si aria-pressed="true">Guardar cliente</button></div></div>`:`<button type="button" class="mv-enlace" data-nc-abrir>${icono('user-plus')}Cliente nuevo</button>`}
-    ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}${origenMarketingDisponible()&&!origenManualVenta()?`<label class="mv-check"><input type="checkbox" data-marketing ${venta.marketing?'checked':''}> Venta originada por marketing</label><div data-marketing-preview aria-live="polite" ${venta.marketing||venta.cliente?'':'hidden'}>${venta.marketing||venta.cliente?(window.OkenAcq?.origenPOS(venta.cliente,hoyISO())||''):''}</div>`:''}</section>
+    ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}${origenMarketingDisponible()?`<label class="mv-check"><input type="checkbox" data-marketing ${venta.marketing?'checked':''}> Venta originada por marketing</label><div data-marketing-preview aria-live="polite" ${venta.marketing||venta.cliente?'':'hidden'}>${camposOrigenMovil()}</div>`:''}</section>
     <section class="mv-checkout-card"><div class="mv-chips mv-modalidad"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Se lo lleva ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
     ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${modalidadOpciones()}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${esc(venta.fecha)}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${esc(venta.hora)}" required></label></div>
     ${envio?campos+guardarUbi+`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label><div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}`:''}${puntos}${!venta.despues&&businessTemplate!=='liquor'?`<label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" max="90071992547409" step="0.01" class="mv-campo" data-v="costoLocal" value="${esc(venta.costoLocal??'')}" placeholder="0.00"><small>No se suma a la factura.</small></label>`:''}</section>
@@ -390,7 +397,7 @@ function pintarHoja(){
 }
 /* La vista móvil rellena el mismo formulario; no usa otra lógica de ventas. */
 function prepararFormulario(){
-    if(origenMarketingDisponible()&&!origenManualVenta()&&$id('vent-has-campana')){$id('vent-has-campana').checked=!!venta.marketing;syncOrigenVenta();}
+    if(origenMarketingDisponible()&&$id('vent-has-campana')){$id('vent-has-campana').checked=!!venta.marketing;$id('vent-origen-modo').value=origenManualMovil()?'manual':'auto';syncOrigenVenta();if(venta.marketing&&origenManualMovil()){renderCampanasSelects();$id('vent-campana-select').value=venta.campana||'';actualizarAnunciosVenta();$id('vent-anuncio-select').value=venta.anuncio||'';}}
     const e=$id('vent-has-agenda');if(e&&e.checked!==venta.despues){e.checked=venta.despues;e.dispatchEvent(new Event('change',{bubbles:true}));}
     $id('vent-tipo-entrega').value=venta.despues?venta.modalidad:'Pickup';
     Territorio.fromModalidad();
@@ -534,7 +541,7 @@ function capturarMovil(){
     const checkout=!!hoja?.querySelector('#mv-venta');
     const camposPC=[];
     if(ventaActiva&&carritoPOS.length){
-        camposPC.push(['vent-cliente',venta.cliente||''],['vent-has-agenda','on',!!venta.despues],['vent-has-campana','on',!!venta.marketing],['vent-tipo-entrega',venta.modalidad||'Pickup'],['vent-agenda-fecha',venta.fecha||''],['vent-agenda-hora',venta.hora||''],['vent-costo-envio',venta.envio||''],['vent-envio-pagado',venta.pago||''],['vent-costo-local',venta.costoLocal||''],['vent-agenda-repartidor',venta.repartidor||'Por Asignar'],['pos-cuenta',venta.cuenta||''],['vent-punto-entrega',venta.punto||''],['vent-save-location','on',!!venta.guardarUbicacion],['pos-origen',origen()]);
+        camposPC.push(['vent-cliente',venta.cliente||''],['vent-has-agenda','on',!!venta.despues],['vent-has-campana','on',!!venta.marketing],['vent-origen-modo',venta.acqModo||'auto'],['vent-campana-select',venta.campana||''],['vent-anuncio-select',venta.anuncio||''],['vent-tipo-entrega',venta.modalidad||'Pickup'],['vent-agenda-fecha',venta.fecha||''],['vent-agenda-hora',venta.hora||''],['vent-costo-envio',venta.envio||''],['vent-envio-pagado',venta.pago||''],['vent-costo-local',venta.costoLocal||''],['vent-agenda-repartidor',venta.repartidor||'Por Asignar'],['pos-cuenta',venta.cuenta||''],['vent-punto-entrega',venta.punto||''],['vent-save-location','on',!!venta.guardarUbicacion],['pos-origen',origen()]);
         if(venta.ubicacion){camposPC.push(['vent-provincia',venta.ubicacion.provincia||''],['vent-ciudad-select',venta.ubicacion.ciudad||''],['vent-ciudad',venta.ubicacion.ciudad||''],['vent-sector',venta.ubicacion.sector||'']);}
     }
     if(tab==='gasto'&&(gasto.monto||gasto.concepto)){camposPC.push(['egre-tipo-registro','OPERATIVO'],['egre-monto',gasto.monto],['egre-categoria',gasto.cat],['egre-concepto',gasto.concepto],['egre-cuenta',gasto.cuenta]);}
@@ -562,7 +569,7 @@ function restaurarMovil(g){
     }else if(carritoPOS.length){
         const f=id=>$id(id)?.value||'';
         if($id('vent-has-agenda')?.checked||f('vent-cliente')||f('pos-cuenta')){
-            Object.assign(venta,{nuevo:null,cliente:f('vent-cliente'),marketing:!!$id('vent-has-campana')?.checked,despues:!!$id('vent-has-agenda')?.checked,modalidad:f('vent-tipo-entrega')||'Pickup',fecha:f('vent-agenda-fecha')||hoyISO(),hora:f('vent-agenda-hora'),envio:f('vent-costo-envio'),pago:f('vent-envio-pagado'),costoLocal:f('vent-costo-local'),repartidor:f('vent-agenda-repartidor')||'Por Asignar',cuenta:f('pos-cuenta'),punto:f('vent-punto-entrega'),ubicacion:Territorio.read('vent'),guardarUbicacion:!!$id('vent-save-location')?.checked});ventaActiva=true;
+            Object.assign(venta,{nuevo:null,cliente:f('vent-cliente'),marketing:!!$id('vent-has-campana')?.checked,acqModo:f('vent-origen-modo')||'auto',campana:f('vent-campana-select'),anuncio:f('vent-anuncio-select'),despues:!!$id('vent-has-agenda')?.checked,modalidad:f('vent-tipo-entrega')||'Pickup',fecha:f('vent-agenda-fecha')||hoyISO(),hora:f('vent-agenda-hora'),envio:f('vent-costo-envio'),pago:f('vent-envio-pagado'),costoLocal:f('vent-costo-local'),repartidor:f('vent-agenda-repartidor')||'Por Asignar',cuenta:f('pos-cuenta'),punto:f('vent-punto-entrega'),ubicacion:Territorio.read('vent'),guardarUbicacion:!!$id('vent-save-location')?.checked});ventaActiva=true;
         }
         tab='vender';pintar();
     }
@@ -599,6 +606,7 @@ function montar(){
     new MutationObserver(sincronizarLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     caja.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;
+        if(d.modoOrigen){venta.acqModo=d.modoOrigen;const mode=$id('vent-origen-modo');if(mode)mode.value=venta.acqModo;pintarOrigenMovil();if(venta.acqModo==='auto'&&venta.cliente)window.OkenAcq?.lookupClient(venta.cliente);return;}
         if('clientesAbrir' in d)return abrirSelectorClientes();
         if('clientesCerrar' in d)return cerrarSelectorClientes();
         if('clienteElegir' in d)return elegirCliente(d.clienteElegir);
@@ -672,11 +680,13 @@ function montar(){
         if(t.dataset.v==='envio'||t.dataset.v==='pago'){venta[t.dataset.v]=t.value;if(t.dataset.v==='envio')actualizarTotalHoja();}
         if(t.dataset.ubic&&t.tagName==='INPUT'){const o=$id(t.dataset.ubic);if(o)o.value=t.value;}
         if(t.dataset.guardarUbic!==undefined)$id('vent-save-location').checked=t.checked;
-        if(t.dataset.marketing!==undefined){venta.marketing=t.checked;pintarOrigenMovil();if(t.checked){if(venta.cliente)window.OkenAcq?.lookupClient(venta.cliente);else window.OkenAcq?.refresh();}}
+        if(t.dataset.marketing!==undefined){venta.marketing=t.checked;if(!t.checked&&!modoDemo)venta.acqModo='auto';pintarOrigenMovil();if(t.checked&&!origenManualMovil()){if(venta.cliente)window.OkenAcq?.lookupClient(venta.cliente);else window.OkenAcq?.refresh();}}
         if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio],v=cents(Number(t.value));if(l&&Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100){l.precio=v;actualizarTotalHoja();}}
     });
     caja.addEventListener('change',e=>{
         const t=e.target;
+        if(t.dataset.v==='campana'){venta.campana=t.value;venta.anuncio='';pintarOrigenMovil();return;}
+        if(t.dataset.v==='anuncio'){venta.anuncio=t.value;return;}
         if(t.id==='mv-resumen-periodo'){Resumen.setPeriod(t.value);return refrescarFinanzasMovil();}
         if(t.id==='mv-hist-mes'){histMes=t.value;histLimite=25;return pintarHistorialMovil();}
         if(t.dataset.invEstado!==undefined){invEstado=t.value;limiteInv=PAGINA_PRODUCTOS;return pintar();}
@@ -698,6 +708,7 @@ function montar(){
     pintar();
 }
 window.addEventListener('oken-finanzas-actualizadas',refrescarFinanzasMovil);
+window.addEventListener('oken-finanzas-actualizadas',pintarOrigenMovil);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescarFinanzasMovil();});
 window.addEventListener('oken-acq-origin',pintarOrigenMovil);
 window.addEventListener('load',()=>setTimeout(montar,80));

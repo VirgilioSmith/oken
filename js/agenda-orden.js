@@ -5,12 +5,15 @@
   const orden=()=>state.ventas.find(x=>x.id===$id('agenda-orden-id').value);
   const origenActual=v=>({campana:String(v?.campanaId||''),anuncio:v?.anuncioId?String(v.anuncioId):'DIRECTO'});
   const opcion=(id,nombre)=>'<option value="'+esc(id)+'">'+esc(nombre)+'</option>';
+  const modoOrden=v=>(modoDemo||v?.acqModo==='manual'||(!v?.acqModo&&v?.campanaId&&!window.OkenAcq?.verificada(v)))?'manual':'auto';
+  const modoElegido=()=>modoDemo||$id('agenda-origen-modo')?.value==='manual';
   function pintarOrigen(v,reset=false){
     const wrap=$id('agenda-origen-comercial');if(wrap)wrap.hidden=!origenMarketingDisponible();
     const check=$id('agenda-origen-marketing'),c=$id('agenda-origen-campana'),a=$id('agenda-origen-anuncio');if(!origenMarketingDisponible()||!check||!v)return;
-    if(!origenManualVenta()){const verificada=!!window.OkenAcq?.verificada(v);check.disabled=verificada;if(reset||verificada)check.checked=verificada||(window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId||v.anuncioId));$id('agenda-origen-campos').hidden=true;const host=$id('agenda-origen-auto');if(host){host.hidden=!check.checked&&!v.clienteId;if(!host.hidden){const html=window.OkenAcq?.origenOrden(v)||'';if(host.innerHTML!==html)host.innerHTML=html;}}return;}check.disabled=false;const auto=$id('agenda-origen-auto');if(auto)auto.hidden=true;
+    const mode=$id('agenda-origen-modo'),modes=$id('agenda-origen-modos'),verified=!!window.OkenAcq?.verificada(v);if(reset)mode.value=modoOrden(v);if(verified)mode.value='auto';if(reset)check.checked=window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId);modes.hidden=modoDemo||verified||!check.checked;for(const btn of modes.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode.value));
+    if(!modoElegido()){const verificada=verified;check.disabled=verificada;if(reset||verificada)check.checked=verificada||(window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId||v.anuncioId));$id('agenda-origen-campos').hidden=true;const host=$id('agenda-origen-auto');if(host){host.hidden=!check.checked&&!v.clienteId;if(!host.hidden){const html=window.OkenAcq?.origenOrden(v)||'';if(host.innerHTML!==html)host.innerHTML=html;}}return;}check.disabled=false;const auto=$id('agenda-origen-auto');if(auto)auto.hidden=true;
     const actual=origenActual(v),prev=reset?actual.campana:c.value,ad=reset?actual.anuncio:a.value;
-    if(reset)check.checked=!!actual.campana;
+    if(reset)check.checked=window.OkenAcq?.declarada(v)??!!actual.campana;
     const cs=campanasParaOrigen(),prevActual=actual.campana&&!cs.some(x=>x.id===actual.campana);
     c.innerHTML='<option value="">Seleccionar campaña</option>'+cs.map(x=>opcion(x.id,x.nombre)).join('')+(prevActual?opcion(actual.campana,(campanasMarketing().find(x=>x.id===actual.campana)?.nombre||'Origen anterior')+' · actual'):'');
     c.value=Array.from(c.options).some(x=>x.value===prev)?prev:'';
@@ -25,13 +28,14 @@
   }
   function leerOrigen(v){
     if(!origenMarketingDisponible()||!$id('agenda-origen-marketing'))return {cambio:false};
-    if(!origenManualVenta()){if($id('agenda-origen-marketing').disabled)return {cambio:false};const marcada=$id('agenda-origen-marketing').checked,antes=window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId||v.anuncioId);return {auto:true,marcada,cambio:marcada!==antes};}
+    if($id('agenda-origen-marketing').disabled)return {cambio:false};
+    if(!modoElegido()){const marcada=$id('agenda-origen-marketing').checked,antes=window.OkenAcq?.declarada(v)??!!(v.marketingOrigen||v.campanaId||v.anuncioId);return {auto:true,marcada,cambio:marcada!==antes||modoOrden(v)==='manual',cambiarModo:modoOrden(v)==='manual'};}
     const actual=origenActual(v),enabled=$id('agenda-origen-marketing').checked;
-    if(!enabled)return {campana:null,anuncio:null,cambio:!!(v.campanaId||v.anuncioId)};
+    if(!enabled)return {campana:null,anuncio:null,cambio:!!(v.campanaId||v.anuncioId||v.marketingOrigen)||modoOrden(v)!=='manual'};
     const c=$id('agenda-origen-campana').value,a=$id('agenda-origen-anuncio').value;
     const sinCambios=c===actual.campana&&a===actual.anuncio;
     if(!c||!a||!sinCambios&&(!campanasParaOrigen().some(x=>x.id===c)||a!=='DIRECTO'&&!anunciosParaOrigen(c).some(x=>x.id===a))){showToast('Selecciona una campaña y un anuncio del período, o campaña directa.','error');return false;}
-    return {campana:c,anuncio:a==='DIRECTO'?null:a,cambio:!sinCambios};
+    return {campana:c,anuncio:a==='DIRECTO'?null:a,cambio:!sinCambios||modoOrden(v)!=='manual'};
   }
   window.AgendaOrigen={refrescar(){if($id('modal-agenda')?.classList.contains('opacity-100')&&$id('agenda-origen-marketing'))pintarOrigen(orden());}};
   window.addEventListener('oken-acq-origin',()=>window.AgendaOrigen?.refrescar());
@@ -44,10 +48,11 @@
     cuenta.innerHTML='<label for="agenda-nueva-cuenta">Método de pago · Cuenta de cobro</label><select id="agenda-nueva-cuenta" class="input-premium"></select>';
     bloque.before(cuenta);
     const origen=document.createElement('div');origen.id='agenda-origen-comercial';origen.hidden=!origenMarketingDisponible();
-    origen.innerHTML='<label class="agenda-origen-label"><input id="agenda-origen-marketing" type="checkbox"><span>Venta originada por marketing</span></label><div id="agenda-origen-auto" hidden aria-live="polite"></div><div id="agenda-origen-campos" hidden><label>Campaña<select id="agenda-origen-campana" class="input-premium"></select></label><label>Anuncio<select id="agenda-origen-anuncio" class="input-premium"></select></label></div>';
+    origen.innerHTML='<label class="agenda-origen-label"><input id="agenda-origen-marketing" type="checkbox"><span>Venta originada por marketing</span></label><select id="agenda-origen-modo" hidden aria-label="Modo de atribución"><option value="auto">Automática</option><option value="manual">Manual</option></select><div class="acq-mode-switch" id="agenda-origen-modos" role="group" aria-label="Identificar origen"><button type="button" data-mode="auto">Automática</button><button type="button" data-mode="manual">Manual</button></div><div id="agenda-origen-auto" hidden aria-live="polite"></div><div id="agenda-origen-campos" hidden><label>Campaña<select id="agenda-origen-campana" class="input-premium"></select></label><label>Anuncio<select id="agenda-origen-anuncio" class="input-premium"></select></label></div>';
     bloque.before(origen);
-    $id('agenda-origen-marketing').addEventListener('change',()=>{if(origenManualVenta()){$id('agenda-origen-campos').hidden=!$id('agenda-origen-marketing').checked;}else{pintarOrigen(orden());if($id('agenda-origen-marketing').checked){const id=orden()?.clienteId;if(id)window.OkenAcq?.lookupClient(id);else window.OkenAcq?.refresh();}}});
-    $id('agenda-origen-campana').addEventListener('change',()=>{if(origenManualVenta())pintarAnuncios(orden());});
+    $id('agenda-origen-modos').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(!['auto','manual'].includes(m))return;$id('agenda-origen-modo').value=m;pintarOrigen(orden());if(m==='auto'&&orden()?.clienteId)window.OkenAcq?.lookupClient(orden().clienteId);});
+    $id('agenda-origen-marketing').addEventListener('change',()=>{const check=$id('agenda-origen-marketing');$id('agenda-origen-modos').hidden=modoDemo||!check.checked;if(modoElegido()){$id('agenda-origen-campos').hidden=!$id('agenda-origen-marketing').checked;}else{pintarOrigen(orden());if($id('agenda-origen-marketing').checked){const id=orden()?.clienteId;if(id)window.OkenAcq?.lookupClient(id);else window.OkenAcq?.refresh();}}});
+    $id('agenda-origen-campana').addEventListener('change',()=>{if(modoElegido())pintarAnuncios(orden());});
     const cobro=document.createElement('p');cobro.id='agenda-modal-total';$id('agenda-modal-orden').after(cobro);
     const cancelar=document.createElement('button');cancelar.type='button';cancelar.id='agenda-cancelar-orden';cancelar.textContent='Cancelar orden';
     cancelar.onclick=()=>{const id=orden()?.id;if(!id)return;anularVenta(id);if(!state.ventas.some(x=>x.id===id))cerrarModalAgenda();};
@@ -70,7 +75,7 @@
     s.innerHTML=(actual&&!cs.some(c=>String(c.id)===actual)?'<option value="'+esc(actual)+'">Cuenta anterior no disponible</option>':'')+
       (!actual?'<option value="">Sin cuenta asignada</option>':'')+
       cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nombre)+' · '+esc(rd(saldoCuenta(c)))+'</option>').join('');
-    s.value=actual;pintarOrigen(v,true);if(!origenManualVenta()&&v?.clienteId)window.OkenAcq?.lookupClient(v.clienteId);
+    s.value=actual;pintarOrigen(v,true);if(!modoElegido()&&v?.clienteId)window.OkenAcq?.lookupClient(v.clienteId);
   }
   /* La cuenta del POS (v.caja) se puede rectificar mientras la orden está pendiente.
      No se altera Contraentrega, el método operativo, los productos ni los importes. */
@@ -112,7 +117,7 @@
       const nombre=id=>cuentasBal().find(x=>String(x.id)===id)?.nombre||(id?'Cuenta anterior':'Sin asignar');
       v.caja=nueva;notas.push('Cuenta de cobro: '+nombre(actual)+' → '+nombre(nueva));
     }
-    if(origen?.cambio){if(origen.auto){if(window.OkenAcq)OkenAcq.marcar(v,origen.marcada);else v.marketingOrigen=origen.marcada;if(origen.marcada)window.OkenAcq?.capturar(v);}else{v.campanaId=origen.campana;v.anuncioId=origen.anuncio;v.adquisicion={tipo:origen.campana?'registrada':'sin_atribuir',campanaId:origen.campana||null,anuncioId:origen.anuncio||null,clienteId:v.clienteId||null};}notas.push('Origen comercial actualizado');}
+    if(origen?.cambio){if(origen.auto){if(origen.cambiarModo){v.acqModo='auto';v.campanaId=null;v.anuncioId=null;delete v.adquisicion;}if(window.OkenAcq)OkenAcq.marcar(v,origen.marcada);else v.marketingOrigen=origen.marcada;if(origen.marcada)window.OkenAcq?.capturar(v);}else{v.acqModo='manual';v.marketingOrigen=!!origen.campana;v.campanaId=origen.campana;v.anuncioId=origen.anuncio;v.adquisicion={tipo:origen.campana?'registrada':'sin_atribuir',campanaId:origen.campana||null,anuncioId:origen.anuncio||null,clienteId:v.clienteId||null};}notas.push('Origen comercial actualizado');}
     if(entregada){
       window.OkenAcq?.capturar(v);
       const error=actualizarInventarioAgenda(v,'Entregada');

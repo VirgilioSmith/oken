@@ -2098,14 +2098,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                                 <input type="checkbox" id="vent-has-campana" onchange="toggleVentCampana()" class="w-5 h-5 text-indigo-600 rounded-lg border-slate-300 focus:ring-indigo-500">
                                                 <span class="text-sm font-black text-slate-700 group-hover:text-indigo-600 transition-colors"><span class="pos-legacy-label">Venta originada por marketing</span><span class="pos-desk-label">Venta originada por marketing</span></span>
                                             </label>
-                                            <div id="pos-marketing-auto" hidden aria-live="polite"></div>
+                                            <select id="vent-origen-modo" hidden aria-label="Modo de atribución"><option value="auto">Automática</option><option value="manual">Manual</option></select><div id="pos-origen-modo-switch" class="acq-mode-switch" role="group" aria-label="Identificar origen" hidden><button type="button" data-mode="auto" onclick="setOrigenModo('auto')">Automática</button><button type="button" data-mode="manual" onclick="setOrigenModo('manual')">Manual</button></div><div id="pos-marketing-auto" hidden aria-live="polite"></div>
                                             <div id="panel-vent-campana" class="hidden mt-3 p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100 space-y-4">
                                                 <div>
-                                                    <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-2">1. Selecciona la Campaña</label>
+                                                    <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-2">Campaña</label>
                                                     <select id="vent-campana-select" onchange="actualizarAnunciosVenta()" class="input-premium !py-3 !text-sm appearance-none bg-white w-full"></select>
                                                 </div>
                                                 <div>
-                                                    <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-2">2. Selecciona el Anuncio Responsable</label>
+                                                    <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-2">Anuncio</label>
                                                     <select id="vent-anuncio-select" class="input-premium !py-3 !text-sm appearance-none bg-white w-full"><option value="" disabled selected>-- Primero elige campaña --</option></select>
                                                 </div>
                                             </div>
@@ -2910,10 +2910,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             panel.dataset.posExpanded=String(next);toggle.setAttribute('aria-expanded',String(next));
         }
         function origenMarketingDisponible(){return businessTemplate!=='liquor'&&businessModuleVisible('campanas');}
-        function origenManualVenta(){return modoDemo&&origenMarketingDisponible();}
+        function origenManualVenta(){return origenMarketingDisponible()&&(modoDemo||$id('vent-origen-modo')?.value==='manual');}
+        function setOrigenModo(m){if(!['auto','manual'].includes(m)||!origenMarketingDisponible())return;const s=$id('vent-origen-modo');if(s)s.value=m;toggleVentCampana();if(patrimonioEscritorio())posUpdateCheckout();}
         function pintarOrigenAutomaticoPOS(){const host=$id('pos-marketing-auto'),check=$id('vent-has-campana');if(!host||!check)return;const show=origenMarketingDisponible()&&!origenManualVenta()&&(check.checked||!!$id('vent-cliente')?.value);host.hidden=!show;if(!show)return;const html=window.OkenAcq?.origenPOS($id('vent-cliente')?.value,$id('vent-fecha')?.value)||'';if(host.innerHTML!==html)host.innerHTML=html;}
         window.addEventListener('oken-acq-origin',pintarOrigenAutomaticoPOS);
-        function syncOrigenVenta(){const wrap=$id('pos-marketing-manual'),check=$id('vent-has-campana'),panel=$id('panel-vent-campana');if(!wrap||!check||!panel)return false;const disponible=origenMarketingDisponible(),manual=origenManualVenta();wrap.hidden=!disponible;check.disabled=!disponible;if(!disponible)check.checked=false;if(!manual)panel.classList.add('hidden');pintarOrigenAutomaticoPOS();return manual;}
+        function syncOrigenVenta(){const wrap=$id('pos-marketing-manual'),check=$id('vent-has-campana'),panel=$id('panel-vent-campana');if(!wrap||!check||!panel)return false;const disponible=origenMarketingDisponible(),manual=origenManualVenta();wrap.hidden=!disponible;check.disabled=!disponible;if(!disponible)check.checked=false;panel.classList.toggle('hidden',!manual||!check.checked);const modes=$id('pos-origen-modo-switch');if(modes){modes.hidden=!disponible||!check.checked||modoDemo;for(const b of modes.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===(manual?'manual':'auto')));}pintarOrigenAutomaticoPOS();return manual;}
         function handleVentaSubmit(e) {
 
             e.preventDefault();
@@ -2924,7 +2925,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(isMarketing&&manualMarketing) {
                 campanaId = document.getElementById('vent-campana-select').value;
                 anuncioId = document.getElementById('vent-anuncio-select').value;
-                if(!campanasParaOrigen().some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !anunciosParaOrigen(campanaId).some(a=>a.id===anuncioId))) return showToast("Selecciona una campaña y una subcampaña válida, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
+                if(!campanasParaOrigen().some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !anunciosParaOrigen(campanaId).some(a=>a.id===anuncioId))) return showToast("Selecciona una campaña y un anuncio válido, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
             }
 
             const fecha = document.getElementById('vent-fecha').value; if (!fecha || fecha > hoyISO()) return showToast('Indica una fecha de venta válida.', 'error');
@@ -2971,7 +2972,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             const obj = { 
                 id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: posAllowsCounterSale()?($id('liquor-payment').value||'Efectivo'):tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
-                tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId, ...(isMarketing?{marketingOrigen:true}:{}),
+                tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId, ...(isMarketing?{marketingOrigen:true,acqModo:manualMarketing?'manual':'auto'}:{}),
                 inventarioAplicado: !isAgendada, is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{}), ...(window.Manos?.venta()||{})
             };
 
@@ -4548,7 +4549,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const costoLogistico=window.EnvioInterno?.problema();if(costoLogistico)return costoLogistico;
             if(origenManualVenta()&&$id('vent-has-campana').checked){
                 const c=$id('vent-campana-select').value,a=$id('vent-anuncio-select').value;
-                if(!campanasParaOrigen().some(x=>x.id===c)||!a||(a!=='DIRECTO'&&!anunciosParaOrigen(c).some(x=>x.id===a)))return 'Selecciona la campaña y su subcampaña.';
+                if(!campanasParaOrigen().some(x=>x.id===c)||!a||(a!=='DIRECTO'&&!anunciosParaOrigen(c).some(x=>x.id===a)))return 'Selecciona la campaña y el anuncio.';
             }
             return '';
         }
@@ -4645,7 +4646,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }));
         function setPosEnvio(v){if(!['No','Si'].includes(v))return;$id('vent-envio').value=v;Territorio.fromEnvio();}
         function toggleEnvio() { const t = $id('vent-tipo-entrega')?.value; if (!t) return; $id('panel-envio-costo').classList.toggle('hidden', t === 'Pickup'); document.querySelectorAll('#pos-envio-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.envio===$id('vent-envio').value))); syncPuntoEntrega(); window.EnvioInterno?.syncLocal(); renderCartPOS(); }
-        function toggleVentCampana() { const on = syncOrigenVenta() && $id('vent-has-campana').checked; $id('panel-vent-campana').classList.toggle('hidden', !on); if (on) renderCampanasSelects();else if($id('vent-has-campana').checked){const cliente=$id('vent-cliente')?.value;if(cliente)window.OkenAcq?.lookupClient(cliente);else window.OkenAcq?.refresh();} }
+        function toggleVentCampana() { if(!$id('vent-has-campana').checked&&!modoDemo&&$id('vent-origen-modo'))$id('vent-origen-modo').value='auto'; const on = syncOrigenVenta() && $id('vent-has-campana').checked; $id('panel-vent-campana').classList.toggle('hidden', !on); if (on) renderCampanasSelects();else if($id('vent-has-campana').checked){const cliente=$id('vent-cliente')?.value;if(cliente)window.OkenAcq?.lookupClient(cliente);else window.OkenAcq?.refresh();} }
         let posHistPage=0;
         function posHistFilter(){posHistPage=0;renderVentas();}
         function posHistClear(){$id('pos-hist-q').value='';$id('pos-hist-month').value='';posHistFilter();}
@@ -6810,11 +6811,11 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261227-pago-mensajero"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=20261228-origen-simple"></script>
+<script src="js/agenda-orden.js?v=20261228-modo-venta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
-<script src="js/movil.js?v=20261228-finanzas"></script>
+<script src="js/movil.js?v=20261228-modo-venta"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6982,8 +6983,8 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<link rel="stylesheet" href="css/adquisicion.css?v=20261227-origen-preview">
+<link rel="stylesheet" href="css/adquisicion.css?v=20261228-modo-venta">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261228-datos"></script>
+<script src="js/oken-acquisition.js?v=20261228-modo-venta"></script>
 </body>
 </html>
