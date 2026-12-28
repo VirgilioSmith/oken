@@ -15,7 +15,7 @@
     if(n.id===Negocios.activo().id)return state;
     let raw=null;try{raw=localStorage.getItem(n.clave);}catch(e){}
     if(raw===null)return null;
-    try{const s={...vacio(),...JSON.parse(Almacen.abrir(raw))};s.balance={...vacio().balance,...s.balance};return s;}catch(e){return undefined;}
+    try{const s={...vacio(),...JSON.parse(Almacen.abrir(raw))};normalizarTelefonosClientes(s);s.balance={...vacio().balance,...s.balance};return s;}catch(e){return undefined;}
   }
   /* Presta los datos de otro negocio a los cálculos y los devuelve siempre. No guarda nada. */
   function con(s,fn){
