@@ -3139,7 +3139,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             let nuevoCliente=false;
             if(!client&&$id('ag-contact-register').checked){
                 if(state.clientes.some(x=>x.nombre.toLowerCase()===nombre.toLowerCase()))return showToast('Ya existe un cliente con ese nombre. Selecciónalo en la lista.','error');
-                client={...Territorio.location(),id:uid('CLI-'),nombre,contacto:'',telefono:tel,fechaRegistro:hoyISO()};nuevoCliente=true;
+                client={...Territorio.location(),id:uid('CLI-'),nombre,telefono:tel,fechaRegistro:hoyISO()};nuevoCliente=true;
             }
             const previoContacto=c?JSON.parse(JSON.stringify(c)):null;
             const datos={clienteId:client?.id||null,nombre,telefono:tel,fecha,hora,nota},ahora=new Date().toISOString(),today=hoyISO();
@@ -3650,6 +3650,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     storageWarning('Otra pestaña modificó los registros de este negocio. Recarga para consultar la versión más reciente; no se sobrescribirá.');return false;
                 }
                 deshacer=window.Caja?.sincronizar();
+                normalizarTelefonosClientes(state);
                 const json=JSON.stringify(state);
                 const next=negocioActivo.plantilla==='liquor'?json:Almacen.empaquetar(json);
                 if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;window.dispatchEvent(new Event('oken-finanzas-actualizadas'));}
@@ -3666,6 +3667,28 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             try{if(localStorage.getItem(LS_KEY)!==lastSavedRaw)storageWarning('Otra pestaña actualizó este negocio. Recarga antes de seguir trabajando para evitar duplicidades o pérdida de datos.');}
             catch(err){storageWarning('No se pudo verificar la versión guardada. Recarga antes de continuar.');}
         });
+        /* Un solo teléfono de cliente. Conserva valores históricos en caso de conflicto. */
+        function normalizarTelefonosClientes(datos){
+            const limpiar=v=>{
+                const s=String(v??'').trim();if(!/^[+0-9() .-]+$/.test(s))return '';
+                let n=s.replace(/\D/g,'');if(/^(809|829|849)\d{7}$/.test(n))n='1'+n;
+                return /^\d{11,15}$/.test(n)?n:'';
+            };
+            for(const c of datos.clientes||[]){
+                if(!Object.prototype.hasOwnProperty.call(c,'contacto'))continue;
+                const contacto=String(c.contacto??'').trim(),telefono=String(c.telefono??'').trim(),cp=limpiar(contacto),tp=limpiar(telefono);
+                const guardarHistorico=(clave,valor)=>{if(!valor)return;const prev=Array.isArray(c[clave])?c[clave]:c[clave]?[c[clave]]:[];c[clave]=[...new Set([...prev,valor])];};
+                if(cp){
+                    if(telefono&&cp!==tp)guardarHistorico('telefonoHistorico',telefono);
+                    c.telefono=contacto;
+                }else{
+                    if(contacto)guardarHistorico('contactoHistorico',contacto);
+                    c.telefono=telefono;
+                }
+                delete c.contacto;
+            }
+            return datos;
+        }
         function cargarEstado(){
             try{
                 const raw=localStorage.getItem(LS_KEY);lastSavedRaw=raw;
@@ -3674,7 +3697,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     const records=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
                     if(!saved||typeof saved!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>records(saved[k])))throw Error('Formato inválido');
                     if(['proveedores','ventasAnuladas','ajustesInventario','egresosAnulados'].some(k=>saved[k]!=null&&!records(saved[k]))|| (saved.balance!=null&&(typeof saved.balance!=='object'||Array.isArray(saved.balance)||['activos','pasivos','cuentas'].some(k=>saved.balance[k]!=null&&!records(saved.balance[k])))))throw Error('Estructura de registros inválida');
-                    state={...state,...saved};return true;
+                    state=normalizarTelefonosClientes({...state,...saved});return true;
                 }
             }catch(e){storageWarning('No se pudo leer el almacenamiento de este negocio. Descarga la copia original; no se sobrescribirá.');return false;}
             return false;
@@ -3727,7 +3750,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             let seed=93281,seq=0;const rand=()=> (seed=(seed*16807)%2147483647)/2147483647, int=(a,b)=>a+Math.floor(rand()*(b-a+1)), pick=a=>a[int(0,a.length-1)], id=(p)=>'DM-'+p+'-'+String(++seq).padStart(6,'0'), ts=(date,h=12)=>date+'T'+String(h).padStart(2,'0')+':00:00.000Z', day=(m,d)=>m+'-'+String(d).padStart(2,'0'), rndMoney=n=>Math.round(n*100)/100;
             state.ventas=[];state.compras=[];state.egresos=[];state.ventasAnuladas=[];state.egresosAnulados=[];state.ajustesInventario=[];state.metasDiarias={};state.metasGlobales={};state.formComprasItems=[];state.balance={activos:[],pasivos:[],cuentas:[]};
             const names=liquor?['Cliente frecuente 01','Cliente frecuente 02','Cliente frecuente 03','Cliente frecuente 04','Cliente frecuente 05','Cliente frecuente 06','Cliente frecuente 07','Cliente frecuente 08','Cafetería del Parque (demo)','Restaurante Bahía (demo)','Colmado Avenida (demo)','Bistró del Este (demo)']:['Ruta del Norte','Distribuciones Atlántico','Punto Sendero','Horizonte Outdoor','Tienda Estación','Mercado Técnico','Soluciones del Este','Vértice Accesorios','Taller Móvil','Centro Expedición','Bazar Costa','Grupo Terra','Tienda Distrito','Punto Cumbre','Comercial Sierra','Comercial Prisma','Vía Libre','Hogar Digital','Centro Bahía','Tienda Mirador'];
-            state.clientes=names.map((nombre,i)=>({id:'DM-CLI-'+(i+1),nombre,fechaRegistro:first,contacto:pick(['Ana','Carlos','Marta','Luis','Elena','Rafael'])+' '+pick(['Pérez','Santos','Rojas','Vargas','Reyes']),telefono:'809-555-'+String(100+i).padStart(4,'0'),email:'cliente'+(i+1)+'@demo.example',limite:50000+int(1,8)*10000}));
+            state.clientes=names.map((nombre,i)=>({id:'DM-CLI-'+(i+1),nombre,fechaRegistro:first,contactoHistorico:[pick(['Ana','Carlos','Marta','Luis','Elena','Rafael'])+' '+pick(['Pérez','Santos','Rojas','Vargas','Reyes'])],telefono:'809-555-'+String(100+i).padStart(4,'0'),email:'cliente'+(i+1)+'@demo.example',limite:50000+int(1,8)*10000}));
             const provNames=liquor?['Distribuidora de cervezas (demo)','Importadora de destilados (demo)','Mayorista de vinos (demo)','Distribuidora de bebidas y hielo (demo)','Servicios de refrigeración (demo)','Servicios del local (demo)','Suministros comerciales (demo)','Administración del local (demo)','Equipamiento de tienda (demo)','Depósito de bebidas (demo)','Suministros de empaque (demo)','Proveedor histórico']:['Distribuidora Horizonte','Importadora Punto Norte','Mayorista Delta','Suministros Sierra','Estudio Creativo Prisma','Medios Brújula','Mensajería Vía Local','Servicios de Oficina Uno','Tecnología Atlas','Almacén Costa','Papelería Puente','Proveedor histórico'];
             state.proveedores=provNames.map((nombre,i)=>({id:'DM-PR-'+(i+1),nombre,activo:i!==11,tipos:[i<4||i===8||i===9?'Gastos de inventario':liquor?'Gastos operativos':i===4||i===5?'Gastos de marketing':i===6?'Gastos de logística':'Gastos operativos']}));
             const prov=i=>state.proveedores[i], ref=p=>p?{proveedorId:p.id,proveedorNombre:p.nombre}:{proveedorId:null,proveedorNombre:''};
@@ -4398,7 +4421,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         /* ── Terminal POS ── */
         function posClientMatches(c,query){
-            return !query||query.split(/\s+/).every(token=>[c.nombre,c.contacto,c.telefono,c.id].some(v=>invNorm(v).includes(token)));
+            return !query||query.split(/\s+/).every(token=>[c.nombre,c.telefono,c.id].some(v=>invNorm(v).includes(token)));
         }
         function renderPosClienteSelect(fromSearch=false){
             const cli=$id('vent-cliente');if(!cli)return;
@@ -4738,23 +4761,23 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5';
             grid.innerHTML = state.clientes.length ? state.clientes.map(c => {
                 const vs = ventasCliente(c), vol = sumBy(vs, ventaIngreso), ult = vs.map(v => String(v.fecha).slice(0, 10)).sort().pop();
-                return `<div class="${CARD} p-7 flex flex-col gap-4"><div class="flex items-start gap-4"><div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 font-black text-lg flex items-center justify-center shrink-0">${esc(c.nombre.slice(0, 1).toUpperCase())}</div><div class="min-w-0 flex-1"><p class="font-black text-lg text-slate-800 truncate">${esc(c.nombre)}</p><p class="text-xs font-bold text-slate-400 truncate">${esc(c.contacto || 'Sin contacto')}${c.telefono ? ' · ' + esc(c.telefono) : ''}</p><p class="text-xs font-bold text-slate-500">${esc(Territorio.label(Territorio.location(c)))}</p></div></div>
+                return `<div class="${CARD} p-7 flex flex-col gap-4"><div class="flex items-start gap-4"><div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 font-black text-lg flex items-center justify-center shrink-0">${esc(c.nombre.slice(0, 1).toUpperCase())}</div><div class="min-w-0 flex-1"><p class="font-black text-lg text-slate-800 truncate">${esc(c.nombre)}</p><p class="text-xs font-bold text-slate-400 truncate">${esc(c.telefono || 'Sin teléfono')}</p><p class="text-xs font-bold text-slate-500">${esc(Territorio.label(Territorio.location(c)))}</p></div></div>
                   <div class="grid grid-cols-2 gap-3"><div class="bg-slate-50 rounded-2xl p-4"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total comprado</p><p class="text-lg font-black text-slate-800 whitespace-nowrap">${rd(vol)}</p></div><div class="bg-slate-50 rounded-2xl p-4"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Compras</p><p class="text-lg font-black text-slate-800">${vs.length}</p></div></div>
                   <p class="text-xs font-bold text-slate-500">${vs.length} pedido${vs.length === 1 ? '' : 's'}${ult ? ' · última compra ' + ult : ''}</p>
                   <div class="flex gap-2 mt-auto"><button type="button" onclick="historialCliente('${esc(c.id)}')" class="secondary-action !text-xs">Abrir ficha</button><button type="button" onclick="abrirModalCRM('${esc(c.id)}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm py-2.5 rounded-xl">Editar</button><button type="button" onclick="eliminarCliente('${esc(c.id)}')" class="px-4 bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-sm py-2.5 rounded-xl">Eliminar</button></div></div>`;
             }).join('') : '<p class="col-span-full text-center py-16 font-bold text-slate-400">Aún no hay clientes registrados.</p>';
         }
         function abrirModalCRM(id) {
-            const c = state.clientes.find(x => x.id === id) || { nombre: '', contacto: '', telefono: '', email: '', limite: 0 };
+            const c = state.clientes.find(x => x.id === id) || { nombre: '', telefono: '', email: '', limite: 0 };
             const f = (lbl, i, v, t = 'text', extra = '') => `<div><label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">${lbl}</label><input id="${i}" type="${t}" value="${esc(v)}" ${extra} class="input-premium"></div>`;
-            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event)" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}<div class="grid sm:grid-cols-2 gap-4">${f('Contacto', 'crm-contacto', c.contacto)}${f('Teléfono', 'crm-telefono', c.telefono)}</div>${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
+            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event)" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="tel" inputmode="tel"')}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
             Territorio.configure('crm',c);
         }
         function guardarCliente(e) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const id = $id('crm-id').value, nombre = $id('crm-nombre').value.trim(); if (!nombre) return;
             if (state.clientes.some(c => c.nombre.toLowerCase() === nombre.toLowerCase() && c.id !== id)) return showToast('Ya existe un cliente con ese nombre.', 'error');
             const ubicacion=Territorio.read('crm'), error=Territorio.validate(ubicacion,false);if(error)return showToast(error,'error');
-            const obj = { ...state.clientes.find(c=>c.id===id), ...ubicacion, id: id || uid('CLI-'), nombre, contacto: $id('crm-contacto').value.trim(), telefono: $id('crm-telefono').value.trim(), ...($id('crm-email')?{email:$id('crm-email').value.trim()}:{}) };
+            const obj = { ...state.clientes.find(c=>c.id===id), ...ubicacion, id: id || uid('CLI-'), nombre, telefono: $id('crm-telefono').value.trim(), ...($id('crm-email')?{email:$id('crm-email').value.trim()}:{}) };
             const i = state.clientes.findIndex(c => c.id === id); if (i >= 0) { const anterior=state.clientes[i]; state.ventas.forEach(v=>{if(v.clienteId===id || (!v.clienteId && v.cliente===anterior.nombre)){v.clienteId=id;v.cliente=nombre;}}); state.clientes[i] = obj; } else state.clientes.push({...obj,fechaRegistro:hoyISO()});
             if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); showToast('Cliente guardado.');
         }
@@ -6568,18 +6591,18 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     const total=sumBy(clients,c=>sumBy(ventasCliente(c),ventaIngreso)), orders=sumBy(clients,c=>ventasCliente(c).length);
     if(meta)meta.innerHTML=[['Clientes registrados',clients.length,clientesRegistradosVariacion(clients)],['Compras históricas',orders],['Total comprado',rd(total)]].map(([label,val,variation])=>`<div class="mk-kpi"><dt>${label}</dt><dd>${val}</dd>${variation?`<dd class="mk-note mkt-ing-var">${variation}</dd>`:''}</div>`).join('');
     const query=crmQuery.toLocaleLowerCase('es').trim();
-    const list=clients.filter(c=>[c.nombre,c.contacto,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).map(c=>{const vs=ventasCliente(c);return {c,n:vs.length,vol:sumBy(vs,ventaIngreso),last:vs.map(v=>String(v.fecha).slice(0,10)).sort().pop()||''};});
+    const list=clients.filter(c=>[c.nombre,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).map(c=>{const vs=ventasCliente(c);return {c,n:vs.length,vol:sumBy(vs,ventaIngreso),last:vs.map(v=>String(v.fecha).slice(0,10)).sort().pop()||''};});
     const porNombre=(a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es');
     list.sort({nombre:porNombre,total:(a,b)=>b.vol-a.vol||porNombre(a,b),compras:(a,b)=>b.n-a.n||porNombre(a,b),reciente:(a,b)=>b.last.localeCompare(a.last)||porNombre(a,b),inactivo:(a,b)=>a.last.localeCompare(b.last)||porNombre(a,b)}[crmOrden]);
     grid.className='desk-panel custom-scrollbar';
-    grid.innerHTML=`<table class="desk-crm-table refine-table text-left"><thead><tr><th>Cliente</th><th>Contacto</th><th>Ubicación</th><th class="money">Compras</th><th class="money">Total comprado</th><th>Última compra</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,n,vol,last})=>{
-      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(c.nombre.slice(0,1).toUpperCase())}</span><span class="font-black text-slate-800">${esc(c.nombre)}</span></div></td><td>${c.contacto||!c.telefono?`<p>${esc(c.contacto||'—')}</p>`:''}<p class="text-xs text-slate-500">${esc(String(c.telefono||'').replace(/^(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3'))}</p></td><td><span class="text-xs">${esc(Territorio.label(Territorio.location(c)))}</span></td><td class="money">${n}</td><td class="money font-black">${rd(vol)}</td><td>${last?esc(last.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="historialCliente(this.dataset.id)" data-id="${esc(c.id)}">Abrir ficha</button><button type="button" class="secondary-action" onclick="abrirModalCRM(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarCliente(this.dataset.id)" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
+    grid.innerHTML=`<table class="desk-crm-table refine-table text-left"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Ubicación</th><th class="money">Compras</th><th class="money">Total comprado</th><th>Última compra</th><th>Acciones</th></tr></thead><tbody>${list.map(({c,n,vol,last})=>{
+      return `<tr><td><div class="flex items-center gap-3"><span class="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-black shrink-0">${esc(c.nombre.slice(0,1).toUpperCase())}</span><span class="font-black text-slate-800">${esc(c.nombre)}</span></div></td><td><p class="text-xs text-slate-500">${esc(String(c.telefono||'—').replace(/^(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3'))}</p></td><td><span class="text-xs">${esc(Territorio.label(Territorio.location(c)))}</span></td><td class="money">${n}</td><td class="money font-black">${rd(vol)}</td><td>${last?esc(last.split('-').reverse().join('/')):'—'}</td><td><div class="flex gap-1 flex-wrap"><button type="button" class="secondary-action" onclick="historialCliente(this.dataset.id)" data-id="${esc(c.id)}">Abrir ficha</button><button type="button" class="secondary-action" onclick="abrirModalCRM(this.dataset.id)" data-id="${esc(c.id)}">Editar</button><button type="button" class="secondary-action text-rose-600" onclick="eliminarCliente(this.dataset.id)" data-id="${esc(c.id)}">Eliminar</button></div></td></tr>`;
     }).join('')||'<tr><td colspan="7" class="text-center py-10 text-slate-500">'+(clients.length?'No hay clientes que mostrar.':'Aún no tienes clientes. <button type="button" class="secondary-action" style="margin-left:8px" onclick="abrirModalCRM()">Registrar el primero</button>')+'</td></tr>'}</tbody></table>`;
   }
   renderCRM=crmDesktop;
   function setupCRM(){
     const v=view('crm'),g=q('#crm-grid'),s=make('dl','desk-crm-summary');s.id='desk-crm-summary';g.before(s);cleanup.push(()=>s.remove());
-    const dock=make('div','desk-dock desk-crm-dock','<label class="flex items-center gap-2"><span class="desk-dock-label">Buscar</span><input type="search" class="input-premium" placeholder="Nombre, contacto, teléfono o ubicación" aria-label="Buscar cliente"></label><label class="desk-crm-orden"><span class="desk-dock-label">Ordenar por</span><select class="input-premium" aria-label="Ordenar clientes"><option value="nombre">Nombre</option><option value="total">Mayor total comprado</option><option value="compras">Más compras</option><option value="reciente">Compra más reciente</option><option value="inactivo">Más tiempo sin comprar</option></select></label>');const f=q('input',dock),o=q('select',dock);o.value=crmOrden;o.addEventListener('change',()=>{crmOrden=o.value;renderCRM();});f.value=crmQuery;f.addEventListener('input',()=>{crmQuery=f.value;renderCRM();});add(dock,v);renderCRM();
+    const dock=make('div','desk-dock desk-crm-dock','<label class="flex items-center gap-2"><span class="desk-dock-label">Buscar</span><input type="search" class="input-premium" placeholder="Nombre, teléfono o ubicación" aria-label="Buscar cliente"></label><label class="desk-crm-orden"><span class="desk-dock-label">Ordenar por</span><select class="input-premium" aria-label="Ordenar clientes"><option value="nombre">Nombre</option><option value="total">Mayor total comprado</option><option value="compras">Más compras</option><option value="reciente">Compra más reciente</option><option value="inactivo">Más tiempo sin comprar</option></select></label>');const f=q('input',dock),o=q('select',dock);o.value=crmOrden;o.addEventListener('change',()=>{crmOrden=o.value;renderCRM();});f.value=crmQuery;f.addEventListener('input',()=>{crmQuery=f.value;renderCRM();});add(dock,v);renderCRM();
   }
   function setup(){
     if(mounted||!media.matches)return;mounted=true;
@@ -6800,7 +6823,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/tasa.js?v=3"></script>
 <script src="js/bancos.js?v=13-cambio"></script>
 <script src="js/pagos.js?v=2"></script>
-<script src="js/clientes-ficha.js?v=3.1"></script>
+<script src="js/clientes-ficha.js?v=20261228-telefono-unico"></script>
 <script src="js/proveedores-ficha.js?v=20261227-agenda-origen"></script>
 <script src="js/evolucion-extra.js?v=4"></script>
 <script src="js/productos-directorio.js?v=95"></script>
@@ -6813,7 +6836,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/ingresos.js?v=11-paleta"></script>
 <script src="js/agenda-orden.js?v=20261228-modo-venta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
-<script src="js/negocios.js?v=15"></script>
+<script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
 <script src="js/movil.js?v=20261228-modo-venta"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
