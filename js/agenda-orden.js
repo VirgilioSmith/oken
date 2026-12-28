@@ -92,7 +92,9 @@
       const cobro=entregada?hoyISO():[fecha,hoyISO()].sort().at(-1);
       if(c.fecha&&String(c.fecha).slice(0,10)>cobro)return error('La cuenta se abrió después de la fecha prevista de cobro.');
     }
-    const pago=$id('agenda-envio-pagado'),pagoCambio=!!pago&&pago.value!==''&&pago.value!==pago.defaultValue;
+    const pago=$id('agenda-envio-pagado'),confirmarLocal=entregada&&!!window.EnvioInterno?.requiereCostoLocal(v);
+    if(confirmarLocal&&(!pago||pago.value===''))return error('Indica el costo de entrega; si no hubo costo, escribe 0.');
+    const pagoCambio=!!pago&&pago.value!==''&&(confirmarLocal||pago.value!==pago.defaultValue);
     const pagoNuevo=pagoCambio?Number(pago.value):null;
     if(pagoCambio&&(!Number.isFinite(pagoNuevo)||pagoNuevo<0||pagoNuevo>Number.MAX_SAFE_INTEGER/100))return error('Indica un importe válido para el mensajero.');
     return {v,fecha,hora,nueva,actual,fechaCambio,cuentaCambio,entregada,pagoCambio,pagoNuevo,origen};
@@ -112,7 +114,7 @@
       window.OkenAcq?.capturar(v);
       const error=actualizarInventarioAgenda(v,'Entregada');
       if(error){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;showToast(error,'error');return true;}
-      v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();
+      v.estado_entrega='Entregada';v.fecha_entregada_real=new Date().toISOString();if(pagoCambio)v.pagoMensajeroConfirmadoEn=v.fecha_entregada_real;
     }
     if(estadoCambio){const error=actualizarInventarioAgenda(v,estadoCambio);if(error){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;showToast(error,'error');return true;}v.estado_entrega=estadoCambio;if(estadoCambio==='Entregada')v.fecha_entregada_real=new Date().toISOString();else delete v.fecha_entregada_real;}
     v.historial_estados=[...(v.historial_estados||[]),{estado:v.estado_entrega,fecha:new Date().toISOString(),nota:notas.join(' · ')}];

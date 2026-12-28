@@ -271,7 +271,7 @@ function datosHistorial(){
 function historialFila(v){
     const n=sumBy(v.detalle||[],d=>Number(d.cantidad)||0),num=window.numeroFactura?.(v.id)||v.id,fecha=String(v.fecha||'').slice(0,10).split('-').reverse().join('/');
     const estado=v.anulada?'Anulada':v.is_agendada?agendaEstado(v):'Venta directa',clase=v.anulada?'neg':estado==='Planificada'?'warn':'';
-    const interior=`<span class="mv-hist-info"><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(num)} · ${esc(fecha)}</small><small>${n} ${n===1?'artículo':'artículos'} · <span class="${clase}">${esc(estado)}</span>${v.facturaDiseno===null?' · Sin factura digital':''}</small></span><span class="mv-hist-price"><b>${rd(v.total)}</b>${icono('chevron-right')}</span>`;
+    const interior=`<span class="mv-hist-info"><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(num)} · ${esc(fecha)}</small><small>${n} ${n===1?'artículo':'artículos'} · <span class="${clase}">${esc(estado)}</span>${v.facturaDiseno===null?' · Sin factura digital':''}</small>${!v.anulada&&!ventaPendiente(v)&&window.EnvioInterno?.montoRegistrado(v)!=null?`<small>Costo entrega: ${rd(EnvioInterno.montoRegistrado(v))}</small>`:''}</span><span class="mv-hist-price"><b>${rd(v.total)}</b>${icono('chevron-right')}</span>`;
     return `<button type="button" class="mv-hist-row" data-hist-factura="${esc(v.id)}" aria-label="Ver detalle de ${esc(num)}">${interior}</button>`;
 }
 function pintarHistorialMovil(){
@@ -329,7 +329,7 @@ function abrirHoja(){
     if(hoja||!carritoPOS.length)return;
     renderVentasSelect();Caja.pintar();window.Manos?.pintarOrigen();
     if(!ventaActiva){
-        Object.assign(venta,{nuevo:null,cliente:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',pago:'',repartidor:origen()||'Por Asignar',cuenta:$id('pos-cuenta')?.value||'',punto:$id('vent-punto-entrega')?.value||'',ubicacion:null,guardarUbicacion:null});
+        Object.assign(venta,{nuevo:null,cliente:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',pago:'',costoLocal:'',repartidor:origen()||'Por Asignar',cuenta:$id('pos-cuenta')?.value||'',punto:$id('vent-punto-entrega')?.value||'',ubicacion:null,guardarUbicacion:null});
         ventaActiva=true;
     }
     $id('vent-cliente').value=venta.cliente;posSelectClient();
@@ -362,7 +362,7 @@ function pintarHoja(){
     ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}</section>
     <section class="mv-checkout-card"><div class="mv-chips mv-modalidad"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Se lo lleva ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
     ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${modalidadOpciones()}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${esc(venta.fecha)}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${esc(venta.hora)}" required></label></div>
-    ${envio?campos+guardarUbi+`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label><div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}`:''}${puntos}</section>
+    ${envio?campos+guardarUbi+`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label><div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}`:''}${puntos}${!venta.despues&&businessTemplate!=='liquor'?`<label>Costo de entrega (RD$)<input type="number" inputmode="decimal" min="0" max="90071992547409" step="0.01" class="mv-campo" data-v="costoLocal" value="${esc(venta.costoLocal??'')}" placeholder="0.00"><small>No se suma a la factura.</small></label>`:''}</section>
     <div class="mv-submit"><button type="submit" class="mv-ancho">${rotulo()}</button></div></form>`;
     iconos();
 }
@@ -375,6 +375,7 @@ function prepararFormulario(){
     if(!envioVenta()&&punto){if(venta.punto&&puntoEntregaValido(venta.punto))punto.value=venta.punto;venta.punto=punto.value;Territorio.pickupChanged();}
     $id('vent-costo-envio').value=envioVenta()?venta.envio:'';
     if($id('vent-envio-pagado'))$id('vent-envio-pagado').value=envioVenta()?venta.pago:'';
+    if($id('vent-costo-local'))$id('vent-costo-local').value=!venta.despues?venta.costoLocal??'':'';
     if($id('vent-agenda-repartidor'))$id('vent-agenda-repartidor').value=envioVenta()?venta.repartidor:'Por Asignar';
     if(envioVenta()&&venta.ubicacion){
         Territorio.configure('vent',venta.ubicacion);Territorio.edited('vent');
@@ -449,7 +450,7 @@ function registrarGasto(){
     if(state.egresos.length>antes){Object.assign(gasto,{monto:'',concepto:''});ir('resumen');}
     }finally{if(submit.isConnected)submit.disabled=false;}
 }
-const requierePagoEntrega=v=>!!window.EnvioInterno&&(Territorio.shipment(v)===true||!!v.mensajero||EnvioInterno.montoRegistrado(v)!==null);
+const requierePagoEntrega=v=>businessTemplate!=='liquor'&&!!window.EnvioInterno&&(EnvioInterno.requiereCostoLocal(v)||Territorio.shipment(v)===true||!!v.mensajero||EnvioInterno.montoRegistrado(v)!==null);
 /* Una sola escritura: entregar, confirmar importe real y mantener el único gasto ENV de la venta. */
 function guardarEntregaMovil(id,pago){
     const v=state.ventas.find(v=>v.id===id);if(!v||!v.is_agendada||v.anulada||v.fecha_anulacion||agendaEstado(v)!=='Planificada')return false;
@@ -457,6 +458,7 @@ function guardarEntregaMovil(id,pago){
     if(usaPago&&(pago==null||pago===''||!Number.isFinite(Number(pago))||Number(pago)<0||Number(pago)>Number.MAX_SAFE_INTEGER/100||!EnvioInterno.aplicarPago(v,pago)))return false;
     const problema=actualizarInventarioAgenda(v,'Entregada');
     if(problema){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,antes);state.compras=comprasAntes;return problema;}
+    window.OkenAcq?.capturar(v);
     if(usaPago)v.pagoMensajeroConfirmadoEn=ahora;
     v.estado_entrega='Entregada';v.fecha_entregada_real=ahora;
     v.historial_estados=[...(v.historial_estados||[]),{estado:'Entregada',fecha:ahora,nota:'Entrega confirmada'+(usaPago?' · Pago al mensajero confirmado':'')}];
@@ -465,12 +467,12 @@ function guardarEntregaMovil(id,pago){
 }
 function entregar(id){
     const v=state.ventas.find(v=>v.id===id);if(!v||agendaEstado(v)!=='Planificada'||document.getElementById('rs-cobro-dialog'))return;
-    const incluye=requierePagoEntrega(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
+    const incluye=requierePagoEntrega(v),esLocal=!!window.EnvioInterno?.requiereCostoLocal(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
     const dialog=document.createElement('dialog');dialog.id='rs-cobro-dialog';dialog.setAttribute('aria-labelledby','rs-cobro-titulo');
     dialog.innerHTML=`<form class="rs-cobro-form">
         <h3 id="rs-cobro-titulo">Confirmar entrega</h3>
         <div class="rs-cobro-total"><small>${esc(v.cliente||'Consumidor final')}</small><strong>${rd(v.total)}</strong></div>
-        ${incluye?`<label class="rs-cobro-pago" for="rs-cobro-pago">¿Cuánto le pagaste al mensajero?<span class="rs-cobro-importe"><span>RD$</span><input id="rs-cobro-pago" class="input-premium" type="number" inputmode="decimal" step="0.01" min="0" max="90071992547409" value="${esc(previo??'')}" placeholder="0.00" required></span></label>`:''}
+        ${incluye?`<label class="rs-cobro-pago" for="rs-cobro-pago">${esLocal?'¿Cuánto te costó la entrega?':'¿Cuánto le pagaste al mensajero?'}<span class="rs-cobro-importe"><span>RD$</span><input id="rs-cobro-pago" class="input-premium" type="number" inputmode="decimal" step="0.01" min="0" max="90071992547409" value="${esc(previo??(esLocal?0:''))}" placeholder="0.00" required></span></label>`:''}
         <p class="rs-cobro-error" role="alert" hidden></p>
         <div class="rs-cobro-buttons"><button type="button" class="secondary-action" data-cobro-cancelar autofocus>Cancelar</button><button type="submit" class="rs-cobro-confirmar">Confirmar</button></div>
     </form>`;
@@ -509,7 +511,7 @@ function capturarMovil(){
     const checkout=!!hoja?.querySelector('#mv-venta');
     const camposPC=[];
     if(ventaActiva&&carritoPOS.length){
-        camposPC.push(['vent-cliente',venta.cliente||''],['vent-has-agenda','on',!!venta.despues],['vent-tipo-entrega',venta.modalidad||'Pickup'],['vent-agenda-fecha',venta.fecha||''],['vent-agenda-hora',venta.hora||''],['vent-costo-envio',venta.envio||''],['vent-envio-pagado',venta.pago||''],['vent-agenda-repartidor',venta.repartidor||'Por Asignar'],['pos-cuenta',venta.cuenta||''],['vent-punto-entrega',venta.punto||''],['vent-save-location','on',!!venta.guardarUbicacion],['pos-origen',origen()]);
+        camposPC.push(['vent-cliente',venta.cliente||''],['vent-has-agenda','on',!!venta.despues],['vent-tipo-entrega',venta.modalidad||'Pickup'],['vent-agenda-fecha',venta.fecha||''],['vent-agenda-hora',venta.hora||''],['vent-costo-envio',venta.envio||''],['vent-envio-pagado',venta.pago||''],['vent-costo-local',venta.costoLocal||''],['vent-agenda-repartidor',venta.repartidor||'Por Asignar'],['pos-cuenta',venta.cuenta||''],['vent-punto-entrega',venta.punto||''],['vent-save-location','on',!!venta.guardarUbicacion],['pos-origen',origen()]);
         if(venta.ubicacion){camposPC.push(['vent-provincia',venta.ubicacion.provincia||''],['vent-ciudad-select',venta.ubicacion.ciudad||''],['vent-ciudad',venta.ubicacion.ciudad||''],['vent-sector',venta.ubicacion.sector||'']);}
     }
     if(tab==='gasto'&&(gasto.monto||gasto.concepto)){camposPC.push(['egre-tipo-registro','OPERATIVO'],['egre-monto',gasto.monto],['egre-categoria',gasto.cat],['egre-concepto',gasto.concepto],['egre-cuenta',gasto.cuenta]);}
@@ -537,7 +539,7 @@ function restaurarMovil(g){
     }else if(carritoPOS.length){
         const f=id=>$id(id)?.value||'';
         if($id('vent-has-agenda')?.checked||f('vent-cliente')||f('pos-cuenta')){
-            Object.assign(venta,{nuevo:null,cliente:f('vent-cliente'),despues:!!$id('vent-has-agenda')?.checked,modalidad:f('vent-tipo-entrega')||'Pickup',fecha:f('vent-agenda-fecha')||hoyISO(),hora:f('vent-agenda-hora'),envio:f('vent-costo-envio'),pago:f('vent-envio-pagado'),repartidor:f('vent-agenda-repartidor')||'Por Asignar',cuenta:f('pos-cuenta'),punto:f('vent-punto-entrega'),ubicacion:Territorio.read('vent'),guardarUbicacion:!!$id('vent-save-location')?.checked});ventaActiva=true;
+            Object.assign(venta,{nuevo:null,cliente:f('vent-cliente'),despues:!!$id('vent-has-agenda')?.checked,modalidad:f('vent-tipo-entrega')||'Pickup',fecha:f('vent-agenda-fecha')||hoyISO(),hora:f('vent-agenda-hora'),envio:f('vent-costo-envio'),pago:f('vent-envio-pagado'),costoLocal:f('vent-costo-local'),repartidor:f('vent-agenda-repartidor')||'Por Asignar',cuenta:f('pos-cuenta'),punto:f('vent-punto-entrega'),ubicacion:Territorio.read('vent'),guardarUbicacion:!!$id('vent-save-location')?.checked});ventaActiva=true;
         }
         tab='vender';pintar();
     }

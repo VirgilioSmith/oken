@@ -8,10 +8,16 @@ window.EnvioInterno=(()=>{
   const CATEGORIA='Gastos de logística';
   const conEnvio=()=>!!$id('vent-has-agenda')?.checked&&$id('vent-tipo-entrega').value!=='Pickup';
   const campo=()=>$id('vent-envio-pagado');
+  const local=()=>activo()&&!$id('vent-has-agenda')?.checked&&$id('vent-envio')?.value==='No';
+  const campoLocal=()=>$id('vent-costo-local');
+  const costoLocal=()=>campoLocal()?.value===''||!campoLocal()?0:Number(campoLocal().value);
+  const valido=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER/100;
+  const requiereCostoLocal=v=>activo()&&!!v?.is_agendada&&Territorio.shipment(v)===false;
+  function syncLocal(){const wrap=$id('vent-costo-local-wrap'),input=campoLocal();if(!wrap||!input)return;const visible=local();wrap.hidden=!visible;input.disabled=!visible;}
   const cobrado=()=>Math.max(0,Number($id('vent-costo-envio')?.value)||0);
   /* Vacío: se le pagó lo mismo que se cobró. */
   const escrito=()=>campo()?.value===''||!campo()?cobrado():Number(campo().value);
-  const problema=()=>activo()&&conEnvio()&&!(escrito()>=0&&Number.isFinite(escrito())&&escrito()<=Number.MAX_SAFE_INTEGER/100)?'Indica un importe válido para el mensajero.':'';
+  const problema=()=>local()&&!valido(costoLocal())?'Indica un costo de entrega válido.':activo()&&conEnvio()&&!valido(escrito())?'Indica un importe válido para el mensajero.':'';
   /* Lo pagado en una orden; las de antes guardaban solo lo puesto de más. */
   const pagado=v=>v.pagoMensajero??(v.envioAdicional>0?cents((Number(v.costoEnvio)||0)+v.envioAdicional):0);
   /* Un importe previamente registrado (incluido cero) es diferente de uno sin registrar. */
@@ -22,9 +28,10 @@ window.EnvioInterno=(()=>{
     const productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
     v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);return true;
   }
-  /* Lo que se guarda en la orden. Sin envío no queda repartidor ni monto. */
+  /* Un costo interno nunca aumenta lo cobrado al cliente. En pickup agendado se confirma al entregar. */
   function venta(tipoEntrega,agendada,ganancia){
-    if(!activo()||!agendada)return {};
+    if(!activo())return {};
+    if(!agendada){if(!local())return {};const n=cents(costoLocal());return {pagoMensajero:n,ganancia:cents(ganancia-n),pagoMensajeroConfirmadoEn:new Date().toISOString()};}
     if(tipoEntrega==='Pickup')return {repartidor:''};
     const n=cents(escrito());
     return {pagoMensajero:n,ganancia:cents(ganancia+cobrado()-n)};
@@ -42,7 +49,7 @@ window.EnvioInterno=(()=>{
     if(!activo())return ()=>{};
     const antes=state.egresos||[],quiero=new Map();
     for(const v of state.ventas||[])if(pagado(v)>0&&entregada(v))quiero.set('ENV-'+v.id,v);
-    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:cuando(v),creadoEn:v.fecha_entregada_real||v.creadoEn,concepto:'Pago al mensajero · '+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
+    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:cuando(v),creadoEn:v.fecha_entregada_real||v.creadoEn,concepto:(Territorio.shipment(v)===false?'Costo de entrega · ':'Pago al mensajero · ')+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
     let cambiados=false;
     const resto=antes.filter(e=>!e.ventaEnvio||quiero.has(e.id)).map(e=>{
       if(!e.ventaEnvio)return e;const n=ficha(e.id,quiero.get(e.id));
@@ -73,6 +80,7 @@ window.EnvioInterno=(()=>{
     panel.addEventListener('input',()=>{pintar();posUpdateCheckout();});
     $id('form-venta').addEventListener('reset',()=>setTimeout(pintar));
     pintar();
+    syncLocal();campoLocal()?.addEventListener('input',()=>posUpdateCheckout());
     rotularCobro();
   }
 
@@ -91,16 +99,23 @@ window.EnvioInterno=(()=>{
   }
 
   /* ── Detalle interno de la orden: aquí se confirma lo que se pagó ── */
+  let detalleListener=null;
   function detalle(id){
+    if(detalleListener){$id('agenda-modal-estado')?.removeEventListener('change',detalleListener);detalleListener=null;}
     $id('agenda-modal-envio-interno')?.remove();
     const v=state.ventas.find(x=>x.id===id),base=$id('agenda-modal-rep')?.parentElement;
-    if(!v||!base||!(Territorio.shipment(v)===true))return;
-    const cobro=Number(v.costoEnvio)||0,registrado=v.pagoMensajero!=null||v.envioAdicional>0,[t,n,clase]=resultado(cobro,registrado?pagado(v):cobro),d=document.createElement('div');d.id='agenda-modal-envio-interno';
-    d.innerHTML=`<div class="flex justify-between"><span class="text-slate-500 font-bold">Envío cobrado:</span><span class="font-black text-slate-800">${rd(cobro)}</span></div>
-      <div class="envio-confirmar"><label class="text-slate-500 font-bold" for="agenda-envio-pagado">${entregada(v)?'Pagado al mensajero':'Pago al entregar'}:</label><input type="number" id="agenda-envio-pagado" min="0" step="0.01" value="${registrado?pagado(v):''}" placeholder="Sin registrar" class="input-premium"><button type="button" class="secondary-action">Guardar</button></div>
-      ${registrado?`<p class="envio-resultado ${clase}"><span>${t}</span><strong>${n?rd(n):''}</strong></p>`:''}`;
+    if(!v||!base||!activo())return;
+    const esLocal=Territorio.shipment(v)===false,esEnvio=Territorio.shipment(v)===true;if(!esLocal&&!esEnvio)return;
+    const hecho=entregada(v),cobro=Number(v.costoEnvio)||0,registrado=montoRegistrado(v),[t,n,clase]=resultado(cobro,registrado??cobro),d=document.createElement('div');d.id='agenda-modal-envio-interno';
+    d.innerHTML=(esEnvio?'<div class="flex justify-between"><span class="text-slate-500 font-bold">Envío cobrado:</span><span class="font-black text-slate-800">'+rd(cobro)+'</span></div>':'')+
+      '<div class="envio-confirmar"><label class="text-slate-500 font-bold" for="agenda-envio-pagado">'+(esLocal?'Costo de entrega (RD$)':hecho?'Pagado al mensajero':'Pago al entregar')+':</label><input type="number" id="agenda-envio-pagado" min="0" max="90071992547409" step="0.01" inputmode="decimal" value="'+esc(registrado??(esLocal&&!hecho?'0':''))+'" placeholder="Sin registrar" class="input-premium">'+(esLocal&&!hecho?'':'<button type="button" class="secondary-action">Guardar</button>')+'</div>'+
+      (esLocal?'<small class="text-slate-500">No se cobra al cliente.</small>':registrado!=null?'<p class="envio-resultado '+clase+'"><span>'+t+'</span><strong>'+(n?rd(n):'')+'</strong></p>':'');
     base.after(d);
-    d.querySelector('button').onclick=()=>confirmar(id);
+    const btn=d.querySelector('button');if(btn)btn.onclick=()=>confirmar(id);
+    if(esLocal&&!hecho){
+      const sel=$id('agenda-modal-estado'),sync=()=>{d.hidden=sel.value!=='Entregada';};
+      if(sel){detalleListener=sync;sel.addEventListener('change',sync);sync();}
+    }
   }
   function confirmar(id){
     const v=state.ventas.find(x=>x.id===id),texto=$id('agenda-envio-pagado').value,n=cents(Number(texto));
@@ -126,5 +141,5 @@ window.EnvioInterno=(()=>{
     const borrar=eliminarEgreso;eliminarEgreso=function(id){if(bloqueado(id))return;return borrar.apply(this,arguments);};
     const quitar=eliminarRegistro;eliminarRegistro=function(tipo,id){if(tipo==='EGRESO'&&bloqueado(id))return;return quitar.apply(this,arguments);};
   });
-  return Object.freeze({venta,problema,sincronizar,confirmar,montoRegistrado,aplicarPago,pagado:v=>entregada(v)?pagado(v):0});
+  return Object.freeze({venta,problema,syncLocal,requiereCostoLocal,sincronizar,confirmar,montoRegistrado,aplicarPago,pagado:v=>entregada(v)?pagado(v):0});
 })();

@@ -18,3 +18,10 @@ body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.gri
 body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.grid>:has(#vent-tipo-entrega){order:1;grid-column:span 1}
 body:not([data-business-template="liquor"]) #view-ventas #panel-vent-agenda>.grid>:has(#vent-agenda-prioridad){order:2;grid-column:span 1}
 body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid:has(#vent-fecha){align-items:end}
+
+/* Costo de entrega local: separado del importe de la factura. */
+#vent-costo-local-wrap[hidden],#agenda-modal-envio-interno[hidden]{display:none!important}
+#vent-costo-local-wrap{display:grid;gap:5px;min-width:0}
+#vent-costo-local-wrap small{color:var(--mute);font-size:11px}
+#vent-costo-local-wrap input{width:100%;min-width:0}
+@media(max-width:767px){.envio-confirmar{flex-wrap:wrap}.envio-confirmar input{max-width:100%;min-width:0;width:120px}}
