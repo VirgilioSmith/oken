@@ -17,7 +17,7 @@ window.EnvioInterno=(()=>{
   const cobrado=()=>Math.max(0,Number($id('vent-costo-envio')?.value)||0);
   /* Vacío: se le pagó lo mismo que se cobró. */
   const escrito=()=>campo()?.value===''||!campo()?cobrado():Number(campo().value);
-  const problema=()=>local()&&!valido(costoLocal())?'Indica un costo de entrega válido.':activo()&&conEnvio()&&!valido(escrito())?'Indica un importe válido para el mensajero.':'';
+  const problema=()=>local()&&!valido(costoLocal())?'Indica un pago al mensajero válido.':activo()&&conEnvio()&&!valido(escrito())?'Indica un importe válido para el mensajero.':'';
   /* Lo pagado en una orden; las de antes guardaban solo lo puesto de más. */
   const pagado=v=>v.pagoMensajero??(v.envioAdicional>0?cents((Number(v.costoEnvio)||0)+v.envioAdicional):0);
   /* Un importe previamente registrado (incluido cero) es diferente de uno sin registrar. */
@@ -49,7 +49,7 @@ window.EnvioInterno=(()=>{
     if(!activo())return ()=>{};
     const antes=state.egresos||[],quiero=new Map();
     for(const v of state.ventas||[])if(pagado(v)>0&&entregada(v))quiero.set('ENV-'+v.id,v);
-    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:cuando(v),creadoEn:v.fecha_entregada_real||v.creadoEn,concepto:(Territorio.shipment(v)===false?'Costo de entrega · ':'Pago al mensajero · ')+v.id,monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
+    const ficha=(id,v)=>({id,ventaEnvio:v.id,fecha:cuando(v),creadoEn:v.fecha_entregada_real||v.creadoEn,concepto:'Pago al mensajero',monto:pagado(v),categoria_gasto:CATEGORIA,metodoPago:'Efectivo',proveedorId:null,proveedorNombre:'',...(cuentaDe(v)?{caja:cuentaDe(v)}:{})});
     let cambiados=false;
     const resto=antes.filter(e=>!e.ventaEnvio||quiero.has(e.id)).map(e=>{
       if(!e.ventaEnvio)return e;const n=ficha(e.id,quiero.get(e.id));
@@ -108,7 +108,7 @@ window.EnvioInterno=(()=>{
     const esLocal=Territorio.shipment(v)===false,esEnvio=Territorio.shipment(v)===true;if(!esLocal&&!esEnvio)return;
     const hecho=entregada(v),cobro=Number(v.costoEnvio)||0,registrado=montoRegistrado(v),[t,n,clase]=resultado(cobro,registrado??cobro),d=document.createElement('div');d.id='agenda-modal-envio-interno';
     d.innerHTML=(esEnvio?'<div class="flex justify-between"><span class="text-slate-500 font-bold">Envío cobrado:</span><span class="font-black text-slate-800">'+rd(cobro)+'</span></div>':'')+
-      '<div class="envio-confirmar"><label class="text-slate-500 font-bold" for="agenda-envio-pagado">'+(esLocal?'Costo de entrega (RD$)':hecho?'Pagado al mensajero':'Pago al entregar')+':</label><input type="number" id="agenda-envio-pagado" min="0" max="90071992547409" step="0.01" inputmode="decimal" value="'+esc(registrado??(esLocal&&!hecho?'0':''))+'" placeholder="Sin registrar" class="input-premium">'+(esLocal&&!hecho?'':'<button type="button" class="secondary-action">Guardar</button>')+'</div>'+
+      '<div class="envio-confirmar"><label class="text-slate-500 font-bold" for="agenda-envio-pagado">'+(esLocal?'Pago al mensajero (RD$)':hecho?'Pagado al mensajero':'Pago al entregar')+':</label><input type="number" id="agenda-envio-pagado" min="0" max="90071992547409" step="0.01" inputmode="decimal" value="'+esc(registrado??(esLocal&&!hecho?'0':''))+'" placeholder="Sin registrar" class="input-premium">'+(esLocal&&!hecho?'':'<button type="button" class="secondary-action">Guardar</button>')+'</div>'+
       (esLocal?'<small class="text-slate-500">No se cobra al cliente.</small>':registrado!=null?'<p class="envio-resultado '+clase+'"><span>'+t+'</span><strong>'+(n?rd(n):'')+'</strong></p>':'');
     base.after(d);
     const btn=d.querySelector('button');if(btn)btn.onclick=()=>confirmar(id);

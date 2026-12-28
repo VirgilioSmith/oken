@@ -93,7 +93,7 @@
       if(c.fecha&&String(c.fecha).slice(0,10)>cobro)return error('La cuenta se abrió después de la fecha prevista de cobro.');
     }
     const pago=$id('agenda-envio-pagado'),confirmarLocal=entregada&&!!window.EnvioInterno?.requiereCostoLocal(v);
-    if(confirmarLocal&&(!pago||pago.value===''))return error('Indica el costo de entrega; si no hubo costo, escribe 0.');
+    if(confirmarLocal&&(!pago||pago.value===''))return error('Indica el pago al mensajero; si no hubo pago, escribe 0.');
     const pagoCambio=!!pago&&pago.value!==''&&(confirmarLocal||pago.value!==pago.defaultValue);
     const pagoNuevo=pagoCambio?Number(pago.value):null;
     if(pagoCambio&&(!Number.isFinite(pagoNuevo)||pagoNuevo<0||pagoNuevo>Number.MAX_SAFE_INTEGER/100))return error('Indica un importe válido para el mensajero.');
