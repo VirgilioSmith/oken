@@ -44,21 +44,44 @@ async function sincronizar(){
         aviso('Sin conexión con tu cuenta. Los cambios quedan en este equipo y se suben al volver.');programar(8000);return 'error';
     }
 }
-/* Al abrir o volver a la pestaña: primero sube lo propio, luego mira si otro equipo cambió algo. */
-async function ponerAlDia(){
-    if(detenido)return;
-    if(await sincronizar()!=='ok')return;
-    try{
-        if(document.querySelector('#modal-generico:not(.hidden),#modal-agenda:not(.opacity-0),dialog[open],#tutorial,#bienvenida'))return;
-        if((await Nube.bajar()).cambios){window.conservarCarrito?.();location.reload();return 'recargando';}
-    }catch(e){}
+/* Una sola lectura por pestaña: primero sube lo propio, luego consulta la versión de la nube. */
+let alDia=null,recargando=false;
+let ultimaInteraccion=0;
+for(const nombre of ['pointerdown','keydown','input'])document.addEventListener(nombre,()=>{ultimaInteraccion=Date.now();},{capture:true,passive:true});
+function puedeActualizar(){
+    if(detenido||recargando||document.hidden||Date.now()-ultimaInteraccion<1800)return false;
+    if(document.querySelector('#modal-generico:not(.hidden):not(:has(#meta-mobile-content)),#modal-agenda:not(.opacity-0),#modal-form-campana:not(.opacity-0),#modal-anuncios:not(.opacity-0),#modal-reporte-campana:not(.opacity-0),#modal-historial-pos:not(.hidden),dialog[open],#mv-hoja,#mv-clientes,#tutorial,#bienvenida'))return false;
+    const el=document.activeElement;
+    return !el?.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable=true]');
+}
+function ponerAlDia(){
+    if(detenido||recargando||document.readyState==='loading')return Promise.resolve();
+    if(alDia)return alDia;
+    alDia=(async()=>{
+        if(await sincronizar()!=='ok')return;
+        if(!puedeActualizar())return;
+        try{
+            if((await Nube.bajar(false,puedeActualizar)).cambios){
+                recargando=true;
+                window.conservarCarrito?.();
+                try{sessionStorage.setItem('oken_nube_vista',JSON.stringify({negocio:LS_KEY,vista:document.querySelector('.view-section.active')?.id?.slice(5),periodo:document.getElementById('month-filter')?.value,marketingMovil:!!document.querySelector('#modal-generico:not(.hidden) #meta-mobile-content'),marketingScroll:document.getElementById('mg-body')?.scrollTop||0}));}catch(e){}
+                location.reload();return 'recargando';
+            }
+        }catch(e){/* La versión local se conserva; se reintenta en el siguiente ciclo. */}
+    })().finally(()=>{alDia=null});
+    return alDia;
 }
 window.addEventListener('load',async()=>{
     const {data}=await Nube.cliente().auth.getSession().catch(()=>({data:{}}));
     if(data&&data.session===null&&navigator.onLine){location.replace('entrar.html');return;}
-    if(await ponerAlDia()!=='recargando')window.dispatchEvent(new Event('nube-lista'));
+    if(await ponerAlDia()!=='recargando'){
+        try{const raw=sessionStorage.getItem('oken_nube_vista');sessionStorage.removeItem('oken_nube_vista');if(raw){const g=JSON.parse(raw);if(g.negocio===LS_KEY){const select=document.getElementById('month-filter');if(select&&[...select.options].some(o=>o.value===g.periodo)){select.value=g.periodo;handleMonthChange();}if(g.vista&&document.getElementById('view-'+g.vista))navigate(g.vista);if(g.marketingMovil&&document.documentElement.classList.contains('movil')&&window.OkenMeta){OkenMeta.movil();OkenMeta.refresh().then(()=>{const body=document.getElementById('mg-body');if(body&&document.getElementById('meta-mobile-content'))body.scrollTop=g.marketingScroll||0;});}}}}catch(e){}
+        window.dispatchEvent(new Event('nube-lista'));
+    }
 });
-window.addEventListener('online',()=>programar(0));
+window.addEventListener('online',()=>ponerAlDia());
+window.addEventListener('focus',()=>ponerAlDia());
+setInterval(()=>{if(!document.hidden&&navigator.onLine)ponerAlDia();},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ponerAlDia();else sincronizar();});
 window.addEventListener('beforeunload',e=>{if(Object.keys(Nube.meta().pend).length){sincronizar();e.preventDefault();e.returnValue='';}});
 

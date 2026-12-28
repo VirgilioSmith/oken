@@ -31,19 +31,20 @@ function subir(){
     })().finally(()=>{subiendo=null;}));
 }
 /* Trae lo que cambió en la nube. Con `todo`, lo de la nube sustituye también lo que no se llegó a subir. */
-async function bajar(todo){
+async function bajar(todo,puedeAplicar=()=>true){
     const db=cliente();
     const v=await db.from('espacios').select('clave,version');if(v.error)throw v.error;
     const m=meta(),nuevas=v.data.filter(f=>todo||(!m.pend[f.clave]&&m.ver[f.clave]!==f.version)).map(f=>f.clave);
     if(!nuevas.length)return {cambios:false,filas:v.data.length};
     const d=await db.from('espacios').select('clave,datos,version').in('clave',nuevas);if(d.error)throw d.error;
-    const n=meta();
+    if(!todo&&!puedeAplicar())return {cambios:false,diferido:true,filas:v.data.length};
+    const n=meta();let cambios=false;
     for(const f of d.data){
-        if(!todo&&n.pend[f.clave])continue;
-        escribir(f.clave,f.datos);n.ver[f.clave]=f.version;delete n.pend[f.clave];
+        if(!todo&&(n.pend[f.clave]||Number(n.ver[f.clave]||0)>=Number(f.version)))continue;
+        escribir(f.clave,f.datos);n.ver[f.clave]=f.version;delete n.pend[f.clave];cambios=true;
     }
-    guardarMeta(n);
-    return {cambios:true,filas:v.data.length};
+    if(cambios)guardarMeta(n);
+    return {cambios,filas:v.data.length};
 }
 /* Quita de este navegador la copia de la cuenta que estaba abierta. */
 function olvidar(){

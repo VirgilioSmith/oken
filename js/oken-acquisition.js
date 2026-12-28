@@ -118,7 +118,7 @@ window.OkenAcq=(()=>{
       for(const e of rows){if(e.channel!=='WhatsApp')continue;const p=phone(e.contact_ref);if(!p)continue;if(!index.has(p))index.set(p,[]);index.get(p).push(e)}
       const changed=!loaded||rows.length!==events.length||rows.at(-1)?.event_id!==events.at(-1)?.event_id||durable.length!==links.size||durable.some(l=>links.get(l.sale_id)?.event_id!==l.event_id);
       events=rows;links=new Map(durable.map(l=>[l.sale_id,l]));byPhone=index;loaded=true;last=Date.now();error='';
-      if(changed){window.OkenIntel?.invalidar();if($id('view-campanas')?.classList.contains('active'))renderCampanas();if(active()&&!loading)paint();}
+      if(changed){window.OkenIntel?.invalidar();if($id('view-campanas')?.classList.contains('active'))renderCampanas();if($id('meta-mobile-content')&&!$id('modal-generico')?.classList.contains('hidden'))OkenMeta.pintarMovil();if(active()&&!loading)paint();}
     }catch(e){error=e.message||'No se pudo actualizar la atribución.'}
    })();try{await busy}finally{busy=null;window.dispatchEvent(new Event('oken-acq-origin'));}
  }
@@ -406,7 +406,7 @@ window.OkenAcq=(()=>{
  async function back(){showDashboard();try{await getConfig();await refresh();}catch(e){error=e.message}if(active())paint();if(active()&&(view==='overview'||agg.has(view)))await loadDimension();}
  async function abrir(){
    if(!eligible())return abrirModal('Inteligencia de adquisición','<p>Disponible en el negocio personal con sesión iniciada.</p>','max-w-md');
-   const inherited=OkenMeta.rango();period=inherited?.from?.slice(0,7)||hoyISO().slice(0,7);range=inherited||periodRange(period);view='overview';campaign='';ad='';waFilter='relevant';version++;loading=true;datasets.clear();datasetErrors.clear();showDashboard();
+   const inherited=OkenMeta.rango();period=inherited?.from?.slice(0,7)||'ALL';range=inherited||null;view='overview';campaign='';ad='';waFilter='relevant';version++;loading=true;datasets.clear();datasetErrors.clear();showDashboard();
    try{await refresh(true);await getConfig();}catch(e){error=e.message}
    if(active()){if(view==='overview'||agg.has(view))await loadDimension();else paint();}
  }
