@@ -1,4 +1,4 @@
-/* Oken: signed, read-only Meta messaging acquisition. No message content stored. */
+/* Oken: signed WhatsApp acquisition and explicitly enabled verified purchase reporting. No message content stored. */
 const URL_DB=Deno.env.get("SUPABASE_URL")!;
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON=Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -24,18 +24,19 @@ const connections="/rest/v1/oken_acq_connections?";
 const publicCols="connection_id,whatsapp_id,page_id,instagram_id,verified_at,last_received";
 async function status(user:string,workspace:string){
  const c=(await db(connections+qs({user_id:"eq."+user,workspace:"eq."+workspace,select:publicCols})))?.[0];
- if(!c)return {ok:true,connection:null};
+ if(!c)return {ok:true,connection:null,conversion:null};
  const v=await rpc("oken_acq_secret",{p_id:c.connection_id});
- return {ok:true,connection:{...c,callback:URL_DB+"/functions/v1/oken-acquisition?connection="+c.connection_id,verify_token:v?.verify||""}};
+ return {ok:true,connection:{...c,callback:URL_DB+"/functions/v1/oken-acquisition?connection="+c.connection_id,verify_token:v?.verify||""},conversion:await rpc("oken_acq_capi_status",{p_user:user,p_workspace:workspace})};
 }
 function collect(body:any,c:any){
  const out:any[]=[];
- const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown)=>{
+ const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown,click:unknown=null,waba:unknown=null)=>{
   const ref=id(contact);if(!ref||channel==="WhatsApp"&&!/^\d{8,16}$/.test(ref))return;
   let n=Number(stamp);if(n>1e12)n/=1000;
   if(!Number.isFinite(n)||n<946684800||n>Date.now()/1000+300)return;
   const occurred_at=new Date(n*1000).toISOString();
-  out.push({channel,asset_id:asset,contact_ref:ref,occurred_at,ad_id:id(ad),mid:typeof mid==="string"?mid.slice(0,250):""});
+  const clickId=typeof click==="string"&&click.length>=1&&click.length<=2048&&!/[\s\x00-\x1f\x7f]/.test(click)?click:null;
+  out.push({channel,asset_id:asset,contact_ref:ref,occurred_at,ad_id:id(ad),click_id:clickId,waba_id:id(waba),mid:typeof mid==="string"?mid.slice(0,250):""});
  };
  for(const e of Array.isArray(body?.entry)?body.entry:[]){
   if(body.object==="whatsapp_business_account"){
@@ -43,7 +44,9 @@ function collect(body:any,c:any){
     const v=ch.value;if(ch.field!=="messages"||!c.whatsapp_id||v?.metadata?.phone_number_id!==c.whatsapp_id)continue;
     for(const m of Array.isArray(v.messages)?v.messages:[]){
      if(!m.id||m.type==="system")continue;
-     push("WhatsApp",c.whatsapp_id,m.from,m.timestamp,m.id,m.referral?.source_type==="ad"?m.referral.source_id:null);
+     const ref=m.referral?.source_type==="ad"?m.referral:null;
+     const sender=m.from||(v.messages.length===1&&v.contacts?.length===1?v.contacts[0].wa_id:null);
+     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,ref?.source_id,ref?.ctwa_clid,e.id);
     }
    }
   }else if(body.object==="page"||body.object==="instagram"){
@@ -59,6 +62,55 @@ function collect(body:any,c:any){
   }
  }
  return out;
+}
+class MetaError extends Error{constructor(message:string,public retry=false){super(message)}}
+async function graph(token:string,path:string,method="GET",params:Record<string,string>={},payload?:any){
+ const r=await fetch("https://graph.facebook.com/v27.0/"+path+(Object.keys(params).length?"?"+qs(params):""),{method,headers:{Authorization:"Bearer "+token,Accept:"application/json","Content-Type":"application/json"},redirect:"error",signal:AbortSignal.timeout(15000),...(payload?{body:JSON.stringify(payload)}:{})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||d.error){
+  const code=Number(d.error?.code)||r.status,retry=r.status===429||r.status>=500||[4,17,32,613,80004].includes(code);
+  throw new MetaError(code===190?"Token de Meta vencido o revocado.":[10,200,294,401,403].includes(code)?"Permisos insuficientes en Meta. Revisa whatsapp_business_management y whatsapp_business_manage_events.":"Meta rechazó la solicitud (código "+code+").",retry);
+ }return d;
+}
+async function setupConversions(user:string,workspace:string,waba:string,token:string){
+ const c=(await db(connections+qs({user_id:"eq."+user,workspace:"eq."+workspace,select:"whatsapp_id,verified_at"})))?.[0];
+ if(!c?.verified_at||!c.whatsapp_id)throw new MetaError("Primero valida el webhook de WhatsApp.");
+ // Require the actual connected WhatsApp number to belong to this WABA.
+ let after="",found=false;for(let i=0;i<20&&!found;i++){
+  const page=await graph(token,waba+"/phone_numbers","GET",{fields:"id",limit:"100",...(after?{after}:{})});
+  found=(Array.isArray(page.data)?page.data:[]).some((x:any)=>String(x.id)===c.whatsapp_id);
+  const next=page.paging?.next&&page.paging?.cursors?.after;if(!next||next===after)break;after=String(next);
+ }
+ if(!found)throw new MetaError("La cuenta de WhatsApp no contiene el número conectado.");
+ // Read the permissions when this token type supports the permissions endpoint.
+ let permissions:any=null;try{permissions=await graph(token,"me/permissions")}catch{/* system user tokens need not expose this edge */}
+ if(Array.isArray(permissions?.data)&&!["whatsapp_business_management","whatsapp_business_manage_events"].every(p=>permissions.data.some((x:any)=>x.permission===p&&x.status==="granted")))throw new MetaError("El token requiere whatsapp_business_management y whatsapp_business_manage_events.");
+ let dataset=await graph(token,waba+"/dataset");
+ let datasetId=id(String(dataset.id||""));
+ if(!datasetId){dataset=await graph(token,waba+"/dataset","POST",{},{});datasetId=id(String(dataset.id||""))}
+ if(!datasetId)throw new MetaError("Meta no devolvió un dataset válido.");
+ await rpc("oken_acq_capi_save",{p_user:user,p_workspace:workspace,p_whatsapp:c.whatsapp_id,p_waba:waba,p_dataset:datasetId,p_token:token});
+}
+async function dispatchConversions(user:string,workspace:string){
+ const args={p_user:user,p_workspace:workspace};
+ const cfg=await rpc("oken_acq_capi_credentials",args);if(!cfg?.token||!id(cfg.waba_id)||!id(cfg.dataset_id))return {sent:0,failed:0};
+ await rpc("oken_acq_reconcile",args);
+ const rows=await rpc("oken_acq_capi_claim",args);let sent=0,failed=0;
+ for(const row of Array.isArray(rows)?rows:[]){
+  let ok=false,retry=false,message="";
+  try{
+   const current=await rpc("oken_acq_capi_credentials",args);
+   if(!current?.token||current.dataset_id!==cfg.dataset_id||current.waba_id!==cfg.waba_id)throw new MetaError("Envío pausado",true);
+   const value=Number(row.value),t=Number(row.event_time);
+   if(!Number.isFinite(value)||value<=0||!Number.isSafeInteger(t)||t>Math.floor(Date.now()/1000)||t<Math.floor(Date.now()/1000)-604800||typeof row.click_id!=="string"||!uuid(row.event_id))throw new MetaError("Referencia o venta inválida.");
+   const d=await graph(current.token,cfg.dataset_id+"/events","POST",{},{
+    data:[{event_name:"Purchase",event_time:t,event_id:row.event_id,action_source:"business_messaging",messaging_channel:"whatsapp",user_data:{whatsapp_business_account_id:cfg.waba_id,ctwa_clid:row.click_id},custom_data:{currency:"DOP",value}}]
+   });
+   if(Number(d.events_received)!==1)throw new MetaError("Meta no confirmó la recepción del evento.",true);
+   ok=true;sent++;
+  }catch(e){message=e instanceof MetaError?e.message:"No se pudo comunicar con Meta.";retry=e instanceof MetaError?e.retry:true;failed++}
+  try{await rpc("oken_acq_capi_finish",{...args,p_sale:row.sale_id,p_lease:row.lease_id,p_ok:ok,p_retry:retry,p_error:message})}catch{/* Lease expires; retry uses the same event ID. */}
+ }
+ return {sent,failed};
 }
 Deno.serve(async(req:Request)=>{
  const u=new URL(req.url),connection=u.searchParams.get("connection"),origin=req.headers.get("Origin")||"";
@@ -89,7 +141,9 @@ Deno.serve(async(req:Request)=>{
     const base={user_id:c.user_id,workspace:c.workspace,channel:e.channel,asset_id:e.asset_id,contact_ref:e.contact_ref,occurred_at:e.occurred_at};
     const k=[e.channel,e.asset_id,e.contact_ref].join("|");
     const first=await digest("first|"+k);if(!rows.has(first)||rows.get(first).occurred_at>e.occurred_at)rows.set(first,{...base,event_id:first,event_kind:"first_contact",ad_id:null});
-    if(e.ad_id){const key=await digest("ad|"+k+"|"+e.ad_id+"|"+e.occurred_at);rows.set(key,{...base,event_id:key,event_kind:"ad_referral",ad_id:e.ad_id})}
+    if(e.ad_id){const key=await digest("ad|"+k+"|"+e.ad_id+"|"+e.occurred_at),previous=rows.get(key);
+     const click=previous?.click_id||e.click_id, waba=previous?.waba_id||e.waba_id;
+     rows.set(key,{...base,event_id:key,event_kind:"ad_referral",ad_id:e.ad_id,click_id:click,waba_id:waba,ambiguous:!!previous?.ambiguous||!!(previous?.click_id&&e.click_id&&(previous.click_id!==e.click_id||previous.waba_id!==e.waba_id))})}
    }
    if(rows.size){
     await rpc("oken_acq_receive",{p_user:c.user_id,p_workspace:c.workspace,p_rows:[...rows.values()]});
@@ -102,12 +156,24 @@ Deno.serve(async(req:Request)=>{
   if(req.method!=="POST"||(origin&&origin!==ORIGIN))return json({error:"Solicitud no permitida"},403);
   const bearer=req.headers.get("Authorization")||"";
   if(!/^Bearer [^ ]+$/.test(bearer))return json({error:"Inicia sesión en Oken"},401);
+  if(equal(bearer,"Bearer "+SERVICE)){
+   const b=await req.json().catch(()=>({})),user=String(b.user_id||""),workspace=String(b.workspace||"");
+   if(b.action!=="dispatch"||!uuid(user)||!/^(oken_|elbien_|empeiria_)[A-Za-z0-9_\-]{1,100}$/.test(workspace))return json({error:"Acción interna no válida"},400);
+   return json({ok:true,...await dispatchConversions(user,workspace)});
+  }
   const a=await fetch(URL_DB+"/auth/v1/user",{headers:{apikey:ANON,Authorization:bearer},redirect:"error",signal:AbortSignal.timeout(12000)});
   if(!a.ok)return json({error:"Sesión no válida"},401);
   const user=String((await a.json()).id),b=await req.json().catch(()=>({})),workspace=String(b.workspace||"");
   if(!uuid(user)||!/^(oken_|elbien_|empeiria_)[A-Za-z0-9_\-]{1,100}$/.test(workspace))return json({error:"Negocio no válido"},400);
   if(b.action==="status")return json(await status(user,workspace));
   if(b.action==="reconcile"){return json({ok:true,linked:await rpc("oken_acq_reconcile",{p_user:user,p_workspace:workspace})})}
+  if(b.action==="capi_configure"){
+   const waba=id(b.waba_id),token=typeof b.token==="string"?b.token.trim():"";
+   if(!waba||token.length<20||token.length>4096||/[\s\x00-\x1f\x7f]/.test(token))return json({error:"Indica el ID de la cuenta de WhatsApp y un token válido."},400);
+   try{await setupConversions(user,workspace,waba,token);return json(await status(user,workspace))}
+   catch(e){return json({error:e instanceof MetaError?e.message:"No se pudo conectar la API de conversiones. Verifica que el dataset y el número coincidan."},400)}
+  }
+  if(b.action==="capi_pause"){await rpc("oken_acq_capi_pause",{p_user:user,p_workspace:workspace});return json(await status(user,workspace))}
   if(b.action!=="configure")return json({error:"Acción no válida"},400);
   const w=id(b.whatsapp_id),p=id(b.page_id),i=id(b.instagram_id),secret=typeof b.app_secret==="string"?b.app_secret.trim():"";
   if(!w&&!p&&!i||[b.whatsapp_id,b.page_id,b.instagram_id].some(x=>x&&!id(x))||secret&&(secret.length<16||secret.length>256))return json({error:"Indica identificadores válidos y el secreto de la app"},400);

@@ -189,6 +189,8 @@ Deno.serve(async req=>{
       if(cron.length!==64||!(await rpc("oken_meta_cron_valid",{p_key:cron})))return response({error:"No autorizado."},401);
       const configs=await db("/rest/v1/oken_meta_config?select=user_id,workspace&enabled=eq.true&order=last_attempt.asc.nullsfirst&limit=10");
       bg(Promise.all(configs.map((c:any)=>sync(c.user_id,c.workspace))));
+      // Separate work from the Marketing insights lease, so conversion errors cannot block it.
+      bg(Promise.all(configs.map(async(c:any)=>{try{await fetch(URL_DB+"/functions/v1/oken-acquisition",{method:"POST",headers:{Authorization:"Bearer "+SERVICE,apikey:SERVICE,"Content-Type":"application/json"},body:JSON.stringify({action:"dispatch",user_id:c.user_id,workspace:c.workspace}),redirect:"error",signal:AbortSignal.timeout(85000)})}catch{}})));
       return response({ok:true,scheduled:configs.length},202);
     }
     const user=await auth(req),body=await req.json().catch(()=>({})),workspace=str(body.workspace,110);
