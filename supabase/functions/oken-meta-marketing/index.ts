@@ -72,13 +72,13 @@ async function validate(token:string,account:string){
 async function directory(token:string,account:string){
   const campaign=new Map<string,any>(),ad=new Map<string,any>();
   const root="act_"+account;
-  const cf="id,name,effective_status,objective",af="id,name,campaign_id,effective_status";
+  const cf="id,name,effective_status,objective",af="id,name,campaign_id,adset_id,adset{name},effective_status";
   // The account directory rejects DELETED; historical deleted ads are retained by existing upserts and Insights stubs.
   for(const archived of [false,true]){
     const filter=archived?{effective_status:JSON.stringify(["ARCHIVED"])}:{};
     const [cs,as]=await Promise.all([pages(token,root+"/campaigns",{fields:cf,...filter}),pages(token,root+"/ads",{fields:af,...filter})]);
     for(const c of cs)if(validId(c.id))campaign.set(c.id,{meta_id:c.id,name:str(c.name)||c.id,status:str(c.effective_status,80)||null,objective:str(c.objective,80)||null});
-    for(const a of as)if(validId(a.id)&&validId(a.campaign_id))ad.set(a.id,{meta_id:a.id,campaign_id:a.campaign_id,name:str(a.name)||a.id,status:str(a.effective_status,80)||null});
+    for(const a of as)if(validId(a.id)&&validId(a.campaign_id))ad.set(a.id,{meta_id:a.id,campaign_id:a.campaign_id,name:str(a.name)||a.id,status:str(a.effective_status,80)||null,adset_id:validId(a.adset_id)?a.adset_id:null,adset_name:validId(a.adset_id)?str(a.adset?.name)||null:null});
   }
   return {campaign,ad};
 }
@@ -93,7 +93,7 @@ async function rates(currency:string,from:string,to:string){
   return (d:string)=>{const x=history.filter((a:any)=>a.date<=d&&a.date>=add(d,-10)).at(-1);if(!x)fail("Falta la tasa USD/DOP del "+d+". Se conserva el histórico anterior.");return Number(x.rate)};
 }
 async function batch(c:any,token:string,lease:string,from:string,to:string,dir:{campaign:Map<string,any>,ad:Map<string,any>},advance:boolean){
-  const raw=await pages(token,"act_"+c.account_id+"/insights",{fields:"campaign_id,campaign_name,ad_id,ad_name,date_start,date_stop,spend,actions",level:"ad",time_increment:"1",time_range:JSON.stringify({since:from,until:to}),action_report_time:"impression"});
+  const raw=await pages(token,"act_"+c.account_id+"/insights",{fields:"campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,date_start,date_stop,spend,actions",level:"ad",time_increment:"1",time_range:JSON.stringify({since:from,until:to}),action_report_time:"impression"});
   const rate=raw.length?await rates(c.currency,from,to):(_:string)=>1;
   const rows=new Map<string,any>();
   for(const r of raw){
@@ -104,6 +104,7 @@ async function batch(c:any,token:string,lease:string,from:string,to:string,dir:{
     const messages=msgs.length?Number(msgs[0].value):0;if(!Number.isSafeInteger(messages)||messages<0)fail("Meta devolvió un conteo de mensajes no válido.");
     if(!dir.campaign.has(r.campaign_id))dir.campaign.set(r.campaign_id,{meta_id:r.campaign_id,name:str(r.campaign_name)||r.campaign_id,status:null,objective:null});
     if(!dir.ad.has(r.ad_id))dir.ad.set(r.ad_id,{meta_id:r.ad_id,campaign_id:r.campaign_id,name:str(r.ad_name)||r.ad_id,status:null});
+     const entry=dir.ad.get(r.ad_id);if(validId(r.adset_id)&&(!entry.adset_id||entry.adset_id===r.adset_id)){entry.adset_id=r.adset_id;if(!entry.adset_name)entry.adset_name=str(r.adset_name)||null;}
     const key=r.ad_id+":"+r.date_start;
     if(rows.has(key))fail("Meta devolvió más de una fila por anuncio y día.");
     rows.set(key,{ad_id:r.ad_id,campaign_id:r.campaign_id,day:r.date_start,spend,messages,rate:spend===0?1:rate(r.date_start)});

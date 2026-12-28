@@ -97,7 +97,7 @@ window.OkenMeta=(()=>{
       let a=ads.find(x=>same(x,remote));
       if(!a){const candidates=ads.filter(x=>!x.metaId&&x.campanaId===c.id&&norm(x.nombre)===norm(remote.name));if(candidates.length===1&&counts.get(remote.campaign_id+'|'+norm(remote.name))===1)a=candidates[0]}
       if(!a){a={id:'META-A-'+remote.meta_id,campanaId:c.id,nombre:remote.name,metaOnly:true};ads.push(a)}
-      Object.assign(a,{campanaId:c.id,metaId:String(remote.meta_id),metaAccount:String(cfg.account_id),metaLegacyManual:false,nombre:remote.name===remote.meta_id&&a.nombre?a.nombre:remote.name,estado:metaState(remote.status,a.estado)});
+      Object.assign(a,{campanaId:c.id,metaId:String(remote.meta_id),metaAccount:String(cfg.account_id),metaLegacyManual:false,metaAdsetId:remote.adset_id||null,metaAdsetName:remote.adset_name||null,nombre:remote.name===remote.meta_id&&a.nombre?a.nombre:remote.name,estado:metaState(remote.status,a.estado)});
     }
     if(JSON.stringify(beforeC)===JSON.stringify(camps)&&JSON.stringify(beforeA)===JSON.stringify(ads))return true;
     state.campanas=camps;state.anuncios=ads;
@@ -158,7 +158,7 @@ window.OkenMeta=(()=>{
         if(force||!snapshot||stamp!==c.updated_at){
           const [campaigns,ads,daily,days]=await Promise.all([
             list('oken_meta_campaigns','meta_id,name,status,objective',['meta_id']),
-            list('oken_meta_ads','meta_id,campaign_id,name,status',['meta_id']),
+            list('oken_meta_ads','meta_id,campaign_id,name,status,adset_id,adset_name',['meta_id']),
             list('oken_meta_daily','ad_id,campaign_id,day,spend,messages,rate,currency',['day','ad_id']),
             list('oken_meta_days','day',['day'])]);
           const end=await getConfig();
