@@ -2092,11 +2092,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                             </div>
                                         </div>
 
-                                        <!-- Atribución manual solo en la demostración. En el negocio real se obtiene de WhatsApp. -->
+                                        <!-- Origen comercial: una declaración simple; el negocio real se atribuye por referencias de WhatsApp. -->
                                         <div id="pos-marketing-manual" hidden class="pt-4 border-t border-slate-200/60 mt-4">
                                             <label class="flex items-center gap-3 cursor-pointer group">
                                                 <input type="checkbox" id="vent-has-campana" onchange="toggleVentCampana()" class="w-5 h-5 text-indigo-600 rounded-lg border-slate-300 focus:ring-indigo-500">
-                                                <span class="text-sm font-black text-slate-700 group-hover:text-indigo-600 transition-colors"><span class="pos-legacy-label">¿Venta originada por Marketing?</span><span class="pos-desk-label">Venta originada por marketing</span></span>
+                                                <span class="text-sm font-black text-slate-700 group-hover:text-indigo-600 transition-colors"><span class="pos-legacy-label">Vino por marketing</span><span class="pos-desk-label">Vino por marketing</span></span>
                                             </label>
                                             <div id="panel-vent-campana" class="hidden mt-3 p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100 space-y-4">
                                                 <div>
@@ -2908,16 +2908,17 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const next=typeof open==='boolean'?open:panel.dataset.posExpanded!=='true';
             panel.dataset.posExpanded=String(next);toggle.setAttribute('aria-expanded',String(next));
         }
-        function origenManualVenta(){return modoDemo&&businessTemplate!=='liquor'&&businessModuleVisible('campanas');}
-        function syncOrigenVenta(){const wrap=$id('pos-marketing-manual'),check=$id('vent-has-campana'),panel=$id('panel-vent-campana');if(!wrap||!check||!panel)return false;const manual=origenManualVenta();wrap.hidden=!manual;check.disabled=!manual;if(!manual){check.checked=false;panel.classList.add('hidden');}return manual;}
+        function origenMarketingDisponible(){return businessTemplate!=='liquor'&&businessModuleVisible('campanas');}
+        function origenManualVenta(){return modoDemo&&origenMarketingDisponible();}
+        function syncOrigenVenta(){const wrap=$id('pos-marketing-manual'),check=$id('vent-has-campana'),panel=$id('panel-vent-campana');if(!wrap||!check||!panel)return false;const disponible=origenMarketingDisponible(),manual=origenManualVenta();wrap.hidden=!disponible;check.disabled=!disponible;if(!disponible)check.checked=false;if(!manual)panel.classList.add('hidden');return manual;}
         function handleVentaSubmit(e) {
 
             e.preventDefault();
             if(carritoPOS.length === 0) return showToast("No hay productos en la orden", "error");
 
-            const isMarketing = syncOrigenVenta() && !!$id('vent-has-campana')?.checked;
+            const manualMarketing=syncOrigenVenta();const isMarketing=origenMarketingDisponible()&&!!$id('vent-has-campana')?.checked;
             let campanaId = null; let anuncioId = null;
-            if(isMarketing) {
+            if(isMarketing&&manualMarketing) {
                 campanaId = document.getElementById('vent-campana-select').value;
                 anuncioId = document.getElementById('vent-anuncio-select').value;
                 if(!campanasParaOrigen().some(c=>c.id===campanaId) || !anuncioId || (anuncioId!=='DIRECTO' && !anunciosParaOrigen(campanaId).some(a=>a.id===anuncioId))) return showToast("Selecciona una campaña y una subcampaña válida, o campaña directa.", "error"); if(anuncioId==='DIRECTO')anuncioId=null;
@@ -2967,7 +2968,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             const obj = { 
                 id: vId, fecha, creadoEn: new Date().toISOString(), cliente: clienteName, clienteId: cliente?.id || null, metodoPago: posAllowsCounterSale()?($id('liquor-payment').value||'Efectivo'):tipoEntrega === 'Contraentrega' ? 'Contraentrega' : 'Efectivo', ncf: '', 
-                tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId,
+                tipoEntrega, lugarEnvio, ...ubicacion, envio, ...(puntoEntregaValido(puntoEntrega)?{puntoEntrega}:{}), costoEnvio, total: montoFinal, costo_fifo: costoTotalTicketFIFO, ganancia: gananciaPura, detalle: detalle, campanaId, anuncioId, ...(isMarketing?{marketingOrigen:true}:{}),
                 inventarioAplicado: !isAgendada, is_agendada: isAgendada, estado_entrega: estadoEntrega, fecha_entrega: fechaAgenda, hora_entrega: horaAgenda, repartidor, prioridad, notas_agenda: notasAgenda, historial_estados: historial, ...(window.Caja?.venta()||{}), ...(window.Manos?.venta()||{})
             };
 
@@ -6790,11 +6791,11 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261227-pago-mensajero"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
-<script src="js/agenda-orden.js?v=20261227-pago-mensajero"></script>
+<script src="js/agenda-orden.js?v=20261227-origen-marketing"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
-<script src="js/movil.js?v=20261227-pago-mensajero"></script>
+<script src="js/movil.js?v=20261227-origen-marketing"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6962,8 +6963,8 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<link rel="stylesheet" href="css/adquisicion.css?v=20261227-whatsapp">
+<link rel="stylesheet" href="css/adquisicion.css?v=20261227-origen-marketing">
 <script src="js/meta-marketing.js?v=20261227-ejecutivo"></script>
-<script src="js/oken-acquisition.js?v=20261227-plataforma-id"></script>
+<script src="js/oken-acquisition.js?v=20261227-origen-marketing"></script>
 </body>
 </html>

@@ -90,3 +90,8 @@
 @media(max-width:767px){#modal-generico:has(.acq-dashboard) #mg-box{max-height:calc(100dvh - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)))!important;width:100%!important}
 #modal-generico:has(.acq-dashboard) #mg-body{padding:12px}
 .acq-dashboard .acq-kpi strong{font-size:clamp(16px,4.7vw,21px)}.acq-dashboard .acq-kpi{min-height:86px}.acq-wa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.acq-wa-kpis .acq-kpi:first-child{grid-column:1/-1}.acq-wa-filter{max-width:none}.acq-wa-table td:last-child{grid-column:1/-1}.acq-wa-table td:last-child:before{display:none}.acq-wa-table td:last-child button{width:100%;text-align:left;min-height:34px}.acq-wa-table td{white-space:normal}.acq-setup .acq-copy input{font-size:10px!important}}
+
+/* Declaración de origen: no exige seleccionar campaña o anuncio. */
+.acq-marketing-origin{display:flex;align-items:center;gap:10px;padding:13px 0 0;margin-top:12px;border-top:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:650;cursor:pointer}
+.acq-marketing-origin input{width:19px;height:19px;accent-color:var(--acq-accent);flex-shrink:0}
+.acq-share-pending{background:#b88942}
