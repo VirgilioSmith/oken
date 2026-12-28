@@ -1,9 +1,9 @@
 /* Oken acquisition: only explicit Meta referrals and unambiguous contact identity. */
 window.OkenAcq=(()=>{
  'use strict';
- const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',adset:'Conjuntos de anuncios',ad:'Anuncios',channel:'Ventas por WhatsApp',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
- const agg=new Set(['demographic','age','gender','country','region','device']);
- const dimensionKey=v=>['age','gender'].includes(v)?'demographic':v;
+ const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',adset:'Conjuntos de anuncios',ad:'Anuncios',channel:'Ventas por WhatsApp',platform:'Conversión por plataforma',placement:'Ubicación publicitaria',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
+ const agg=new Set(['platform','placement','demographic','age','gender','country','region','device']);
+ const dimensionKey=v=>v==='platform'?'placement':['age','gender'].includes(v)?'demographic':v;
  let scope='',events=[],links=new Map(),byPhone=new Map(),searchedPhones=new Set(),lookupBusy=new Map(),loaded=false,busy=null,last=0,data=[],coverage=[],statuses=[],error='',view='overview',campaign='',ad='',range=null,period='',cfg=null,cfgChecked=false,connection=null,connectionChecked=false,loading=false,version=0,datasets=new Map(),datasetErrors=new Map(),waFilter='relevant';
  const n=x=>Number(x)||0, sum=(xs,f)=>xs.reduce((a,x)=>a+n(f(x)),0), escx=x=>esc(String(x??'')), money=x=>rd(x), date=x=>String(x||'').slice(0,10);
  const eligible=()=>!!window.OkenMeta?.automatico()&&!!window.NubeSesion&&!!window.Nube;
@@ -157,7 +157,7 @@ window.OkenAcq=(()=>{
  }
  async function loadDimension(force=false){
    if(view!=='overview'&&!agg.has(view))return;
-   const wanted=view==='overview'?['demographic']:[dimensionKey(view)],run=++version,r=effectiveRange(),cacheKey=k=>k+'|'+r.from+'|'+r.to;
+   const wanted=view==='overview'?['placement','demographic']:[dimensionKey(view)],run=++version,r=effectiveRange(),cacheKey=k=>k+'|'+r.from+'|'+r.to;
    const missing=wanted.filter(k=>force||!datasets.has(cacheKey(k)));
    if(force)for(const k of wanted){datasets.delete(cacheKey(k));datasetErrors.delete(cacheKey(k))}
    loading=missing.length>0;
@@ -200,8 +200,63 @@ window.OkenAcq=(()=>{
  const kpi=(name,value,sub='')=>'<div class="acq-kpi"><small>'+escx(name)+'</small><strong>'+escx(value)+'</strong>'+(sub?'<span>'+escx(sub)+'</span>':'')+'</div>';
  const label=x=>({facebook:'Facebook',instagram:'Instagram',messenger:'Messenger',audience_network:'Audience Network',threads:'Threads',whatsapp:'WhatsApp',unknown:'Sin informar',male:'Hombres',female:'Mujeres',mobile_app:'App móvil',mobile_web:'Web móvil',desktop:'PC'}[x]||x.replaceAll('_',' '));
  function table(cols,rows,empty){return rows.length?'<div class="acq-table"><table><thead><tr>'+cols.map(c=>'<th>'+escx(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td data-label="'+escx(cols[i])+'">'+escx(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="acq-note">'+escx(empty)+'</p>'}
+ /* Asociación por ID de anuncio: no confirma plataforma individual. 
+    Se exige cobertura completa y reconciliación de importes diarios con Meta. */
+ function platformAssociation(ds,f,directory,baseCovered,r,startDate,ready){
+   const from=startDate&&startDate>r.from?startDate:r.from,to=r.to;
+   const start=Date.parse(from),end=Date.parse(to),days=(end-start)/D+1;
+   const covered=new Set(ds.coverage.map(x=>typeof x==='string'?x:x.day));
+   let complete=!!startDate&&!!ready&&!!baseCovered&&!ds.error&&!ds.missing&&Number.isInteger(days)&&days>0&&days<=1100;
+   if(complete)for(let t=start;t<=end;t+=D){const d=new Date(t).toISOString().slice(0,10);if(!covered.has(d)||!baseCovered.has(d)){complete=false;break}}
+   const eligiblePlatforms=new Set(['facebook','instagram','messenger','audience_network','threads','whatsapp']);
+   const byLocal=new Map(directory.map(a=>[a.id,a])),idCount=new Map(),byMeta=new Map();
+   for(const a of directory){const id=String(a.metaId||'');if(!id)continue;idCount.set(id,(idCount.get(id)||0)+1);byMeta.set(id,a)}
+   const unmatchedPlatforms=new Set(),entries=new Map(),entry=id=>{if(!entries.has(id))entries.set(id,{platforms:new Set(),base:new Map(),split:new Map(),activity:false});return entries.get(id)};
+   const selected=new Set(f.gastos.map(g=>String(byLocal.get(g.anuncioId)?.metaId||'')).filter(Boolean));
+   for(const x of f.gastos){
+     const id=String(byLocal.get(x.anuncioId)?.metaId||''),d=date(x.fecha);if(!id||d<from||d>to)continue;
+     const e=entry(id),total=e.base.get(d)||{spend:0,messages:0};
+     total.spend+=n(x.monto_original);total.messages+=n(x.mensajes);e.base.set(d,total);
+     if(n(x.monto_original)>0||n(x.mensajes)>0)e.activity=true;
+   }
+   for(const x of ds.data){
+     const id=String(x.ad_id),d=date(x.day),p=String(x.bucket||'unknown').split('|')[0];if(d<from||d>to)continue;
+     if(!byMeta.has(id)||!selected.has(id)){unmatchedPlatforms.add(p);continue;}
+     const e=entry(id);
+     e.platforms.add(p);
+     const total=e.split.get(d)||{spend:0,messages:0,missing:false};
+     total.spend+=n(x.spend);if(x.messages==null)total.missing=true;else total.messages+=n(x.messages);e.split.set(d,total);
+   }
+   const exclusive=new Map(),ambiguous=new Set(unmatchedPlatforms);
+   if(complete)for(const [id,e] of entries){
+     const p=[...e.platforms][0],allDays=new Set([...e.base.keys(),...e.split.keys()]);
+     const aligned=[...allDays].every(d=>{const a=e.base.get(d)||{spend:0,messages:0},b=e.split.get(d)||{spend:0,messages:0,missing:false};return Math.abs(a.spend-b.spend)<=0.010001&&(b.missing||a.messages===b.messages)&&(!(a.spend>0||a.messages>0)||e.split.has(d))});
+     if(idCount.get(id)===1&&e.activity&&e.platforms.size===1&&eligiblePlatforms.has(p)&&aligned)exclusive.set(id,p);
+     else for(const q of e.platforms)if(eligiblePlatforms.has(q))ambiguous.add(q);
+   }
+   const counts=new Map();let unresolved=(f.pendingMarketing?.length||0)+f.registered.length,associated=0;
+   for(const x of f.verified){
+     const a=x.a,meta=String(byLocal.get(a?.anuncioId)?.metaId||''),p=exclusive.get(meta);
+     const ref=a?.tipo==='verificada'?dayAt(a.fechaInteraccion):null;
+     if(!p||date(x.v.fecha)<from||date(x.v.fecha)>to||(a?.tipo==='verificada'&&(String(a.metaAd)!==meta||!ref||ref<from||ref>to))){unresolved++;continue}
+     counts.set(p,(counts.get(p)||0)+1);associated++;
+   }
+   return {counts,unresolved,associated,complete,ambiguous};
+ }
+ function platformTable(ds,f=facts(range)){
+   const rows=groupDimension(ds.data,'platform');
+   const directory=OkenMeta.anuncios(),ids=new Set(directory.filter(x=>(!campaign||x.campanaId===campaign)&&(!ad||x.id===ad)).map(x=>String(x.metaId))),scoped=campaign||ad?{...ds,data:ds.data.filter(x=>ids.has(String(x.ad_id)))}:ds;
+   const a=platformAssociation(scoped,f,directory,OkenMeta.liquidacionContexto?.()?.covered,effectiveRange(),cfg?.start_date,loaded);
+   const result=rows.map(x=>[x.label,nativeMoney(x.spend),reported(x),a.complete?knownNum(a.counts.get(x.key)||0):'—',a.complete&&!a.unresolved&&!a.ambiguous.has(x.key)&&x.known&&!x.missing?pct(a.counts.get(x.key)||0,x.messages):'—']);
+   if(a.unresolved)result.push(['Sin plataforma determinada','—','—',knownNum(a.unresolved),'—']);
+   return '<div class="acq-panel-title"><h4>Conversión por plataforma publicitaria</h4><button type="button" class="acq-link" onclick="OkenAcq.change(&quot;placement&quot;)">Ver ubicaciones</button></div>'+
+    (ds.error?'<p class="acq-note" role="status">'+escx(ds.error)+'</p>':ds.missing&&loading?'<p class="acq-note">Consultando Meta…</p>':
+    table(['Plataforma','Inversión '+(cfg?.currency||''),'Conversaciones Meta','Ventas vinculadas a anuncio de plataforma única','Ventas / conversaciones'],result,ds.coverage.length?'Sin actividad en este período.':'Pendiente de datos de Meta.')+
+    '<p class="acq-note">'+escx(coverageNote(ds))+' · '+(a.complete?knownNum(a.associated)+' ventas verificadas vinculadas a anuncios de plataforma única · '+knownNum(a.unresolved)+' sin plataforma determinada.':'Cobertura insuficiente para asociar plataformas.')+' Solo se vinculan ventas confirmadas con una referencia de anuncio verificada y una única plataforma observada durante el corte. No confirma la plataforma individual del comprador; las demás ventas quedan sin plataforma determinada. ≥ indica mensajes incompletos; no se calcula una tasa sin cobertura suficiente.</p>');
+ }
  function aggregate(f){
    const ds=dataset(dimensionKey(view));
+   if(view==='platform')return '<section class="acq-panel">'+platformTable(ds,f)+'</section>';
    if(ds.error)return '<p class="acq-note" role="status">'+escx(ds.error)+'</p>';
    if(ds.missing&&loading)return '<p class="acq-note">Consultando histórico de Meta…</p>';
    const rows=groupDimension(ds.data,view);
@@ -227,7 +282,7 @@ window.OkenAcq=(()=>{
     '<div class="acq-share-track" role="img" aria-label="Distribución por evidencia">'+rows.filter(x=>x.n).map(x=>'<i class="acq-share-'+x.cls+'" style="width:'+(total?x.n/total*100:0).toFixed(4)+'%"></i>').join('')+'</div>'+
     '<div class="acq-legend">'+rows.map(x=>'<div><i class="acq-share-'+x.cls+'"></i><span>'+escx(x.label)+'<small>'+escx(money(x.m))+'</small></span><strong>'+knownNum(x.n)+'</strong><b>'+escx(pct(x.n,total))+'</b></div>').join('')+'</div><p class="acq-note">El origen publicitario se identifica por la referencia del anuncio recibida de Meta.</p></section>';
  }
- function overview(f){return '<section class="acq-panel"><div class="acq-panel-title"><h4>Rendimiento por campaña</h4><button class="acq-link" type="button" onclick="OkenAcq.change(&quot;ad&quot;)">Ver anuncios</button></div>'+commercial(f,'campaign')+'</section><div class="acq-insight-grid">'+participation(f)+demographicPanel(dataset('demographic'))+'</div>'}
+ function overview(f){return '<section class="acq-panel"><div class="acq-panel-title"><h4>Rendimiento por campaña</h4><button class="acq-link" type="button" onclick="OkenAcq.change(&quot;ad&quot;)">Ver anuncios</button></div>'+commercial(f,'campaign')+'</section><section class="acq-panel">'+platformTable(dataset('placement'),f)+'</section><div class="acq-insight-grid">'+participation(f)+demographicPanel(dataset('demographic'))+'</div>'}
  function executiveKpis(f){
    const cov=coverageInfo(),count=f.verified.length+f.registered.length,c=cohort(),covered=OkenMeta.liquidacionContexto?.()?.covered,allAttributedCovered=[...f.verified,...f.registered].every(x=>covered?.has(date(x.v.fecha)));
    const cpa=cov.known&&count>0&&allAttributedCovered?money(f.spend/count):'—';
