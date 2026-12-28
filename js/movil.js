@@ -36,12 +36,14 @@ function datosAgenda(m=Resumen.model()){
     const entregas=(state.ventas||[]).filter(v=>v.is_agendada&&agendaEstado(v)==='Planificada'&&!v.anulada&&!v.fecha_anulacion).sort((a,b)=>String((a.fecha_entrega||'9999')+(a.hora_entrega||'99:99')).localeCompare(String((b.fecha_entrega||'9999')+(b.hora_entrega||'99:99'))));
     return {entregas,cobrables:m.unpaid,contactos:m.contacts||[]};
 }
+function tarjetasFinancieras(f){
+    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div></div>`).join('');
+}
 function resumen(){
-    navigate('resumen');Resumen.render();
+    navigate('resumen');
     const m=Resumen.model(),{entregas,cobrables,contactos}=datosAgenda(m);
-    const tarjetas=[...document.querySelectorAll('#resumen-root .rs-metric')].map((k,i)=>`<div class="mv-card mv-stat ${i===2?'mv-stat-net':''}"><small>${esc(k.querySelector(':scope>span').textContent.trim())}</small><div class="mv-cifra">${k.querySelector('strong').innerHTML}</div><div class="mv-var">${k.querySelector('.rs-var')?.innerHTML||''}</div></div>`);
     const fila=(t,n,ir,ic)=>`<button type="button" class="mv-fila" data-ir="${ir}"><span>${icono(ic)}<strong>${t}</strong></span><b>${n}${icono('chevron-right')}</b></button>`;
-    return `<div class="mv-stat-grid">${tarjetas[2]||''}${tarjetas.slice(0,2).join('')}</div><div class="mv-card mv-pendientes"><small>Pendientes</small>${fila('Entregas',entregas.length,'agenda','calendar-clock')}${fila('Por cobrar',cobrables.length,'cobros','banknote')}${fila('Por contactar',contactos.length,'contactos','phone-call')}${fila('Stock prioritario',m.stock.length,'bajo','warehouse')}</div><button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
+    return `<div class="mv-stat-grid">${tarjetasFinancieras(m.financial)}</div><div class="mv-card mv-pendientes"><small>Pendientes</small>${fila('Entregas',entregas.length,'agenda','calendar-clock')}${fila('Por cobrar',cobrables.length,'cobros','banknote')}${fila('Por contactar',contactos.length,'contactos','phone-call')}${fila('Stock prioritario',m.stock.length,'bajo','warehouse')}</div><button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
 }
 /* Un mismo acceso a la factura, incluso para ventas anteriores. */
 function abrirFacturaMovil(id){
@@ -281,16 +283,35 @@ function pintarHistorialMovil(){
 }
 function cerrarHistorialMovil(){historial?.remove();historial=null;}
 const VISTAS={
-    resumen:['Resumen',()=>mesLabel(hoyISO().slice(0,7)),resumen],
+    resumen:['Resumen',()=>mesLabel(Resumen.periodoActual()),resumen],
     agenda:['Agenda',()=>'Entregas, cobros y seguimientos',agenda],
     vender:['Vender',()=>carritoPOS.length?unidades()+' en la orden':'Selecciona los productos',()=>`<button type="button" class="mv-hist-link" data-historial>${icono('history')} Historial de facturación ${icono('chevron-right')}</button>`+saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
     inventario:['Inventario',()=>'Consulta de existencias',inventarioVista],
     gasto:['Registrar gasto',()=>new Date(hoyISO()+'T12:00').toLocaleDateString('es-DO',{day:'numeric',month:'short'}),formGasto]
 };
+function pintarPeriodoResumen(){
+    const host=$('header small');if(!host)return;
+    const options=Resumen.periodOptions(Resumen.periodoActual()),actual=$('#mv-resumen-periodo');
+    if(!actual){host.innerHTML='<select id="mv-resumen-periodo" aria-label="Mes de los resultados financieros" style="font:inherit;color:inherit;border:0;background:transparent;max-width:100%;padding:0;cursor:pointer">'+options+'</select>';}
+    else if(actual.innerHTML!==options){actual.innerHTML=options;actual.value=Resumen.periodoActual();}
+}
+let finFrame=0;
+function refrescarFinanzasMovil(){
+    if(!caja||finFrame)return;
+    finFrame=requestAnimationFrame(()=>{
+        finFrame=0;
+        if(tab==='resumen'){
+            const grid=$('.mv-stat-grid');
+            if(grid){grid.innerHTML=tarjetasFinancieras(Resumen.financial());pintarPeriodoResumen();}
+        }
+        if(hoja?.querySelector('#mv-egresos-titulo')){const s=hoja.scrollTop;pintarDistribucionGasto();hoja.scrollTop=s;}
+    });
+}
 function pintar(){
     const scroll=$('main')?.scrollTop||0;
     const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
     $('header h3').textContent=titulo;$('header small').textContent=sub();
+    if(tab==='resumen')pintarPeriodoResumen();
     $('main').innerHTML=html;$('main').scrollTop=scroll;
     $('#mv-barra').innerHTML=tab==='vender'?barra():'';
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
@@ -656,6 +677,7 @@ function montar(){
     });
     caja.addEventListener('change',e=>{
         const t=e.target;
+        if(t.id==='mv-resumen-periodo'){Resumen.setPeriod(t.value);return refrescarFinanzasMovil();}
         if(t.id==='mv-hist-mes'){histMes=t.value;histLimite=25;return pintarHistorialMovil();}
         if(t.dataset.invEstado!==undefined){invEstado=t.value;limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if(t.dataset.invNivel!==undefined){const i=Number(t.dataset.invNivel);invRuta=invRuta.slice(0,i);if(t.value)invRuta.push(t.value);limiteInv=PAGINA_PRODUCTOS;return pintar();}
@@ -675,6 +697,8 @@ function montar(){
     seguirAgenda();
     pintar();
 }
+window.addEventListener('oken-finanzas-actualizadas',refrescarFinanzasMovil);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescarFinanzasMovil();});
 window.addEventListener('oken-acq-origin',pintarOrigenMovil);
 window.addEventListener('load',()=>setTimeout(montar,80));
 })();

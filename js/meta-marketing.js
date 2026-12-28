@@ -147,6 +147,8 @@ window.OkenMeta=(()=>{
     }catch(e){console.warn('Oken Meta: refresco visual pendiente',e)}
     if(actualizaFinanzas){
       for(const f of [()=>updateMonthFilterOptions(),()=>{if($id('view-dashboard')?.classList.contains('active')){renderDashboard();renderCharts()}},()=>{if($id('view-gastos')?.classList.contains('active'))renderEgresos()},()=>window.Resumen?.render?.()])try{f()}catch(e){console.warn('Meta: vista pendiente',e)}
+      // La copia móvil no es el DOM de escritorio: actualizar tras instalar el nuevo snapshot.
+      window.dispatchEvent(new Event('oken-finanzas-actualizadas'));
     }
     paintStatus();
   }

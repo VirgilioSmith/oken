@@ -3651,7 +3651,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 deshacer=window.Caja?.sincronizar();
                 const json=JSON.stringify(state);
                 const next=negocioActivo.plantilla==='liquor'?json:Almacen.empaquetar(json);
-                if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;}
+                if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;window.dispatchEvent(new Event('oken-finanzas-actualizadas'));}
                 // El registro ya está guardado: una falla de refresco visual no debe simular que falló el guardado.
                 try{window.Caja?.pintar();}catch(e){console.warn('Actualización visual de cuentas',e);}
                 try{window.OkenIntel?.invalidar();}catch(e){console.warn('Actualización de inteligencia',e);}
@@ -3903,27 +3903,35 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const ing=sumBy(vs,ventaIngreso)+(segPath.length?0:sumBy(ventasActivosResultado(to,1).filter(inRange),e=>e.monto)),egr=sumBy(vs,v=>v.costo_fifo)+sumBy(ex,e=>e.monto);
             return {ing,egr,neto:ing-egr};
         }
+        function dashboardPeriodResult(month,today=hoyISO()){
+            const cmp=dashboardComparison(month,today);
+            return {cmp,cur:cmp?dashboardIntervalResult(cmp.start,cmp.currentEnd):null,prev:cmp?dashboardIntervalResult(cmp.priorStart,cmp.priorEnd):null};
+        }
         function renderDashboard() {
             if (!$id('kpi-ingresos')) return;
-            const vRaw = getFilteredData(ventasContables(), 'fecha');
+            const corteFinanciero=dashboardComparison(periodo,hoyISO());
+            const enCorte=x=>!corteFinanciero||String(x.fecha||'').slice(0,10)<=corteFinanciero.currentEnd;
+            const vRaw = getFilteredData(ventasContables(), 'fecha').filter(enCorte);
             // Reclassification can remove a branch. Keep the deepest still-used ancestor.
             if(segPath.length)segPath=Comercial.nearestPath(segPath,[...state.catalogo.map(Comercial.full),...state.ventas.flatMap(v=>(v.detalle||[]).map(d=>Comercial.full(prodDe(d.productoId)))),...egresosResultadoEstadisticos().filter(esEgresoResultado).map(Comercial.pathOf)]);
             $id('dash-kpi-scope').textContent=segPath.length?segPath.join(' › '):'';
             $id('dash-kpi-scope').hidden=!segPath.length;
 
             const vnt = filterVentasByHierarchy(vRaw);
-            const opexAll = getFilteredData([...egresosResultadoEstadisticos(),...depreciacionesResultado(hoyISO()),...perdidasOperacionalesResultado(hoyISO())], 'fecha').filter(esEgresoResultado);
+            const corte=corteFinanciero?.currentEnd||hoyISO();
+            const opexAll = getFilteredData([...egresosResultadoEstadisticos(),...depreciacionesResultado(corte),...perdidasOperacionalesResultado(corte)], 'fecha').filter(e=>enCorte(e)&&esEgresoResultado(e));
             const opex = sumBy(opexDelNodo(opexAll), e => e.monto);
             const ing = sumBy(vnt, ventaIngreso) + (segPath.length ? 0 : sumBy(getFilteredData(ventasActivosResultado(hoyISO(),1), 'fecha'), e => e.monto)), costo = sumBy(vnt, v => v.costo_fifo), egresos = costo + opex, neto = ing - egresos;
-            const cmp=dashboardComparison(periodo,hoyISO()), prior=cmp?dashboardIntervalResult(cmp.priorStart,cmp.priorEnd):null;
-            const current=cmp?dashboardIntervalResult(cmp.start,cmp.currentEnd):null;
-            $id('kpi-ingresos').innerText = rd(ing);
+            const {cmp,cur:current,prev:prior}=dashboardPeriodResult(periodo);
+            // El mismo corte efectivo del Resumen; el histórico global conserva su alcance.
+            const totals=current||{ing,egr:egresos,neto};
+            $id('kpi-ingresos').innerText = rd(totals.ing);
             $id('kpi-ingresos-sub').innerHTML=dashboardVariation(current?.ing,prior?.ing,cmp?.flowLabel);
-            $id('kpi-egresos').innerText = rd(egresos);
+            $id('kpi-egresos').innerText = rd(totals.egr);
             $id('kpi-egresos-sub').innerHTML=dashboardVariation(current?.egr,prior?.egr,cmp?.flowLabel,true);
-            $id('kpi-neto').innerText = rd(neto);
+            $id('kpi-neto').innerText = rd(totals.neto);
             $id('kpi-neto-sub').innerHTML=dashboardVariation(current?.neto,prior?.neto,cmp?.flowLabel);
-            $id('kpi-neto-card').dataset.resultado=neto<0?'negativo':neto>0?'positivo':'neutro';
+            $id('kpi-neto-card').dataset.resultado=totals.neto<0?'negativo':totals.neto>0?'positivo':'neutro';
             renderTablaNiveles(vRaw, opexAll);
             renderAnnual();
         }
@@ -6783,7 +6791,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/refinamiento-gestion.js?v=20261227-ejecutivo"></script>
 <link rel="stylesheet" href="css/resumen-ejecutivo.css?v=5-cobro">
 <script src="js/obligaciones-mes.js?v=3"></script>
-<script src="js/resumen-ejecutivo.js?v=20261227-meta-consumo"></script>
+<script src="js/resumen-ejecutivo.js?v=20261228-finanzas"></script>
 <link rel="stylesheet" href="css/activos-relacionados.css?v=4">
 <script src="js/activos-relacionados.js?v=20261226-auditoria"></script>
 <script src="js/pasivos-ficha.js?v=2"></script>
@@ -6806,7 +6814,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=15"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
-<script src="js/movil.js?v=20261228-datos"></script>
+<script src="js/movil.js?v=20261228-finanzas"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6975,7 +6983,7 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261227-origen-preview">
-<script src="js/meta-marketing.js?v=20261228-datos"></script>
+<script src="js/meta-marketing.js?v=20261228-finanzas"></script>
 <script src="js/oken-acquisition.js?v=20261228-datos"></script>
 </body>
 </html>
