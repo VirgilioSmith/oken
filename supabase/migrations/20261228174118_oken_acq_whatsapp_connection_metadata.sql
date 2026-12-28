@@ -1,0 +1,1 @@
+alter table public.oken_acq_connections add column if not exists waba_id text check (waba_id is null or waba_id ~ '^[0-9]{1,32}$'), add column if not exists meta_app_id text check (meta_app_id is null or meta_app_id ~ '^[0-9]{1,32}$');

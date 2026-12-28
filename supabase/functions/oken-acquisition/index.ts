@@ -21,7 +21,7 @@ async function db(path:string,opts:RequestInit={}){
 }
 const rpc=(name:string,body:any)=>db("/rest/v1/rpc/"+name,{method:"POST",body:JSON.stringify(body)});
 const connections="/rest/v1/oken_acq_connections?";
-const publicCols="connection_id,whatsapp_id,page_id,instagram_id,verified_at,last_received";
+const publicCols="connection_id,whatsapp_id,page_id,instagram_id,verified_at,last_received,waba_id,meta_app_id";
 async function status(user:string,workspace:string){
  const c=(await db(connections+qs({user_id:"eq."+user,workspace:"eq."+workspace,select:publicCols})))?.[0];
  if(!c)return {ok:true,connection:null,conversion:null};
@@ -70,6 +70,44 @@ async function graph(token:string,path:string,method="GET",params:Record<string,
   const code=Number(d.error?.code)||r.status,retry=r.status===429||r.status>=500||[4,17,32,613,80004].includes(code);
   throw new MetaError(code===190?"Token de Meta vencido o revocado.":[10,200,294,401,403].includes(code)?"Permisos insuficientes en Meta. Revisa whatsapp_business_management y whatsapp_business_manage_events.":"Meta rechazó la solicitud (código "+code+").",retry);
  }return d;
+}
+// A diagnostic is read-only; it reuses the protected marketing credential for the same workspace.
+async function whatsappDiagnostic(user:string,workspace:string,requestedWaba=null as string|null,requestedApp=null as string|null){
+ const filter={user_id:"eq."+user,workspace:"eq."+workspace};
+ const c=(await db(connections+qs({...filter,select:publicCols})))?.[0];
+ const base={verified:!!c?.verified_at,received:!!c?.last_received,last_received:c?.last_received||null,phone_match:null as boolean|null,app_subscribed:null as boolean|null,messaging_permission:null as boolean|null,management_permission:null as boolean|null};
+ if(!c?.whatsapp_id)return {...base,state:"not_configured"};
+ const waba=requestedWaba||id(c.waba_id),app=requestedApp||id(c.meta_app_id);
+ if(!waba||!app)return {...base,state:"account_unknown"};
+ if(requestedWaba&&requestedApp){
+  try{const secrets=await rpc("oken_acq_secret",{p_id:c.connection_id});
+   const info=await graph(app+"|"+secrets.secret,app,"GET",{fields:"id"});
+   if(String(info.id)!==app)return {...base,state:"app_mismatch"};
+  }catch{return {...base,state:"app_mismatch"}}
+ }
+ const cfg=(await db("/rest/v1/oken_meta_config?"+qs({...filter,select:"secret_id"})))?.[0];
+ if(!cfg?.secret_id)return {...base,state:"token_missing"};
+ const token=await rpc("oken_meta_token",{p_id:cfg.secret_id});
+ if(typeof token!=="string"||!token)return {...base,state:"token_missing"};
+ async function has(path:string,test:(x:any)=>boolean,params:Record<string,string>={}):Promise<boolean|null>{
+  try{let after="";for(let i=0;i<10;i++){
+   const page=await graph(token,path,"GET",{...params,limit:"100",...(after?{after}:{})});
+   if(!Array.isArray(page.data))return null;
+   if(page.data.some(test))return true;
+   const next=page.paging?.next&&page.paging?.cursors?.after;
+   if(!next)return false;if(next===after)return null;after=String(next);
+  }}catch{}return null;
+ }
+ const [perms,phoneMatch,appSubscribed]=await Promise.all([
+  graph(token,"me/permissions").catch(()=>null),
+  has(waba+"/phone_numbers",x=>String(x.id)===c.whatsapp_id,{fields:"id"}),
+  has(waba+"/subscribed_apps",x=>String(x.whatsapp_business_api_data?.id||x.id)===app)
+ ]);
+ const granted=(p:string)=>Array.isArray(perms?.data)?perms.data.some((x:any)=>x.permission===p&&x.status==="granted"):null;
+ const messaging=granted("whatsapp_business_messaging"),management=granted("whatsapp_business_management");
+ if(requestedWaba&&requestedApp&&phoneMatch===true&&appSubscribed===true)await db(connections+qs({...filter,connection_id:"eq."+c.connection_id,whatsapp_id:"eq."+c.whatsapp_id}),{method:"PATCH",body:JSON.stringify({waba_id:waba,meta_app_id:app})});
+ const state=!base.verified?"webhook_unverified":phoneMatch===false?"number_mismatch":appSubscribed===false?"app_unsubscribed":messaging===false?"permission_missing":management===false?"management_missing":base.received?"received":phoneMatch===true&&appSubscribed===true&&messaging===true&&management===true?"waiting":"unconfirmed";
+ return {...base,state,phone_match:phoneMatch,app_subscribed:appSubscribed,messaging_permission:messaging,management_permission:management};
 }
 async function setupConversions(user:string,workspace:string,waba:string,token:string){
  const c=(await db(connections+qs({user_id:"eq."+user,workspace:"eq."+workspace,select:"whatsapp_id,verified_at"})))?.[0];
@@ -166,6 +204,7 @@ Deno.serve(async(req:Request)=>{
   const user=String((await a.json()).id),b=await req.json().catch(()=>({})),workspace=String(b.workspace||"");
   if(!uuid(user)||!/^(oken_|elbien_|empeiria_)[A-Za-z0-9_\-]{1,100}$/.test(workspace))return json({error:"Negocio no válido"},400);
   if(b.action==="status")return json(await status(user,workspace));
+  if(b.action==="whatsapp_diagnose"){const w=id(b.waba_id),a=id(b.meta_app_id);if((b.waba_id||b.meta_app_id)&&(!w||!a))return json({error:"Indica los dos identificadores de Meta válidos."},400);return json({ok:true,diagnostic:await whatsappDiagnostic(user,workspace,w,a)});}
   if(b.action==="reconcile"){return json({ok:true,linked:await rpc("oken_acq_reconcile",{p_user:user,p_workspace:workspace})})}
   if(b.action==="capi_configure"){
    const waba=id(b.waba_id),token=typeof b.token==="string"?b.token.trim():"";
@@ -180,6 +219,7 @@ Deno.serve(async(req:Request)=>{
   const old=(await status(user,workspace)).connection;
   if(!old&&!secret)return json({error:"Introduce el secreto de la app de Meta"},400);
   await rpc("oken_acq_configure",{p_user:user,p_workspace:workspace,p_whatsapp:w,p_page:p,p_instagram:i,p_secret:secret||null,p_verify:secret?crypto.randomUUID().replaceAll("-","")+crypto.randomUUID().replaceAll("-",""):null});
+  if(old&&(old.whatsapp_id!==w||secret))await db(connections+qs({user_id:"eq."+user,workspace:"eq."+workspace}),{method:"PATCH",body:JSON.stringify({waba_id:null,meta_app_id:null})});
   return json(await status(user,workspace));
  }catch{return json({error:connection?"Reintentar recepción":"No se pudo consultar o guardar la conexión de mensajería"},503)}
 });
