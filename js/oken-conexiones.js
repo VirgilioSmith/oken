@@ -1,8 +1,8 @@
-/* öken · Conexiones y documentación: estado en vivo de cada conexión y guía paso a paso.
+/* öken · Conexiones y documentación: estado en vivo de cada conexión y guía paso a paso (solo PC).
    Solo consulta y explica; las conexiones se guardan en OkenMeta y OkenAcq. */
 window.OkenGuia=(()=>{
   'use strict';
-  let abierto='',origen='',comprobando=false,aviso='';
+  let abierto='',origen=false,comprobando=false,aviso='';
   const lista=xs=>'<ol class="guia-pasos">'+xs.map(x=>'<li><span>'+x+'</span></li>').join('')+'</ol>';
   const nota=x=>'<p class="acq-note">'+x+'</p>';
   const meta=(url,t)=>'<a class="acq-link" href="'+url+'" target="_blank" rel="noopener noreferrer">'+t+'</a>';
@@ -105,7 +105,7 @@ window.OkenGuia=(()=>{
       (origen?'<button type="button" class="secondary-action" onclick="OkenGuia.volver()">Volver</button>':'');
   }
   function abrir(tema=''){
-    if(!visible())origen=$id('acq-root')&&!$id('modal-generico')?.classList.contains('hidden')?'adquisicion':document.documentElement.classList.contains('movil')&&$id('meta-mobile-content')&&!$id('modal-generico')?.classList.contains('hidden')?'movil':'';
+    if(!visible())origen=!!$id('acq-root')&&!$id('modal-generico')?.classList.contains('hidden');
     abierto=TEMAS.some(t=>t.id===tema)?tema:'';aviso='';
     abrirModal('Documentación','<div id="oken-guia" class="acq-root guia">'+contenido()+'</div>','max-w-3xl');
     const body=$id('mg-body');if(body)body.scrollTop=0;
@@ -119,6 +119,6 @@ window.OkenGuia=(()=>{
     finally{comprobando=false;pintarEstado()}
   }
   function configurar(que){if(!OkenMeta.disponible())return showToast('Disponible en tu negocio personal con sesión iniciada.','error');if(que==='meta')OkenMeta.ajustes();else OkenAcq.settings()}
-  function volver(){if(origen==='adquisicion')OkenAcq.back();else OkenMeta.movil()}
+  function volver(){OkenAcq.back()}
   return Object.freeze({abrir,tema:mostrar,comprobar,configurar,volver});
 })();

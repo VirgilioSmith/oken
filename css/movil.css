@@ -425,7 +425,6 @@ html.movil[data-mv-teclado=true] #toast-container{
 }
 
 /* Distribución mensual del gasto · solo móvil, mismas superficies de la aplicación. */
-#movil .mv-gasto-distribucion{margin-bottom:14px}
 #movil .mv-eg-head{margin-bottom:4px;padding-bottom:8px}
 #movil .mv-eg-head h3{font-size:21px}
 #movil .mv-eg-mes{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-bottom:12px;padding:3px;border:1px solid var(--mv-border);border-radius:14px;background:var(--mv-surface);text-align:center}
@@ -507,3 +506,30 @@ html.movil :is(#movil,#mv-hoja,#modal-generico) button:not(:disabled):active{tra
 }
 /* iPhone hace zoom al tocar una casilla con letra menor de 16 px. */
 html.movil #movil #mv-resumen-periodo,html.movil #modal-generico .cd :is(input,select),html.movil #mv-hoja .cd :is(input,select){font-size:16px!important}
+
+/* Toda ventana del teléfono ocupa la pantalla: el color llega detrás de la isla y el
+   contenido empieza justo debajo, igual que Historial y Egresos del mes. */
+html.movil{--mv-lienzo:#f4f6fb}html.movil[data-theme=dark]{--mv-lienzo:#000}
+html.movil #modal-generico{padding:0!important;background:var(--mv-lienzo)}
+html.movil #modal-generico>.absolute{display:none}
+html.movil #modal-generico #mg-box.relative{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--mv-lienzo)!important}
+html.movil #modal-generico #mg-box>div:first-child{flex:none;border:0!important;padding:calc(max(0px,var(--mv-safe-top) - var(--mv-viewport-top,0px)) + 12px) max(16px,var(--mv-safe-right)) 8px max(16px,var(--mv-safe-left))!important}
+html.movil #mg-titulo{font-size:22px!important;font-weight:800!important;line-height:1.25;min-width:0}
+html.movil #modal-generico #mg-box>div:first-child>button{width:44px;height:44px;flex:none;margin-right:-10px;background:transparent!important;color:inherit!important}
+html.movil #modal-generico .input-premium{background-color:var(--surface)!important;min-height:46px}
+html.movil #modal-generico .rs-primary{min-height:50px!important;border-radius:14px!important;font-size:14px!important}
+html.movil #modal-generico #mg-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px max(14px,var(--mv-safe-right)) calc(var(--mv-safe-bottom) + 20px) max(14px,var(--mv-safe-left))!important}
+html.movil[data-mv-teclado=true] #modal-generico #mg-body{padding-bottom:16px!important}
+html.movil #modal-agenda{padding:0!important;background:var(--mv-lienzo)}
+html.movil #modal-agenda>div.absolute{display:none}
+html.movil #modal-agenda>div.relative{max-width:none;height:100%;max-height:none!important;border:0;border-radius:0;box-shadow:none;background:var(--mv-lienzo)!important}
+html.movil #modal-agenda>div.relative>div:nth-child(2){border:0;background:transparent!important;padding:calc(max(0px,var(--mv-safe-top) - var(--mv-viewport-top,0px)) + 12px) max(16px,var(--mv-safe-right)) 8px max(16px,var(--mv-safe-left))}
+html.movil #modal-agenda h3{font-size:22px;font-weight:800}html.movil #modal-agenda h3>div{display:none}
+html.movil #modal-agenda>div.relative>div:nth-child(2)>button{min-width:44px;margin-right:-10px;display:grid;place-items:center;background:transparent!important;color:inherit}
+html.movil #modal-agenda .p-8{flex:1;max-height:none!important;overflow-y:auto;overscroll-behavior:contain;padding:8px 14px calc(var(--mv-safe-bottom) + 20px)!important}
+html.movil #modal-agenda .input-premium{background-color:var(--surface)!important}
+#movil .mv-gasto-links{margin-top:22px}
+#movil .ret-nota{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--mv-muted)}
+#movil .ret-mov button{min-width:44px;min-height:44px;font-size:12.5px;font-weight:700;color:var(--mv-muted);text-decoration:underline;text-underline-offset:3px}
+html.movil #modal-agenda button.bg-blue-600{background:var(--ink)!important;color:var(--surface)!important;box-shadow:none!important}
+html.movil #modal-agenda .p-8>.bg-slate-50,html.movil #modal-generico .meta-mobile-kpis>div{background:var(--surface)!important}

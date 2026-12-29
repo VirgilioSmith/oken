@@ -44,24 +44,31 @@
     (c.movimientos ||= []).push(m);
     if (!persistir()) { state = JSON.parse(respaldo); return; }
     form.dataset.hecho = '1';
-    cerrarModal(); updateMonthFilterOptions(); renderAll(); pintar(); showToast('Retiro registrado.');
+    cerrarModal(); updateMonthFilterOptions(); renderAll(); pintar(); showToast('Retiro registrado.'); return true;
   }
-  const enTelefono = () => document.documentElement.classList.contains('movil');
-  function recientes() {
-    const mes = hoyISO().slice(0, 7), l = lista();
-    return `<section class="ret-mov"><h4>Retirado este mes <b>${rd(retirado(mes))}</b></h4>${l.slice(0, 5).map(r => `<div><span>${dia(r.fecha)} · ${esc(r.cuenta)}${r.observacion ? `<small data-literal>${esc(r.observacion)}</small>` : ''}</span><b>${rd(r.monto)}</b><button type="button" class="secondary-action" data-cuenta="${esc(r.cuentaId)}" data-anular="${esc(r.id)}">Anular</button></div>`).join('') || '<p>Todavía no hay retiros.</p>'}</section>`;
+  /* Teléfono: misma forma que «Registrar egreso», dentro de su pestaña. */
+  const opcionesCuenta = elegida => cuentasBal().map(c => `<option value="${esc(c.id)}" ${c.id === elegida ? 'selected' : ''}>${esc(c.nombre)} · ${esUSD(c) ? usd(saldoUSD(c, hoyISO())) : rd(saldoCuenta(c))}</option>`).join('');
+  function movil(b) {
+    const cuentas = cuentasBal(), mes = hoyISO().slice(0, 7), l = lista().filter(x => x.fecha.startsWith(mes));
+    if (!cuentas.length) return '<p class="mv-vacio">Primero registra una cuenta o tu caja en la PC.</p>';
+    if (!cuentas.some(c => c.id === b.cuenta)) b.cuenta = cuentas[0].id;
+    return `<form id="ret-form" novalidate><label>Monto (${esUSD(cuentas.find(c => c.id === b.cuenta)) ? 'US$' : 'RD$'})<input id="ret-monto" class="mv-campo mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" value="${esc(b.monto)}"></label>
+      <label>Sale de<select id="ret-cuenta" class="mv-campo">${opcionesCuenta(b.cuenta)}</select></label>
+      <div class="ret-dos"><label>Fecha<input id="ret-fecha" class="mv-campo" type="date" max="${hoyISO()}" value="${esc(b.fecha || hoyISO())}"></label>
+      <label>Nota (opcional)<input id="ret-obs" class="mv-campo" maxlength="150" value="${esc(b.obs)}"></label></div>
+      <button type="submit" class="mv-ancho">Retirar efectivo</button><p class="ret-nota">No cuenta como egreso: tu ganancia no cambia.</p></form>
+      <section class="mv-card ret-mov"><h4>Retirado este mes <b>${rd(retirado(mes))}</b></h4>${l.slice(0, 10).map(x => `<div><span>${dia(x.fecha)} · ${esc(x.cuenta)}${x.observacion ? `<small data-literal>${esc(x.observacion)}</small>` : ''}</span><b>${rd(x.monto)}</b><button type="button" data-cuenta="${esc(x.cuentaId)}" data-anular-retiro="${esc(x.id)}">Anular</button></div>`).join('') || '<p>Todavía no hay retiros.</p>'}</section>`;
   }
   function abrir() {
     const cuentas = cuentasBal();
     if (!cuentas.length) return showToast('Primero registra una cuenta o tu caja en Activos.', 'error');
     abrirModal('Retirar dinero', `<form id="ret-form" class="space-y-4" novalidate>
-      <label data-con-usd class="block text-xs font-bold text-slate-500">Cuenta de origen<select id="ret-cuenta" class="input-premium !py-3 mt-1">${cuentas.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} · ${esUSD(c) ? usd(saldoUSD(c, hoyISO())) : rd(saldoCuenta(c))}</option>`).join('')}</select></label>
+      <label data-con-usd class="block text-xs font-bold text-slate-500">Cuenta de origen<select id="ret-cuenta" class="input-premium !py-3 mt-1">${opcionesCuenta('')}</select></label>
       <div class="grid sm:grid-cols-2 gap-3"><label class="block text-xs font-bold text-slate-500"><span id="ret-moneda">Monto (RD$)</span><input id="ret-monto" type="number" min="0.01" step="0.01" class="input-premium !py-3 mt-1"></label>
       <label class="block text-xs font-bold text-slate-500">Fecha<input id="ret-fecha" type="date" max="${hoyISO()}" value="${hoyISO()}" class="input-premium !py-3 mt-1"></label></div>
       <label class="block text-xs font-bold text-slate-500">Observación (opcional)<input id="ret-obs" maxlength="150" class="input-premium !py-3 mt-1"></label>
       <p class="text-xs text-slate-500">No cuenta como egreso: tu ganancia no cambia.</p>
-      <button type="submit" class="primary-action ret-boton">Registrar retiro</button></form>${enTelefono() ? recientes() : ''}`);
-    $id('mg-body').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => { anular(b.dataset.cuenta, b.dataset.anular); abrir(); });
+      <button type="submit" class="primary-action ret-boton">Registrar retiro</button></form>`);
     const moneda = () => { $id('ret-moneda').textContent = esUSD(cuentas.find(c => c.id === $id('ret-cuenta').value)) ? 'Monto (US$)' : 'Monto (RD$)'; };
     $id('ret-cuenta').onchange = moneda; moneda();
     $id('ret-form').onsubmit = guardar;
@@ -120,7 +127,6 @@
     pintar();
   };
   window.renderDashboard = (...a) => { dibujar(...a); montar(); pintar(); };
-  window.Retiros = { lista, abrir };
-  document.addEventListener('click', e => { if (principal() && e.target.closest('[data-retiro]')) abrir(); });
+  window.Retiros = { lista, abrir, movil, guardar, anular };
   montar();
 })();

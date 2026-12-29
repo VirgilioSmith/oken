@@ -202,17 +202,21 @@ const barra=()=>carritoPOS.length?`<div class="mv-cobrar"><span>${unidades()} ${
 const buscador=()=>`<input type="search" class="mv-campo" id="mv-busca" placeholder="Buscar producto" aria-label="Buscar por producto, código o categoría" value="${esc(busca)}" autocomplete="off">`;
 /* Preferencia de este teléfono: la última cuenta de la que salió un gasto. */
 const recordada=()=>{try{return localStorage.getItem('oken_mv_cuenta')||''}catch(e){return ''}};
+const retiro={monto:'',cuenta:'',fecha:'',obs:''};
+let egresoModo='egreso';
 function formGasto(){
+    const modos=`<div class="mv-seg"><button type="button" data-egreso-modo="egreso" aria-pressed="${egresoModo==='egreso'}">Egreso</button><button type="button" data-egreso-modo="retiro" aria-pressed="${egresoModo==='retiro'}">Retirar efectivo</button></div>`;
+    if(egresoModo==='retiro')return modos+Retiros.movil(retiro);
     Caja.pintar();
     if(!CATS_GASTO.includes(gasto.cat))gasto.cat=CATS_GASTO.find(c=>/log/i.test(c))||CATS_GASTO[0];
     const cuentas=$id('egre-cuenta')?.options.length>1;
     if(cuentas){const hayCuentas=[...$id('egre-cuenta').options].map(o=>o.value).filter(Boolean),ultima=recordada();
         if(!hayCuentas.includes(gasto.cuenta))gasto.cuenta=hayCuentas.includes(ultima)?ultima:hayCuentas.length===1?hayCuentas[0]:'';}
-    return `<button type="button" class="mv-hist-link mv-gasto-distribucion" data-gasto-distribucion>${icono('pie-chart')} Distribución del mes ${icono('chevron-right')}</button><button type="button" class="mv-hist-link" data-gasto-marketing>${icono('megaphone')} Marketing y ROI ${icono('chevron-right')}</button><button type="button" class="mv-hist-link" data-retiro>${icono('wallet')} Retirar dinero ${icono('chevron-right')}</button><form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
+    return modos+`<form id="mv-gasto"><label>Monto (RD$)<input class="mv-campo mv-monto" id="mv-monto" type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(gasto.monto)}" placeholder="0.00" required></label>
     <small class="mv-rot">Tipo</small><div class="mv-chips">${CATS_GASTO.map(c=>`<button type="button" data-cat="${esc(c)}" aria-pressed="${c===gasto.cat}">${esc(c.replace(/^Gastos (de )?/,'').replace(/^./,x=>x.toUpperCase()))}</button>`).join('')}</div>
     ${cuentas?`<label>Sale de<select class="mv-campo" id="mv-cuenta" required>${opciones('egre-cuenta',gasto.cuenta)}</select></label>`:''}
     ${gasto.cat===CATS_GASTO[0]?`<label>Concepto<select class="mv-campo" id="mv-concepto" required><option value="">Elige el concepto</option>${GastoForm.CONCEPTOS.map(c=>`<option ${c===gasto.concepto?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}
-    <button type="submit" class="mv-ancho">Guardar gasto</button></form><p class="mv-vacio">Las compras de mercancía se registran en la PC.</p>`;
+    <button type="submit" class="mv-ancho">Guardar gasto</button></form><div class="mv-gasto-links"><button type="button" class="mv-hist-link" data-gasto-distribucion>${icono('pie-chart')} Distribución del mes ${icono('chevron-right')}</button><button type="button" class="mv-hist-link" data-gasto-marketing>${icono('megaphone')} Marketing y ROI ${icono('chevron-right')}</button></div>`;
 }
 /* Distribución mensual: mismos egresos pagados y categorías de la vista PC. */
 let gastoMes='',gastoDetalle='',gastoDetalleLimite=12;
@@ -298,7 +302,7 @@ const VISTAS={
     agenda:['Agenda',()=>'Entregas, cobros y seguimientos',agenda],
     vender:['Vender',()=>carritoPOS.length?unidades()+' en la orden':'Selecciona los productos',()=>`<button type="button" class="mv-hist-link" data-historial>${icono('history')} Historial de facturación ${icono('chevron-right')}</button>`+saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
     inventario:['Inventario',()=>'Consulta de existencias',inventarioVista],
-    gasto:['Registrar gasto',()=>new Date(hoyISO()+'T12:00').toLocaleDateString('es-DO',{day:'numeric',month:'short'}),formGasto]
+    gasto:[()=>egresoModo==='retiro'?'Retirar efectivo':'Registrar gasto',()=>new Date(hoyISO()+'T12:00').toLocaleDateString('es-DO',{day:'numeric',month:'short'}),formGasto]
 };
 function pintarPeriodoResumen(){
     const host=$('header small');if(!host)return;
@@ -322,7 +326,7 @@ function refrescarFinanzasMovil(){
 function pintar(){
     const scroll=$('main')?.scrollTop||0;
     const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
-    $('header h3').textContent=titulo;$('header small').textContent=sub();
+    $('header h3').textContent=typeof titulo==='function'?titulo():titulo;$('header small').textContent=sub();
     if(tab==='resumen'||tab==='territorio')pintarPeriodoResumen();
     $('main').innerHTML=html;if(tab==='territorio')Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());$('main').scrollTop=scroll;
     $('#mv-barra').innerHTML=tab==='vender'?barra():'';
@@ -568,7 +572,7 @@ function seguirAgenda(){
 function menu(){
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(Negocios.activo().nombre)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
-    <button type="button" data-m="meta">${icono('settings')}Ajustes de Marketing</button><button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
+    <button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
     iconos();
 }
 /* El borrador de la pestaña se conserva únicamente durante una recarga de la aplicación.
@@ -650,6 +654,8 @@ function montar(){
         if('clienteCrear' in d){const nuevo={nombre:d.nombre,tel:d.tel};cerrarSelectorClientes(false);return abrirNuevo(nuevo);}
         if('clienteElegir' in d)return elegirCliente(d.clienteElegir);
         if('clienteMas' in d){clienteLimite+=25;return pintarSelectorClientes();}
+        if(d.egresoModo){egresoModo=d.egresoModo;$('main').scrollTop=0;return pintar();}
+        if(d.anularRetiro){Retiros.anular(d.cuenta,d.anularRetiro);return pintar();}
         if('gastoDistribucion' in d)return abrirDistribucionGasto();
         if('gastoMarketing' in d)return window.OkenMeta?.movil();
         if(d.gastoMes){gastoMes=desplazarMesGasto(gastoMes,Number(d.gastoMes));gastoDetalle='';gastoDetalleLimite=12;pintarDistribucionGasto();hoja.scrollTop=0;return;}
@@ -705,7 +711,6 @@ function montar(){
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();return;}
-        if(d.m==='meta'){hoja.remove();hoja=null;return window.OkenMeta?.ajustes();}
         if(d.m==='pc')return M.verPC();
         if(d.m==='salir')return window.NubeSesion.salir();
     });
@@ -716,6 +721,7 @@ function montar(){
         if(t.id==='mv-busca'){busca=t.value;if(Object.prototype.hasOwnProperty.call(busquedas,tab))busquedas[tab]=busca;if(tab==='vender'){limiteVenta=PAGINA_PRODUCTOS;actualizarCatalogoVenta();}else{limiteInv=PAGINA_PRODUCTOS;actualizarInventario();}return;}
         if(t.id==='mv-monto')gasto.monto=t.value;
         if(t.id==='mv-concepto')gasto.concepto=t.value;
+        if(/^ret-/.test(t.id))retiro[t.id.slice(4)]=t.value;
         if(t.dataset.nc&&venta.nuevo)venta.nuevo[t.dataset.nc]=t.value;
         if(t.dataset.v==='envio'||t.dataset.v==='pago'){venta[t.dataset.v]=t.value;if(t.dataset.v==='envio')actualizarTotalHoja();}
         if(t.dataset.ubic&&t.tagName==='INPUT'){const o=$id(t.dataset.ubic);if(o)o.value=t.value;}
@@ -731,6 +737,7 @@ function montar(){
         if(t.id==='mv-hist-mes'){histMes=t.value;histLimite=25;return pintarHistorialMovil();}
         if(t.dataset.invEstado!==undefined){invEstado=t.value;limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if(t.dataset.invNivel!==undefined){const i=Number(t.dataset.invNivel);invRuta=invRuta.slice(0,i);if(t.value)invRuta.push(t.value);limiteInv=PAGINA_PRODUCTOS;return pintar();}
+        if(t.id==='ret-cuenta'){retiro.cuenta=t.value;return pintar();}
         if(t.id==='mv-cuenta'){gasto.cuenta=t.value;try{localStorage.setItem('oken_mv_cuenta',t.value)}catch(e){}}
         if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio];if(!l)return;if(posEditarPrecio(l,t))t.value=l.precio;renderCartPOS();actualizarTotalHoja();return;}
         if(t.dataset.ubic){const o=$id(t.dataset.ubic);if(!o)return;o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));venta.ubicacion=Territorio.read('vent');if(t.dataset.ubic==='vent-provincia'||t.dataset.ubic==='vent-ciudad-select'){venta.guardarUbicacion=hoja?.querySelector('[data-guardar-ubic]')?.checked??null;return pintarHoja();}Territorio.edited('vent');return;}
@@ -740,7 +747,7 @@ function montar(){
         }
     });
     caja.addEventListener('toggle',e=>{const t=e.target;if(t.matches?.('details[data-stock-grupo]')){if(t.open)expandidosInv.add(t.dataset.stockGrupo);else expandidosInv.delete(t.dataset.stockGrupo);}},true);
-    caja.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mv-venta')registrar();if(e.target.id==='mv-gasto')registrarGasto();});
+    caja.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mv-venta')registrar();if(e.target.id==='mv-gasto')registrarGasto();if(e.target.id==='ret-form'&&Retiros.guardar(e)){Object.assign(retiro,{monto:'',fecha:'',obs:''});pintar();}});
     // Escape cierra la capa superior, no abandona la venta.
     document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$id('modal-generico')&&!$id('modal-generico').classList.contains('hidden')||$id('rs-cobro-dialog')?.open||$id('modal-agenda')?.classList.contains('opacity-100'))return;if(selectorClientes)cerrarSelectorClientes();else if(historial)cerrarHistorialMovil();else if(hoja)cerrarHoja();},true);
     ajustarTeclado();

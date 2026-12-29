@@ -342,7 +342,7 @@ window.OkenAcq=(()=>{
  }
  async function loadDimension(force=false){
    if(view!=='overview'&&!agg.has(view))return;
-   const wanted=view==='overview'?['placement','demographic']:[dimensionKey(view)],run=++version,r=effectiveRange(),cacheKey=k=>k+'|'+r.from+'|'+r.to;
+   const wanted=view==='overview'||enMovil()&&view==='demographic'?['placement','demographic']:[dimensionKey(view)],run=++version,r=effectiveRange(),cacheKey=k=>k+'|'+r.from+'|'+r.to;
    const missing=wanted.filter(k=>force||!datasets.has(cacheKey(k)));
    if(force)for(const k of wanted){datasets.delete(cacheKey(k));datasetErrors.delete(cacheKey(k))}
    loading=missing.length>0;
@@ -468,17 +468,48 @@ window.OkenAcq=(()=>{
     '<div class="acq-legend">'+rows.map(x=>'<div><i class="acq-share-'+x.cls+'"></i><span>'+escx(x.label)+'<small>'+escx(money(x.m))+'</small></span><strong>'+knownNum(x.n)+'</strong><b>'+escx(pct(x.n,total))+'</b></div>').join('')+'</div><p class="acq-note">El origen publicitario se identifica por la referencia del anuncio recibida de Meta.</p></section>';
  }
  function overview(f){return '<section class="acq-panel"><div class="acq-panel-title"><h4>Rendimiento por campaña</h4><button class="acq-link" type="button" onclick="OkenAcq.change(&quot;ad&quot;)">Ver anuncios</button></div>'+commercial(f,'campaign')+'</section><section class="acq-panel">'+platformTable(dataset('placement'),f)+'</section><div class="acq-insight-grid">'+participation(f)+demographicPanel(dataset('demographic'))+'</div>'}
+ function ejecutivo(f){
+   const cov=coverageInfo(),count=f.verified.length+f.registered.length,c=cohort(),covered=OkenMeta.liquidacionContexto?.()?.covered,cubierto=[...f.verified,...f.registered].every(x=>covered?.has(date(x.v.fecha)));
+   return {cov,count,c,cubierto,cpa:cov.known&&count>0&&cubierto?money(f.spend/count):'—',cv:c.contacts?pct(c.buyers,c.contacts):'—',ratio:!c.contacts&&f.messages>0&&count>0&&cov.known&&cubierto?pct(count,f.messages):'—'};
+ }
  function executiveKpis(f){
-   const cov=coverageInfo(),count=f.verified.length+f.registered.length,c=cohort(),covered=OkenMeta.liquidacionContexto?.()?.covered,allAttributedCovered=[...f.verified,...f.registered].every(x=>covered?.has(date(x.v.fecha)));
-   const cpa=cov.known&&count>0&&allAttributedCovered?money(f.spend/count):'—';
-   const cv=c.contacts?pct(c.buyers,c.contacts):'—',ratio=!c.contacts&&f.messages>0&&count>0&&cov.known&&allAttributedCovered?pct(count,f.messages):'—';
+   const {cov,count,c,cubierto,cpa,cv,ratio}=ejecutivo(f);
    return '<div class="acq-kpis">'+
     kpi('Inversión',cov.known?money(f.spend):'—',cov.known?cov.days+' días de Meta':'Sin datos para el corte')+
     kpi('Conversaciones',cov.known?knownNum(f.messages):'—','Meta · agregado')+
     kpi('Ventas atribuidas',knownNum(count),f.verified.length+' verificadas · '+f.registered.length+' registradas'+(f.pendingMarketing.length?' · '+f.pendingMarketing.length+' por identificar':''))+
     kpi(c.contacts?'Conversión observada':'Ventas / conversaciones',c.contacts?cv:ratio,c.contacts?c.buyers+' de '+c.contacts+' contactos WhatsApp':ratio==='—'?'Sin cohorte vinculable':'Relación orientativa · no verificada')+
-    kpi('Costo por venta',cpa,count&&!allAttributedCovered?'Cobertura insuficiente':'Inversión / ventas atribuidas')+
+    kpi('Costo por venta',cpa,count&&!cubierto?'Cobertura insuficiente':'Inversión / ventas atribuidas')+
     kpi('Ingresos atribuidos',money(f.verifiedIncome+f.registeredIncome),'Solo ventas confirmadas')+'</div>';
+ }
+ /* ── Teléfono: cuatro vistas, sin configuración; los filtros finos quedan en la PC. ── */
+ const enMovil=()=>document.documentElement.classList.contains('movil');
+ const VISTAS_MOVIL=[['overview','Resumen'],['channel','Ventas'],['ad','Anuncios'],['demographic','Público']];
+ function movilHTML(f){
+   const cuerpo={channel:movilVentas,ad:movilAnuncios,demographic:movilPublico}[view]||movilResumen,falla=conexiones().find(x=>x.nivel==='error'&&!x.opcional);
+   return '<div class="mm-barra"><button type="button" class="mm-volver" onclick="OkenMeta.movil()"><i data-lucide="chevron-left" aria-hidden="true"></i>Marketing</button><select class="mm-periodo" aria-label="Período" onchange="OkenAcq.period(this.value)">'+opt([['ALL','Histórico'],...months().map(m=>[m,monthName(m)])],period)+'</select></div>'+
+    '<div class="mm-seg" role="group" aria-label="Vista">'+VISTAS_MOVIL.map(([k,t])=>'<button type="button" aria-pressed="'+(view===k)+'" onclick="OkenAcq.change(\''+k+'\')">'+t+'</button>').join('')+'</div>'+
+    (error||falla?'<p class="mm-aviso" role="status">'+escx(error||falla.nombre+': requiere atención. Revísalo desde la PC.')+'</p>':'')+cuerpo(f);
+ }
+ const filaMovil=(a,sub,b,sub2='',tag='div',extra='')=>'<'+tag+' class="mm-fila" '+extra+'><span>'+escx(a)+(sub?'<small>'+escx(sub)+'</small>':'')+'</span><span><b>'+escx(b)+'</b>'+(sub2?'<small>'+escx(sub2)+'</small>':'')+'</span></'+tag+'>';
+ function movilResumen(f){
+   const x=ejecutivo(f);
+   return '<section class="mm-card mm-hero"><small>Ingresos atribuidos</small><strong>'+escx(money(f.verifiedIncome+f.registeredIncome))+'</strong><span>'+knownNum(x.count)+(x.count===1?' venta':' ventas')+' de tus anuncios</span></section>'+
+    '<div class="mm-dos"><section class="mm-card"><small>Costo por venta</small><strong>'+escx(x.cpa)+'</strong></section><section class="mm-card"><small>Conversión</small><strong>'+escx(x.c.contacts?x.cv:x.ratio)+'</strong></section></div>'+
+    '<section class="mm-card mm-intel"><small>Oken Intelligence</small><p>'+escx(advice(f))+'</p></section>'+participation(f);
+ }
+ function movilVentas(f){
+   const rows=waRows(f),con=rows.filter(x=>x.kind!=='unknown'),todas=waFilter==='all',lista=todas?rows:con,camps=new Map(OkenMeta.campanas().map(c=>[c.id,c.nombre])),clients=new Map((state.clientes||[]).map(c=>[c.id,c.nombre]));
+   return '<div class="mm-chips" role="group" aria-label="Mostrar"><button type="button" aria-pressed="'+!todas+'" onclick="OkenAcq.waSelect(\'relevant\')">Con marketing '+con.length+'</button><button type="button" aria-pressed="'+todas+'" onclick="OkenAcq.waSelect(\'all\')">Todas '+rows.length+'</button></div>'+
+    (lista.length?'<section class="mm-card mm-lista">'+lista.map(({v,a,kind})=>filaMovil(clients.get(v.clienteId)||v.cliente||'Sin cliente',date(v.fecha).split('-').reverse().join('/')+(camps.get(a?.campanaId)?' · '+camps.get(a.campanaId):''),money(ventaIngreso(v)),waLabels[kind],'button','type="button" data-sale="'+escx(v.id)+'" onclick="OkenAcq.saleDetail(this.dataset.sale)"')).join('')+'</section>':'<p class="mm-nota">Sin ventas en este período.</p>');
+ }
+ function movilAnuncios(f){
+   const {out,names}=agrupar(f,'ad'),rows=out.filter(x=>x.k!=='__none').sort((a,b)=>b.g.spend-a.g.spend);
+   return rows.length?'<section class="mm-card mm-lista">'+rows.map(x=>filaMovil(names.get(x.k)||'Sin identificar',money(x.g.spend)+' · '+knownNum(x.g.messages)+' mensajes',x.g.sales.length+(x.g.sales.length===1?' venta':' ventas'),x.g.spend>0?'ROI '+((x.margin-x.g.spend)/x.g.spend*100).toFixed(1)+'%':'')).join('')+'</section>':'<p class="mm-nota">Sin actividad en este período.</p>';
+ }
+ function movilPublico(){
+   const ds=dataset('placement');
+   return '<section class="acq-panel"><h4>Inversión por plataforma</h4>'+(ds.error?'<p class="mm-nota">'+escx(ds.error)+'</p>':ds.missing&&loading?'<p class="mm-nota">Cargando…</p>':barRows(groupDimension(ds.data,'platform'),'spend'))+'</section>'+demographicPanel(dataset('demographic'));
  }
  function saleGroup(x,all){
    const v=x.v,a=x.a;
@@ -489,7 +520,7 @@ window.OkenAcq=(()=>{
    if(view==='recurrence'){if(!v.clienteId)return 'Sin cliente identificado';const t=date(v.fecha);return all.some(y=>y.id!==v.id&&y.clienteId===v.clienteId&&date(y.fecha)<t)?'Recurrente':'Primera fecha de compra registrada'}
    return '';
  }
- function commercial(f,mode=view){
+ function agrupar(f,mode){
    const groups=new Map(),historic=ventasContables(),add=(key,v)=>{if(!groups.has(key))groups.set(key,{sales:[],spend:0,messages:0,known:false});if(v)groups.get(key).sales.push(v);return groups.get(key)};
    const campaignView=['campaign','adset','ad'].includes(mode);
    const directories=OkenMeta.anuncios(),adsetFor=id=>directories.find(x=>x.id===id)?.metaAdsetId||'__none';
@@ -497,6 +528,10 @@ window.OkenAcq=(()=>{
    for(const x of f.all){const key=campaignView?(mode==='campaign'?x.a?.campanaId:mode==='adset'?adsetFor(x.a?.anuncioId):x.a?.anuncioId)||'__none':saleGroup(x,historic);add(key,x)}
    if(campaignView)for(const g of f.gastos){const key=mode==='campaign'?g.campanaId:mode==='adset'?adsetFor(g.anuncioId):g.anuncioId;if(!key)continue;const o=add(key);o.spend+=costoCampana(g);o.messages+=n(g.mensajes);o.known=true}
    const out=[...groups].map(([k,g])=>{const income=sum(g.sales,x=>ventaIngreso(x.v)),margin=sum(g.sales,x=>ventaIngreso(x.v)-n(x.v.costo_fifo)-n(window.EnvioInterno?.pagado(x.v))),ver=g.sales.filter(x=>x.a?.tipo==='verificada').length,reg=g.sales.filter(x=>x.a?.tipo==='registrada').length;return {k,g,income,margin,ver,reg}}).sort((a,b)=>b.income-a.income||b.g.spend-a.g.spend);
+   return {out,names,campaignView};
+ }
+ function commercial(f,mode=view){
+   const {out,names,campaignView}=agrupar(f,mode);
    const base=x=>[campaignView?(names.get(x.k)||(x.k==='__none'?'Sin atribución':'Sin identificar')):mode==='client'?(names.get(x.k)||'Sin cliente identificado'):x.k,x.g.sales.length,x.ver,x.reg,money(x.income)];
    return campaignView?table([mode==='campaign'?'Campaña':mode==='adset'?'Conjunto de anuncios':'Anuncio','Ventas','Verificadas','Registradas','Ingresos','Conversaciones Meta','Inversión','Ganancia neta atribuida','ROI atribuido'],out.map(x=>[...base(x),x.g.known?x.g.messages:'—',x.g.known?money(x.g.spend):'—',x.g.known&&x.k!=='__none'?money(x.margin-x.g.spend):'—',x.g.spend>0?((x.margin-x.g.spend)/x.g.spend*100).toFixed(1)+'%':'—']),'Sin actividad dentro del corte.'):table([dimensions[mode],'Ventas','Verificadas','Registradas','Ingresos','Margen antes de publicidad'],out.map(x=>[...base(x),money(x.margin)]),'Sin ventas confirmadas.');
  }
@@ -618,6 +653,7 @@ window.OkenAcq=(()=>{
  }
  function paint(){
    if(!active())return;const root=$id('acq-root'),f=facts(range),r=effectiveRange(),cov=coverageInfo();
+   if(enMovil()){root.innerHTML=movilHTML(f);window.lucide?.createIcons();return;}
    root.innerHTML=toolbar()+choices()+
     (error?'<p role="status" class="acq-note">'+escx(error)+'</p>':'')+
     (view==='channel'?whatsappView(f):'<div class="acq-intel"><strong>Oken Intelligence</strong><p>'+escx(advice(f))+'</p></div>'+

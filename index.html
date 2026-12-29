@@ -62,7 +62,7 @@
     <script src="js/campana-cierre.js?v=6-solo-meta" defer></script>
     <link rel="stylesheet" href="css/facturacion.css?v=1">
     <script src="js/facturacion.js?v=1" defer></script>
-    <link rel="stylesheet" href="css/marketing-mensajes.css?v=20261229-guia">
+    <link rel="stylesheet" href="css/marketing-mensajes.css?v=20261229-movil">
     <script src="js/marketing-mensajes.js?v=20261229-guia" defer></script>
     <script src="vendor/chart-4.6.4.umd.js" defer></script>
     <style id="design-system">
@@ -1616,7 +1616,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <style>#pos-marketing-manual[hidden],#agenda-origen-comercial[hidden]{display:none!important}</style>
     <link rel="stylesheet" href="css/alineacion.css?v=6">
 <link rel="stylesheet" href="css/simple.css?v=3">
-<link rel="stylesheet" href="css/retiros.css?v=3">
+<link rel="stylesheet" href="css/retiros.css?v=20261229-movil">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -4365,7 +4365,9 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 document.body.appendChild(m);
             }
             $id('mg-box').className = `relative bg-white rounded-[2rem] shadow-2xl w-full ${ancho} max-h-[90vh] flex flex-col`;
+            const otra = m.classList.contains('hidden') || m.dataset.titulo !== titulo; m.dataset.titulo = titulo;
             $id('mg-titulo').innerText = titulo; $id('mg-body').innerHTML = html; m.classList.remove('hidden'); m.classList.add('flex');
+            if (otra) $id('mg-body').scrollTop = 0;
         }
         function cerrarModal() { const m = $id('modal-generico'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarModal(); });
@@ -6855,7 +6857,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/cierre-dia.js?v=2"></script>
 <script src="js/simple.js?v=2"></script>
 <script src="js/venta.js?v=1"></script>
-<script src="js/retiros.js?v=3"></script>
+<script src="js/retiros.js?v=20261229-movil"></script>
     <link rel="stylesheet" href="css/jerarquia-negocio.css?v=1-pc">
     <script src="js/jerarquia-negocio.js?v=20261227-meta-consumo"></script>
     <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
@@ -6885,8 +6887,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
-<link rel="stylesheet" href="css/movil.css?v=20261229-pos-solido-var-b-c-d-e-f-g">
-<script src="js/movil.js?v=20261229-llamadas"></script>
+<link rel="stylesheet" href="css/movil.css?v=20261229-movil">
+<script src="js/movil.js?v=20261229-movil"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -7023,17 +7025,10 @@ html:not(.movil) #modal-agenda .p-8{max-height:calc(100dvh - 115px);overflow-y:a
 .meta-status-line{font-size:12px;color:var(--muted,#858585);border-bottom:1px solid var(--line);padding-bottom:10px}
 .meta-actions{display:flex;gap:8px;flex-wrap:wrap}.meta-actions .rs-primary{flex:1;min-height:42px}
 .meta-error{color:#e05b65;font-size:12px}
-#meta-mobile-content{display:grid;gap:14px;color:var(--ink)}
 .meta-mobile-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .meta-mobile-kpis>div{padding:10px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .meta-mobile-kpis small,.meta-mobile-list small{font-size:11px;color:var(--muted,#858585);display:block}
 .meta-mobile-kpis strong{font-size:15px;font-variant-numeric:tabular-nums}
-.meta-mobile-list details{border-bottom:1px solid var(--line);padding:10px 0}
-.meta-mobile-list summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;min-height:44px;padding:3px 0}
-.meta-mobile-list details[open] summary{margin-bottom:10px}
-.meta-mobile-ad{padding:10px 0;border-top:1px solid var(--line);font-size:13px}
-.meta-mobile-ad>div{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:12px}
-html.movil .meta-controls>[data-meta-status]{flex-basis:100%}
 html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-liq-action{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
 .meta-liq-open{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-height:34px}.meta-liq-open svg{width:14px;height:14px}
@@ -7054,9 +7049,9 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<link rel="stylesheet" href="css/adquisicion.css?v=20261229-guia">
-<script src="js/meta-marketing.js?v=20261229-guia"></script>
-<script src="js/oken-acquisition.js?v=20261229-guia"></script>
-<script src="js/oken-conexiones.js?v=20261229-guia"></script>
+<link rel="stylesheet" href="css/adquisicion.css?v=20261229-movil">
+<script src="js/meta-marketing.js?v=20261229-movil"></script>
+<script src="js/oken-acquisition.js?v=20261229-movil"></script>
+<script src="js/oken-conexiones.js?v=20261229-movil"></script>
 </body>
 </html>
