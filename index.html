@@ -2021,7 +2021,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                                 <input type="date" id="vent-fecha" onchange="renderVentasSelect()" required class="input-premium !py-3 !text-sm">
                                             </div>
                                             <div>
-                                                <div class="pos-client-head"><label for="vent-cliente" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Cliente (Opcional)</label><input type="search" class="input-premium pos-client-search" id="vent-cliente-buscar" placeholder="Buscar cliente…" aria-label="Buscar cliente" autocomplete="off" oninput="renderPosClienteSelect(true)"></div>
+                                                <div class="pos-client-head"><label for="vent-cliente" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Cliente (Opcional)</label><input type="search" class="input-premium pos-client-search" id="vent-cliente-buscar" placeholder="Buscar cliente…" aria-label="Buscar cliente" autocomplete="off" oninput="renderPosClienteSelect(true)"><button type="button" class="pos-new-client" onclick="abrirModalCRM(null,true)" title="Registrar cliente" aria-label="Registrar cliente"><i data-lucide="user-plus" aria-hidden="true"></i></button></div>
                                                 <select id="vent-cliente" onchange="posSelectClient()" class="input-premium !py-3 !text-sm appearance-none bg-white truncate"></select>
                                             </div>
                                         </div>
@@ -2121,7 +2121,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                 <div class="absolute right-[-10%] top-[-20%] w-[300px] h-[300px] bg-indigo-600/20 rounded-full blur-[80px] z-0 pointer-events-none"></div>
                                 <div class="relative z-10 flex-1 flex flex-col">
                                     <h3 class="text-xl font-black text-white mb-6 flex items-center gap-3">
-                                        <i data-lucide="shopping-bag" class="w-5 h-5 text-indigo-400"></i> Orden Actual <span id="pos-order-count" class="pos-order-count" aria-live="polite">0 unidades</span>
+                                        <i data-lucide="shopping-bag" class="w-5 h-5 text-indigo-400"></i> Orden Actual <span id="pos-order-count" class="pos-order-count" aria-live="polite">0 unidades</span><button id="pos-clear-cart" type="button" class="pos-clear-cart" hidden onclick="posVaciarCarrito()" aria-label="Vaciar carrito" title="Vaciar carrito"><i data-lucide="trash-2" aria-hidden="true"></i></button>
                                     </h3>
                                     
                                     <div id="pos-order-context" class="pos-order-context" hidden></div>
@@ -2134,11 +2134,11 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
                                     <div class="pt-6 border-t border-slate-700/50 mt-auto shrink-0">
                                         <div class="flex justify-between items-end mb-6">
-                                            <span class="text-sm font-black text-slate-400 uppercase tracking-widest">Total a Cobrar</span>
+                                            <span id="pos-total-label" class="text-sm font-black text-slate-400 uppercase tracking-widest">Total a cobrar</span>
                                             <span id="lbl-cart-total" class="text-4xl font-black text-white tracking-tight drop-shadow-md" aria-live="polite">RD$ 0.00</span>
                                         </div>
                                         <button id="pos-procesar" type="submit" form="form-venta" disabled aria-describedby="pos-requisitos" class="w-full bg-emerald-500 text-slate-900 hover:bg-emerald-400 py-4 rounded-2xl font-black text-lg shadow-[0_0_30px_rgba(16,185,129,0.2)] transition-transform active:scale-[0.98] flex items-center justify-center gap-3">
-                                            <i data-lucide="check-circle-2" class="w-6 h-6"></i> Procesar Pago
+                                            <i data-lucide="check-circle-2" class="w-6 h-6"></i><span id="pos-checkout-label">Registrar venta</span>
                                         </button><p id="pos-requisitos" class="text-xs text-slate-400 text-center mt-2" aria-live="polite">Añade un producto al carrito.</p>
                                     </div>
                                 </div>
@@ -2780,6 +2780,20 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         };
 
         let carritoPOS = [];
+        // Los precios incompletos permanecen en el borrador, nunca en la venta.
+        const posPreciosPendientes=new WeakMap();
+        function posPrecioValido(v){return Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100&&Math.abs(v*100-Math.round(v*100))<0.001;}
+        function posPrecioBorrador(item){return posPreciosPendientes.has(item)?posPreciosPendientes.get(item):item.precio;}
+        function posPrecioPendiente(item){return posPreciosPendientes.has(item);}
+        function posEditarPrecio(item,campo){
+            if(!item)return false;
+            const raw=campo.value,v=Number(raw),ok=raw.trim()!==''&&!campo.validity?.badInput&&posPrecioValido(v);
+            if(ok){posPreciosPendientes.delete(item);item.precio=Math.round(v*100)/100;}
+            else posPreciosPendientes.set(item,raw);
+            campo.setAttribute('aria-invalid',String(!ok));return ok;
+        }
+        function posErrorPrecios(){return carritoPOS.some(i=>posPrecioPendiente(i)||!posPrecioValido(i.precio))?'Corrige el precio por unidad de la orden.':'';}
+        function posSubTotal(){return Math.round(sumBy(carritoPOS,i=>i.cantidad*i.precio)*100)/100;}
         
         
         let charts = {};
@@ -2919,6 +2933,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             e.preventDefault();
             if(carritoPOS.length === 0) return showToast("No hay productos en la orden", "error");
+            const errorPrecios=posErrorPrecios();if(errorPrecios)return showToast(errorPrecios,'error');
 
             const manualMarketing=syncOrigenVenta();const isMarketing=origenMarketingDisponible()&&!!$id('vent-has-campana')?.checked;
             let campanaId = null; let anuncioId = null;
@@ -4421,7 +4436,10 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         /* ── Terminal POS ── */
         function posClientMatches(c,query){
-            return !query||query.split(/\s+/).every(token=>[c.nombre,c.telefono,c.id].some(v=>invNorm(v).includes(token)));
+            if(!query)return true;
+            const digits=query.replace(/\D/g,'');
+            if(digits.length>=3&&/^[\d+().\s-]+$/.test(query))return String(c.telefono||'').replace(/\D/g,'').includes(digits)||invNorm(c.id).includes(query);
+            return query.split(/\s+/).every(token=>[c.nombre,c.telefono,c.id].some(v=>invNorm(v).includes(token)));
         }
         function renderPosClienteSelect(fromSearch=false){
             const cli=$id('vent-cliente');if(!cli)return;
@@ -4459,7 +4477,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function renderPosProductoSelect(fromSearch=false){
             const pr=$id('vent-producto');if(!pr)return;
             const desk=patrimonioEscritorio(),curP=pr.value,fecha=$id('vent-fecha').value||hoyISO(),query=desk?invNorm($id('vent-producto-buscar')?.value.trim()):'';
-            const productos=state.catalogo.filter(p=>stockDisponible(p.id,fecha)>0&&posQueryMatches(p,query));
+            const productos=state.catalogo.filter(p=>p.activo!==false&&(desk?posRestante(p.id,fecha):stockDisponible(p.id,fecha))>0&&posQueryMatches(p,query));
             if(desk)productos.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
             const retail=posAllowsCounterSale(), group=p=>Comercial.encode(retail?Comercial.full(p).slice(0,1):Comercial.full(p));
             const segments=uniq(productos.map(group));
@@ -4471,13 +4489,13 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             else if(desk||fromSearch&&curP)$id('vent-precio').value='';
             if(desk){
                 posUpdateProduct(productos.length);
-                if(fromSearch&&query&&!exact&&productos.length>1)posRenderProductResults(productos);
+                if(query&&!exact&&productos.length>1)posRenderProductResults(productos);
                 else if(!query&&!selected){
                     const start=sumarDias(fecha,-27),totals=new Map();
                     for(const v of state.ventas){const f=String(v.fecha||'').slice(0,10);if(f<start||f>fecha||v.anulada||v.fecha_anulacion)continue;for(const i of v.detalle||[])totals.set(i.productoId,(totals.get(i.productoId)||0)+(Number(i.cantidad)||0));}
                     const available=productos.filter(p=>posRestante(p.id,fecha)>0);
                     const ranked=available.filter(p=>(totals.get(p.id)||0)>0).sort((a,b)=>(totals.get(b.id)||0)-(totals.get(a.id)||0)||a.nombre.localeCompare(b.nombre,'es'));
-                    posRenderProductResults((ranked.length?ranked:available).slice(0,8),ranked.length?'Más vendidos · 28 días':'Selección rápida');
+                    const ids=new Set(ranked.map(p=>p.id));posRenderProductResults([...ranked,...available.filter(p=>!ids.has(p.id))].slice(0,8),'Selección rápida');
                 }else posRenderProductResults([]);
             }
         }
@@ -4488,8 +4506,8 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function posPickResult(id){
             const pr=$id('vent-producto');
             if(!Array.from(pr.options).some(o=>o.value===id)||posRestante(id)<1)return;
-            // Un toque añade al carrito (la cantidad escrita, o una unidad) al precio de lista.
-            pr.value=id;autoFillPrecioVenta();
+            // El toque rápido agrega una unidad; cantidades especiales se eligen en el formulario.
+            $id('vent-cant').value='';pr.value=id;autoFillPrecioVenta();
             // Si ya está en la orden con un precio cambiado, otro toque suma al mismo precio.
             const enOrden=carritoPOS.filter(l=>l.productoId===id);
             if(businessTemplate!=='liquor'&&enOrden.length===1)$id('vent-precio').value=enOrden[0].precio;
@@ -4512,21 +4530,21 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const available=p?posRestante(p.id):0;
             const pack=$id('liquor-pack'),caseBtn=$id('liquor-case'),size=liquorCaseSize(p);
             if(pack){pack.hidden=!(posAllowsCounterSale()&&p&&size>1);caseBtn.textContent='Caja · '+size+' uds.';caseBtn.disabled=size>available;pack.querySelector('button').disabled=available<1;}
-            const valid=!!p&&Number.isInteger(qty)&&qty>0&&qty<=available&&Number.isFinite(price)&&price>0;
+            const valid=!!p&&Number.isInteger(qty)&&qty>0&&qty<=available&&posPrecioValido(price);
             if(btn)btn.disabled=!valid;
             if(!info)return;
             if(!p){const count=results??Array.from($id('vent-producto').options).filter(o=>o.value).length;info.innerHTML=state.catalogo.length?'<span>'+count+' '+(count===1?'producto disponible':'productos disponibles')+'</span>':'<span>Aún no tienes productos. <button type="button" class="secondary-action" style="margin-left:8px" onclick="navigate(\'catalogo\')">Crear producto</button></span>';return;}
             const stockText=available+' '+(available===1?'unidad disponible':'unidades disponibles');
-            const issue=available===0?'Todo el stock está en la orden':(!Number.isInteger(qty)||qty<1?'Cantidad inválida':qty>available?'Cantidad supera el stock':!Number.isFinite(price)||price<=0?'Indica un precio válido':'');
+            const issue=available===0?'Todo el stock está en la orden':(!Number.isInteger(qty)||qty<1?'Cantidad inválida':qty>available?'Cantidad supera el stock':!posPrecioValido(price)?'Indica un precio válido (hasta 2 decimales)':'');
             info.innerHTML=`<span class="${issue?'pos-stock-alert':''}">${esc(issue||stockText)}</span><strong>${valid?rd(qty*price):'—'}</strong>`;
         }
         function autoFillPrecioVenta() { const p = prodPorId($id('vent-producto').value); if (p) $id('vent-precio').value = p.precio; if(patrimonioEscritorio()){posUpdateProduct();posRenderProductResults([]);} }
         function addToCart() {
             const id = $id('vent-producto').value, p = prodPorId(id), cant = $id('vent-cant').value === '' ? 1 : Number($id('vent-cant').value), precio = parseFloat($id('vent-precio').value);
             if (!p) return showToast('Selecciona un producto.', 'error');
-            if (!(precio > 0) || !Number.isFinite(precio) || !Number.isInteger(cant) || cant < 1) return showToast('Cantidad y precio deben ser mayores que cero.', 'error');
+            if (p.activo===false||!posPrecioValido(precio)||!Number.isSafeInteger(cant)||cant<1) return showToast('Revisa el producto, la cantidad y el precio (hasta 2 decimales).', 'error');
             const enCarrito = sumBy(carritoPOS.filter(i => i.productoId === id), i => i.cantidad);
-            if (enCarrito + cant > stockDisponible(id, $id('vent-fecha').value || hoyISO())) return showToast(`Stock insuficiente: quedan ${Math.max(0,stockDisponible(id, $id('vent-fecha').value || hoyISO()) - enCarrito)} disponibles.`, 'error');
+            if (cant > posRestante(id, $id('vent-fecha').value || hoyISO())) return showToast(`Stock insuficiente: quedan ${Math.max(0,stockDisponible(id, $id('vent-fecha').value || hoyISO()) - enCarrito)} disponibles.`, 'error');
             const ex = carritoPOS.find(i => i.productoId === id && i.precio === precio); if (ex) ex.cantidad += cant; else carritoPOS.push({ productoId: id, nombre: p.nombre, cantidad: cant, precio });
             $id('vent-cant').value = '';
             if(patrimonioEscritorio()){
@@ -4553,6 +4571,9 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         }
         function posCheckoutIssue(){
             if(!carritoPOS.length)return 'Añade un producto al carrito.';
+            const errorPrecios=posErrorPrecios();if(errorPrecios)return errorPrecios;
+            if(carritoPOS.some(i=>prodPorId(i.productoId)?.activo===false))return 'Retira los productos inactivos de la orden.';
+            if(!Number.isFinite(posSubTotal()+posEnvioCobrado())||posSubTotal()+posEnvioCobrado()>Number.MAX_SAFE_INTEGER/100)return 'Revisa el importe total de la orden.';
             const fecha=$id('vent-fecha').value;
             if(!fecha||fecha>hoyISO())return 'Indica una fecha de venta válida.';
             if(carritoPOS.some(i=>!prodPorId(i.productoId)||!Number.isInteger(i.cantidad)||i.cantidad<=0||!Number.isFinite(i.precio)||i.precio<=0))return 'Revisa las cantidades y precios.';
@@ -4600,7 +4621,12 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function posUpdateCheckout(){
             const b=$id('pos-procesar'),hint=$id('pos-requisitos');if(!b||!hint||!patrimonioEscritorio())return;
             posRefreshLocation();
-            const issue=posCheckoutIssue();b.disabled=!!issue;hint.textContent=issue||'Orden lista para procesar.';
+            const agenda=!!$id('vent-has-agenda')?.checked;
+            $id('pos-checkout-label').textContent=agenda?'Agendar orden':'Registrar venta';
+            $id('pos-total-label').textContent=agenda?'Total de la orden':'Total a cobrar';
+            const cuenta=$id('pos-cuenta')?.closest('.caja-campo')?.querySelector('span');if(cuenta)cuenta.textContent=agenda?'Cuenta al cobrar':'El dinero entra en';
+            const issue=posCheckoutIssue();b.disabled=!!issue;hint.textContent=issue||(agenda?'Lista para agendar · sin cobro ni salida de inventario.':'Lista para registrar.');
+            const clear=$id('pos-clear-cart');if(clear)clear.hidden=!carritoPOS.length;
             // Si lo que falta es la ubicación, el aviso lleva directo a ella.
             const delivery=$id('vent-envio').value==='Si',point=delivery?'':$id('vent-punto-entrega')?.value;
             if(issue&&(issue===validarPuntoEntrega(delivery,point,true)||issue===Territorio.validate(posVentaUbicacion(delivery,point),delivery))){
@@ -4617,19 +4643,23 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             return c?.validity?.badInput||!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER/100?'Revisa el importe de envío a cobrar.':'';
         }
         function posTotalOrden(){
-            const envio=posEnvioCobrado();
-            $id('lbl-cart-total').innerText=rd(sumBy(carritoPOS,i=>i.cantidad*i.precio)+envio);
+            const envio=posEnvioCobrado(),error=posErrorPrecios();
+            $id('lbl-cart-total').innerText=error?'—':rd(carritoPOS.length?posSubTotal()+envio:0);
+            const sub=$id('pos-cart-subtotal');if(sub)sub.textContent=error?'—':rd(posSubTotal());
+        }
+        function posVaciarCarrito(){
+            if(!carritoPOS.length||!confirm('¿Vaciar los productos de esta orden?'))return;
+            carritoPOS=[];$id('vent-producto-buscar').value='';$id('vent-producto').value='';$id('vent-cant').value='';$id('vent-precio').value='';renderCartPOS();
         }
         // Precio negociado: se cambia en la propia orden; solo afecta a esta venta, no al precio de lista.
         document.getElementById('cart-items-container').addEventListener('input',e=>{
             const c=e.target.closest('[data-pos-precio]');if(!c)return;
-            const it=carritoPOS[c.dataset.posPrecio],v=Math.round(Number(c.value)*100)/100;
-            if(!it||!(v>0)||!Number.isFinite(v))return;
-            it.precio=v;document.querySelector(`[data-pos-importe="${c.dataset.posPrecio}"]`).textContent=rd(it.cantidad*v);
+            const it=carritoPOS[c.dataset.posPrecio];if(!it)return;
+            const valido=posEditarPrecio(it,c);document.querySelector(`[data-pos-importe="${c.dataset.posPrecio}"]`).textContent=valido?rd(it.cantidad*it.precio):'—';
             posTotalOrden();posUpdateCheckout();
         });
         document.getElementById('cart-items-container').addEventListener('change',e=>{
-            const c=e.target.closest('[data-pos-precio]'),it=c&&carritoPOS[c.dataset.posPrecio];if(it)c.value=it.precio;
+            const c=e.target.closest('[data-pos-precio]'),it=c&&carritoPOS[c.dataset.posPrecio];if(it&&!posPrecioPendiente(it))c.value=it.precio;
         });
         document.getElementById('cart-items-container').addEventListener('keydown',e=>{
             if(e.key==='Enter'&&e.target.matches('[data-pos-precio]')){e.preventDefault();e.target.blur();}
@@ -4638,7 +4668,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const box = $id('cart-items-container'); if (!box) return;
             const envio = posEnvioCobrado();
             if(patrimonioEscritorio()){
-                box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong>${businessTemplate==='liquor'?`<span>${rd(it.precio)} / ud.</span>`:`<span class="pos-precio">RD$ <input type="number" inputmode="decimal" min="0.01" step="0.01" value="${it.precio}" data-pos-precio="${i}" aria-label="Precio por unidad de ${esc(it.nombre)}"> / ud.</span>`}${posBotonCaja(it,i)}</div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount" data-pos-importe="${i}">${rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+(envio?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong>${rd(sumBy(carritoPOS,i=>i.cantidad*i.precio))}</strong><span>Envío</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Toca un producto para añadirlo.</span></div>';
+                box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong>${businessTemplate==='liquor'?`<span>${rd(it.precio)} / ud.</span>`:`<span class="pos-precio">RD$ <input type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(posPrecioBorrador(it))}" aria-invalid="${posPrecioPendiente(it)}" data-pos-precio="${i}" aria-label="Precio por unidad de ${esc(it.nombre)}"> / ud.</span>`}${posBotonCaja(it,i)}</div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount" data-pos-importe="${i}">${posPrecioPendiente(it)?'—':rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+($id('vent-envio').value==='Si'?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong id="pos-cart-subtotal">${posErrorPrecios()?'—':rd(posSubTotal())}</strong><span>Envío a cobrar</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Toca un producto para añadirlo.</span></div>';
                 renderPosProductoSelect(false);
             }else{
                 box.innerHTML = carritoPOS.length ? carritoPOS.map((it, i) => `<div class="flex items-center gap-3 py-2.5 border-b border-white/10"><div class="flex-1 min-w-0"><p class="text-sm font-bold truncate">${esc(it.nombre)}</p><p class="text-[11px] text-slate-400 font-bold">${it.cantidad} × ${rd(it.precio)}</p></div><span class="font-black text-sm">${rd(it.cantidad * it.precio)}</span><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar" class="text-slate-400 hover:text-rose-400 text-xl leading-none px-1">×</button></div>`).join('') + (envio ? `<div class="flex justify-between py-2.5 text-sm"><span class="text-slate-400 font-bold">Envío</span><span class="font-black">${rd(envio)}</span></div>` : '') : '<div class="py-10 text-center"><p class="text-sm font-bold text-slate-400">El carrito está vacío</p></div>';
@@ -4773,19 +4803,19 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                   <div class="flex gap-2 mt-auto"><button type="button" onclick="historialCliente('${esc(c.id)}')" class="secondary-action !text-xs">Abrir ficha</button><button type="button" onclick="abrirModalCRM('${esc(c.id)}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm py-2.5 rounded-xl">Editar</button><button type="button" onclick="eliminarCliente('${esc(c.id)}')" class="px-4 bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-sm py-2.5 rounded-xl">Eliminar</button></div></div>`;
             }).join('') : '<p class="col-span-full text-center py-16 font-bold text-slate-400">Aún no hay clientes registrados.</p>';
         }
-        function abrirModalCRM(id) {
+        function abrirModalCRM(id,desdePOS=false) {
             const c = state.clientes.find(x => x.id === id) || { nombre: '', telefono: '', email: '', limite: 0 };
             const f = (lbl, i, v, t = 'text', extra = '') => `<div><label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">${lbl}</label><input id="${i}" type="${t}" value="${esc(v)}" ${extra} class="input-premium"></div>`;
-            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event)" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="tel" inputmode="tel"')}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
+            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event,${desdePOS})" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="tel" inputmode="tel"')}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
             Territorio.configure('crm',c);
         }
-        function guardarCliente(e) { const respaldoOperacion=JSON.stringify(state);
+        function guardarCliente(e,desdePOS=false) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const id = $id('crm-id').value, nombre = $id('crm-nombre').value.trim(); if (!nombre) return;
             if (state.clientes.some(c => c.nombre.toLowerCase() === nombre.toLowerCase() && c.id !== id)) return showToast('Ya existe un cliente con ese nombre.', 'error');
             const ubicacion=Territorio.read('crm'), error=Territorio.validate(ubicacion,false);if(error)return showToast(error,'error');
             const obj = { ...state.clientes.find(c=>c.id===id), ...ubicacion, id: id || uid('CLI-'), nombre, telefono: $id('crm-telefono').value.trim(), ...($id('crm-email')?{email:$id('crm-email').value.trim()}:{}) };
             const i = state.clientes.findIndex(c => c.id === id); if (i >= 0) { const anterior=state.clientes[i]; state.ventas.forEach(v=>{if(v.clienteId===id || (!v.clienteId && v.cliente===anterior.nombre)){v.clienteId=id;v.cliente=nombre;}}); state.clientes[i] = obj; } else state.clientes.push({...obj,fechaRegistro:hoyISO()});
-            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); showToast('Cliente guardado.');
+            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); if(desdePOS){$id('vent-cliente-buscar').value='';renderPosClienteSelect();$id('vent-cliente').value=obj.id;posSelectClient();} showToast('Cliente guardado.');
         }
         function eliminarCliente(id) { const respaldoOperacion=JSON.stringify(state); const c = state.clientes.find(x => x.id === id); if (!c || !confirm(`¿Eliminar a ${c.nombre}? Sus ventas se conservan.`)) return; state.clientes = state.clientes.filter(x => x.id !== id); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} renderAll(); showToast('Cliente eliminado.', 'info'); }
 
@@ -6843,8 +6873,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
-<link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
-<script src="js/movil.js?v=20261229-origen-meta"></script>
+<link rel="stylesheet" href="css/movil.css?v=20261229-pos-solido">
+<script src="js/movil.js?v=20261229-pos-solido"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6852,7 +6882,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/productos-directorio.css?v=3">
 <style>body:not([data-business-template="liquor"]) #mkt-tools:empty{display:none}body:not([data-business-template="liquor"]) #mg-body input.plan-prod{width:5.5rem!important;flex:none}#mg-body input.rm-meta{width:5rem!important;flex:none}body:not([data-business-template="liquor"]) #toast-container{top:14px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:min(520px,90vw)}#mg-body .rm-cifras{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px;margin-bottom:12px;align-items:stretch}</style>
 <link rel="stylesheet" href="css/caja.css?v=1">
-<link rel="stylesheet" href="css/pos-ui.css?v=1">
+<link rel="stylesheet" href="css/pos-ui.css?v=20261229-pos-solido">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="css/negocios.css?v=7">
 <link rel="stylesheet" href="css/refinado-global-escritorio.css?v=11-paleta">

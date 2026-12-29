@@ -28,7 +28,7 @@ function saleDe(){
     const aviso=carritoPOS.length?Manos.revisar(carritoPOS):'';
     return `<small class="mv-rot">El inventario sale de</small><div class="mv-chips">${['',...personas].map(p=>`<button type="button" data-origen="${esc(p)}" aria-pressed="${p===origen()}">${esc(p?(personas.length>1?p:'Mensajero'):'Tú')}</button>`).join('')}</div>`+(aviso?`<small class="mv-aviso" role="alert">${esc(aviso)}</small>`:'');
 }
-const total=()=>cents(sumBy(carritoPOS,l=>l.cantidad*l.precio));
+const total=()=>posSubTotal();
 const unidades=()=>sumBy(carritoPOS,l=>l.cantidad);
 
 /* Las cifras siguen saliendo del resumen financiero existente. */
@@ -361,8 +361,17 @@ function abrirHoja(){
 }
 /* Los importes y el estado son los mismos que los del POS de escritorio. */
 const montoVenta=()=>cents(total()+(envioVenta()?Number(venta.envio)||0:0));
-const rotulo=()=>(venta.despues?'Agendar orden':'Registrar venta')+' · '+rd(montoVenta());
-function actualizarTotalHoja(){const b=$('#mv-venta .mv-ancho'),sub=$('#mv-venta .mv-checkout-title b');if(b)b.textContent=rotulo();if(sub)sub.textContent=rd(total());}
+const totalVisible=v=>posErrorPrecios()?'—':rd(v);
+const rotulo=()=>(venta.despues?'Agendar orden':'Registrar venta')+' · '+totalVisible(montoVenta());
+function actualizarTotalHoja(){
+    const b=$('#mv-venta .mv-ancho'),sub=$('#mv-venta .mv-checkout-title b'),env=$('#mv-venta [data-pos-envio-total]'),tot=$('#mv-venta [data-pos-total]'),err=$('#mv-venta [data-pos-error]');
+    const error=posErrorPrecios();
+    if(b){b.textContent=rotulo();b.disabled=!!error;}
+    if(sub)sub.textContent=totalVisible(total());
+    if(env)env.textContent=rd(Number(venta.envio)||0);
+    if(tot)tot.textContent=totalVisible(montoVenta());
+    if(err){err.hidden=!error;err.textContent=error;}
+}
 function cerrarHoja(){
     if(hoja?.querySelector('#mv-venta')){if(carritoPOS.length){capturarBorrador();ventaScroll=hoja.scrollTop;}else reiniciarVenta();}
     cerrarSelectorClientes(false);hoja?.remove();hoja=null;grupo='';pintar();
@@ -386,15 +395,15 @@ function pintarHoja(){
     const guardarUbi=envio&&venta.cliente&&$id('vent-save-location')?`<label class="mv-check"><input type="checkbox" data-guardar-ubic ${$id('vent-save-location').checked?'checked':''}> Guardar ubicación en el perfil del cliente</label>`:'';
     hoja.innerHTML=`<form id="mv-venta"><div class="mv-linea mv-checkout-head"><h3>${venta.despues?'Agendar orden':'Cobrar'}</h3><div class="mv-hist-quick"><button type="button" class="mv-hist-checkout" data-historial aria-label="Historial de facturación" title="Historial de facturación">${icono('history')} Historial</button><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div></div>
     ${saleDe()}
-    <section class="mv-checkout-card"><div class="mv-linea mv-checkout-title"><strong>${unidades()} ${unidades()===1?'artículo':'artículos'}</strong><div class="mv-checkout-total"><b>${rd(total())}</b><button type="button" class="mv-vaciar" data-vaciar aria-label="Vaciar orden" title="Vaciar orden">${icono('trash-2')}</button></div></div>
-    ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${l.precio}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}" required></span><span class="mv-cant"><button type="button" data-menos="${i}" aria-label="Quitar una unidad">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}" aria-label="Añadir una unidad">+</button></span></div>`).join('')}</section>
+    <section class="mv-checkout-card"><div class="mv-linea mv-checkout-title"><strong>${unidades()} ${unidades()===1?'artículo':'artículos'}</strong><div class="mv-checkout-total"><b>${totalVisible(total())}</b><button type="button" class="mv-vaciar" data-vaciar aria-label="Vaciar orden" title="Vaciar orden">${icono('trash-2')}</button></div></div>
+    ${carritoPOS.map((l,i)=>`<div class="mv-linea mv-item"><span><strong>${esc(l.nombre)}</strong><input type="number" inputmode="decimal" min="0.01" step="0.01" value="${esc(posPrecioBorrador(l))}" aria-invalid="${posPrecioPendiente(l)}" data-precio="${i}" aria-label="Precio de ${esc(l.nombre)}" required></span><span class="mv-cant"><button type="button" data-menos="${i}" aria-label="Quitar una unidad">−</button><b>${l.cantidad}</b><button type="button" data-mas="${i}" ${libre(l.productoId)<1?'disabled':''} aria-label="Añadir una unidad">+</button></span></div>`).join('')}<p class="mv-pos-error" data-pos-error role="alert" ${posErrorPrecios()?'':'hidden'}>${esc(posErrorPrecios())}</p></section>
     <section class="mv-checkout-card"><label for="mv-cliente-toggle">Cliente</label><button type="button" class="mv-cliente-toggle mv-campo" id="mv-cliente-toggle" data-clientes-abrir aria-haspopup="dialog"><span>${esc((state.clientes||[]).find(c=>c.id===venta.cliente)?.nombre||'Consumidor final')}</span>${icono('chevron-down')}</button>
     ${venta.nuevo?`<div class="mv-nuevo"><label>Nombre<input class="mv-campo" data-nc="nombre" value="${esc(venta.nuevo.nombre)}" maxlength="80" autocomplete="off"></label><label>Teléfono (WhatsApp)<input class="mv-campo" type="tel" inputmode="tel" data-nc="tel" value="${esc(venta.nuevo.tel)}" maxlength="20" autocomplete="off"></label><div class="mv-chips"><button type="button" data-nc-no>Cancelar</button><button type="button" data-nc-si aria-pressed="true">Guardar cliente</button></div></div>`:`<button type="button" class="mv-enlace" data-nc-abrir>${icono('user-plus')}Cliente nuevo</button>`}
     ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}${origenMarketingDisponible()?`<label class="mv-check"><input type="checkbox" data-marketing ${venta.marketing?'checked':''}> Venta originada por marketing</label><div data-marketing-preview aria-live="polite" ${venta.marketing||venta.cliente?'':'hidden'}>${camposOrigenMovil()}</div>`:''}</section>
     <section class="mv-checkout-card"><div class="mv-chips mv-modalidad"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Registrar ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
     ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${modalidadOpciones()}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${esc(venta.fecha)}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${esc(venta.hora)}" required></label></div>`: `<div class="mv-chips" role="group" aria-label="Modalidad de envío"><button type="button" data-envio-inmediato="Pickup" aria-pressed="${!envio}">Sin envío</button><button type="button" data-envio-inmediato="Envio" aria-pressed="${envio}">Con envío</button></div>`}
      ${envio?campos+guardarUbi:''}${envio&&venta.despues?`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label>`:''}${envio?`<div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}${puntos}${!venta.despues&&!envio&&businessTemplate!=='liquor'?`<label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" max="90071992547409" step="0.01" class="mv-campo" data-v="costoLocal" value="${esc(venta.costoLocal??'')}" placeholder="0.00"><small>No se suma a la factura.</small></label>`:''}</section>
-    <div class="mv-submit"><button type="submit" class="mv-ancho">${rotulo()}</button></div></form>`;
+    <div class="mv-submit"><div class="mv-pos-totales">${envio?`<div><span>Envío a cobrar</span><b data-pos-envio-total>${rd(Number(venta.envio)||0)}</b></div>`:''}<div><strong>${venta.despues?'Total de la orden':'Total a cobrar'}</strong><strong data-pos-total>${totalVisible(montoVenta())}</strong></div></div><button type="submit" class="mv-ancho" ${posErrorPrecios()?'disabled':''}>${rotulo()}</button></div></form>`;
     iconos();
 }
 /* La vista móvil rellena el mismo formulario; no usa otra lógica de ventas. */
@@ -684,7 +693,7 @@ function montar(){
         if(t.dataset.ubic&&t.tagName==='INPUT'){const o=$id(t.dataset.ubic);if(o)o.value=t.value;}
         if(t.dataset.guardarUbic!==undefined)$id('vent-save-location').checked=t.checked;
         if(t.dataset.marketing!==undefined){venta.marketing=t.checked;if(!t.checked&&!modoDemo)venta.acqModo='auto';pintarOrigenMovil();if(t.checked&&!origenManualMovil()){if(venta.cliente)window.OkenAcq?.lookupClient(venta.cliente);else window.OkenAcq?.refresh();}}
-        if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio],v=cents(Number(t.value));if(l&&Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100){l.precio=v;actualizarTotalHoja();}}
+        if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio];if(l){posEditarPrecio(l,t);actualizarTotalHoja();}}
     });
     caja.addEventListener('change',e=>{
         const t=e.target;
@@ -695,7 +704,7 @@ function montar(){
         if(t.dataset.invEstado!==undefined){invEstado=t.value;limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if(t.dataset.invNivel!==undefined){const i=Number(t.dataset.invNivel);invRuta=invRuta.slice(0,i);if(t.value)invRuta.push(t.value);limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if(t.id==='mv-cuenta'){gasto.cuenta=t.value;try{localStorage.setItem('oken_mv_cuenta',t.value)}catch(e){}}
-        if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio];if(!l)return;const v=cents(Number(t.value));if(Number.isFinite(v)&&v>0&&v<=Number.MAX_SAFE_INTEGER/100)l.precio=v;else t.value=l.precio;renderCartPOS();actualizarTotalHoja();return;}
+        if(t.dataset.precio!==undefined){const l=carritoPOS[t.dataset.precio];if(!l)return;if(posEditarPrecio(l,t))t.value=l.precio;renderCartPOS();actualizarTotalHoja();return;}
         if(t.dataset.ubic){const o=$id(t.dataset.ubic);if(!o)return;o.value=t.value;o.dispatchEvent(new Event('change',{bubbles:true}));venta.ubicacion=Territorio.read('vent');if(t.dataset.ubic==='vent-provincia'||t.dataset.ubic==='vent-ciudad-select'){venta.guardarUbicacion=hoja?.querySelector('[data-guardar-ubic]')?.checked??null;return pintarHoja();}Territorio.edited('vent');return;}
         if(t.dataset.v){
             if(t.dataset.v==='modalidad'||t.dataset.v==='punto'){capturarBorrador();prepararFormulario();if(t.dataset.v==='modalidad')pintarHoja();}

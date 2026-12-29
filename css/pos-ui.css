@@ -13,3 +13,13 @@
 #view-ventas #liquor-pos-payment label{margin:0}
 #view-ventas #form-venta #pos-producto-panel #pos-product-results button[data-pos-product]{border-radius:14px!important}
 #view-ventas #form-venta>.grid{padding:0 2px}
+
+/* Acciones de la orden y validación de precios, respetando los temas. */
+#view-ventas .pos-new-client,#view-ventas .pos-clear-cart{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+#view-ventas .pos-new-client svg,#view-ventas .pos-clear-cart svg{width:16px;height:16px}
+#view-ventas .pos-clear-cart{margin-left:auto}
+#view-ventas .pos-clear-cart[hidden]{display:none!important}
+#view-ventas .pos-client-head .pos-client-search{flex:1;min-width:0!important;width:auto!important}
+#view-ventas input[data-pos-precio][aria-invalid="true"]{outline:2px solid #dc2626;outline-offset:1px}
+#view-ventas #pos-product-results[data-quick="false"]{max-height:340px!important;overflow-y:auto!important;align-content:start}
+@media(max-width:1100px){#view-ventas #pos-product-results:not([hidden]){grid-template-columns:1fr}}
