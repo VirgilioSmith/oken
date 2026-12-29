@@ -27,3 +27,6 @@ html[data-theme=dark] body:not([data-business-template="liquor"]) #form-egreso #
 
 /* Terminal POS en oscuro: «Agendar orden» sin fondo azul. */
 html[data-theme=dark] body:not([data-business-template="liquor"]) label:has(>#vent-has-agenda){background:#151515!important;border-color:#303030!important}
+
+/* Territorio: sin la franja de Costo FIFO, entrega y marketing (siguen en las tablas). */
+html body:not([data-business-template="liquor"]) .ter-reconciliation{display:none!important}
