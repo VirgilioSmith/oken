@@ -43,7 +43,7 @@ function resumen(){
     navigate('resumen');
     const m=Resumen.model(),{entregas,cobrables,contactos}=datosAgenda(m);
     const fila=(t,n,ir,ic)=>`<button type="button" class="mv-fila" data-ir="${ir}"><span>${icono(ic)}<strong>${t}</strong></span><b>${n}${icono('chevron-right')}</b></button>`;
-    return `<div class="mv-stat-grid">${tarjetasFinancieras(m.financial)}</div><div class="mv-card mv-pendientes"><small>Pendientes</small>${fila('Entregas',entregas.length,'agenda','calendar-clock')}${fila('Por cobrar',cobrables.length,'cobros','banknote')}${fila('Por contactar',contactos.length,'contactos','phone-call')}${fila('Stock prioritario',m.stock.length,'bajo','warehouse')}</div><button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
+    return `<div class="mv-stat-grid">${tarjetasFinancieras(m.financial)}</div><div class="mv-card mv-pendientes"><small>Pendientes</small>${fila('Entregas',entregas.length,'agenda','calendar-clock')}${fila('Por cobrar',cobrables.length,'cobros','banknote')}${fila('Por contactar',contactos.length,'contactos','phone-call')}${fila('Stock prioritario',m.stock.length,'bajo','warehouse')}</div>${businessTemplate!=='liquor'?`<button type="button" class="mv-hist-link" data-ir="territorio">${icono('map-pin')} Inteligencia territorial ${icono('chevron-right')}</button>`:''}<button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
 }
 /* Un mismo acceso a la factura, incluso para ventas anteriores. */
 function abrirFacturaMovil(id){
@@ -284,6 +284,7 @@ function pintarHistorialMovil(){
 function cerrarHistorialMovil(){historial?.remove();historial=null;}
 const VISTAS={
     resumen:['Resumen',()=>mesLabel(Resumen.periodoActual()),resumen],
+    territorio:['Inteligencia territorial',()=>mesLabel(Resumen.periodoActual()),()=>`<button type="button" class="mv-hist-link" data-ir="resumen">${icono('arrow-left')} Volver al resumen</button><div id="mv-territorio"></div>`],
     agenda:['Agenda',()=>'Entregas, cobros y seguimientos',agenda],
     vender:['Vender',()=>carritoPOS.length?unidades()+' en la orden':'Selecciona los productos',()=>`<button type="button" class="mv-hist-link" data-historial>${icono('history')} Historial de facturación ${icono('chevron-right')}</button>`+saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
     inventario:['Inventario',()=>'Consulta de existencias',inventarioVista],
@@ -304,6 +305,7 @@ function refrescarFinanzasMovil(){
             const grid=$('.mv-stat-grid');
             if(grid){grid.innerHTML=tarjetasFinancieras(Resumen.financial());pintarPeriodoResumen();}
         }
+        if(tab==='territorio'){pintarPeriodoResumen();Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());}
         if(hoja?.querySelector('#mv-egresos-titulo')){const s=hoja.scrollTop;pintarDistribucionGasto();hoja.scrollTop=s;}
     });
 }
@@ -311,10 +313,10 @@ function pintar(){
     const scroll=$('main')?.scrollTop||0;
     const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
     $('header h3').textContent=titulo;$('header small').textContent=sub();
-    if(tab==='resumen')pintarPeriodoResumen();
-    $('main').innerHTML=html;$('main').scrollTop=scroll;
+    if(tab==='resumen'||tab==='territorio')pintarPeriodoResumen();
+    $('main').innerHTML=html;if(tab==='territorio')Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());$('main').scrollTop=scroll;
     $('#mv-barra').innerHTML=tab==='vender'?barra():'';
-    caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab)));
+    caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab||(tab==='territorio'&&b.dataset.tab==='resumen'))));
     iconos();
 }
 function ir(t,desdeNav=false){
@@ -712,5 +714,6 @@ window.addEventListener('oken-finanzas-actualizadas',refrescarFinanzasMovil);
 window.addEventListener('oken-finanzas-actualizadas',pintarOrigenMovil);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescarFinanzasMovil();});
 window.addEventListener('oken-acq-origin',pintarOrigenMovil);
+window.addEventListener('oken-acq-origin',()=>{if(tab==='territorio')refrescarFinanzasMovil();});
 window.addEventListener('load',()=>setTimeout(montar,80));
 })();
