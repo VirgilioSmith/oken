@@ -26,6 +26,8 @@
 
   function guardar(e) {
     e.preventDefault();
+    const form = e.target;
+    if (form.dataset.hecho) return; // un doble toque no registra dos retiros
     const c = cuentasBal().find(x => x.id === $id('ret-cuenta').value);
     const monto = cents($id('ret-monto').value), fecha = $id('ret-fecha').value, obs = $id('ret-obs').value.trim();
     if (!c) return showToast('Elige la cuenta de donde sale el dinero.', 'error');
@@ -41,12 +43,13 @@
     const respaldo = JSON.stringify(state);
     (c.movimientos ||= []).push(m);
     if (!persistir()) { state = JSON.parse(respaldo); return; }
+    form.dataset.hecho = '1';
     cerrarModal(); updateMonthFilterOptions(); renderAll(); pintar(); showToast('Retiro registrado.');
   }
   const enTelefono = () => document.documentElement.classList.contains('movil');
   function recientes() {
     const mes = hoyISO().slice(0, 7), l = lista();
-    return `<section class="ret-mov"><h4>Retirado este mes <b>${rd(retirado(mes))}</b></h4>${l.slice(0, 5).map(r => `<div><span>${dia(r.fecha)} · ${esc(r.cuenta)}${r.observacion ? `<small>${esc(r.observacion)}</small>` : ''}</span><b>${rd(r.monto)}</b><button type="button" class="secondary-action" data-cuenta="${esc(r.cuentaId)}" data-anular="${esc(r.id)}">Anular</button></div>`).join('') || '<p>Todavía no hay retiros.</p>'}</section>`;
+    return `<section class="ret-mov"><h4>Retirado este mes <b>${rd(retirado(mes))}</b></h4>${l.slice(0, 5).map(r => `<div><span>${dia(r.fecha)} · ${esc(r.cuenta)}${r.observacion ? `<small data-literal>${esc(r.observacion)}</small>` : ''}</span><b>${rd(r.monto)}</b><button type="button" class="secondary-action" data-cuenta="${esc(r.cuentaId)}" data-anular="${esc(r.id)}">Anular</button></div>`).join('') || '<p>Todavía no hay retiros.</p>'}</section>`;
   }
   function abrir() {
     const cuentas = cuentasBal();
@@ -93,7 +96,7 @@
       <h4>Historial ${anio}</h4>
       ${porCuenta.length ? `<p class="ret-cuentas">${porCuenta.map(([n, v]) => `<span>${esc(n)} <b>${rd(v)}</b></span>`).join('')}</p>
       <div class="ret-tabla ret-hist"><table><thead><tr><th>Fecha</th><th>Cuenta de origen</th><th>Observación</th><th>Monto</th><th></th></tr></thead>
-      <tbody>${historial.map(r => `<tr><td>${dia(r.fecha)}</td><td>${esc(r.cuenta)}</td><td>${esc(r.observacion || '—')}</td><td>${rd(r.monto)}${r.usd ? `<small>${usd(r.usd)}</small>` : ''}</td><td><button type="button" class="secondary-action" data-cuenta="${esc(r.cuentaId)}" data-anular="${esc(r.id)}">Anular</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="ret-vacio">Todavía no hay retiros este año.</p>'}`;
+      <tbody>${historial.map(r => `<tr><td>${dia(r.fecha)}</td><td>${esc(r.cuenta)}</td><td data-literal>${esc(r.observacion || '—')}</td><td>${rd(r.monto)}${r.usd ? `<small>${usd(r.usd)}</small>` : ''}</td><td><button type="button" class="secondary-action" data-cuenta="${esc(r.cuentaId)}" data-anular="${esc(r.id)}">Anular</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="ret-vacio">Todavía no hay retiros este año.</p>'}`;
     $id('ret-nuevo').onclick = abrir;
     panel.querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.cuenta, b.dataset.anular));
   }

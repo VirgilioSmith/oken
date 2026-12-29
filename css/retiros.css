@@ -32,3 +32,4 @@ html[data-theme=dark] .ret-boton{background:#f5f5f5;color:#13151c}
 .ret-mov>div>span{flex:1;min-width:0}.ret-mov small{display:block;color:#667085;overflow-wrap:anywhere}
 .ret-mov button{min-height:36px}.ret-mov p{margin:0;color:#667085}
 html[data-theme=dark] .ret-mov,html[data-theme=dark] .ret-mov>div{border-color:#303030}
+.cd [data-literal]{font-style:normal}

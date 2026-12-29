@@ -8,7 +8,7 @@ const caso=(m,p)=>m===m.toUpperCase()?p.toUpperCase():m[0]===m[0].toUpperCase()?
 /* «Gastado» (proveedores) pasa a «Pagado», que es lo mismo dicho con la palabra nueva. */
 const decir=t=>String(t).replace(RE,(m,s)=>caso(m,'egreso')+s).replace(/\bgastado\b/gi,m=>caso(m,'pagado'));
 const ATRIBUTOS=['placeholder','title','aria-label','label','data-label'];
-const fuera=e=>!e||e.closest('script,style,textarea,[contenteditable=true]');
+const fuera=e=>!e||e.closest('script,style,textarea,[contenteditable=true],[data-literal]');
 function texto(n){
     const p=n.parentElement;if(fuera(p)||!BUSCA.test(n.nodeValue))return;
     /* Una opción sin value usa su texto como dato: se fija antes de cambiar lo que se lee. */

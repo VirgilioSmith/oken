@@ -500,3 +500,8 @@ html[data-theme=dark] #movil .mv-vacio{border-color:#303030}
 html[data-theme=dark] #movil header img{filter:brightness(0) invert(1)}
 /* Los avisos salen abajo en el teléfono: arriba tapaban títulos y la «×». */
 html.movil body:not([data-business-template="liquor"]) #toast-container{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px)!important;left:14px!important;right:14px!important;width:auto!important;max-width:none;transform:none!important}
+/* Al tocar, el botón responde: se nota que la pulsación entró. */
+@media (prefers-reduced-motion:no-preference){
+html.movil :is(#movil,#mv-hoja,#modal-generico) button{transition:transform .08s ease,opacity .08s ease}
+html.movil :is(#movil,#mv-hoja,#modal-generico) button:not(:disabled):active{transform:scale(.97);opacity:.85}
+}

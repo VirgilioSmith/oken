@@ -14,9 +14,10 @@ function modelo(d){
     const entregado=(state.ventas||[]).filter(v=>v.mensajero&&cobro(v)===d);
     const porCobrar=window.Caja?Caja.porCobrar(d):[];
     const egresos=(state.egresos||[]).filter(e=>dia(e.fecha)===d);
+    const retiros=(window.Retiros?.lista()||[]).filter(r=>r.fecha===d);
     return {d,ventas,total:cents(sumBy(ventas,v=>v.total)),unidades:sumBy(ventas,v=>sumBy(v.detalle||[],x=>x.cantidad)),cuentas,
         entregado:cents(sumBy(entregado,v=>v.total)),falta:cents(sumBy(porCobrar.filter(v=>v.mensajero),v=>v.total)),
-        clientes:cents(sumBy(porCobrar.filter(v=>!v.mensajero),v=>v.total)),egresos,gastado:cents(sumBy(egresos,e=>e.monto)),
+        clientes:cents(sumBy(porCobrar.filter(v=>!v.mensajero),v=>v.total)),egresos,gastado:cents(sumBy(egresos,e=>e.monto)),retiros,retirado:cents(sumBy(retiros,r=>r.monto)),
         pendientes:(state.ventas||[]).filter(v=>v.is_agendada&&ventaPendiente(v)&&dia(v.fecha_entrega)&&dia(v.fecha_entrega)<=d).length};
 }
 const linea=(t,v,extra='')=>`<div class="cd-linea ${extra}"><span>${t}</span><b>${v}</b></div>`;
@@ -32,6 +33,7 @@ function cuerpo(){
         ${c.efectivo&&m.d===hoyISO()?`<label class="cd-contar">Conté<input type="number" inputmode="decimal" min="0" step="0.01" class="input-premium" data-contar="${esc(c.id)}" value="${esc(contado[c.id]??'')}" placeholder="0.00"></label><p data-dif="${esc(c.id)}">${diferencia(c)}</p>`:''}</div>`).join('')||'<p>No hay cuentas.</p>'}</section>
     ${mensajeros?`<section><h4>Mensajero</h4>${linea('Te entregó',rd(m.entregado))}${linea('Te falta recibir',rd(m.falta),m.falta?'cd-fuerte':'')}</section>`:''}
     <section><h4>Egresos del día</h4>${m.egresos.map(e=>linea(esc(e.concepto||e.categoria_gasto),rd(e.monto))).join('')}${linea('Total',rd(m.gastado),'cd-fuerte')}</section>
+    ${m.retiros.length?`<section><h4>Retiros del propietario</h4>${m.retiros.map(r=>linea(`<i data-literal>${esc(r.observacion||r.cuenta)}</i>`,rd(r.monto))).join('')}${linea('Total',rd(m.retirado),'cd-fuerte')}<small>Ya están en «Salió»; no son egresos.</small></section>`:''}
     <section><h4>Pendiente</h4>${linea('Clientes por pagar',rd(m.clientes))}${linea('Entregas sin hacer',m.pendientes)}</section>`;
 }
 const iniciar=()=>{elegido=hoyISO();for(const k in contado)delete contado[k];};
