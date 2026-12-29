@@ -4812,7 +4812,10 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const c = state.clientes.find(x => x.id === id) || { nombre: '', telefono: '', email: '', limite: 0 };
             const f = (lbl, i, v, t = 'text', extra = '') => `<div><label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">${lbl}</label><input id="${i}" type="${t}" value="${esc(v)}" ${extra} class="input-premium"></div>`;
             abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event,${desdePOS})" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="off" inputmode="tel"')}<p class="acq-tel-aviso" data-acq-aviso role="status" hidden></p>${id?'':'<div class="acq-contactos" data-acq-contactos hidden></div>'}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
-            Territorio.configure('crm',c);window.OkenAcq?.contactos();
+            Territorio.configure('crm',c);
+            const buscado=desdePOS&&!id?$id('vent-cliente-buscar')?.value.trim():'';
+            if(buscado)$id(/^[+\d\s().-]+$/.test(buscado)?'crm-telefono':'crm-nombre').value=buscado;
+            window.OkenAcq?.contactos();
         }
         function guardarCliente(e,desdePOS=false) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const id = $id('crm-id').value, nombre = $id('crm-nombre').value.trim(); if (!nombre) return;
@@ -6882,7 +6885,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261229-pos-solido-var-b-c-d-e-f-g">
-<script src="js/movil.js?v=20261229-aviso-telefono"></script>
+<script src="js/movil.js?v=20261229-buscar-crear"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -6893,7 +6896,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/pos-ui.css?v=20261229-pos-solido-r1">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="css/negocios.css?v=7">
-<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=11-paleta">
+<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=12-desplegables">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=8-negro">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=20261228-territorio"></script>
@@ -7052,6 +7055,6 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261229-aviso-telefono">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261229-numeros-coinciden"></script>
+<script src="js/oken-acquisition.js?v=20261229-buscar-crear"></script>
 </body>
 </html>

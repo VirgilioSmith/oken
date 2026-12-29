@@ -438,11 +438,19 @@ function clientesCoincidentes(){
     const q=invNorm(clienteBusca.trim()),digitos=clienteBusca.replace(/\D/g,''),soloTel=/^[+\d\s().-]+$/.test(clienteBusca)&&digitos.length>=3;
     return (state.clientes||[]).filter(c=>posClientMatches(c,q)||(soloTel&&String(c.telefono||'').replace(/\D/g,'').includes(digitos))).sort((a,b)=>String(clientesRecientes.get(b.id)||'').localeCompare(String(clientesRecientes.get(a.id)||''))||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
 }
+/* Lo buscado que aún no es cliente se crea de ahí mismo, con el número o el nombre ya puesto. */
+function crearDesdeBusqueda(lista){
+    const q=clienteBusca.trim(),digitos=q.replace(/\D/g,''),esTel=/^[+\d\s().-]+$/.test(q)&&digitos.length>=3;if(!q)return '';
+    const fila=(tel,nombre,titulo,detalle)=>`<button type="button" class="mv-cliente-row" data-cliente-crear data-tel="${esc(tel)}" data-nombre="${esc(nombre)}"><span><strong>${esc(titulo)}</strong><small>${esc(detalle)}</small></span>${icono('user-plus')}</button>`;
+    const filas=esTel?(window.OkenAcq?.coinciden(digitos)||[]).map(c=>fila(c.tel,'',c.tel,'WhatsApp · '+c.detalle)):[];
+    if(!filas.length&&!lista.length)filas.push(fila(esTel?q:'',esTel?'':q,'Crear «'+q+'»','Cliente nuevo'));
+    return filas.length?`<div class="mv-card mv-clientes-card">${filas.join('')}</div>`:'';
+}
 function pintarSelectorClientes(){
     if(!selectorClientes)return;
     const lista=clientesCoincidentes(),visibles=lista.slice(0,clienteLimite);
     const fila=(id,nombre,tel='')=>`<button type="button" class="mv-cliente-row" data-cliente-elegir="${esc(id)}" aria-pressed="${venta.cliente===id}"><span><strong>${esc(nombre)}</strong>${tel?`<small>${esc(tel)}</small>`:''}</span>${venta.cliente===id?icono('check'):icono('chevron-right')}</button>`;
-    selectorClientes.querySelector('#mv-clientes-lista').innerHTML=`<div class="mv-card mv-clientes-card">${!clienteBusca.trim()?fila('','Consumidor final'):''}${visibles.map(c=>fila(c.id,c.nombre,c.telefono||'')).join('')}${lista.length===0&&clienteBusca.trim()?vacio('No hay clientes que coincidan.'):''}</div>`+(lista.length>clienteLimite?`<button class="mv-more" type="button" data-cliente-mas>Ver más clientes ${icono('chevron-down')}</button>`:'');
+    selectorClientes.querySelector('#mv-clientes-lista').innerHTML=`<div class="mv-card mv-clientes-card">${!clienteBusca.trim()?fila('','Consumidor final'):''}${visibles.map(c=>fila(c.id,c.nombre,c.telefono||'')).join('')}${lista.length===0&&clienteBusca.trim()?vacio('No hay clientes que coincidan.'):''}</div>`+crearDesdeBusqueda(lista)+(lista.length>clienteLimite?`<button class="mv-more" type="button" data-cliente-mas>Ver más clientes ${icono('chevron-down')}</button>`:'');
     iconos();
 }
 function abrirSelectorClientes(){
@@ -459,6 +467,10 @@ function elegirCliente(id){
     if(id&&!(state.clientes||[]).some(c=>c.id===id))return showToast('El cliente no está disponible.','error');
     if(venta.cliente!==id){venta.cliente=id;venta.ubicacion=null;venta.guardarUbicacion=null;$id('vent-cliente').value=id;posSelectClient();}
     cerrarSelectorClientes(false);pintarHoja();
+}
+function abrirNuevo(datos){
+    capturarBorrador();venta.nuevo=datos;pintarHoja();window.OkenAcq?.contactos();
+    hoja.querySelector(datos.nombre?'[data-nc=tel]':'[data-nc=nombre]').focus({preventScroll:true});hoja.querySelector('.mv-nuevo').scrollIntoView({block:'start'});
 }
 /* El cliente se guarda con la misma ficha de la app (sus validaciones incluidas) y queda elegido. */
 function guardarNuevo(){
@@ -630,6 +642,7 @@ function montar(){
         if(d.modoOrigen){venta.acqModo=d.modoOrigen;const mode=$id('vent-origen-modo');if(mode)mode.value=venta.acqModo;pintarOrigenMovil();if(venta.acqModo==='auto'&&venta.cliente)window.OkenAcq?.lookupClient(venta.cliente);return;}
         if('clientesAbrir' in d)return abrirSelectorClientes();
         if('clientesCerrar' in d)return cerrarSelectorClientes();
+        if('clienteCrear' in d){const nuevo={nombre:d.nombre,tel:d.tel};cerrarSelectorClientes(false);return abrirNuevo(nuevo);}
         if('clienteElegir' in d)return elegirCliente(d.clienteElegir);
         if('clienteMas' in d){clienteLimite+=25;return pintarSelectorClientes();}
         if('gastoDistribucion' in d)return abrirDistribucionGasto();
@@ -670,7 +683,7 @@ function montar(){
         if('hoja' in d)return abrirHoja();
         if('vaciar' in d){if(!confirm('¿Vaciar esta orden sin registrar?'))return;carritoPOS.length=0;reiniciarVenta();renderCartPOS();return cerrarHoja();}
         if('cierreDia' in d){hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);hoja.innerHTML=`<div class="mv-linea"><h3>Cierre del día</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>${CierreDia.html()}`;return iconos();}
-        if('ncAbrir' in d){capturarBorrador();venta.nuevo={nombre:'',tel:''};pintarHoja();window.OkenAcq?.contactos();hoja.querySelector('[data-nc=nombre]').focus({preventScroll:true});return hoja.querySelector('.mv-nuevo').scrollIntoView({block:'start'});}
+        if('ncAbrir' in d)return abrirNuevo({nombre:'',tel:''});
         if('ncNo' in d){capturarBorrador();venta.nuevo=null;return pintarHoja();}
         if('ncSi' in d){capturarBorrador();return guardarNuevo();}
         if(d.cambiar){

@@ -108,3 +108,7 @@ body:not([data-business-template="liquor"]) #view-agenda .agenda-desk-col .agend
 body:not([data-business-template="liquor"]) #view-agenda .agenda-desk-col.plan .agenda-dot{background:var(--info)!important}
 body:not([data-business-template="liquor"]) #view-agenda .agenda-desk-col.done .agenda-dot{background:var(--pos)!important}
 body:not([data-business-template="liquor"]) #view-territorio .ter-delivery-row[data-shipping="no"] .ter-delivery-track i{background:var(--pos)!important}
+
+/* Desplegables: Safari dibuja los suyos y descarta el fondo (letra blanca sobre blanco en la caja). Misma flecha en todos. */
+select:not([multiple]):not([size]):not(#month-filter){-webkit-appearance:none!important;appearance:none!important;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808590' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:14px!important}
+#movil #mv-resumen-periodo{width:auto!important;padding-right:22px!important;background-position:right 2px center!important}

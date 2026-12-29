@@ -232,6 +232,7 @@ window.OkenAcq=(()=>{
      if(h.innerHTML!==html)h.innerHTML=html;h.hidden=!list.length;
    });
  }
+ const coinciden=digitos=>contactosNuevos(digitos).map(c=>({tel:telefonoTexto(c.p),detalle:cuando(c.t)+' · '+(c.ad||'Sin anuncio')}));
  function contactos(){pintarContactos();refresh();}
  for(const n of ['oken-acq-origin','oken-finanzas-actualizadas'])window.addEventListener(n,pintarContactos);
  document.addEventListener('click',e=>{
@@ -592,5 +593,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,contactos,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({abrir,refresh,contactos,coinciden,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();
