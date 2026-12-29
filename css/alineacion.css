@@ -44,3 +44,6 @@ html body:not([data-business-template="liquor"]) .ter-reconciliation{display:non
 
 /* Teléfonos angostos: la comparación con el mes anterior cabe en una línea. */
 @media (max-width:340px){html.movil #movil .mv-var{font-size:8.5px!important;gap:2px!important;letter-spacing:-.01em;white-space:nowrap}}
+
+/* Metas: el enlace para poner la meta se lee. */
+html body:not([data-business-template="liquor"]) #view-metas #poner-meta{font-size:11.5px!important;min-height:26px}

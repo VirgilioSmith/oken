@@ -505,3 +505,5 @@ html.movil body:not([data-business-template="liquor"]) #toast-container{top:auto
 html.movil :is(#movil,#mv-hoja,#modal-generico) button{transition:transform .08s ease,opacity .08s ease}
 html.movil :is(#movil,#mv-hoja,#modal-generico) button:not(:disabled):active{transform:scale(.97);opacity:.85}
 }
+/* iPhone hace zoom al tocar una casilla con letra menor de 16 px. */
+html.movil #movil #mv-resumen-periodo,html.movil #modal-generico .cd :is(input,select),html.movil #mv-hoja .cd :is(input,select){font-size:16px!important}
