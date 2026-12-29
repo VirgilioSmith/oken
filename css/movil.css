@@ -468,7 +468,7 @@ html.movil .mv-order .mv-messenger{color:var(--ink);font-weight:600;margin-top:3
 #movil .mv-pos-error[hidden]{display:none!important}
 #movil input[data-precio][aria-invalid="true"]{outline:2px solid #dc2626;outline-offset:1px}
 #movil .mv-cant button:disabled,#movil .mv-ancho:disabled{opacity:.45;cursor:not-allowed}
-#movil .mv-inv-kpi .mv-var,#mv-hoja .mv-eg-total .mv-var{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;font-weight:700;line-height:1.35}#mv-hoja .mv-eg-total .mv-var{justify-content:center}#movil .mv-var .home-var-period{font-weight:400}
+#movil .mv-inv-kpi .mv-var,#mv-hoja .mv-eg-total .mv-var{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;font-weight:700;line-height:1.35}#mv-hoja .mv-eg-total .mv-var{justify-content:flex-start}#movil .mv-var .home-var-period{font-weight:400}
 /* Cobrar: nada asoma por debajo del botón fijo. */
 #movil #mv-hoja:has(.mv-submit),#mv-hoja:has(.mv-submit){padding-bottom:0}
 /* Agenda: la hora en una sola línea. */
@@ -479,3 +479,20 @@ html.movil .mv-order .mv-messenger{color:var(--ink);font-weight:600;margin-top:3
 /* Cierre del día: «Conté» es para escribir, no se ve apagado. */
 #mv-hoja .cd input[data-contar]{background:#fff;border:1px solid #cfd4de}
 html[data-theme=dark] #mv-hoja .cd input[data-contar]{background:#1d202a;border-color:#2e3240;color:#f4f5f7}
+/* Un mismo lenguaje en todas las pantallas. */
+/* El título arranca donde arrancan las tarjetas. */
+#movil header{padding-left:14px;padding-right:14px}
+/* Todas las tarjetas con el mismo borde. */
+#movil .mv-card,#mv-hoja .mv-card{border:1px solid #e3e6ee}
+/* Vender: el precio junto al nombre, sin hueco. */
+#movil .mv-grid .mv-prod{min-height:92px;justify-content:flex-start;gap:6px}#movil .mv-grid .mv-prod small{margin-top:auto}
+/* Cierre del día: cada bloque en su tarjeta, como el resto. */
+#mv-hoja .cd{gap:10px}
+#mv-hoja .cd>.cd-total,#mv-hoja .cd>section{background:#fff;border:1px solid #e3e6ee;border-radius:18px;padding:14px 16px;margin:0}
+#mv-hoja .cd h4{margin:0 0 8px;padding:0}
+#mv-hoja .cd .cd-fecha input{background:#fff;border:1px solid #e3e6ee}
+/* Sin pendientes: un aviso con su espacio, no una frase suelta. */
+#movil main>.mv-vacio:only-child,#movil .mv-seg~.mv-vacio{border:1px dashed #d5dbe4;border-radius:18px;padding:34px 16px;margin-top:10px}
+html[data-theme=dark] #movil .mv-card,html[data-theme=dark] #mv-hoja .mv-card,html[data-theme=dark] #mv-hoja .cd>.cd-total,html[data-theme=dark] #mv-hoja .cd>section{background:#151515;border-color:#303030}
+html[data-theme=dark] #mv-hoja .cd .cd-fecha input{background:#151515;border-color:#303030;color:#f4f5f7}
+html[data-theme=dark] #movil .mv-vacio{border-color:#303030}
