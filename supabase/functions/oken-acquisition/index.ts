@@ -1,9 +1,12 @@
-/* Oken: signed WhatsApp acquisition and explicitly enabled verified purchase reporting. No message content stored. */
+/* Oken: signed WhatsApp acquisition and explicitly enabled verified purchase reporting. No message content stored; only the public username and the business-scoped user ID identify a contact without phone. */
 const URL_DB=Deno.env.get("SUPABASE_URL")!;
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON=Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGIN="https://virgiliosmith.github.io";
 const id=(x:unknown)=>typeof x==="string"&&/^\d{1,32}$/.test(x)?x:null;
+// Business-scoped user ID: Meta sends it instead of the phone when a person adopts a username.
+const bsuid=(x:unknown)=>typeof x==="string"&&/^[A-Z]{2}\.[A-Za-z0-9.]{1,128}$/.test(x)?x:null;
+const alias=(x:unknown)=>typeof x==="string"&&/^@?[\p{L}\p{N}._]{1,64}$/u.test(x)?x.replace(/^@/,""):null;
 const uuid=(x:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const qs=(x:Record<string,string>)=>new URLSearchParams(x).toString();
 const enc=new TextEncoder();
@@ -30,14 +33,15 @@ async function status(user:string,workspace:string){
 }
 function collect(body:any,c:any){
  const out:any[]=[];
- const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown,click:unknown=null,waba:unknown=null)=>{
-  let ref=id(contact);if(!ref||channel==="WhatsApp"&&!/^\d{8,16}$/.test(ref))return;
+ const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown,click:unknown=null,waba:unknown=null,who:any={})=>{
+  const user=channel==="WhatsApp"?bsuid(who.user_id):null;
+  let ref=id(contact);if(channel==="WhatsApp"&&!/^\d{8,16}$/.test(ref||""))ref=user;if(!ref)return;
   if(channel==="WhatsApp"&&/^(809|829|849)\d{7}$/.test(ref))ref="1"+ref;
   let n=Number(stamp);if(n>1e12)n/=1000;
   if(!Number.isFinite(n)||n<946684800||n>Date.now()/1000+300)return;
   const occurred_at=new Date(n*1000).toISOString();
   const clickId=typeof click==="string"&&click.length>=1&&click.length<=2048&&!/[\s\x00-\x1f\x7f]/.test(click)?click:null;
-  out.push({channel,asset_id:asset,contact_ref:ref,occurred_at,ad_id:id(ad),click_id:clickId,waba_id:id(waba),mid:typeof mid==="string"?mid.slice(0,250):""});
+  out.push({channel,asset_id:asset,contact_ref:ref,occurred_at,ad_id:id(ad),click_id:clickId,waba_id:id(waba),contact_user_id:user,contact_username:alias(who.username),mid:typeof mid==="string"?mid.slice(0,250):""});
  };
  for(const e of Array.isArray(body?.entry)?body.entry:[]){
   if(body.object==="whatsapp_business_account"){
@@ -50,7 +54,8 @@ function collect(body:any,c:any){
      // Only an explicit ad reference is evidence. Post references and contradictory IDs are never attributed.
      const ad=(type==="ad"||(!type&&explicit))&&!(source&&explicit&&source!==explicit)?(type==="ad"?source||explicit:explicit):null;
      const sender=m.from||(v.messages.length===1&&v.contacts?.length===1?v.contacts[0].wa_id:null);
-     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,ad,ad?ref?.ctwa_clid:null,e.id);
+     const people=Array.isArray(v.contacts)?v.contacts:[],person=people.find((x:any)=>m.from_user_id&&x.user_id===m.from_user_id||m.from&&x.wa_id===m.from)||(v.messages.length===1&&people.length===1?people[0]:null);
+     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,ad,ad?ref?.ctwa_clid:null,e.id,{user_id:m.from_user_id||person?.user_id,username:person?.profile?.username});
     }
    }
   }else if(body.object==="page"||body.object==="instagram"){
@@ -197,7 +202,7 @@ Deno.serve(async(req:Request)=>{
    let body;try{body=JSON.parse(new TextDecoder().decode(raw))}catch{return json({error:"JSON inválido"},400)}
    const rows=new Map();
    for(const e of collect(body,c)){
-    const base={user_id:c.user_id,workspace:c.workspace,channel:e.channel,asset_id:e.asset_id,contact_ref:e.contact_ref,occurred_at:e.occurred_at};
+    const base={user_id:c.user_id,workspace:c.workspace,channel:e.channel,asset_id:e.asset_id,contact_ref:e.contact_ref,occurred_at:e.occurred_at,contact_user_id:e.contact_user_id,contact_username:e.contact_username};
     const k=[e.channel,e.asset_id,e.contact_ref].join("|");
     const first=await digest("first|"+k);if(!rows.has(first)||rows.get(first).occurred_at>e.occurred_at)rows.set(first,{...base,event_id:first,event_kind:"first_contact",ad_id:null});
     if(e.ad_id){const key=await digest("ad|"+k+"|"+e.ad_id+"|"+e.occurred_at),previous=rows.get(key);
@@ -209,6 +214,10 @@ Deno.serve(async(req:Request)=>{
     await db(connections+qs({connection_id:"eq."+connection}),{method:"PATCH",body:JSON.stringify({last_received:new Date().toISOString()})});
     // Best-effort durable reconciliation; hourly sync retries if the order has not reached Supabase yet.
     try{await rpc("oken_acq_reconcile",{p_user:c.user_id,p_workspace:c.workspace})}catch{}
+   }
+   // Field names only, never values: shows which WhatsApp notices carry no usable contact.
+   else for(const e of Array.isArray(body?.entry)?body.entry:[])for(const ch of Array.isArray(e?.changes)?e.changes:[])if(!ch?.value?.statuses){
+    const m=ch?.value?.messages?.[0];console.log("sin contacto",JSON.stringify({field:ch?.field,value:Object.keys(ch?.value||{}),message:Object.keys(m||{}),type:m?.type,contact:Object.keys(ch?.value?.contacts?.[0]||{})}).slice(0,600));
    }
    return json({ok:true});
   }

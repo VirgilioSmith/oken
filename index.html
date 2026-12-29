@@ -4822,7 +4822,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if (state.clientes.some(c => c.nombre.toLowerCase() === nombre.toLowerCase() && c.id !== id)) return showToast('Ya existe un cliente con ese nombre.', 'error');
             const ubicacion=Territorio.read('crm'), error=Territorio.validate(ubicacion,false);if(error)return showToast(error,'error');
             const obj = { ...state.clientes.find(c=>c.id===id), ...ubicacion, id: id || uid('CLI-'), nombre, telefono: telefonoLimpio($id('crm-telefono').value), ...($id('crm-email')?{email:$id('crm-email').value.trim()}:{}) };
-            const etiqueta=window.OkenAcq?.etiquetaCliente($id('crm-id').form.querySelector('[data-nc-etiqueta]')?.value,obj.telefono,obj);if(etiqueta===null)return showToast('Esa etiqueta de Meta no corresponde a ninguno de tus anuncios.','error');Object.assign(obj,etiqueta);
+            const etiqueta=window.OkenAcq?.etiquetaCliente($id('crm-id').form.querySelector('[data-nc-etiqueta]')?.value,obj.telefono,obj);if(etiqueta===null)return showToast('Esa etiqueta de Meta no corresponde a ninguno de tus anuncios.','error');Object.assign(obj,etiqueta,window.OkenAcq?.datosWhatsapp($id('crm-telefono')));
             const i = state.clientes.findIndex(c => c.id === id); if (i >= 0) { const anterior=state.clientes[i]; state.ventas.forEach(v=>{if(v.clienteId===id || (!v.clienteId && v.cliente===anterior.nombre)){v.clienteId=id;v.cliente=nombre;}}); state.clientes[i] = obj; } else state.clientes.push({...obj,fechaRegistro:hoyISO()});
             window.OkenAcq?.vincularSeguimiento(obj);if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); window.OkenAcq?.clienteGuardado(obj); if(desdePOS){$id('vent-cliente-buscar').value='';renderPosClienteSelect();$id('vent-cliente').value=obj.id;posSelectClient();} showToast('Cliente guardado.');
         }
@@ -7056,6 +7056,6 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261229-temporales">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261229-temporales"></script>
+<script src="js/oken-acquisition.js?v=20261229-usernames"></script>
 </body>
 </html>

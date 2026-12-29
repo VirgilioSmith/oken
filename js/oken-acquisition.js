@@ -1,6 +1,7 @@
 /* Oken acquisition: only explicit Meta referrals and unambiguous contact identity. */
 window.OkenAcq=(()=>{
  'use strict';
+ const EVENTO='event_id,channel,asset_id,contact_ref,occurred_at,ad_id,event_kind,contact_user_id,contact_username';
  const DAYS=7, D=86400000, dimensions={overview:'Resumen ejecutivo',campaign:'Campañas',adset:'Conjuntos de anuncios',ad:'Anuncios',channel:'Ventas por WhatsApp',platform:'Conversión por plataforma',placement:'Ubicación publicitaria',demographic:'Edad y género',age:'Rango de edad',gender:'Género',country:'País (Meta)',region:'Región (Meta)',device:'Dispositivo',territory:'Provincia de venta',commercial:'Macrocategoría',category:'Categoría',macroniche:'Macronicho',niche:'Nicho',subniche:'Subnicho',recurrence:'Recurrencia',client:'Clientes',trace:'Trazabilidad de ventas'};
  const agg=new Set(['platform','placement','demographic','age','gender','country','region','device']);
  const dimensionKey=v=>v==='platform'?'placement':['age','gender'].includes(v)?'demographic':v;
@@ -170,10 +171,10 @@ window.OkenAcq=(()=>{
       if(!force&&loaded&&Date.now()-last<90000)return;
       if(force||!connectionChecked||!connection?.lastReceived)await getConfig().catch(()=>{});
       if(force)try{await api('reconcile')}catch{/* background retry remains active */}
-      const [rows,durable]=await Promise.all([list('oken_acq_events','event_id,channel,asset_id,contact_ref,occurred_at,ad_id,event_kind',['occurred_at','event_id']),list('oken_acq_sale_links','sale_id,client_id,event_id,meta_ad_id,meta_campaign_id,order_at,referred_at,first_contact_at',['sale_id'])]);
+      const [rows,durable]=await Promise.all([list('oken_acq_events',EVENTO,['occurred_at','event_id']),list('oken_acq_sale_links','sale_id,client_id,event_id,meta_ad_id,meta_campaign_id,order_at,referred_at,first_contact_at',['sale_id'])]);
       if(scope!==ident.key||scope!==(await identity()).key)return;
       const index=new Map();
-      for(const e of rows){if(e.channel!=='WhatsApp')continue;const p=phone(e.contact_ref);if(!p)continue;if(!index.has(p))index.set(p,[]);index.get(p).push(e)}
+      for(const e of rows){if(e.channel!=='WhatsApp')continue;const p=clave(e);if(!p)continue;if(!index.has(p))index.set(p,[]);index.get(p).push(e)}
       const changed=!loaded||rows.length!==events.length||rows.at(-1)?.event_id!==events.at(-1)?.event_id||durable.length!==links.size||durable.some(l=>links.get(l.sale_id)?.event_id!==l.event_id);
       events=rows;links=new Map(durable.map(l=>[l.sale_id,l]));byPhone=index;loaded=true;last=Date.now();error='';
       if(changed){window.OkenIntel?.invalidar();if($id('view-campanas')?.classList.contains('active'))renderCampanas();if($id('meta-mobile-content')&&!$id('modal-generico')?.classList.contains('hidden'))OkenMeta.pintarMovil();if(active()&&!loading)paint();}
@@ -188,7 +189,7 @@ window.OkenAcq=(()=>{
    if(lookupBusy.has(p))return lookupBusy.get(p);
    const aliases=[p];if(/^1(809|829|849)\d{7}$/.test(p))aliases.push(p.slice(1));
    const job=(async()=>{try{
-     const [rows]=await Promise.all([list('oken_acq_events','event_id,channel,asset_id,contact_ref,occurred_at,ad_id,event_kind',['occurred_at','event_id'],q=>q.eq('channel','WhatsApp').in('contact_ref',aliases)),!connectionChecked?getConfig().catch(()=>{}):Promise.resolve()]);
+     const [rows]=await Promise.all([list('oken_acq_events',EVENTO,['occurred_at','event_id'],q=>q.eq('channel','WhatsApp').in('contact_ref',aliases)),!connectionChecked?getConfig().catch(()=>{}):Promise.resolve()]);
      if(scope!==ident.key||scope!==(await identity()).key)return;
      byPhone.set(p,rows);searchedPhones.add(p);
    }catch{/* Keep existing evidence on connection failure. */}finally{if(scope===ident.key){lookupBusy.delete(p);window.dispatchEvent(new Event('oken-acq-origin'));}}})();
@@ -196,12 +197,17 @@ window.OkenAcq=(()=>{
  }
  // Cliente nuevo: quién escribió por WhatsApp en los últimos 7 días y aún no está registrado; al escribir el número, los que coinciden de cualquier fecha.
  // Un toque llena el teléfono; no crea ni enlaza nada por sí solo.
- function contactosNuevos(digitos='',max=5){
+ // Quien usa nombre de usuario puede llegar sin teléfono: entonces su clave es el identificador que da Meta.
+ const clave=e=>phone(e.contact_ref)||(e.contact_user_id&&e.contact_user_id===e.contact_ref?e.contact_ref:'');
+ const claves=(p,ev)=>[p,...new Set(ev.map(e=>e.contact_user_id).filter(Boolean))];
+ const claveCliente=c=>[phone(telefonoLimpio(c.telefono)),c.waUserId].filter(Boolean);
+ const nombreContacto=c=>[/^\d+$/.test(c.p)?telefonoTexto(c.p):'',c.usuario?'@'+c.usuario:''].filter(Boolean).join(' · ')||'Contacto sin teléfono';
+ function contactosNuevos(digitos='',max=5,sinTelefono=false){
    if(!eligible()||scope!==String(Nube.leer(Nube.UID))+'|'+LS_KEY)return [];
-   const known=new Set((state.clientes||[]).map(c=>phone(c.telefono)).filter(Boolean)),min=digitos?0:Date.now()-DAYS*D;
-   return [...byPhone].filter(([p,ev])=>!known.has(p)&&p.includes(digitos)&&(digitos||!descartado(p,ev))).map(([p,ev])=>{
+   const known=new Set((state.clientes||[]).flatMap(claveCliente)),min=digitos?0:Date.now()-DAYS*D;
+   return [...byPhone].filter(([p,ev])=>(sinTelefono||/^\d+$/.test(p))&&!claves(p,ev).some(k=>known.has(k))&&p.includes(digitos)&&(digitos||!descartado(p,ev))).map(([p,ev])=>{
      const recent=ev.filter(e=>Date.parse(e.occurred_at)>=min).sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at)),ref=recent.find(e=>e.event_kind==='ad_referral'&&e.ad_id);
-     return recent.length?{p,t:Date.parse((ref||recent[0]).occurred_at),ad:ref?OkenMeta.anuncios().find(a=>String(a.metaId)===String(ref.ad_id))?.nombre||'ID '+ref.ad_id:''}:null;
+     return recent.length?{p,usuario:[...ev].sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at)).find(e=>e.contact_username)?.contact_username||'',t:Date.parse((ref||recent[0]).occurred_at),ad:ref?OkenMeta.anuncios().find(a=>String(a.metaId)===String(ref.ad_id))?.nombre||'ID '+ref.ad_id:''}:null;
    }).filter(Boolean).sort((a,b)=>!!b.ad-!!a.ad||b.t-a.t).slice(0,max);
  }
  const telefonoTexto=p=>/^1\d{10}$/.test(p)?p.slice(1,4)+'-'+p.slice(4,7)+'-'+p.slice(7):'+'+p;
@@ -247,34 +253,34 @@ window.OkenAcq=(()=>{
    const hosts=document.querySelectorAll('[data-acq-contactos]');if(!hosts.length)return;
    hosts.forEach(h=>{
      const escrito=h.closest('form,.mv-nuevo')?.querySelector('#crm-telefono,[data-nc="tel"]')?.value||'',digitos=escrito.replace(/\D/g,''),list=contactosNuevos(digitos);
-     const html=list.length?'<p>'+(digitos?'Números que coinciden':'Te escribieron por WhatsApp')+'</p>'+list.map(c=>'<button type="button" data-acq-tel="'+c.p+'" aria-pressed="'+(phone(telefonoLimpio(escrito))===c.p)+'"><strong>'+telefonoTexto(c.p)+'</strong><small>'+escx(cuando(c.t))+' · '+escx(c.ad||'Sin anuncio')+'</small></button>').join(''):'';
+     const html=list.length?'<p>'+(digitos?'Números que coinciden':'Te escribieron por WhatsApp')+'</p>'+list.map(c=>'<button type="button" data-acq-tel="'+c.p+'" aria-pressed="'+(phone(telefonoLimpio(escrito))===c.p)+'"><strong>'+telefonoTexto(c.p)+'</strong><small>'+escx((c.usuario?'@'+c.usuario+' · ':'')+cuando(c.t))+' · '+escx(c.ad||'Sin anuncio')+'</small></button>').join(''):'';
      if(h.innerHTML!==html)h.innerHTML=html;h.hidden=!list.length;
    });
  }
  /* Agenda · contactos temporales: quien escribe y aún no es cliente aparece solo. «Compró» lo hace cliente, «Pendiente» lo pasa a
     seguimiento y el resto desaparece al descartarlo o a los 7 días. Descartar solo lo oculta; si vuelve por un anuncio, reaparece. */
  const ultimo=ev=>Math.max(...ev.map(e=>Date.parse(e.occurred_at)));
- function descartado(p,ev){return Number(state.waDescartados?.[p]||0)>=ultimo(ev)}
+ function descartado(p,ev){return claves(p,ev).some(k=>Number(state.waDescartados?.[k]||0)>=ultimo(ev))}
  function temporales(){
    if(!eligible())return [];
-   const enAgenda=new Map();for(const c of state.agendaContactos||[]){const p=phone(telefonoLimpio(c.telefono));if(p)enAgenda.set(p,c.estado!=='Contactado'?Infinity:Math.max(enAgenda.get(p)||0,Date.parse(c.contactadoEn||c.creadoEn)||0))}
-   return contactosNuevos('',Infinity).filter(c=>!(enAgenda.get(c.p)>=ultimo(byPhone.get(c.p)))).sort((a,b)=>b.t-a.t);
+   const enAgenda=new Map();for(const c of state.agendaContactos||[])for(const p of claveCliente(c)){enAgenda.set(p,c.estado!=='Contactado'?Infinity:Math.max(enAgenda.get(p)||0,Date.parse(c.contactadoEn||c.creadoEn)||0))}
+   return contactosNuevos('',Infinity,true).filter(c=>{const ev=byPhone.get(c.p);return !claves(c.p,ev).some(k=>enAgenda.get(k)>=ultimo(ev))}).sort((a,b)=>b.t-a.t);
  }
  function temporalesHTML(){
    const list=temporales();if(!list.length)return '';
-   return '<div class="acq-temp-head"><strong>Nuevos de WhatsApp · '+list.length+'</strong>'+(list.length>1?'<button type="button" class="acq-link" data-acq-decidir="todos">Descartar todos</button>':'')+'</div><p class="acq-note">Se quitan solos a los 7 días.</p>'+list.map(c=>'<article class="acq-temp" data-tel="'+c.p+'"><div class="acq-temp-quien"><div><strong>'+telefonoTexto(c.p)+'</strong><small>'+escx(cuando(c.t))+' · '+escx(c.ad||'Sin anuncio')+'</small></div><a href="https://wa.me/'+c.p+'" target="_blank" rel="noopener">Abrir chat</a></div><div class="acq-temp-acciones"><button type="button" class="is-main" data-acq-decidir="compro">Compró</button><button type="button" data-acq-decidir="pendiente">Pendiente</button><button type="button" data-acq-decidir="descartar">Descartar</button></div></article>').join('');
+   return '<div class="acq-temp-head"><strong>Nuevos de WhatsApp · '+list.length+'</strong>'+(list.length>1?'<button type="button" class="acq-link" data-acq-decidir="todos">Descartar todos</button>':'')+'</div><p class="acq-note">Se quitan solos a los 7 días.</p>'+list.map(c=>'<article class="acq-temp" data-tel="'+c.p+'"><div class="acq-temp-quien"><div><strong>'+escx(nombreContacto(c))+'</strong><small>'+escx(cuando(c.t))+' · '+escx(c.ad||'Sin anuncio')+(/^\d+$/.test(c.p)?'':' · Sin teléfono: respóndele desde WhatsApp')+'</small></div>'+(/^\d+$/.test(c.p)?'<a href="https://wa.me/'+c.p+'" target="_blank" rel="noopener">Abrir chat</a>':'')+'</div><div class="acq-temp-acciones"><button type="button" class="is-main" data-acq-decidir="compro">Compró</button><button type="button" data-acq-decidir="pendiente">Pendiente</button><button type="button" data-acq-decidir="descartar">Descartar</button></div></article>').join('');
  }
  let compra='';
  function avisarTemporales(){pintarContactos();renderAgenda();window.dispatchEvent(new Event('oken-temporales'))}
  function decidir(accion,p){
    if(!eligible())return;
-   if(accion==='compro'){compra=p;abrirModalCRM();$id('crm-telefono').value=telefonoTexto(p);contactos();$id('crm-nombre').focus();return}
+   if(accion==='compro'){const c=temporales().find(x=>x.p===p),tel=/^\d+$/.test(p);compra=p;abrirModalCRM();if(tel)$id('crm-telefono').value=telefonoTexto(p);else $id('crm-telefono').dataset.waUserId=p;if(c?.usuario)$id('crm-telefono').dataset.waUsername=c.usuario;contactos();$id('crm-nombre').focus();return}
    const actual=temporales(),c=actual.find(x=>x.p===p);if(accion!=='todos'&&!c)return avisarTemporales();
    if(accion==='todos'&&!confirm('¿Descartar los '+actual.length+' contactos nuevos? Los pendientes y los clientes no se tocan.'))return;
    const antesD=state.waDescartados,antesA=state.agendaContactos;
    if(accion==='pendiente'){
      const ahora=new Date().toISOString();
-     state.agendaContactos=[...agendaContactos(),{id:uid('SEG-'),clienteId:null,nombre:'WhatsApp '+telefonoTexto(p),telefono:telefonoTexto(p),fecha:hoyISO(),hora:'',nota:c.ad?'Anuncio: '+c.ad:'Escribió por WhatsApp',estado:'Por contactar',resultado:'En seguimiento',creadoEn:ahora,contactadoEn:null,contactadoFecha:null,historial:[{estado:'Por contactar',fecha:ahora}]}];
+     state.agendaContactos=[...agendaContactos(),{id:uid('SEG-'),clienteId:null,nombre:/^\d+$/.test(p)?'WhatsApp '+telefonoTexto(p):nombreContacto(c),telefono:/^\d+$/.test(p)?telefonoTexto(p):'',...(/^\d+$/.test(p)?{}:{waUserId:p}),fecha:hoyISO(),hora:'',nota:c.ad?'Anuncio: '+c.ad:'Escribió por WhatsApp',estado:'Por contactar',resultado:'En seguimiento',creadoEn:ahora,contactadoEn:null,contactadoFecha:null,historial:[{estado:'Por contactar',fecha:ahora}]}];
    }else{
      const min=Date.now()-(DAYS+1)*D,quitar=accion==='todos'?actual.map(x=>x.p):[p];
      state.waDescartados={...Object.fromEntries(Object.entries(antesD||{}).filter(([,t])=>t>min)),...Object.fromEntries(quitar.map(x=>[x,Date.now()]))};
@@ -283,11 +289,13 @@ window.OkenAcq=(()=>{
    avisarTemporales();showToast(accion==='pendiente'?'Pasó a tus pendientes.':accion==='todos'?'Contactos descartados.':'Contacto descartado.');
  }
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-acq-decidir]');if(b)decidir(b.dataset.acqDecidir,b.closest('.acq-temp')?.dataset.tel||'')});
+ // Identificador y usuario de WhatsApp del contacto que se está registrando con «Compró».
+ const datosWhatsapp=input=>({...(input?.dataset.waUserId?{waUserId:input.dataset.waUserId}:{}),...(input?.dataset.waUsername?{waUsername:input.dataset.waUsername}:{})});
  // Al guardar un cliente, su seguimiento pendiente queda a su nombre; si venía de «Compró», se pasa a vender con él elegido.
- function vincularSeguimiento(c){const p=phone(c.telefono);if(p)for(const s of state.agendaContactos||[])if(!s.clienteId&&phone(telefonoLimpio(s.telefono))===p){s.clienteId=c.id;s.nombre=c.nombre}}
- function clienteGuardado(c){const p=phone(c.telefono),ir=!!compra&&compra===p;compra='';if(ir)window.dispatchEvent(new CustomEvent('oken-compro',{detail:c.id}));window.dispatchEvent(new Event('oken-temporales'))}
+ function vincularSeguimiento(c){const suyas=claveCliente(c);for(const s of state.agendaContactos||[])if(!s.clienteId&&claveCliente(s).some(k=>suyas.includes(k))){s.clienteId=c.id;s.nombre=c.nombre}}
+ function clienteGuardado(c){const ir=!!compra&&claveCliente(c).includes(compra);compra='';if(ir)window.dispatchEvent(new CustomEvent('oken-compro',{detail:c.id}));window.dispatchEvent(new Event('oken-temporales'))}
  window.addEventListener('oken-compro',e=>{if(!patrimonioEscritorio()||document.documentElement.classList.contains('movil'))return;navigate('ventas');renderPosClienteSelect();$id('vent-cliente').value=e.detail;posSelectClient()});
- const coinciden=digitos=>contactosNuevos(digitos).map(c=>({tel:telefonoTexto(c.p),detalle:cuando(c.t)+' · '+(c.ad||'Sin anuncio')}));
+ const coinciden=digitos=>contactosNuevos(digitos).map(c=>({tel:telefonoTexto(c.p),detalle:(c.usuario?'@'+c.usuario+' · ':'')+cuando(c.t)+' · '+(c.ad||'Sin anuncio')}));
  function contactos(){pintarContactos();refresh();}
  for(const n of ['oken-acq-origin','oken-finanzas-actualizadas'])window.addEventListener(n,pintarContactos);
  document.addEventListener('click',e=>{
@@ -648,5 +656,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,contactos,temporales,temporalesHTML,vincularSeguimiento,clienteGuardado,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({abrir,refresh,contactos,temporales,temporalesHTML,datosWhatsapp,vincularSeguimiento,clienteGuardado,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();
