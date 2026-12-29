@@ -112,3 +112,8 @@
 .acq-mode-switch{display:flex;gap:4px;padding:3px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}.acq-mode-switch[hidden]{display:none!important}.acq-mode-switch button{flex:1;min-height:36px;padding:6px 10px;border-radius:7px;color:var(--mute);background:transparent;font-size:12px;font-weight:700}.acq-mode-switch button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0002}.acq-mode-fields{display:grid;gap:8px;margin-top:8px;min-width:0}.acq-mode-fields label{display:grid;gap:4px}.acq-mode-fields select{width:100%;min-width:0}
 
 #acq-sale-fields[hidden],#acq-sale-modes[hidden]{display:none!important}#acq-sale-fields select{width:100%;min-width:0;margin-top:6px}#acq-sale-origin{margin-top:12px}#acq-sale-modes{margin:8px 0}
+
+/* Identificación por etiqueta: misma acción y estado en POS móvil y escritorio. */
+.acq-link-label{display:block;margin-top:10px;min-height:36px;text-align:left;font-size:12px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:normal;cursor:pointer}
+#acq-sale-auto[hidden]{display:none!important}.acq-label-preview{overflow-wrap:anywhere}.acq-wa-table td[data-label="Campaña / anuncio"]{white-space:normal;min-width:120px}.acq-wa-table td[data-label="Campaña / anuncio"] .acq-sale-ref{overflow-wrap:anywhere}
+@media(max-width:767px){.acq-link-label{min-height:44px}.acq-wa-table td[data-label="Campaña / anuncio"]{min-width:0}#modal-generico:has(#acq-label-form){z-index:10050!important}}
