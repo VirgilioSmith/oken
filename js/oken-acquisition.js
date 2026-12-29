@@ -46,6 +46,7 @@ window.OkenAcq=(()=>{
    if(candidate)return candidate;
    const a=ads.find(a=>a.id===o.anuncioId&&(!o.campanaId||a.campanaId===o.campanaId));
    const c=OkenMeta.campanas().find(c=>c.id===(a?.campanaId||o.campanaId));
+   if(!c)return inboxAttribution(o,clients,ads);
    return c?{tipo:'registrada',...(p?.fuente==='meta_business_suite_inbox'&&p.clienteId===o.clienteId&&p.anuncioId===a?.id?{fuente:p.fuente,metaAd:p.metaAd}:{}),campanaId:c.id,anuncioId:a?.id||null,clienteId:o.clienteId||null}:null;
  }
  // Vista previa de origen: solo lectura, con las mismas referencias y el mismo criterio de la venta.
@@ -53,16 +54,16 @@ window.OkenAcq=(()=>{
    let a=null,status='Pendiente de identificación';
    const clients=state.clientes||[];
    const cliente=clients.find(c=>c.id===v?.clienteId),p=phone(cliente?.telefono);
+   const canLink=!!(eligible()&&v?.marketingOrigen===true&&p&&clients.filter(c=>phone(c.telefono)===p).length===1);
    try{
      if(!v?.clienteId)status='Selecciona el cliente';
      else if(!p)status='Cliente sin teléfono válido';
      else if(clients.filter(c=>phone(c.telefono)===p).length!==1)status='Teléfono compartido · por identificar';
-     else if(preview){const own=eligible()&&scope===String(Nube.leer(Nube.UID))+'|'+LS_KEY;if(own)a=choose(v,clients,OkenMeta.anuncios(),byPhone.get(p)||[]);}
+     else if(preview){const own=eligible()&&scope===String(Nube.leer(Nube.UID))+'|'+LS_KEY;if(own)a=choose(v,clients,OkenMeta.anuncios(),byPhone.get(p)||[]);if(!a&&eligible())a=inboxAttribution(v,clients);}
      else a=resolver(v);
-     if(!preview&&!a&&v?.clienteId)a=resolver(v);
      if(a?.tipo==='verificada')status='Identificado automáticamente';
-     else if(a?.tipo==='registrada')status=a.fuente==='meta_business_suite_inbox'?'Etiqueta Meta del cliente · venta no verificada':'Origen registrado · pendiente de verificación';
-     else if(v?.clienteId&&p&&clients.filter(c=>phone(c.telefono)===p).length===1){if(connectionChecked&&!connection?.verified)status='Conecta WhatsApp para identificar el anuncio';else if(lookupBusy.has(p)||!loaded&&!searchedPhones.has(p)&&eligible())status='Consultando referencias';else if(diagnostic?.state==='messages_unsubscribed')status='Meta: falta activar messages';else if(diagnostic?.state==='callback_mismatch')status='Meta: revisar URL del webhook';else if(diagnostic?.state==='permission_missing')status='Meta: falta el permiso de mensajería';else if(connectionChecked&&connection?.verified&&!connection.lastReceived&&!events.some(e=>e.channel==='WhatsApp'))status='WhatsApp aún no ha enviado mensajes a Oken';else status='Sin referencia publicitaria disponible';}
+     else if(a?.tipo==='registrada')status=a.fuente==='meta_business_suite_inbox'?'Identificado por etiqueta de Meta':'Origen registrado';
+     else if(v?.clienteId&&p&&clients.filter(c=>phone(c.telefono)===p).length===1){if(connectionChecked&&!connection?.verified)status='Conecta WhatsApp para identificar el anuncio';else if(lookupBusy.has(p)||!loaded&&!searchedPhones.has(p)&&eligible())status='Consultando referencias';else if(diagnostic?.state==='messages_unsubscribed')status='Meta: falta activar messages';else if(diagnostic?.state==='callback_mismatch')status='Meta: revisar URL del webhook';else if(diagnostic?.state==='permission_missing')status='Meta: falta el permiso de mensajería';else if(connectionChecked&&connection?.verified&&!connection.lastReceived&&!events.some(e=>e.channel==='WhatsApp'))status='WhatsApp aún no ha enviado mensajes a Oken';else status='Sin etiqueta de anuncio recibida';}
    }catch{/* La consulta nunca bloquea la venta. */}
    // Contact history remains available without asserting that this particular order is a conversion.
    // Only an exact unique phone and an actual Meta ad reference or verified Inbox label are used.
@@ -76,29 +77,67 @@ window.OkenAcq=(()=>{
      if(ids.length){
        const ads=OkenMeta.anuncios(),campaigns=OkenMeta.campanas(),matches=ids.map(id=>{const found=ads.filter(ad=>String(ad.metaId)===id);const ad=found.length===1?found[0]:null;return {id,ad,c:campaigns.find(c=>c.id===ad?.campanaId)};});
        const names=[...new Set(matches.map(m=>m.c?.nombre||'Por identificar'))];
-       return {campana:names.join(' · '),anuncio:matches.map(m=>m.ad?.nombre||'ID '+m.id).join(' · '),status:fromWebhook?'Última referencia del contacto · venta no verificada':ids.length===1?'Etiqueta de Meta · se asigna al registrar origen Marketing':'Varias etiquetas del contacto · venta no verificada',verificada:false,contactOnly:true};
+       return {campana:names.join(' · '),anuncio:matches.map(m=>m.ad?.nombre||'ID '+m.id).join(' · '),status:fromWebhook?'Última referencia del contacto · venta no verificada':ids.length===1?'Etiqueta de Meta · se asigna al registrar origen Marketing':'Varias etiquetas del contacto · venta no verificada',verificada:false,contactOnly:true,linkClient:canLink?v.clienteId:null};
      }
    }
    const c=OkenMeta.campanas().find(x=>x.id===a?.campanaId),ad=OkenMeta.anuncios().find(x=>x.id===a?.anuncioId);
-   return {campana:c?.nombre||(c?.metaId?'ID '+c.metaId:'Por identificar'),anuncio:ad?.nombre||(a?.metaAd?'ID '+a.metaAd:'Por identificar'),status,verificada:a?.tipo==='verificada'};
+   return {campana:c?.nombre||(c?.metaId?'ID '+c.metaId:'Por identificar'),anuncio:ad?.nombre||(a?.metaAd?'ID '+a.metaAd:'Por identificar'),status,verificada:a?.tipo==='verificada',linkClient:canLink&&!a?v.clienteId:null};
  }
  function renderOrigen(d){
    const campo=(label,value)=>'<div class="acq-origin-field"><span>'+escx(label)+'</span><strong>'+escx(value)+'</strong></div>';
-   return '<div class="acq-origin-readout"><div class="acq-origin-status'+(d.verificada?' is-verified':'')+'"><span>'+(d.contactOnly?'Origen del contacto':'Identificación automática')+'</span><small>'+escx(d.status)+'</small></div><div class="acq-origin-fields">'+campo('Campaña',d.campana)+campo('Anuncio',d.anuncio)+'</div></div>';
+   return '<div class="acq-origin-readout"><div class="acq-origin-status'+(d.verificada?' is-verified':'')+'"><span>'+(d.contactOnly?'Origen del contacto':'Identificación automática')+'</span><small>'+escx(d.status)+'</small></div><div class="acq-origin-fields">'+campo('Campaña',d.campana)+campo('Anuncio',d.anuncio)+'</div>'+(d.linkClient?'<button type="button" class="acq-link acq-link-label" data-client="'+escx(d.linkClient)+'" onclick="OkenAcq.linkLabel(this.dataset.client)">Vincular etiqueta de Meta</button>':'')+'</div>';
  }
- function origenPOS(clienteId,fecha){return renderOrigen(datosOrigen({clienteId,fecha:fecha||hoyISO(),creadoEn:new Date().toISOString()},true))}
+ function origenPOS(clienteId,fecha,marketing=false){return renderOrigen(datosOrigen({clienteId,fecha:fecha||hoyISO(),creadoEn:new Date().toISOString(),marketingOrigen:!!marketing,acqModo:'auto'},true))}
  function origenOrden(v){return renderOrigen(datosOrigen(v))}
  function inboxAttribution(v,clients=state.clientes||[],ads=OkenMeta.anuncios()){
    // La etiqueta se consultó por nombre en Meta Business Suite y quedó vinculada al ID de cliente.
    // No equivale a una conversión verificada; solo se asigna si el usuario declara origen de marketing.
    if(!v?.clienteId||v.marketingOrigen!==true||v.acqModo==='manual'||v.adquisicion?.tipo==='sin_atribuir'||v.campanaId||v.anuncioId)return null;
    const client=clients.find(c=>c.id===v.clienteId),e=client?.metaInbox,p=phone(client?.telefono);
-   if(!p||clients.filter(c=>phone(c.telefono)===p).length!==1||e?.source!=='meta_business_suite_inbox'||phone(e.phone)!==p||!Array.isArray(e.adIds))return null;
-   const verifiedAt=Date.parse(e.checkedAt),orderAt=Date.parse(v.creadoEn);if(!Number.isFinite(verifiedAt)||!Number.isFinite(orderAt)||verifiedAt>orderAt)return null;
+   if(!p||clients.filter(c=>phone(c.telefono)===p).length!==1||e?.source!=='meta_business_suite_inbox'||phone(e.phone)!==p||(v.acqPhone&&v.acqPhone!==p)||!Array.isArray(e.adIds))return null;
+   const verifiedAt=Date.parse(e.checkedAt),orderAt=Date.parse(v.creadoEn);if(!Number.isFinite(verifiedAt)||!Number.isFinite(orderAt)||verifiedAt>orderAt||date(v.fecha)!==dayAt(v.creadoEn))return null;
    const ids=[...new Set(e.adIds.map(String).filter(x=>/^\d{1,32}$/.test(x)))];if(ids.length!==1)return null;
    const matches=ads.filter(ad=>String(ad.metaId)===ids[0]);if(matches.length!==1)return null;
    const ad=matches[0],campaign=OkenMeta.campanas().find(c=>c.id===ad.campanaId);if(!campaign)return null;
    return {tipo:'registrada',fuente:'meta_business_suite_inbox',metaAd:ids[0],campanaId:campaign.id,anuncioId:ad.id,clienteId:v.clienteId};
+ }
+ function labelMatch(input,ads=OkenMeta.anuncios(),campaigns=OkenMeta.campanas()){
+   const raw=String(input||'').trim(),match=raw.match(/^(?:ad_id[.:\s]+)?(\d{1,32})$/i);
+   if(!match)return null;
+   const found=ads.filter(ad=>String(ad.metaId)===match[1]);
+   if(found.length!==1)return null;
+   const ad=found[0],campaign=campaigns.find(c=>c.id===ad.campanaId);
+   return campaign?{metaAd:match[1],ad,campaign}:null;
+ }
+ function linkLabel(clientId,saleId=''){
+   if(!eligible())return;
+   const clients=state.clientes||[],client=clients.find(c=>c.id===clientId),p=phone(client?.telefono);
+   if(!client||!p||clients.filter(c=>phone(c.telefono)===p).length!==1)return showToast('Verifica que el cliente tenga un teléfono único.','error');
+   const sale=saleId?(state.ventas||[]).find(v=>String(v.id)===String(saleId)&&v.clienteId===clientId):null;
+   if(saleId&&(!sale||verificada(sale)||sale.campanaId||sale.anuncioId))return showToast('Esta factura ya tiene un origen.','error');
+   const prior=client.metaInbox,ids=prior?.source==='meta_business_suite_inbox'&&phone(prior.phone)===p&&Array.isArray(prior.adIds)?[...new Set(prior.adIds.map(String).filter(x=>/^\d{1,32}$/.test(x)))]:[];
+   const back=()=>sale?saleDetail(sale.id):cerrarModal();
+   abrirModal('Vincular etiqueta de Meta','<div class="acq-root acq-setup"><div class="acq-panel"><h4>'+escx(client.nombre||'Cliente')+'</h4><p class="acq-note">+'+escx(p)+'</p><p>Busca este contacto en WhatsApp de Meta Business Suite y copia su etiqueta <strong>ad_id.</strong> Oken encontrará la campaña y el anuncio por ese identificador.</p><form id="acq-label-form" class="acq-config"><label>Etiqueta del anuncio<input id="acq-label-id" class="input-premium" placeholder="ad_id.…" autocomplete="off" required value="'+(ids.length===1?'ad_id.'+escx(ids[0]):'')+'"></label><div id="acq-label-preview" class="acq-note" aria-live="polite"></div>'+(sale?'<label class="acq-marketing-origin"><input type="checkbox" required> Confirmo que esta etiqueta corresponde a esta venta.</label>':'<p class="acq-note">Se reutilizará cuando registres una venta de marketing de este cliente. No modifica las facturas anteriores.</p>')+'<button type="submit" class="secondary-action acq-primary">Guardar vínculo</button><button type="button" id="acq-label-cancel" class="secondary-action">Volver</button></form></div></div>','max-w-md');
+   const form=$id('acq-label-form'),input=$id('acq-label-id'),preview=$id('acq-label-preview');
+   const paint=()=>{const m=labelMatch(input.value);preview.textContent=m?m.campaign.nombre+' · '+m.ad.nombre:input.value.trim()?'Anuncio no encontrado en las campañas sincronizadas.':'';return m};
+   input.addEventListener('input',paint);paint();$id('acq-label-cancel').onclick=back;
+   form.onsubmit=async e=>{
+     e.preventDefault();const button=form.querySelector('button[type="submit"]');button.disabled=true;
+     let m=paint();if(!m&&OkenMeta.refresh){try{await OkenMeta.refresh(true);m=paint()}catch{}}
+     if($id('acq-label-form')!==form)return;
+     if(!m){button.disabled=false;return showToast('No se encontró ese anuncio en Meta. Comprueba la etiqueta.','error')}
+     const live=(state.clientes||[]).find(c=>c.id===clientId);if(!live||phone(live.telefono)!==p||(state.clientes||[]).filter(c=>phone(c.telefono)===p).length!==1){button.disabled=false;return showToast('El cliente cambió. Vuelve a abrirlo.','error')}
+     const old=live.metaInbox,previous=old?.source==='meta_business_suite_inbox'&&phone(old.phone)===p&&Array.isArray(old.adIds)?old.adIds.map(String):[];
+     const unique=[...new Set([...previous.filter(x=>/^\d{1,32}$/.test(x)),m.metaAd])];
+     if(!sale&&unique.length!==1){button.disabled=false;return showToast('El contacto tiene varios anuncios. Selecciona campaña y anuncio en Manual para esta venta.','error')}
+     const target=sale?(state.ventas||[]).find(v=>String(v.id)===String(sale.id)&&v.clienteId===clientId):null;
+     if(sale&&(!target||verificada(target)||target.campanaId||target.anuncioId)){button.disabled=false;return showToast('El origen de la factura cambió.','error')}
+     const before=target?{...target}:null;
+     live.metaInbox={...(old||{}),source:'meta_business_suite_inbox',phone:p,adIds:unique,checkedAt:unique.length===1&&previous.includes(m.metaAd)&&Number.isFinite(Date.parse(old?.checkedAt))?old.checkedAt:new Date().toISOString()};
+     if(target){marcar(target,true);target.acqModo='auto';target.campanaId=m.campaign.id;target.anuncioId=m.ad.id;target.adquisicion={tipo:'registrada',fuente:'meta_business_suite_inbox',metaAd:m.metaAd,campanaId:m.campaign.id,anuncioId:m.ad.id,clienteId:clientId};}
+     if(!persistir()){if(old===undefined)delete live.metaInbox;else live.metaInbox=old;if(target){Object.keys(target).forEach(k=>delete target[k]);Object.assign(target,before)}button.disabled=false;return showToast('No se pudo guardar el vínculo.','error')}
+     window.OkenIntel?.invalidar();window.dispatchEvent(new Event('oken-acq-origin'));if($id('view-campanas')?.classList.contains('active'))renderCampanas();showToast('Campaña y anuncio identificados.');back();
+   };
  }
  function capturar(v){
    if(!eligible())return v;
@@ -363,7 +402,9 @@ window.OkenAcq=(()=>{
    if(!connection?.whatsappId)return 'WhatsApp sin conectar';
    if(!connection.verified)return 'Pendiente de validar';
    if(diagnostic?.state==='permission_missing')return 'Meta: falta permiso de mensajería';
-   return connection.lastReceived||events.some(e=>e.channel==='WhatsApp'&&e.asset_id===connection.whatsappId)?'WhatsApp activo':'Webhook validado · esperando mensajes';
+   const received=connection.lastReceived||events.some(e=>e.channel==='WhatsApp'&&e.asset_id===connection.whatsappId);
+   if(!received)return 'Webhook validado · esperando mensajes';
+   return events.some(e=>e.channel==='WhatsApp'&&e.asset_id===connection.whatsappId&&e.event_kind==='ad_referral')?'WhatsApp conectado · referencias recibidas':loaded?'WhatsApp conectado · sin referencias publicitarias recibidas':'WhatsApp conectado · consultando referencias';
  }
  function waSelect(v){if(!['relevant','verified','contact','registered','pending','unknown','all'].includes(v))return;waFilter=v;if(active())paint()}
  function whatsappView(f){
@@ -374,8 +415,8 @@ window.OkenAcq=(()=>{
     (!connection?.whatsappId||!connection.verified?'<p class="acq-wa-callout">Conecta WhatsApp para identificar automáticamente las ventas por el teléfono del cliente y la referencia del anuncio.</p>':'')+
     '<div class="acq-wa-kpis">'+kpi('Ventas verificadas',knownNum(verified.length),money(sum(verified,x=>ventaIngreso(x.v))))+kpi('Origen registrado',knownNum(registered.length),'Con campaña previa')+kpi('Marketing por identificar',knownNum(pending.length),'Pendiente de referencia')+'</div>'+
     '<label class="acq-wa-filter">Mostrar<select class="input-premium" onchange="OkenAcq.waSelect(this.value)">'+opt(options,waFilter)+'</select></label>'+
-    (selected.length?'<div class="acq-table acq-wa-table"><table><thead><tr><th>Cliente / factura</th><th>Estado de atribución</th><th>Campaña</th><th>Ingreso</th><th>Detalle</th></tr></thead><tbody>'+selected.map(x=>{
-     const {v,a,kind}=x;return '<tr><td data-label="Cliente / factura"><strong>'+escx(clients.get(v.clienteId)||v.cliente||'Sin cliente')+'</strong><small class="acq-sale-ref">'+escx(date(v.fecha).split('-').reverse().join('/'))+' · '+escx(v.id)+'</small></td><td data-label="Estado de atribución"><span class="acq-sale-status '+(kind==='verified'?'is-verified':'')+'">'+escx(waLabels[kind])+'</span></td><td data-label="Campaña">'+escx(camps.get(a?.campanaId)||'—')+'</td><td data-label="Ingreso">'+escx(money(ventaIngreso(v)))+'</td><td data-label="Detalle"><button type="button" class="acq-link" data-sale="'+escx(v.id)+'" onclick="OkenAcq.saleDetail(this.dataset.sale)">Ver factura</button></td></tr>';
+    (selected.length?'<div class="acq-table acq-wa-table"><table><thead><tr><th>Cliente / factura</th><th>Estado de atribución</th><th>Campaña / anuncio</th><th>Ingreso</th><th>Detalle</th></tr></thead><tbody>'+selected.map(x=>{
+     const {v,a,kind}=x;return '<tr><td data-label="Cliente / factura"><strong>'+escx(clients.get(v.clienteId)||v.cliente||'Sin cliente')+'</strong><small class="acq-sale-ref">'+escx(date(v.fecha).split('-').reverse().join('/'))+' · '+escx(v.id)+'</small></td><td data-label="Estado de atribución"><span class="acq-sale-status '+(kind==='verified'?'is-verified':'')+'">'+escx(waLabels[kind])+'</span></td><td data-label="Campaña / anuncio">'+escx(camps.get(a?.campanaId)||'—')+(a?.anuncioId?'<small class="acq-sale-ref">'+escx(OkenMeta.anuncios().find(ad=>ad.id===a.anuncioId)?.nombre||'—')+'</small>':'')+'</td><td data-label="Ingreso">'+escx(money(ventaIngreso(v)))+'</td><td data-label="Detalle"><button type="button" class="acq-link" data-sale="'+escx(v.id)+'" onclick="OkenAcq.saleDetail(this.dataset.sale)">Ver factura</button></td></tr>';
     }).join('')+'</tbody></table></div>':'<p class="acq-note">No hay ventas en este filtro.</p>')+
     '<p class="acq-note">Solo ventas confirmadas. El contacto reconocido no demuestra que la compra provenga del anuncio. Las ventas con origen registrado no se cuentan como WhatsApp verificadas hasta recibir evidencia.</p></section>';
  }
@@ -392,11 +433,11 @@ window.OkenAcq=(()=>{
    const checked=declarada(v)||kind==='verified';
    if(kind==='verified')return '<p class="acq-note">Origen verificado automáticamente por WhatsApp.</p>';
    const mode=v.acqModo==='manual'||(!v.acqModo&&v.campanaId)?'manual':'auto',o=manualOptions(v,v.campanaId||'',v.anuncioId||(v.campanaId?'DIRECTO':''));
-   return '<form id="acq-sale-origin" data-sale="'+escx(v.id)+'" data-mode="'+mode+'" onsubmit="event.preventDefault();OkenAcq.saveSaleOrigin()"><label class="acq-marketing-origin"><input type="checkbox" id="acq-sale-enabled" '+(checked?'checked':'')+' onchange="OkenAcq.saleMode()"> Venta originada por marketing</label><div id="acq-sale-modes" class="acq-mode-switch" '+(!checked?'hidden':'')+'><button type="button" data-mode="auto" aria-pressed="'+(mode==='auto')+'" onclick="OkenAcq.saleMode(this.dataset.mode)">Automática · WhatsApp</button><button type="button" data-mode="manual" aria-pressed="'+(mode==='manual')+'" onclick="OkenAcq.saleMode(this.dataset.mode)">Manual</button></div><div id="acq-sale-fields" class="acq-detail-grid" '+(!checked||mode!=='manual'?'hidden':'')+'><label>Campaña<select id="acq-sale-campaign" class="input-premium" onchange="OkenAcq.saleCampaign()">'+o.c+'</select></label><label>Anuncio<select id="acq-sale-ad" class="input-premium">'+o.a+'</select></label></div><button type="submit" class="secondary-action" style="margin-top:10px">Guardar origen</button></form>';
+   return '<form id="acq-sale-origin" data-sale="'+escx(v.id)+'" data-mode="'+mode+'" onsubmit="event.preventDefault();OkenAcq.saveSaleOrigin()"><label class="acq-marketing-origin"><input type="checkbox" id="acq-sale-enabled" '+(checked?'checked':'')+' onchange="OkenAcq.saleMode()"> Venta originada por marketing</label><div id="acq-sale-modes" class="acq-mode-switch" '+(!checked?'hidden':'')+'><button type="button" data-mode="auto" aria-pressed="'+(mode==='auto')+'" onclick="OkenAcq.saleMode(this.dataset.mode)">Automática · WhatsApp</button><button type="button" data-mode="manual" aria-pressed="'+(mode==='manual')+'" onclick="OkenAcq.saleMode(this.dataset.mode)">Manual</button></div><div id="acq-sale-fields" class="acq-detail-grid" '+(!checked||mode!=='manual'?'hidden':'')+'><label>Campaña<select id="acq-sale-campaign" class="input-premium" onchange="OkenAcq.saleCampaign()">'+o.c+'</select></label><label>Anuncio<select id="acq-sale-ad" class="input-premium">'+o.a+'</select></label></div><div id="acq-sale-auto" '+(!checked||mode!=='auto'?'hidden':'')+'>'+(v.clienteId&&!v.campanaId&&!v.anuncioId?'<button type="button" class="acq-link acq-link-label" data-client="'+escx(v.clienteId)+'" data-sale="'+escx(v.id)+'" onclick="OkenAcq.linkLabel(this.dataset.client,this.dataset.sale)">Vincular etiqueta de Meta</button>':'<p class="acq-note">Se conserva el origen existente hasta recibir una referencia válida.</p>')+'</div><button type="submit" class="secondary-action" style="margin-top:10px">Guardar origen</button></form>';
  }
  function saleMode(mode){
    const form=$id('acq-sale-origin');if(!form)return;if(['auto','manual'].includes(mode))form.dataset.mode=mode;
-   const on=$id('acq-sale-enabled').checked;$id('acq-sale-modes').hidden=!on;$id('acq-sale-fields').hidden=!on||form.dataset.mode!=='manual';
+   const on=$id('acq-sale-enabled').checked;$id('acq-sale-modes').hidden=!on;$id('acq-sale-fields').hidden=!on||form.dataset.mode!=='manual';$id('acq-sale-auto').hidden=!on||form.dataset.mode!=='auto';
    for(const b of $id('acq-sale-modes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===form.dataset.mode));
  }
  function saleCampaign(){const v=(state.ventas||[]).find(v=>String(v.id)===$id('acq-sale-origin')?.dataset.sale);if(v)$id('acq-sale-ad').innerHTML=manualOptions(v,$id('acq-sale-campaign').value,'').a;}
@@ -410,12 +451,12 @@ window.OkenAcq=(()=>{
      if(!cid||!allowed||!aid||(aid!=='DIRECTO'&&!anunciosParaOrigen(cid).some(a=>a.id===aid)&&!(v.anuncioId===aid&&v.campanaId===cid)))return showToast('Selecciona una campaña y un anuncio válido.','error');
      v.acqModo='manual';v.marketingOrigen=true;v.campanaId=cid;v.anuncioId=aid==='DIRECTO'?null:aid;v.adquisicion={tipo:'registrada',campanaId:cid,anuncioId:v.anuncioId,clienteId:v.clienteId||null};
    }else{
-     if(!on||v.acqModo==='manual'||(!v.acqModo&&v.campanaId)){v.campanaId=null;v.anuncioId=null;delete v.adquisicion;}
+     if(!on){v.campanaId=null;v.anuncioId=null;delete v.adquisicion;}
      v.acqModo=on?'auto':form.dataset.mode;marcar(v,on);if(on)capturar(v);else v.adquisicion={tipo:'sin_atribuir'};
    }
    if(!persistir()){Object.keys(v).forEach(k=>delete v[k]);Object.assign(v,before);showToast('No se pudo guardar el origen.','error');return;}
    window.OkenIntel?.invalidar();if($id('view-campanas')?.classList.contains('active'))renderCampanas();
-   showToast(on&&manual?'Campaña y anuncio guardados.':on?'Origen automático activado.':'Origen de marketing actualizado.');saleDetail(id);
+   showToast(on&&manual?'Campaña y anuncio guardados.':on?(resolver(v)?'Origen guardado.':'Identificación pendiente de referencia.'): 'Origen de marketing actualizado.');saleDetail(id);
    if(on&&!manual){await refresh(true);if($id('acq-sale-origin')?.dataset.sale===id)saleDetail(id);}
  }
  function saleDetail(id){
@@ -503,6 +544,6 @@ window.OkenAcq=(()=>{
    }catch(e){if($id('acq-settings')===root)root.innerHTML='<p class="acq-note">'+escx(e.message)+'</p><button class="secondary-action" onclick="OkenAcq.back()">Volver</button>'}
  }
  
- addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,lookupClient,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
+ return Object.freeze({abrir,refresh,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();
