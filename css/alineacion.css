@@ -6,3 +6,24 @@ body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid>div>l
 body:not([data-business-template="liquor"]) #view-ventas #form-venta .pos-client-head{height:32px;margin:0 0 6px!important}
 /* La cabecera va sin el icono de la página: el menú ya marca dónde estás. */
 html body:not([data-business-template="liquor"]) #header-icon{display:none!important}
+
+/* El título de una ventana recibe el foco para el lector de pantalla: sin marco. */
+html body:not([data-business-template="liquor"]) :is(h1,h2,h3)[tabindex="-1"]:focus{outline:none!important}
+
+/* Registrar egreso: el mismo botón principal y las mismas tarjetas que el resto. */
+html body:not([data-business-template="liquor"]) #form-egreso #btn-submit-egreso{background:#13151c!important;color:#fff!important;border-color:#13151c!important;box-shadow:none!important}
+html body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario{background:transparent!important;border-color:#e3e6ee!important;box-shadow:none!important}
+html body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario [class*="text-emerald"],
+html body:not([data-business-template="liquor"]) #tab-egreso-inventario{color:#13151c!important}
+html body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario [class*="bg-emerald"]{background:#eef0f4!important;border-color:#e3e6ee!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) #form-egreso #btn-submit-egreso{background:#f5f5f5!important;color:#13151c!important;border-color:#f5f5f5!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario{border-color:#303030!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario [class*="text-emerald"],
+html[data-theme=dark] body:not([data-business-template="liquor"]) #tab-egreso-inventario{color:#f5f5f5!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario [class*="bg-emerald"]{background:#202020!important;border-color:#303030!important}
+
+html body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario [class*="border-emerald"]{border-color:#e3e6ee!important}
+html[data-theme=dark] body:not([data-business-template="liquor"]) #form-egreso #bloque-gasto-inventario [class*="border-emerald"]{border-color:#303030!important}
+
+/* Terminal POS en oscuro: «Agendar orden» sin fondo azul. */
+html[data-theme=dark] body:not([data-business-template="liquor"]) label:has(>#vent-has-agenda){background:#151515!important;border-color:#303030!important}

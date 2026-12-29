@@ -498,3 +498,5 @@ html[data-theme=dark] #mv-hoja .cd .cd-fecha input{background:#151515;border-col
 html[data-theme=dark] #movil .mv-vacio{border-color:#303030}
 /* La «ö» va suelta, sin cuadro detrás: en oscuro, blanca. */
 html[data-theme=dark] #movil header img{filter:brightness(0) invert(1)}
+/* Los avisos salen abajo en el teléfono: arriba tapaban títulos y la «×». */
+html.movil body:not([data-business-template="liquor"]) #toast-container{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 84px)!important;left:14px!important;right:14px!important;width:auto!important;max-width:none;transform:none!important}
