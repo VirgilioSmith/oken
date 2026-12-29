@@ -4,3 +4,11 @@
 .sm-mas:hover{background:#f1f3f7;color:#13151c}
 html[data-theme=dark] .sm-mas{border-color:#3a3a3a;color:#bdbdbd}
 html[data-theme=dark] .sm-mas:hover{background:#202020;color:#f5f5f5}
+/* Venta en PC: el buscador y las tarjetas bastan; la lista desplegable aparece al buscar. */
+@media (min-width:1024px){
+html body:not([data-business-template="liquor"]) #view-ventas #pos-producto-panel:has(#vent-producto-buscar:placeholder-shown) #vent-producto{display:none!important}
+html body:not([data-business-template="liquor"]) #view-ventas #pos-producto-panel:has(#vent-producto-buscar:placeholder-shown) .pos-product-results[data-quick="true"]{max-height:min(36vh,430px);overflow:auto;scrollbar-width:thin;padding-top:6px}
+html body:not([data-business-template="liquor"]) #view-ventas #form-venta:not(.sm-abierto) div:has(>.sm-op>#vent-fecha),
+html body:not([data-business-template="liquor"]) #view-ventas #form-venta:not(.sm-abierto) div.grid:has(>.sm-op #vent-fecha){grid-template-columns:minmax(0,1fr)!important}
+html body:not([data-business-template="liquor"]) #view-ventas #form-venta .sm-mas{margin:10px 0 0}
+}

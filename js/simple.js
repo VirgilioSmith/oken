@@ -11,11 +11,13 @@
     { form: () => $('act-nombre')?.form, texto: 'depreciación y activo relacionado',
       campos: () => [caja('act-principal')?.parentElement, caja('act-inicial'), caja('act-modo'), caja('act-tasa')] },
     { form: () => $('compra-factura')?.form, texto: 'factura, lote y vencimiento', dentro: () => $('bloque-gasto-inventario'),
-      campos: () => [caja('compra-factura'), ...document.querySelectorAll('#compras-multiples-container label.col-span-6')] }
+      campos: () => [caja('compra-factura'), ...document.querySelectorAll('#compras-multiples-container label.col-span-6')] },
+    { form: () => $('form-venta'), texto: 'fecha, mensajero y marketing', dentro: () => $('form-venta'),
+      campos: () => [$('vent-fecha')?.parentElement, $('vent-costo-local-wrap'), $('pos-marketing-manual')] }
   ];
   // Si algo oculto ya trae un dato propio, se abre solo para que no pase inadvertido.
   const conDato = el => [...el.querySelectorAll('input:not([type=hidden]):not([type=checkbox])')]
-    .some(i => i.id !== 'act-tasa' && i.value && i.value !== '0' && i.value !== i.defaultValue && !(i.type === 'date' && i.id === 'pas-proximo'));
+    .some(i => i.id !== 'act-tasa' && i.value && i.value !== '0' && i.value !== i.defaultValue && !(i.type === 'date' && i.id === 'pas-proximo') && !(i.id === 'vent-fecha' && i.value === hoyISO()));
   function boton(f, texto, dentro) {
     let b = f.querySelector('.sm-mas');
     if (b) return b;
