@@ -81,6 +81,7 @@
       /* Dinero pagado, agrupado igual que la pantalla de Egresos. */
       s.pagos=egresosDistribucionEstadisticos().filter(e=>!esStock(e)).map(e=>({fecha:e.fecha,monto:e.monto,categoria:categoriaEjecutiva(e)}));s.lotes=state.compras;
       s.ventasHist=state.ventas;
+      s.territorio=ctx.vista==='territorio'?tryv(()=>Territorio.analisis(),null):null;
       s.porCobrar=tryv(()=>Caja.porCobrar(corteBalance()),[]);
       s.principal=businessTemplate!=='liquor';
       s.manos=tryv(()=>!window.Manos?[]:Manos.personas().map(p=>({persona:p,unidades:C.sum(state.catalogo,x=>Math.max(0,Manos.tiene(p,x.id))),
