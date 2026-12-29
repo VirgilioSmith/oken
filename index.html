@@ -4809,8 +4809,8 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function abrirModalCRM(id,desdePOS=false) {
             const c = state.clientes.find(x => x.id === id) || { nombre: '', telefono: '', email: '', limite: 0 };
             const f = (lbl, i, v, t = 'text', extra = '') => `<div><label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">${lbl}</label><input id="${i}" type="${t}" value="${esc(v)}" ${extra} class="input-premium"></div>`;
-            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event,${desdePOS})" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="tel" inputmode="tel"')}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
-            Territorio.configure('crm',c);
+            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event,${desdePOS})" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="tel" inputmode="tel"')}${id?'':'<div class="acq-contactos" data-acq-contactos hidden></div>'}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
+            Territorio.configure('crm',c);if(!id)window.OkenAcq?.contactos();
         }
         function guardarCliente(e,desdePOS=false) { const respaldoOperacion=JSON.stringify(state);
             e.preventDefault(); const id = $id('crm-id').value, nombre = $id('crm-nombre').value.trim(); if (!nombre) return;
@@ -6880,7 +6880,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261229-pos-solido-var-b-c-d-e-f-g">
-<script src="js/movil.js?v=20261229-pos-solido-var-f"></script>
+<script src="js/movil.js?v=20261229-contactos"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -7048,8 +7048,8 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<link rel="stylesheet" href="css/adquisicion.css?v=20261229-origen-meta">
+<link rel="stylesheet" href="css/adquisicion.css?v=20261229-contactos">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261229-origen-agenda"></script>
+<script src="js/oken-acquisition.js?v=20261229-contactos"></script>
 </body>
 </html>

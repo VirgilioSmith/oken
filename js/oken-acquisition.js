@@ -194,6 +194,28 @@ window.OkenAcq=(()=>{
    }catch{/* Keep existing evidence on connection failure. */}finally{if(scope===ident.key){lookupBusy.delete(p);window.dispatchEvent(new Event('oken-acq-origin'));}}})();
    lookupBusy.set(p,job);window.dispatchEvent(new Event('oken-acq-origin'));return job;
  }
+ // Cliente nuevo: quién escribió por WhatsApp en los últimos 7 días y aún no está registrado. Un toque llena el teléfono; no crea ni enlaza nada por sí solo.
+ function contactosNuevos(){
+   if(!eligible()||scope!==String(Nube.leer(Nube.UID))+'|'+LS_KEY)return [];
+   const known=new Set((state.clientes||[]).map(c=>phone(c.telefono)).filter(Boolean)),min=Date.now()-DAYS*D;
+   return [...byPhone].filter(([p])=>!known.has(p)).map(([p,ev])=>{
+     const recent=ev.filter(e=>Date.parse(e.occurred_at)>=min).sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at)),ref=recent.find(e=>e.event_kind==='ad_referral'&&e.ad_id);
+     return recent.length?{p,t:Date.parse((ref||recent[0]).occurred_at),ad:ref?OkenMeta.anuncios().find(a=>String(a.metaId)===String(ref.ad_id))?.nombre||'ID '+ref.ad_id:''}:null;
+   }).filter(Boolean).sort((a,b)=>!!b.ad-!!a.ad||b.t-a.t).slice(0,5);
+ }
+ const telefonoTexto=p=>/^1\d{10}$/.test(p)?p.slice(1,4)+'-'+p.slice(4,7)+'-'+p.slice(7):'+'+p;
+ function pintarContactos(){
+   const hosts=document.querySelectorAll('[data-acq-contactos]');if(!hosts.length)return;
+   const list=contactosNuevos(),html=list.length?'<p>Te escribieron por WhatsApp</p>'+list.map(c=>'<button type="button" data-acq-tel="'+c.p+'"><strong>'+telefonoTexto(c.p)+'</strong><small>'+escx(new Intl.DateTimeFormat('es-DO',{timeZone:'America/Santo_Domingo',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(c.t))+' · '+escx(c.ad||'Sin anuncio')+'</small></button>').join(''):'';
+   hosts.forEach(h=>{if(h.innerHTML!==html)h.innerHTML=html;h.hidden=!list.length});
+ }
+ function contactos(){pintarContactos();refresh();}
+ for(const n of ['oken-acq-origin','oken-finanzas-actualizadas'])window.addEventListener(n,pintarContactos);
+ document.addEventListener('click',e=>{
+   const b=e.target.closest?.('[data-acq-tel]'),input=b?.closest('form,.mv-nuevo')?.querySelector('#crm-telefono,[data-nc="tel"]');if(!input)return;
+   input.value=telefonoTexto(b.dataset.acqTel);input.dispatchEvent(new Event('input',{bubbles:true}));
+   b.parentElement.querySelectorAll('[data-acq-tel]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ });
  const inPeriod=(x,r)=>!r||date(x)>=r.from&&date(x)<=r.to;
  function confirmed(r){return ventasContables().filter(v=>inPeriod(v.fecha,r)).map(v=>({v,a:resolver(v)}))}
  function contactMetrics(r){const matching=events.filter(e=>inPeriod(dayAt(e.occurred_at),r)),groups=new Map(),unique=new Map(),clients=state.clientes||[];
@@ -546,5 +568,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({abrir,refresh,contactos,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();

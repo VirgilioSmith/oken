@@ -117,3 +117,12 @@
 .acq-link-label{display:block;margin-top:10px;min-height:36px;text-align:left;font-size:12px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:normal;cursor:pointer}
 #acq-sale-auto[hidden]{display:none!important}.acq-label-preview{overflow-wrap:anywhere}.acq-wa-table td[data-label="Campaña / anuncio"]{white-space:normal;min-width:120px}.acq-wa-table td[data-label="Campaña / anuncio"] .acq-sale-ref{overflow-wrap:anywhere}
 @media(max-width:767px){.acq-link-label{min-height:44px}.acq-wa-table td[data-label="Campaña / anuncio"]{min-width:0}#modal-generico:has(#acq-label-form){z-index:10050!important}}
+
+/* Cliente nuevo · contactos recientes de WhatsApp */
+.acq-contactos:not([hidden]){display:grid;gap:6px}
+.acq-contactos p{margin:0;font-size:12px;font-weight:700;color:var(--mute)}
+.acq-contactos button{display:grid;gap:2px;min-height:44px;padding:8px 12px;text-align:left;border:1px solid var(--line-strong)!important;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer}
+.acq-contactos button[aria-pressed=true]{border-color:var(--ink)!important}
+.acq-contactos strong{font-size:14px}
+.acq-contactos small{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.mv-nuevo .acq-contactos{margin-bottom:8px}
