@@ -496,3 +496,5 @@ html[data-theme=dark] #mv-hoja .cd input[data-contar]{background:#1d202a;border-
 html[data-theme=dark] #movil .mv-card,html[data-theme=dark] #mv-hoja .mv-card,html[data-theme=dark] #mv-hoja .cd>.cd-total,html[data-theme=dark] #mv-hoja .cd>section{background:#151515;border-color:#303030}
 html[data-theme=dark] #mv-hoja .cd .cd-fecha input{background:#151515;border-color:#303030;color:#f4f5f7}
 html[data-theme=dark] #movil .mv-vacio{border-color:#303030}
+/* La «ö» va suelta, sin cuadro detrás: en oscuro, blanca. */
+html[data-theme=dark] #movil header img{filter:brightness(0) invert(1)}
