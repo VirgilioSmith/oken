@@ -43,6 +43,11 @@
     if (!persistir()) { state = JSON.parse(respaldo); return; }
     cerrarModal(); updateMonthFilterOptions(); renderAll(); pintar(); showToast('Retiro registrado.');
   }
+  const enTelefono = () => document.documentElement.classList.contains('movil');
+  function recientes() {
+    const mes = hoyISO().slice(0, 7), l = lista();
+    return `<section class="ret-mov"><h4>Retirado este mes <b>${rd(retirado(mes))}</b></h4>${l.slice(0, 5).map(r => `<div><span>${dia(r.fecha)} · ${esc(r.cuenta)}${r.observacion ? `<small>${esc(r.observacion)}</small>` : ''}</span><b>${rd(r.monto)}</b><button type="button" class="secondary-action" data-cuenta="${esc(r.cuentaId)}" data-anular="${esc(r.id)}">Anular</button></div>`).join('') || '<p>Todavía no hay retiros.</p>'}</section>`;
+  }
   function abrir() {
     const cuentas = cuentasBal();
     if (!cuentas.length) return showToast('Primero registra una cuenta o tu caja en Activos.', 'error');
@@ -52,7 +57,8 @@
       <label class="block text-xs font-bold text-slate-500">Fecha<input id="ret-fecha" type="date" max="${hoyISO()}" value="${hoyISO()}" class="input-premium !py-3 mt-1"></label></div>
       <label class="block text-xs font-bold text-slate-500">Observación (opcional)<input id="ret-obs" maxlength="150" class="input-premium !py-3 mt-1"></label>
       <p class="text-xs text-slate-500">No cuenta como egreso: tu ganancia no cambia.</p>
-      <button type="submit" class="primary-action ret-boton">Registrar retiro</button></form>`);
+      <button type="submit" class="primary-action ret-boton">Registrar retiro</button></form>${enTelefono() ? recientes() : ''}`);
+    $id('mg-body').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => { anular(b.dataset.cuenta, b.dataset.anular); abrir(); });
     const moneda = () => { $id('ret-moneda').textContent = esUSD(cuentas.find(c => c.id === $id('ret-cuenta').value)) ? 'Monto (US$)' : 'Monto (RD$)'; };
     $id('ret-cuenta').onchange = moneda; moneda();
     $id('ret-form').onsubmit = guardar;
@@ -112,5 +118,6 @@
   };
   window.renderDashboard = (...a) => { dibujar(...a); montar(); pintar(); };
   window.Retiros = { lista, abrir };
+  document.addEventListener('click', e => { if (principal() && e.target.closest('[data-retiro]')) abrir(); });
   montar();
 })();

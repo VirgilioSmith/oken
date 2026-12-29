@@ -25,3 +25,10 @@ html[data-theme=dark] #retiros-panel{background:#151515;border-color:#303030;col
 html[data-theme=dark] #retiros-panel :is(.ret-kpis article,th,td,.ret-cuentas span,.ret-vacio){border-color:#303030}
 html[data-theme=dark] #retiros-panel tfoot td{border-top-color:#f5f5f5}
 html[data-theme=dark] .ret-boton{background:#f5f5f5;color:#13151c}
+/* En el teléfono: lo del mes debajo del formulario. */
+.ret-mov{margin-top:16px;border-top:1px solid #e3e6ee;padding-top:12px;font-size:12.5px}
+.ret-mov h4{display:flex;justify-content:space-between;margin:0 0 6px;font-size:13px;font-weight:800}
+.ret-mov>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f4}
+.ret-mov>div>span{flex:1;min-width:0}.ret-mov small{display:block;color:#667085;overflow-wrap:anywhere}
+.ret-mov button{min-height:36px}.ret-mov p{margin:0;color:#667085}
+html[data-theme=dark] .ret-mov,html[data-theme=dark] .ret-mov>div{border-color:#303030}
