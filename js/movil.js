@@ -540,11 +540,11 @@ function entregar(id){
     const incluye=requierePagoEntrega(v),esLocal=!!window.EnvioInterno?.requiereCostoLocal(v),previo=incluye?EnvioInterno.montoRegistrado(v):null;
     const dialog=document.createElement('dialog');dialog.id='rs-cobro-dialog';dialog.setAttribute('aria-labelledby','rs-cobro-titulo');
     dialog.innerHTML=`<form class="rs-cobro-form">
-        <h3 id="rs-cobro-titulo">Confirmar entrega</h3>
+        <h3 id="rs-cobro-titulo" tabindex="-1" autofocus>Confirmar entrega</h3>
         <div class="rs-cobro-total"><small>${esc(v.cliente||'Consumidor final')}</small><strong>${rd(v.total)}</strong></div>
         ${incluye?`<label class="rs-cobro-pago" for="rs-cobro-pago">¿Cuánto le pagaste al mensajero?<span class="rs-cobro-importe"><span>RD$</span><input id="rs-cobro-pago" class="input-premium" type="number" inputmode="decimal" step="0.01" min="0" max="90071992547409" value="${esc(previo??(esLocal?0:''))}" placeholder="0.00" required></span></label>`:''}
         <p class="rs-cobro-error" role="alert" hidden></p>
-        <div class="rs-cobro-buttons"><button type="button" class="secondary-action" data-cobro-cancelar autofocus>Cancelar</button><button type="submit" class="rs-cobro-confirmar">Confirmar</button></div>
+        <div class="rs-cobro-buttons"><button type="button" class="secondary-action" data-cobro-cancelar>Cancelar</button><button type="submit" class="rs-cobro-confirmar">Confirmar</button></div>
     </form>`;
     document.body.appendChild(dialog);
     const cerrar=()=>{if(typeof dialog.close==='function'&&dialog.open)dialog.close();else dialog.remove();};
@@ -621,7 +621,10 @@ function restaurarMovil(g){
 window.OkenBorradorMovil={capturar:capturarMovil,restaurar:restaurarMovil};
 /* iPhone/Android: el área visible se adapta al teclado sin mover la interfaz fuera de él. */
 function ajustarTeclado(){
-    const vv=window.visualViewport;if(!vv)return;let frame=0,altoNormal=vv.height,anchoNormal=vv.width;
+    const vv=window.visualViewport;if(!vv)return;
+    /* El campo activo queda a la vista: ni bajo el teclado ni bajo la barra de cobro. */
+    const mostrarCampo=campo=>{const r=campo.getBoundingClientRect(),pie=campo.closest('#mv-hoja')?120:12;if(r.bottom>vv.offsetTop+vv.height-pie||r.top<vv.offsetTop+110)campo.scrollIntoView({block:'center'});};
+    let visto=null,frame=0,altoNormal=vv.height,anchoNormal=vv.width;
     const medir=()=>{
         frame=0;if(!caja||!caja.isConnected||Math.abs(vv.scale-1)>.02)return;
         const activo=document.activeElement,editando=!!activo&&(caja.contains(activo)||!!activo.closest?.('#modal-generico,#modal-agenda,#rs-cobro-dialog'))&&activo.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]');
@@ -629,8 +632,8 @@ function ajustarTeclado(){
         if(!editando)altoNormal=Math.max(altoNormal,vv.height);
         const teclado=editando&&Math.max(window.innerHeight,altoNormal)-vv.height>120;
         const root=document.documentElement;caja.dataset.teclado=String(teclado);root.dataset.mvTeclado=String(teclado);
-        if(teclado){const h=vv.height+'px',t=vv.offsetTop+'px';caja.style.setProperty('--mv-altura-teclado',h);caja.style.setProperty('--mv-top-teclado',t);root.style.setProperty('--mv-viewport-height',h);root.style.setProperty('--mv-viewport-top',t);}
-        else{caja.style.removeProperty('--mv-altura-teclado');caja.style.removeProperty('--mv-top-teclado');root.style.removeProperty('--mv-viewport-height');root.style.removeProperty('--mv-viewport-top');}
+        if(teclado){const h=vv.height+'px',t=vv.offsetTop+'px';caja.style.setProperty('--mv-altura-teclado',h);caja.style.setProperty('--mv-top-teclado',t);root.style.setProperty('--mv-viewport-height',h);root.style.setProperty('--mv-viewport-top',t);if(activo!==visto){visto=activo;requestAnimationFrame(()=>mostrarCampo(activo));}}
+        else{visto=null;caja.style.removeProperty('--mv-altura-teclado');caja.style.removeProperty('--mv-top-teclado');root.style.removeProperty('--mv-viewport-height');root.style.removeProperty('--mv-viewport-top');}
     };
     const solicitar=()=>{if(!frame)frame=requestAnimationFrame(medir);};
     vv.addEventListener('resize',solicitar);vv.addEventListener('scroll',solicitar);document.addEventListener('focusin',solicitar);document.addEventListener('focusout',solicitar);window.addEventListener('orientationchange',()=>{altoNormal=vv.height;anchoNormal=vv.width;solicitar();});solicitar();

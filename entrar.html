@@ -10,7 +10,10 @@
 <link rel="icon" type="image/svg+xml" href="img/logo-oken.svg">
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>html{background:#F5F5F5;color-scheme:light}@media(prefers-color-scheme:dark){html:not([data-theme]){background:#000000;color-scheme:dark}}html[data-theme=dark]{background:#000000;color-scheme:dark}</style>
+<style>html{background:#F5F5F5;color-scheme:light}@media(prefers-color-scheme:dark){html:not([data-theme]){background:#000000;color-scheme:dark}}html[data-theme=dark]{background:#000000;color-scheme:dark}  .extra{white-space:nowrap;gap:12px}.extra button{margin-inline:-12px}.extra input{width:18px;height:18px;flex:none}
+  nav button{font-size:14px!important;font-weight:700!important;white-space:nowrap}
+  @media(max-width:374px){.extra{flex-wrap:wrap;gap:2px 12px}}
+</style>
 <script>
 (function(){
     let t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
@@ -56,7 +59,7 @@ html[data-theme=dark] #mensaje.error{color:#fda4af}
     <label id="l-negocio" hidden>Nombre de tu negocio<input id="negocio" maxlength="34" autocomplete="organization"></label>
     <label id="l-correo">Correo<input id="correo" type="email" required autocomplete="email"></label>
     <label id="l-clave"><span id="t-clave">Contraseña</span><input id="clave" type="password" required minlength="8" autocomplete="current-password"></label>
-    <p class="extra"><label><input id="ver" type="checkbox"> Mostrar contraseña</label><button type="button" id="olvide">¿Olvidaste tu contraseña?</button></p>
+    <p class="extra"><label><input id="ver" type="checkbox"> Ver contraseña</label><button type="button" id="olvide">¿Olvidaste tu contraseña?</button></p>
     <button id="boton">Entrar</button>
   </form>
   <p id="mensaje" role="status"></p>

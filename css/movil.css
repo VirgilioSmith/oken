@@ -551,3 +551,13 @@ html.movil #modal-agenda button.bg-blue-600{position:sticky;bottom:-14px;z-index
 html.movil #modal-agenda button.bg-blue-600~*{position:relative;z-index:3}
 #movil #mv-resumen-periodo{min-height:44px;margin-block:-4px}
 html[data-theme=dark] #movil .mv-seg button[aria-pressed=false],html[data-theme=dark] :is(#movil,#mv-hoja) .home-var-period,html[data-theme=dark] #movil .ret-mov p{color:#adadad!important}
+html.movil #rs-cobro-dialog h3:focus{outline:0}
+html.movil #rs-cobro-dialog .rs-cobro-importe>span{flex:none;white-space:nowrap}
+html.movil #rs-cobro-dialog .rs-cobro-buttons button{min-height:50px;border-radius:14px}
+html[data-theme=dark].movil #rs-cobro-dialog .rs-cobro-confirmar{background:var(--ink);border-color:var(--ink);color:#000}
+html[data-theme=dark] #movil .mv-order small.mv-tarde{color:#fca5a5}
+html.movil #ag-contact-id~* label,html.movil #modal-generico form label>:is(input:not([type=checkbox]),select,textarea){margin-top:4px}
+#movil .mv-quitar{min-height:40px}
+#movil #mv-lista.mv-card{padding-block:4px}
+html.movil #rs-cobro-dialog button:focus-visible{outline:0}
+html.movil :is(#movil,#modal-generico,#modal-agenda) :is(.mv-campo,.input-premium,.mv-item input):focus-visible{outline:0!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 .5px var(--ink)!important}
