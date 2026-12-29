@@ -161,7 +161,7 @@
   };
 
   /* Se actualiza al navegar, al cambiar datos y al elegir subvistas, filtros o indicadores. */
-  const nav=window.navigate;window.navigate=function(){const r=nav.apply(this,arguments);pedir();return r;};
+  const nav=window.navigate;window.navigate=function(){const r=nav.apply(this,arguments);if(line&&ctx?.vista!==window.OkenContexto?.active()){line.hidden=true;sign='';}pedir(0);return r;};
   const all=window.renderAll;window.renderAll=function(){const r=all.apply(this,arguments);rev++;pedir(250);return r;};
   for(const t of ['click','change','focusin'])document.addEventListener(t,e=>{if(!e.target.closest?.('#oi-line,.oi-layer'))pedir(320);});
   window.OkenIntel=Object.freeze({invalidar:()=>{rev++;pedir(250);},actualizar,hallazgos:()=>items.slice()});
