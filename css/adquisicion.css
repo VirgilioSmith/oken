@@ -130,3 +130,6 @@
 .acq-tel-aviso{margin:0;font-size:12px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
 .acq-tel-aviso.is-alerta{color:var(--ink);font-weight:700}
 .mv-nuevo .acq-tel-aviso:not([hidden]){margin:-2px 0 8px}
+.acq-etiqueta:not([hidden]){display:grid;gap:6px}
+.acq-etiqueta label{font-size:12px;font-weight:700;color:var(--mute)}
+.acq-etiqueta input{margin-top:6px}

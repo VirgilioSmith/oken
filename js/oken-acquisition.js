@@ -221,10 +221,28 @@ window.OkenAcq=(()=>{
    const texto=!eligible()||!raw?'':otro?'Este número ya es de '+otro.nombre+'. Si se repite, no se podrá identificar el anuncio.':p?origenTelefono(p):terminado&&!contactosNuevos(raw.replace(/\D/g,'')).length?'Revisa el número: 10 dígitos, o con código de país si no es dominicano.':'';
    aviso.textContent=texto;aviso.hidden=!texto;aviso.classList.toggle('is-alerta',!!texto&&(!!otro||!p));
  }
- for(const n of ['input','change'])document.addEventListener(n,e=>{if(e.target.matches?.('#crm-telefono,[data-nc="tel"]')){avisoTelefono(e.target,n==='change');if(n==='input')pintarContactos()}});
+ const conAnuncio=p=>(byPhone.get(p)||[]).some(e=>e.event_kind==='ad_referral'&&e.ad_id);
+ const etiquetas=(c,p)=>c?.metaInbox?.source==='meta_business_suite_inbox'&&phone(c.metaInbox.phone)===p&&Array.isArray(c.metaInbox.adIds)?[...new Set(c.metaInbox.adIds.map(String).filter(x=>/^\d{1,32}$/.test(x)))]:[];
+ // Meta etiqueta el contacto en su bandeja aunque el mensaje llegue sin anuncio: aquí se pega esa etiqueta.
+ function campoEtiqueta(input){
+   const host=input.closest('form,.mv-nuevo')?.querySelector('[data-acq-etiqueta]');if(!host)return;
+   const p=phone(telefonoLimpio(input.value)),ver=eligible()&&!!p&&!conAnuncio(p);host.hidden=!ver;if(!ver||host.firstChild)return;
+   const ids=input.id==='crm-telefono'?etiquetas((state.clientes||[]).find(c=>c.id===$id('crm-id')?.value),p):[];
+   host.innerHTML='<label>Etiqueta de Meta (opcional)<input class="input-premium mv-campo" data-nc-etiqueta placeholder="ad_id.…" autocomplete="off" value="'+(ids.length===1?'ad_id.'+ids[0]:'')+'"></label><p class="acq-tel-aviso" role="status"></p>';avisoEtiqueta(host);
+ }
+ function avisoEtiqueta(host){const x=host.querySelector('input').value,m=labelMatch(x);host.querySelector('p').textContent=m?m.campaign.nombre+' · '+m.ad.nombre:x.trim()?'No encuentro ese anuncio en tus campañas.':'Cópiala de la conversación en Meta Business Suite.'}
+ document.addEventListener('input',e=>{const h=e.target.matches?.('[data-nc-etiqueta]')&&e.target.closest('[data-acq-etiqueta]');if(h)avisoEtiqueta(h)});
+ // Devuelve lo que se guarda en el cliente; null si la etiqueta escrita no corresponde a un anuncio.
+ function etiquetaCliente(texto,telefono,cliente){
+   const p=phone(telefono);if(!String(texto||'').trim()||!p||!eligible())return {};
+   const m=labelMatch(texto);if(!m)return null;
+   const previas=etiquetas(cliente,p);if(previas.includes(m.metaAd))return {};
+   return {metaInbox:{source:'meta_business_suite_inbox',phone:p,adIds:previas.length>1?[...previas,m.metaAd]:[m.metaAd],checkedAt:new Date().toISOString()}};
+ }
+ for(const n of ['input','change'])document.addEventListener(n,e=>{if(e.target.matches?.('#crm-telefono,[data-nc="tel"]')){avisoTelefono(e.target,n==='change');if(n==='input')pintarContactos();campoEtiqueta(e.target)}});
  function pintarContactos(){
-   document.querySelectorAll('[data-acq-cliente]').forEach(h=>{const t=origenTelefono(phone((state.clientes||[]).find(c=>c.id===h.dataset.acqCliente)?.telefono));h.textContent=t;h.hidden=!t});
-   document.querySelectorAll('#crm-telefono,[data-nc="tel"]').forEach(x=>avisoTelefono(x,document.activeElement!==x));
+   document.querySelectorAll('[data-acq-cliente]').forEach(h=>{const c=(state.clientes||[]).find(c=>c.id===h.dataset.acqCliente),p=phone(c?.telefono),ids=conAnuncio(p)?[]:etiquetas(c,p),t=[origenTelefono(p),ids.length&&eligible()?'Etiqueta de Meta: '+ids.map(i=>labelMatch(i)?.ad.nombre||'ID '+i).join(' · '):''].filter(Boolean).join(' · ');h.textContent=t;h.hidden=!t});
+   document.querySelectorAll('#crm-telefono,[data-nc="tel"]').forEach(x=>{avisoTelefono(x,document.activeElement!==x);campoEtiqueta(x)});
    const hosts=document.querySelectorAll('[data-acq-contactos]');if(!hosts.length)return;
    hosts.forEach(h=>{
      const escrito=h.closest('form,.mv-nuevo')?.querySelector('#crm-telefono,[data-nc="tel"]')?.value||'',digitos=escrito.replace(/\D/g,''),list=contactosNuevos(digitos);
@@ -593,5 +611,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({abrir,refresh,contactos,coinciden,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({abrir,refresh,contactos,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();
