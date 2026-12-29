@@ -23,3 +23,15 @@
 #view-ventas input[data-pos-precio][aria-invalid="true"]{outline:2px solid #dc2626;outline-offset:1px}
 #view-ventas #pos-product-results[data-quick="false"]{max-height:340px!important;overflow-y:auto!important;align-content:start}
 @media(max-width:1100px){#view-ventas #pos-product-results:not([hidden]){grid-template-columns:1fr}}
+
+/* Solo tienda general: el pago al mensajero va en una línea, y fecha y cliente quedan alineados. */
+body:not([data-business-template="liquor"]) #view-ventas #form-venta #vent-costo-local-wrap:not([hidden]){display:grid;grid-template-columns:1fr 160px;align-items:center;column-gap:12px;padding:0 2px}
+body:not([data-business-template="liquor"]) #view-ventas #vent-costo-local-wrap label{margin:0}
+body:not([data-business-template="liquor"]) #view-ventas #vent-costo-local-wrap small{grid-column:1;grid-row:2;font-size:.69rem;color:var(--mute)}
+body:not([data-business-template="liquor"]) #view-ventas #vent-costo-local-wrap input{grid-column:2;grid-row:1/span 2;margin:0!important;min-height:40px!important;padding:8px 12px!important;background:var(--surface);text-align:right}
+body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid{align-items:end}
+body:not([data-business-template="liquor"]) #view-ventas .pos-client-head{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:6px}
+body:not([data-business-template="liquor"]) #view-ventas .pos-client-head label{margin:0!important;white-space:nowrap}
+body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid>div>label{min-height:32px;display:flex;align-items:center;margin-bottom:6px!important}
+body:not([data-business-template="liquor"]) #view-ventas .pos-new-client svg{width:18px;height:18px;flex:none}
+body:not([data-business-template="liquor"]) #view-ventas .pos-new-client{padding:0}
