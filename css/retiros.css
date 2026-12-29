@@ -1,0 +1,27 @@
+/* Retiros de propietario (js/retiros.js) */
+#view-dashboard:not([data-financial-view="retiros"]) #retiros-panel{display:none!important}
+#view-dashboard[data-financial-view="retiros"] :is(#dash-kpis,#dash-posicion,#financial-result-panel,#annual-panel,#compare-panel){display:none!important}
+#retiros-panel{display:flex;flex-direction:column;gap:12px;flex:1 1 0;min-height:0;overflow:auto;padding:16px 18px;background:#fff;border:1px solid #e3e6ee;border-radius:22px}
+#retiros-panel .ret-cab{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#retiros-panel h3{margin:0;font-size:17px;font-weight:800}#retiros-panel h4{margin:4px 0 0;font-size:13px;font-weight:800}
+#retiros-panel small{display:block;color:#667085;font-size:11.5px}
+.ret-boton{min-height:40px;padding:0 18px;border-radius:12px;background:#13151c;color:#fff;border:0;font-weight:800;font-size:13px;cursor:pointer}
+#ret-form .ret-boton{width:100%;min-height:46px}
+#retiros-panel .ret-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex-shrink:0}
+#retiros-panel .ret-kpis article{border:1px solid #e3e6ee;border-radius:16px;padding:12px 14px}
+#retiros-panel .ret-kpis span{display:block;font-size:11.5px;font-weight:700;color:#667085}
+#retiros-panel .ret-kpis strong{display:block;font-size:22px;font-weight:800;margin:2px 0}
+#retiros-panel .ret-tabla{overflow-x:auto;flex-shrink:0}
+#retiros-panel table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+#retiros-panel th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#667085;text-align:right;padding:6px 10px;border-bottom:1px solid #e3e6ee}
+#retiros-panel td{text-align:right;padding:8px 10px;border-bottom:1px solid #eef0f4;white-space:nowrap}
+#retiros-panel th:first-child,#retiros-panel td:first-child,#retiros-panel .ret-hist :is(th,td):nth-child(-n+3){text-align:left}
+#retiros-panel tfoot td{font-weight:800;border-top:2px solid #13151c;border-bottom:0}
+#retiros-panel .ret-menos{color:#be123c}
+#retiros-panel .ret-cuentas{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+#retiros-panel .ret-cuentas span{border:1px solid #e3e6ee;border-radius:999px;padding:4px 12px;font-size:12px}
+#retiros-panel .ret-vacio{margin:0;padding:18px;text-align:center;color:#667085;border:1px dashed #d5dbe4;border-radius:14px;font-size:12.5px}
+html[data-theme=dark] #retiros-panel{background:#151515;border-color:#303030;color:#f5f5f5}
+html[data-theme=dark] #retiros-panel :is(.ret-kpis article,th,td,.ret-cuentas span,.ret-vacio){border-color:#303030}
+html[data-theme=dark] #retiros-panel tfoot td{border-top-color:#f5f5f5}
+html[data-theme=dark] .ret-boton{background:#f5f5f5;color:#13151c}
