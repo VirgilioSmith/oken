@@ -4811,7 +4811,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function abrirModalCRM(id,desdePOS=false) {
             const c = state.clientes.find(x => x.id === id) || { nombre: '', telefono: '', email: '', limite: 0 };
             const f = (lbl, i, v, t = 'text', extra = '') => `<div><label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2">${lbl}</label><input id="${i}" type="${t}" value="${esc(v)}" ${extra} class="input-premium"></div>`;
-            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event,${desdePOS})" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="tel" inputmode="tel"')}<p class="acq-tel-aviso" data-acq-aviso role="status" hidden></p>${id?'':'<div class="acq-contactos" data-acq-contactos hidden></div>'}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
+            abrirModal(id ? 'Editar cliente' : 'Registrar cliente', `<form onsubmit="guardarCliente(event,${desdePOS})" class="space-y-4"><input type="hidden" id="crm-id" value="${esc(id || '')}">${f('Empresa / Nombre', 'crm-nombre', c.nombre, 'text', 'required')}${f('Teléfono', 'crm-telefono', c.telefono, 'tel', 'autocomplete="off" inputmode="tel"')}<p class="acq-tel-aviso" data-acq-aviso role="status" hidden></p>${id?'':'<div class="acq-contactos" data-acq-contactos hidden></div>'}${matchMedia('(min-width:1px)').matches?'':f('Correo', 'crm-email', c.email, 'email')}${Territorio.fields('crm',c)}<button type="submit" class="${BTN_DARK} w-full !py-4">Guardar cliente</button></form>`, 'max-w-xl');
             Territorio.configure('crm',c);window.OkenAcq?.contactos();
         }
         function guardarCliente(e,desdePOS=false) { const respaldoOperacion=JSON.stringify(state);
@@ -7052,6 +7052,6 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261229-aviso-telefono">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261229-aviso-telefono"></script>
+<script src="js/oken-acquisition.js?v=20261229-numeros-coinciden"></script>
 </body>
 </html>
