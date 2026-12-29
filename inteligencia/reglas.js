@@ -574,16 +574,15 @@
       porque:`${pl(ped,'pedido atribuido','pedidos atribuidos')}.`,efecto:ped?`Costo por pedido: ${f.rd(inv/ped)}.`:'Sin pedidos atribuidos.',accion:gan<0?'Revisar antes de volver a invertir en ellas.':'',ev:l.slice(0,4).map(c=>[c.nombre,c.m.roi.toFixed(0)+'%']),ir:'campanas'};
   });
   rule('ter.metrica',['territorio'],(s,f)=>{
-    if(!de(s,'territorio'))return;
+    if(!de(s,'territorio')||!s.territorio)return;
     const [met,envio]=String(s.ctx.filtro||'ingresos|ALL').split('|');
-    const l=enTramo(s.ventasHist,s.from,s.to).filter(v=>zona(v)&&(envio==='ALL'||(envio==='unknown'?!v.envio:v.envio===envio)));
-    if(!l.length)return {principal:true,tipo:'Descriptiva',prio:'info',impacto:0,titulo:'No hay ventas ubicadas con este filtro en el período',porque:'Falta la ubicación en las ventas o el filtro no coincide.',efecto:'',accion:'',ev:[]};
-    const valor={ingresos:v=>v.total,ganancia:v=>C.num(v.total)-C.num(v.costo_fifo),unidades:v=>C.sum(v.detalle||[],d=>d.cantidad),ventas:()=>1}[met];
-    let t;if(met==='clientes'){const g=new Map();for(const v of l)if(v.clienteId)(g.get(zona(v))||g.set(zona(v),new Set()).get(zona(v))).add(v.clienteId);t=new Map([...g].map(([k,x])=>[k,x.size]));}else t=C.by(l,zona,valor||(v=>v.total));
-    const top=[...t].sort((a,b)=>b[1]-a[1]);if(!top.length)return;
-    const dinero=met==='ingresos'||met==='ganancia',fmt=v=>dinero?f.rd(v):Math.round(v).toLocaleString('es-DO'),nombre={ingresos:'ingresos',ganancia:'ganancia comercial',unidades:'unidades',ventas:'ventas',clientes:'clientes'}[met]||'ingresos';
-    return {principal:true,tipo:'Comparativa',prio:'info',impacto:C.num(top[0][1]),titulo:`${top[0][0]} lidera en ${nombre}: ${fmt(top[0][1])} (${C.share(top[0][1],C.sum([...t.values()])).toFixed(0)}%)`,
-      porque:`Ventas del período${envio==='ALL'?'':' con el filtro de envío aplicado'}.`,efecto:top[1]?`Le sigue ${top[1][0]} con ${fmt(top[1][1])}.`:'',accion:'',ev:top.slice(0,4).map(x=>[x[0],fmt(x[1])]),ir:'territorio'};
+    const grupos=new Map();
+    for(const v of s.territorio.rows){const p=Territorio.saleLocation(v).provincia;if(!p)continue;if(!grupos.has(p))grupos.set(p,[]);grupos.get(p).push(v);}
+    if(!grupos.size)return {principal:true,tipo:'Descriptiva',prio:'info',impacto:0,titulo:'No hay ventas ubicadas con este filtro en el período',porque:'Falta la ubicación en las ventas o el filtro no coincide.',efecto:'',accion:'',ev:[]};
+    const key=met==='unidades'?'cantidad':met,top=[...grupos].map(([p,vs])=>[p,Territorio.aggregate(vs,s.territorio.costs)[key]||0]).sort((a,b)=>b[1]-a[1]);
+    const dinero=key==='ingresos'||key==='ganancia',fmt=v=>dinero?f.rd(v):Math.round(v).toLocaleString('es-DO'),nombre={ingresos:'ingresos',ganancia:'ganancia territorial',cantidad:'unidades',ventas:'ventas',clientes:'clientes'}[key]||'ingresos';
+    return {principal:true,tipo:'Comparativa',prio:top[0][1]<0?'atencion':'info',impacto:Math.abs(top[0][1]),titulo:`${top[0][0]} lidera en ${nombre}: ${fmt(top[0][1])}`,
+      porque:key==='ganancia'?'Después de costo FIFO, entrega y marketing asignado.':`Ventas confirmadas del período${envio==='ALL'?'':' con el filtro de envío aplicado'}.`,efecto:top[1]?`Le sigue ${top[1][0]} con ${fmt(top[1][1])}.`:'',accion:'',ev:top.slice(0,4).map(x=>[x[0],fmt(x[1])]),ir:'territorio'};
   });
   const fechaCorta=d=>d.split('-').reverse().join('/');
   rule('act.grupo',['activos'],(s,f)=>{
