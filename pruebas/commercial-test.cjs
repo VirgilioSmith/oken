@@ -28,7 +28,7 @@ C.ensurePath(start,['Macro A','Igual','Último','Nicho nuevo','Subnicho nuevo'])
 assert(C.valid(start,['Macro A','Igual','Último','Nicho nuevo','Subnicho nuevo'],true));assert(!C.valid(start,['Macro B','Igual','Último','Nicho nuevo','Subnicho nuevo'],true));
 assert.deepEqual(clone(C.children(start,['Macro A','Igual','Último'])).sort(),[C.pending,'Nicho nuevo'].sort());
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-vm.runInContext(extract('let segPath=[]','function renderDashboard()')+extract('const annualNum=v=>','function annualInventory')+extract('function renderTablaNiveles','document.addEventListener(\'click\', (ev) => {'),ctx);
+vm.runInContext(extract('function egresosResultadoEstadisticos','function egresosDistribucionEstadisticos')+extract('let segPath=[]','function renderDashboard()')+extract('const annualNum=v=>','function annualInventory')+extract('function renderTablaNiveles','document.addEventListener(\'click\', (ev) => {'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('filterVentasByHierarchy(state.ventas)[0].total'),270);
 run("segPath=['Macro A']");assert.equal(run('filterVentasByHierarchy(state.ventas)[0].total'),200);assert.equal(run('opexDelNodo(state.egresos)[0].monto'),16);

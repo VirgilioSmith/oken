@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const el={};
-const ctx={matchMedia:()=>({matches:false,addEventListener(){}}),window:{EnvioInterno:{pagado:v=>Number(v.costoEnvio||0)}},console,Intl,state:{clientes:[{id:'C1',nombre:'Ana',provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro'}],ventas:[]},$id:id=>el[id],esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),rd:n=>'RD$ '+n,hoyISO:()=> '2026-12-19',getFilteredData:a=>a,periodo:'ALL',mesLabel:x=>x,toggleEnvio:()=>{},CSS:{escape:s=>s}};
+const ctx={matchMedia:()=>({matches:false,addEventListener(){}}),window:{addEventListener(){},EnvioInterno:{pagado:v=>Number(v.costoEnvio||0)}},console,Intl,state:{clientes:[{id:'C1',nombre:'Ana',provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro'}],ventas:[]},$id:id=>el[id],esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),rd:n=>'RD$ '+n,hoyISO:()=> '2026-12-19',getFilteredData:a=>a,periodo:'ALL',mesLabel:x=>x,toggleEnvio:()=>{},CSS:{escape:s=>s}};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/territorio-mapa.js','utf8')+'\n'+fs.readFileSync('js/territorio.js','utf8')+'\nthis.T=Territorio; this.shapes=territoryShapes;',ctx);
 const T=ctx.T;assert.equal(T.names.length,32);assert.equal(new Set(ctx.shapes.map(x=>x.id)).size,32);assert(ctx.shapes.every(x=>x.path.startsWith('M')));
 const obj=x=>JSON.parse(JSON.stringify(x));
@@ -21,7 +21,7 @@ el['vent-tipo-entrega'].value='Pickup';T.fromModalidad();assert.equal(el['vent-e
 ctx.state.ventas=[{clienteId:'C1',fecha:'2026-12-13',provincia:'Santo Domingo',ciudad:'Santo Domingo Este',sector:'San Isidro',total:100,costo_fifo:60,costoEnvio:10,envio:true,detalle:[{cantidad:2}]},{clienteId:'C1',fecha:'2026-12-13',provincia:'Santo Domingo',total:50,costo_fifo:10,envio:false,detalle:[{cantidad:1}]},{cliente:'Consumidor Final',fecha:'2026-12-13',total:10,costo_fifo:5,detalle:[{cantidad:1}]}];
 const r=T.aggregate(ctx.state.ventas);assert.equal(r.ingresos,160);assert.equal(r.ganancia,75);assert.equal(r.clientes,1);assert.equal(r.cantidad,4);assert.equal(r.envios,1);assert.equal(r.anonimas,1);
 el['territorio-content']={innerHTML:'',querySelectorAll:()=>[]};el['ter-delivery']={};el['ter-clear']={};el['ter-fix']={};el['ter-split']={};
-T.render();assert.equal((el['territorio-content'].innerHTML.match(/class="ter-province /g)||[]).length,32);assert(el['territorio-content'].innerHTML.includes('Sin ubicación · 1 ventas'));assert(el['territorio-content'].innerHTML.includes('Santo Domingo'));assert(el['territorio-content'].innerHTML.includes('Líder nacional:'));assert(el['territorio-content'].innerHTML.includes('Corregir ubicación (1)'));
+T.render();assert.equal((el['territorio-content'].innerHTML.match(/class="ter-province /g)||[]).length,32);assert(el['territorio-content'].innerHTML.includes('Sin ubicación · 1 ventas'));assert(el['territorio-content'].innerHTML.includes('Santo Domingo'));assert(el['territorio-content'].innerHTML.includes('Resultados por modalidad'));assert(el['territorio-content'].innerHTML.includes('Resultados por provincia'));assert(el['territorio-content'].innerHTML.includes('Corregir ubicación (1)'));
 console.log('PASS: 32 provincias, normalización DN, Punta Cana, historial sin inferencia, validación, autocompletado, envío, agregación, renderizado HTML de mapa y ranking.');
 // Concentration: five positive bands, losses independent, zero distinct from no records.
 const sc=T.concentration([{r:{ventas:1,ganancia:100}},{r:{ventas:2,ganancia:-40}},{r:{ventas:0,ganancia:999}}],'ganancia');
@@ -44,12 +44,14 @@ assert.equal(dn.length,1);assert.equal(dn[0].sectors[0].n,'Kennedy');
 ctx.state.ventas=fixtures;T.render();
 const host=el['territorio-content'];
 assert.equal((host.innerHTML.match(/class="ter-province /g)||[]).length,32);
-assert.equal((host.innerHTML.match(/class="ter-link" data-prov=/g)||[]).length,32);
+/* La tabla muestra solo las provincias con ventas; «Mostrar sin ventas» enseña las 32. */
+const filas=()=>(host.innerHTML.match(/class="ter-link" data-prov=/g)||[]).length;
+assert.equal(filas(),1);el['ter-empty']={focus(){}};T.render();el['ter-empty'].onclick();assert.equal(filas(),32);el['ter-empty'].onclick();assert.equal(filas(),1);
 const node={dataset:{prov:'Santo Domingo'},tagName:'BUTTON'};
 const cityNode={dataset:{city:'santo domingo este'},tagName:'BUTTON'};
 host.querySelectorAll=q=>q==='[data-prov]'?[node]:q==='[data-city]'?[cityNode]:[];
 host.querySelector=()=>null;T.render();node.onclick();
-assert(host.innerHTML.includes('Detalle provincial · Santo Domingo'));assert(host.innerHTML.includes('Ciudad sin informar'));
+assert(host.innerHTML.includes('<h2>Santo Domingo</h2>'));assert(host.innerHTML.includes('<h3>Ciudades</h3>'));assert(host.innerHTML.includes('Ciudad sin informar'));
 cityNode.onclick();assert(host.innerHTML.includes('Santo Domingo › Santo Domingo Este'));assert(host.innerHTML.includes('San Isidro'));assert(host.innerHTML.includes('Sector sin informar'));
 ctx.state.ventas=[{...fixtures[0],provincia:'Distrito Nacional',ciudad:'Distrito Nacional',sector:'Kennedy'}];node.dataset.prov='Distrito Nacional';node.onclick();cityNode.dataset.city='distrito nacional';cityNode.onclick();assert(host.innerHTML.includes('Kennedy'));
 console.log('PASS: cinco bandas, pérdidas, cero y sin ventas, 32 demarcaciones, detalle de ciudad y sector en la tabla original y Distrito Nacional.');
