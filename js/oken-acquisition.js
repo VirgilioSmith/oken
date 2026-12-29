@@ -204,9 +204,27 @@ window.OkenAcq=(()=>{
    }).filter(Boolean).sort((a,b)=>!!b.ad-!!a.ad||b.t-a.t).slice(0,5);
  }
  const telefonoTexto=p=>/^1\d{10}$/.test(p)?p.slice(1,4)+'-'+p.slice(4,7)+'-'+p.slice(7):'+'+p;
+ const cuando=t=>new Intl.DateTimeFormat('es-DO',{timeZone:'America/Santo_Domingo',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(t);
+ // Último mensaje guardado de un teléfono; si alguno trajo anuncio, ese es el que cuenta.
+ function origenTelefono(p){
+   if(!p||!eligible()||scope!==String(Nube.leer(Nube.UID))+'|'+LS_KEY)return '';
+   const ev=[...(byPhone.get(p)||[])].sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at)),ref=ev.find(e=>e.event_kind==='ad_referral'&&e.ad_id),e=ref||ev[0];if(!e)return '';
+   return 'Escribió por WhatsApp el '+cuando(Date.parse(e.occurred_at))+(ref?' desde el anuncio «'+(OkenMeta.anuncios().find(a=>String(a.metaId)===String(ref.ad_id))?.nombre||'ID '+ref.ad_id)+'»':' · sin anuncio');
+ }
+ // Aviso bajo el teléfono del cliente: repetido, mal escrito o reconocido. Solo informa; no impide guardar.
+ function avisoTelefono(input,terminado){
+   const aviso=input.closest('form,.mv-nuevo')?.querySelector('[data-acq-aviso]');if(!aviso)return;
+   const raw=telefonoLimpio(input.value),p=phone(raw),id=input.id==='crm-telefono'?$id('crm-id')?.value:'';
+   const otro=p&&(state.clientes||[]).find(c=>c.id!==id&&phone(c.telefono)===p);
+   const texto=!eligible()||!raw?'':otro?'Este número ya es de '+otro.nombre+'. Si se repite, no se podrá identificar el anuncio.':p?origenTelefono(p):terminado?'Revisa el número: 10 dígitos, o con código de país si no es dominicano.':'';
+   aviso.textContent=texto;aviso.hidden=!texto;aviso.classList.toggle('is-alerta',!!texto&&(!!otro||!p));
+ }
+ for(const n of ['input','change'])document.addEventListener(n,e=>{if(e.target.matches?.('#crm-telefono,[data-nc="tel"]'))avisoTelefono(e.target,n==='change')});
  function pintarContactos(){
+   document.querySelectorAll('[data-acq-cliente]').forEach(h=>{const t=origenTelefono(phone((state.clientes||[]).find(c=>c.id===h.dataset.acqCliente)?.telefono));h.textContent=t;h.hidden=!t});
+   document.querySelectorAll('#crm-telefono,[data-nc="tel"]').forEach(x=>avisoTelefono(x,document.activeElement!==x));
    const hosts=document.querySelectorAll('[data-acq-contactos]');if(!hosts.length)return;
-   const list=contactosNuevos(),html=list.length?'<p>Te escribieron por WhatsApp</p>'+list.map(c=>'<button type="button" data-acq-tel="'+c.p+'"><strong>'+telefonoTexto(c.p)+'</strong><small>'+escx(new Intl.DateTimeFormat('es-DO',{timeZone:'America/Santo_Domingo',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(c.t))+' · '+escx(c.ad||'Sin anuncio')+'</small></button>').join(''):'';
+   const list=contactosNuevos(),html=list.length?'<p>Te escribieron por WhatsApp</p>'+list.map(c=>'<button type="button" data-acq-tel="'+c.p+'"><strong>'+telefonoTexto(c.p)+'</strong><small>'+escx(cuando(c.t))+' · '+escx(c.ad||'Sin anuncio')+'</small></button>').join(''):'';
    hosts.forEach(h=>{if(h.innerHTML!==html)h.innerHTML=html;h.hidden=!list.length});
  }
  function contactos(){pintarContactos();refresh();}
@@ -214,6 +232,7 @@ window.OkenAcq=(()=>{
  document.addEventListener('click',e=>{
    const b=e.target.closest?.('[data-acq-tel]'),input=b?.closest('form,.mv-nuevo')?.querySelector('#crm-telefono,[data-nc="tel"]');if(!input)return;
    input.value=telefonoTexto(b.dataset.acqTel);input.dispatchEvent(new Event('input',{bubbles:true}));
+   const nombre=b.closest('form,.mv-nuevo').querySelector('#crm-nombre,[data-nc="nombre"]');if(nombre&&!nombre.value.trim())nombre.focus();
    b.parentElement.querySelectorAll('[data-acq-tel]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
  });
  const inPeriod=(x,r)=>!r||date(x)>=r.from&&date(x)<=r.to;

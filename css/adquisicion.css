@@ -126,3 +126,7 @@
 .acq-contactos strong{font-size:14px}
 .acq-contactos small{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
 .mv-nuevo .acq-contactos{margin-bottom:8px}
+.acq-cliente:not([hidden]){display:block}
+.acq-tel-aviso{margin:0;font-size:12px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
+.acq-tel-aviso.is-alerta{color:var(--ink);font-weight:700}
+.mv-nuevo .acq-tel-aviso:not([hidden]){margin:-2px 0 8px}
