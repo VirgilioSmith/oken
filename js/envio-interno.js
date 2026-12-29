@@ -6,7 +6,7 @@ window.EnvioInterno=(()=>{
   const activo=()=>businessTemplate!=='liquor';
   const cents=n=>Math.round(n*100)/100;
   const CATEGORIA='Gastos de logística';
-  const conEnvio=()=>!!$id('vent-has-agenda')?.checked&&$id('vent-tipo-entrega').value!=='Pickup';
+  const conEnvio=()=>$id('vent-envio')?.value==='Si';
   const campo=()=>$id('vent-envio-pagado');
   const local=()=>activo()&&!$id('vent-has-agenda')?.checked&&$id('vent-envio')?.value==='No';
   const campoLocal=()=>$id('vent-costo-local');
@@ -14,10 +14,10 @@ window.EnvioInterno=(()=>{
   const valido=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER/100;
   const requiereCostoLocal=v=>activo()&&!!v?.is_agendada&&Territorio.shipment(v)===false;
   function syncLocal(){const wrap=$id('vent-costo-local-wrap'),input=campoLocal();if(!wrap||!input)return;const visible=local();wrap.hidden=!visible;input.disabled=!visible;}
-  const cobrado=()=>Math.max(0,Number($id('vent-costo-envio')?.value)||0);
+  const cobrado=()=>Math.max(0,posEnvioCobrado());
   /* Vacío: se le pagó lo mismo que se cobró. */
   const escrito=()=>campo()?.value===''||!campo()?cobrado():Number(campo().value);
-  const problema=()=>local()&&!valido(costoLocal())?'Indica un pago al mensajero válido.':activo()&&conEnvio()&&!valido(escrito())?'Indica un importe válido para el mensajero.':'';
+  const problema=()=>local()&&!valido(costoLocal())?'Indica un pago al mensajero válido.':activo()&&conEnvio()&&(campo()?.validity?.badInput||!valido(escrito()))?'Indica un importe válido para el mensajero.':'';
   /* Lo pagado en una orden; las de antes guardaban solo lo puesto de más. */
   const pagado=v=>v.pagoMensajero??(v.envioAdicional>0?cents((Number(v.costoEnvio)||0)+v.envioAdicional):0);
   /* Un importe previamente registrado (incluido cero) es diferente de uno sin registrar. */
@@ -28,10 +28,10 @@ window.EnvioInterno=(()=>{
     const productos=sumBy(v.detalle||[],x=>x.cantidad*x.precio)-(Number(v.costo_fifo)||0);
     v.pagoMensajero=n;delete v.envioAdicional;v.ganancia=cents(productos+(Number(v.costoEnvio)||0)-n);return true;
   }
-  /* Un costo interno nunca aumenta lo cobrado al cliente. En pickup agendado se confirma al entregar. */
+  /* El pago interno nunca aumenta lo cobrado al cliente. Las ventas agendadas se contabilizan al entregar. */
   function venta(tipoEntrega,agendada,ganancia){
     if(!activo())return {};
-    if(!agendada){if(!local())return {};const n=cents(costoLocal());return {pagoMensajero:n,ganancia:cents(ganancia-n),pagoMensajeroConfirmadoEn:new Date().toISOString()};}
+    if(!agendada){const envio=conEnvio();if(!envio&&!local())return {};const n=cents(envio?escrito():costoLocal());return {pagoMensajero:n,ganancia:cents(ganancia+(envio?cobrado():0)-n),pagoMensajeroConfirmadoEn:new Date().toISOString()};}
     if(tipoEntrega==='Pickup')return {repartidor:''};
     const n=cents(escrito());
     return {pagoMensajero:n,ganancia:cents(ganancia+cobrado()-n)};
@@ -62,17 +62,17 @@ window.EnvioInterno=(()=>{
     return ()=>{state.egresos=antes;};
   }
 
-  /* ── Formulario: repartidor, a cobrar y pagado juntos; se ocultan sin envío ── */
+  /* ── Formulario: cobro y pago de envío, independientes de agendar ── */
   function montar(){
-    const panel=$id('panel-envio-costo'),rep=$id('vent-agenda-repartidor')?.parentElement,cobrar=$id('vent-costo-envio');
-    if(!panel||!rep||!cobrar||campo())return;
+    const panel=$id('panel-envio-costo'),cobrar=$id('vent-costo-envio');
+    if(!panel||!cobrar||campo())return;
     const rotulo=panel.querySelector('label');rotulo.textContent='Envío a cobrar (RD$)';rotulo.htmlFor='vent-costo-envio';
     const fila=document.createElement('div');fila.className='envio-montos';
     const a=document.createElement('div'),b=document.createElement('div');a.append(rotulo,cobrar);
-    b.innerHTML='<label for="vent-envio-pagado" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Pago al mensajero</label><input type="number" id="vent-envio-pagado" min="0" step="0.01" placeholder="Igual a lo cobrado" class="input-premium !py-3 !text-sm">';
+    b.innerHTML='<label for="vent-envio-pagado" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Pago al mensajero (RD$)</label><input type="number" id="vent-envio-pagado" min="0" max="90071992547409" step="0.01" inputmode="decimal" placeholder="Igual a lo cobrado" class="input-premium !py-3 !text-sm">';
     fila.append(a,b);
     const linea=document.createElement('p');linea.id='vent-envio-pago';linea.setAttribute('aria-live','polite');
-    panel.append(rep,fila,linea);
+    panel.append(fila,linea);campo().disabled=!conEnvio();
     const pintar=()=>{
       const c=cobrado(),g=Math.max(0,escrito()),[t,n,clase]=resultado(c,g);
       linea.className=clase;linea.innerHTML=`<span>${t}</span><strong>${n?rd(n):''}</strong><small>Cobras ${rd(c)} · pagas ${rd(g)}</small>`;
