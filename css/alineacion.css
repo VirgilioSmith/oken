@@ -1,0 +1,6 @@
+/* Alineación (tienda general). */
+/* Territorio: las cifras a la misma altura aunque una tarjeta lleve una línea de más. */
+body:not([data-business-template="liquor"]) #view-territorio .ter-kpi{justify-content:flex-start}
+/* POS: «Fecha factura» y «Cliente» en la misma línea. */
+body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid>div>label,
+body:not([data-business-template="liquor"]) #view-ventas #form-venta .pos-client-head{height:32px;margin:0 0 6px!important}

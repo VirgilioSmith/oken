@@ -2,13 +2,15 @@
    registros guardados conservan su nombre, así los cálculos y el historial no se tocan. */
 (()=>{
 if(typeof businessTemplate!=='undefined'&&businessTemplate==='liquor')return;
-const RE=/\bgasto(s?)\b/gi;
+const RE=/\bgasto(s?)\b/gi,BUSCA=/\bgast(os?|ado)\b/i;
 /* «gasto» y «egreso» comparten género: basta respetar las mayúsculas. */
-const decir=t=>String(t).replace(RE,(m,s)=>(m===m.toUpperCase()?'EGRESO':m[0]==='G'?'Egreso':'egreso')+s);
+const caso=(m,p)=>m===m.toUpperCase()?p.toUpperCase():m[0]===m[0].toUpperCase()?p[0].toUpperCase()+p.slice(1):p;
+/* «Gastado» (proveedores) pasa a «Pagado», que es lo mismo dicho con la palabra nueva. */
+const decir=t=>String(t).replace(RE,(m,s)=>caso(m,'egreso')+s).replace(/\bgastado\b/gi,m=>caso(m,'pagado'));
 const ATRIBUTOS=['placeholder','title','aria-label','label','data-label'];
 const fuera=e=>!e||e.closest('script,style,textarea,[contenteditable=true]');
 function texto(n){
-    const p=n.parentElement;RE.lastIndex=0;if(fuera(p)||!RE.test(n.nodeValue))return;
+    const p=n.parentElement;if(fuera(p)||!BUSCA.test(n.nodeValue))return;
     /* Una opción sin value usa su texto como dato: se fija antes de cambiar lo que se lee. */
     if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',p.value);
     n.nodeValue=decir(n.nodeValue);
