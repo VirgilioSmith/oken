@@ -328,7 +328,7 @@ function ir(t,desdeNav=false){
     $('main').scrollTop=desdeNav&&anterior!==t?(scrollVistas[t]||0):0;
 }
 /* ── Cobrar: la misma venta del Terminal POS ── */
-const envioVenta=()=>venta.despues&&venta.modalidad!=='Pickup';
+const envioVenta=()=>['Envio','Contraentrega'].includes(venta.modalidad);
 const ubicacion=()=>['vent-provincia','vent-ciudad-select','vent-ciudad','vent-sector'].map($id).filter(e=>e&&!e.hidden&&!e.closest('label')?.hidden);
 const rotulosUbic={'vent-provincia':'Provincia','vent-ciudad-select':'Ciudad','vent-ciudad':'Ciudad','vent-sector':'Sector'};
 const modalidadOpciones=()=>[['Pickup','Punto de entrega'],['Envio','Envío pagado'],['Contraentrega','Contraentrega']].map(([v,t])=>`<option value="${v}" ${venta.modalidad===v?'selected':''}>${t}</option>`).join('');
@@ -389,9 +389,9 @@ function pintarHoja(){
     <section class="mv-checkout-card"><label for="mv-cliente-toggle">Cliente</label><button type="button" class="mv-cliente-toggle mv-campo" id="mv-cliente-toggle" data-clientes-abrir aria-haspopup="dialog"><span>${esc((state.clientes||[]).find(c=>c.id===venta.cliente)?.nombre||'Consumidor final')}</span>${icono('chevron-down')}</button>
     ${venta.nuevo?`<div class="mv-nuevo"><label>Nombre<input class="mv-campo" data-nc="nombre" value="${esc(venta.nuevo.nombre)}" maxlength="80" autocomplete="off"></label><label>Teléfono (WhatsApp)<input class="mv-campo" type="tel" inputmode="tel" data-nc="tel" value="${esc(venta.nuevo.tel)}" maxlength="20" autocomplete="off"></label><div class="mv-chips"><button type="button" data-nc-no>Cancelar</button><button type="button" data-nc-si aria-pressed="true">Guardar cliente</button></div></div>`:`<button type="button" class="mv-enlace" data-nc-abrir>${icono('user-plus')}Cliente nuevo</button>`}
     ${$id('pos-cuenta')?.options.length?`<label>${venta.despues?'Cuenta al cobrar':'El dinero entra en'}<select class="mv-campo" data-v="cuenta">${opciones('pos-cuenta',venta.cuenta)}</select></label>`:''}${origenMarketingDisponible()?`<label class="mv-check"><input type="checkbox" data-marketing ${venta.marketing?'checked':''}> Venta originada por marketing</label><div data-marketing-preview aria-live="polite" ${venta.marketing||venta.cliente?'':'hidden'}>${camposOrigenMovil()}</div>`:''}</section>
-    <section class="mv-checkout-card"><div class="mv-chips mv-modalidad"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Se lo lleva ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
-    ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${modalidadOpciones()}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${esc(venta.fecha)}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${esc(venta.hora)}" required></label></div>
-    ${envio?campos+guardarUbi+`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label><div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}`:''}${puntos}${!venta.despues&&businessTemplate!=='liquor'?`<label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" max="90071992547409" step="0.01" class="mv-campo" data-v="costoLocal" value="${esc(venta.costoLocal??'')}" placeholder="0.00"><small>No se suma a la factura.</small></label>`:''}</section>
+    <section class="mv-checkout-card"><div class="mv-chips mv-modalidad"><button type="button" data-despues="" aria-pressed="${!venta.despues}">Registrar ahora</button><button type="button" data-despues="1" aria-pressed="${venta.despues}">Entregar después</button></div>
+    ${venta.despues?`<label>Modalidad<select class="mv-campo" data-v="modalidad">${modalidadOpciones()}</select></label><div class="mv-dos"><label>Fecha<input type="date" class="mv-campo" data-v="fecha" min="${hoyISO()}" value="${esc(venta.fecha)}" required></label><label>Hora<input type="time" class="mv-campo" data-v="hora" value="${esc(venta.hora)}" required></label></div>`: `<div class="mv-chips" role="group" aria-label="Modalidad de envío"><button type="button" data-envio-inmediato="Pickup" aria-pressed="${!envio}">Sin envío</button><button type="button" data-envio-inmediato="Envio" aria-pressed="${envio}">Con envío</button></div>`}
+     ${envio?campos+guardarUbi:''}${envio&&venta.despues?`<label>Repartidor<select class="mv-campo" data-v="repartidor">${opciones('vent-agenda-repartidor',venta.repartidor)}</select></label>`:''}${envio?`<div class="mv-dos mv-envio-montos"><label>Envío a cobrar (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="envio" value="${esc(venta.envio)}" placeholder="0.00"></label><label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" step="0.01" class="mv-campo" data-v="pago" value="${esc(venta.pago)}" placeholder="Igual al envío"></label></div>`:''}${puntos}${!venta.despues&&!envio&&businessTemplate!=='liquor'?`<label>Pago al mensajero (RD$)<input type="number" inputmode="decimal" min="0" max="90071992547409" step="0.01" class="mv-campo" data-v="costoLocal" value="${esc(venta.costoLocal??'')}" placeholder="0.00"><small>No se suma a la factura.</small></label>`:''}</section>
     <div class="mv-submit"><button type="submit" class="mv-ancho">${rotulo()}</button></div></form>`;
     iconos();
 }
@@ -399,7 +399,7 @@ function pintarHoja(){
 function prepararFormulario(){
     if(origenMarketingDisponible()&&$id('vent-has-campana')){$id('vent-has-campana').checked=!!venta.marketing;$id('vent-origen-modo').value=origenManualMovil()?'manual':'auto';syncOrigenVenta();if(venta.marketing&&origenManualMovil()){renderCampanasSelects();$id('vent-campana-select').value=venta.campana||'';actualizarAnunciosVenta();$id('vent-anuncio-select').value=venta.anuncio||'';}}
     const e=$id('vent-has-agenda');if(e&&e.checked!==venta.despues){e.checked=venta.despues;e.dispatchEvent(new Event('change',{bubbles:true}));}
-    $id('vent-tipo-entrega').value=venta.despues?venta.modalidad:'Pickup';
+    $id('vent-tipo-entrega').value=envioVenta()?(venta.despues?venta.modalidad:'Envio'):'Pickup';
     Territorio.fromModalidad();
     const punto=$id('vent-punto-entrega');
     if(!envioVenta()&&punto){if(venta.punto&&puntoEntregaValido(venta.punto))punto.value=venta.punto;venta.punto=punto.value;Territorio.pickupChanged();}
@@ -568,7 +568,7 @@ function restaurarMovil(g){
         if(g.checkout&&ventaActiva&&carritoPOS.length&&tab==='vender')abrirHoja();
     }else if(carritoPOS.length){
         const f=id=>$id(id)?.value||'';
-        if($id('vent-has-agenda')?.checked||f('vent-cliente')||f('pos-cuenta')){
+        if($id('vent-has-agenda')?.checked||f('vent-envio')==='Si'||f('vent-cliente')||f('pos-cuenta')){
             Object.assign(venta,{nuevo:null,cliente:f('vent-cliente'),marketing:!!$id('vent-has-campana')?.checked,acqModo:f('vent-origen-modo')||'auto',campana:f('vent-campana-select'),anuncio:f('vent-anuncio-select'),despues:!!$id('vent-has-agenda')?.checked,modalidad:f('vent-tipo-entrega')||'Pickup',fecha:f('vent-agenda-fecha')||hoyISO(),hora:f('vent-agenda-hora'),envio:f('vent-costo-envio'),pago:f('vent-envio-pagado'),costoLocal:f('vent-costo-local'),repartidor:f('vent-agenda-repartidor')||'Por Asignar',cuenta:f('pos-cuenta'),punto:f('vent-punto-entrega'),ubicacion:Territorio.read('vent'),guardarUbicacion:!!$id('vent-save-location')?.checked});ventaActiva=true;
         }
         tab='vender';pintar();
@@ -660,7 +660,8 @@ function montar(){
         }
         if(d.mas!==undefined){capturarBorrador();const l=carritoPOS[d.mas];if(!l||libre(l.productoId)<1)return showToast('No queda más de ese producto.','error');l.cantidad++;renderCartPOS();return pintarHoja();}
         if(d.menos!==undefined){capturarBorrador();const l=carritoPOS[d.menos];if(!l)return;if(--l.cantidad<1)carritoPOS.splice(d.menos,1);renderCartPOS();return pintarHoja();}
-        if(d.despues!==undefined){capturarBorrador();venta.despues=!!d.despues;prepararFormulario();return pintarHoja();}
+        if(d.despues!==undefined){capturarBorrador();venta.despues=!!d.despues;if(!venta.despues&&venta.modalidad==='Contraentrega')venta.modalidad='Envio';prepararFormulario();return pintarHoja();}
+        if(d.envioInmediato!==undefined){capturarBorrador();venta.modalidad=d.envioInmediato==='Envio'?'Envio':'Pickup';prepararFormulario();return pintarHoja();}
         if(d.cat){gasto.cat=d.cat;return pintar();}
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
