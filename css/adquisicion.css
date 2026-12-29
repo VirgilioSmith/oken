@@ -147,3 +147,38 @@
 .acq-temp-acciones button{min-height:36px;padding:0 6px;border:1px solid var(--line-strong)!important;border-radius:10px;background:transparent;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
 .acq-temp-acciones .is-main{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--surface,#fff)!important}
 html.movil .acq-temp-acciones button{min-height:44px;font-size:13px}
+
+/* Conexiones y documentación */
+.guia{gap:10px}.guia h5{font-size:13px;font-weight:750;color:var(--ink);margin-top:4px}
+.guia-estado{list-style:none;margin:0;padding:0;display:grid}
+.guia-estado li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.guia-estado strong{font-size:14px;font-weight:700}.guia-estado strong small{font-size:11px;font-weight:500;color:var(--mute)}
+.guia-estado p{font-size:12px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
+.guia .acq-link{min-height:44px;padding:6px 2px;font-size:12px;white-space:nowrap}
+.guia-pasos .acq-link{min-height:0;padding:0;font-size:inherit;white-space:normal}
+.guia-punto{width:9px;height:9px;border-radius:50%;background:var(--line-2,#a4a4a4)}
+.guia-punto.is-ok{background:#37a77a}.guia-punto.is-warn{background:#d9962b}.guia-punto.is-error{background:#d6455a}
+.guia-grupo{margin-top:12px!important;color:var(--mute);font-size:12px!important;font-weight:650!important}
+.guia-tema{border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.guia-tema summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:10px 16px;cursor:pointer;list-style:none;border-radius:14px}
+.guia-tema summary::-webkit-details-marker,.acq-setup-help summary::-webkit-details-marker{display:none}
+.guia-tema summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.guia-tema summary:focus:not(:focus-visible){outline:none}
+.guia-tema summary b{display:block;font-size:14px;font-weight:700;color:var(--ink)}.guia-tema summary small{font-size:12px;color:var(--mute)}
+.guia-tema summary:after,.acq-setup-help summary:after{content:"";width:7px;height:7px;flex:none;border:solid var(--mute);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+.guia-tema[open]>summary:after,.acq-setup-help[open]>summary:after{transform:rotate(-135deg)}
+.acq-setup-help summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;min-height:40px}
+.guia-cuerpo{display:grid;gap:10px;padding:2px 16px 16px;justify-items:start}
+.guia-cuerpo .acq-note,.guia-pasos,.guia-def{max-width:68ch;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.guia-pasos{list-style:none;counter-reset:paso;margin:0;padding:0;display:grid;gap:10px}
+.guia-pasos li{counter-increment:paso;display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px}
+.guia-pasos li:before{content:counter(paso);width:24px;height:24px;border-radius:50%;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;font-size:12px;font-weight:700}
+.guia-pasos li>span{padding-top:2px;min-width:0}.guia b{font-weight:700;color:var(--ink)}
+.guia code{font-size:12px;padding:1px 5px;border-radius:5px;background:var(--surface-2);color:var(--ink);overflow-wrap:anywhere}
+.guia-def{margin:0}.guia-def dt{font-weight:700;color:var(--ink)}.guia-def dd{margin:2px 0 12px}.guia-def dd:last-child{margin-bottom:0}
+.guia .acq-primary{background:var(--ink);color:var(--surface);border-color:var(--ink);min-height:44px}
+@media(prefers-reduced-motion:reduce){.guia-tema summary:after,.acq-setup-help summary:after{transition:none}}
+.meta-settings .rs-primary{font-size:14px!important;border-radius:12px!important}
+.meta-mobile-kpis>:last-child:nth-child(odd){grid-column:1/-1}
+html.movil .meta-controls .secondary-action{flex:1 1 calc(50% - 10px);justify-content:center;min-height:44px}
+#acq-wa-diagnostic p{margin:4px 0 8px}#acq-wa-diagnostic .acq-link{margin-left:12px;min-height:40px}#acq-wa-diagnostic p+.acq-link{margin-left:0}
+.guia-tema[open]>.guia-cuerpo{padding-top:8px}

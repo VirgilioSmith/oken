@@ -130,7 +130,18 @@ window.OkenMeta=(()=>{
     if(!cfg.last_sync)return 'Pendiente de primera sincronización';
     if(!snapshot)return 'Cargando histórico de Meta…';
     const last=new Date(cfg.last_sync).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'});
-    return 'Meta · '+last+(cfg.next_date<=hoyISO()?' · Histórico en proceso':'');
+    return (Date.now()-new Date(cfg.last_sync)>=108e5?'Meta sin actualizar desde ':'Meta · ')+last+(cfg.next_date<=hoyISO()?' · Histórico en proceso':'');
+  }
+  /* Estado resumido para «Conexiones»: distingue error, pausa y datos sin actualizar. */
+  function conexion(){
+    if(!eligible())return {nivel:'off',texto:'Disponible en tu negocio personal con sesión iniciada.'};
+    if(err||cfg?.last_error)return {nivel:'error',texto:err||cfg.last_error};
+    if(!cfg)return {nivel:'off',texto:'Sin conectar.'};
+    if(!cfg.enabled)return {nivel:'warn',texto:'En pausa. El histórico se conserva.'};
+    if(!cfg.last_sync)return {nivel:'warn',texto:'Esperando la primera sincronización.'};
+    const horas=Math.floor((Date.now()-new Date(cfg.last_sync))/36e5),cuando=new Date(cfg.last_sync).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'short'});
+    if(horas>=3)return {nivel:'warn',texto:'Sin actualizar desde '+cuando+'. Pulsa «Actualizar» en Marketing.'};
+    return {nivel:'ok',texto:'Al día · '+cuando+(cfg.next_date<=hoyISO()?' · completando histórico':'')};
   }
   function paintStatus(){
     document.querySelectorAll('[data-meta-status]').forEach(x=>x.textContent=status());
@@ -179,12 +190,21 @@ window.OkenMeta=(()=>{
       finally{busy=null;paintStatus();if(!working())timer()}
     })();return busy;
   }
-  async function action(action,body={}){
+  /* Única salida hacia las funciones de Marketing: con límite de espera y errores entendibles. */
+  async function pedir(funcion,action,body={}){
     const {data}=await db().auth.getSession();const token=data?.session?.access_token;if(!token)throw Error('Inicia sesión en Oken.');
-    const r=await fetch(OKEN_NUBE.url+'/functions/v1/oken-meta-marketing',{method:'POST',headers:{'Content-Type':'application/json',apikey:OKEN_NUBE.clave,Authorization:'Bearer '+token},body:JSON.stringify({action,workspace:LS_KEY,...body}),cache:'no-store'});
-    const result=await r.json().catch(()=>({}));if(!r.ok||!result.ok)throw Error(result.error||'No se pudo comunicar con Meta.');
-    return result;
+    const corte=new AbortController(),espera=setTimeout(()=>corte.abort(),60000);
+    try{
+      const r=await fetch(OKEN_NUBE.url+'/functions/v1/'+funcion,{method:'POST',headers:{'Content-Type':'application/json',apikey:OKEN_NUBE.clave,Authorization:'Bearer '+token},body:JSON.stringify({action,workspace:LS_KEY,...body}),cache:'no-store',signal:corte.signal});
+      const result=await r.json().catch(()=>({}));if(!r.ok||!result.ok)throw Error(result.error||'El servicio no respondió bien. Inténtalo en unos minutos.');
+      return result;
+    }catch(e){
+      if(corte.signal.aborted)throw Error('La respuesta tardó demasiado. Revisa el estado antes de repetir.');
+      if(e instanceof TypeError)throw Error(navigator.onLine===false?'No hay conexión a internet.':'No se pudo contactar el servidor. Inténtalo de nuevo.');
+      throw e;
+    }finally{clearTimeout(espera)}
   }
+  const action=(accion,body)=>pedir('oken-meta-marketing',accion,body);
   function fechaTxt(s){return s?String(s).split('-').reverse().join('/'):'—'}
   function inputDateMin(){const d=new Date();d.setMonth(d.getMonth()-36);return fechaLocal(d)}
   function ajustes(){
@@ -199,6 +219,7 @@ window.OkenMeta=(()=>{
       <div class="meta-actions"><button type="submit" class="rs-primary">${c?'Guardar y sincronizar':'Conectar y sincronizar'}</button>${c?.enabled?'<button type="button" class="secondary-action" id="meta-pause">Pausar</button>':''}</div></form>
       ${c?'<button class="secondary-action" type="button" data-meta-sync onclick="OkenMeta.sync()">Actualizar ahora</button>':''}
       <p class="meta-note">Usa un token de usuario del sistema con acceso a esa cuenta publicitaria y permiso ads_read, sin ads_management. No se guarda en el navegador.</p>
+      <button type="button" class="acq-link" onclick="OkenGuia.abrir('meta')">Ver los pasos para conectar</button>
       </div>`,'max-w-md');
     const form=$id('meta-config-form');if(!form)return;
     form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('button[type=submit]'),error=$id('meta-form-error'),token=$id('meta-token');btn.disabled=true;error.hidden=true;try{
@@ -209,8 +230,8 @@ window.OkenMeta=(()=>{
   }
   async function sync(){if(!cfg?.enabled||working())return;try{await action('sync');showToast('Sincronización solicitada.');timer(3500);await refresh()}catch(e){showToast(e.message,'error')}}
   function months(){return [...new Set([...datos(null).map(e=>String(e.fecha||'').slice(0,7)),...ventas(null).map(e=>String(e.fecha||'').slice(0,7)),...(automatico()&&snapshot?Array.from(snapshot.covered,d=>d.slice(0,7)):[])].filter(s=>/^\d{4}-\d{2}$/.test(s)))].sort().reverse()}
-  function controls(){return `<div class="meta-controls"><span data-meta-status role="status">${esc(status())}</span><label class="meta-period">Período<select class="input-premium" onchange="OkenMeta.periodo(this.value)"><option value="ALL">Histórico</option>${months().map(m=>`<option value="${m}" ${m===mktPeriod?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select></label>${switchMoneda()}<button type="button" class="secondary-action" data-meta-sync onclick="OkenMeta.sync()" ${!cfg?.enabled?'hidden':''}><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button><button type="button" class="secondary-action" onclick="OkenAcq.abrir()"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> Inteligencia de adquisición</button><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Meta</button></div>`}
-  function pintarControles(){const slot=$id('meta-marketing-controls');if(!slot)return;slot.hidden=!automatico();if(!automatico())return;slot.innerHTML=controls();paintStatus()}
+  function controls(){return `<div class="meta-controls"><span data-meta-status role="status">${esc(status())}</span><label class="meta-period">Período<select class="input-premium" onchange="OkenMeta.periodo(this.value)"><option value="ALL">Histórico</option>${months().map(m=>`<option value="${m}" ${m===mktPeriod?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select></label>${switchMoneda()}<button type="button" class="secondary-action" data-meta-sync onclick="OkenMeta.sync()" ${!cfg?.enabled?'hidden':''}><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button><button type="button" class="secondary-action" onclick="OkenAcq.abrir()"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> Inteligencia de adquisición</button><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()"><i data-lucide="plug" aria-hidden="true"></i> Conexión</button><button type="button" class="secondary-action" onclick="OkenGuia.abrir()"><i data-lucide="book-open" aria-hidden="true"></i> Documentación</button></div>`}
+  function pintarControles(){const slot=$id('meta-marketing-controls');if(!slot)return;slot.hidden=!automatico();if(!automatico())return;slot.innerHTML=controls();window.lucide?.createIcons();paintStatus()}
   function periodo(p){if(p!=='ALL'&&!months().includes(p))return;mktPeriod=p;saveView();histLimit=60;redraw()}
   function historialLimite(id){if(histId!==id||histPeriod!==mktPeriod){histId=id;histPeriod=mktPeriod;histLimit=60}return histLimit}
   function masHistorial(id){historialLimite(id);histLimit+=60;renderAnunciosCampana(id)}
@@ -229,6 +250,7 @@ window.OkenMeta=(()=>{
     const modal=$id('modal-anuncios');
     const box=modal?.querySelector('.overflow-y-auto');if(box&&window.OkenLiquidaciones){let p=$id('meta-liq-ad-actions');if(!p){p=document.createElement('div');p.id='meta-liq-ad-actions';p.className='meta-liq-action';const summary=$id('rf-sub-kpis');summary?summary.after(p):box.prepend(p)}p.innerHTML=window.OkenLiquidaciones.corto(id)+window.OkenLiquidaciones.boton(id);window.lucide?.createIcons()}
     for(const x of modal?.querySelectorAll('.mkt-acciones,.rf-sub-form,.mkt-ventana,form[onsubmit="handleCrearAnuncio(event)"],form[onsubmit="handleInyeccionMarketing(event)"],.mkt-gasto-sub,.mkt-editar-sub,button[onclick*="eliminarRegistro"]')||[]){x.hidden=true;x.style.display='none'}
+    const filas=[...($id('anuncios-body')?.rows||[])];$id('anuncios-body')?.closest('table')?.classList.toggle('meta-sin-acciones',filas.length>0&&filas.every(f=>f.cells.length>1&&![...f.lastElementChild.querySelectorAll('button,a')].some(b=>!b.hidden)));
   }
   function vinculos(){
     if(!snapshot||!cfg)return;
@@ -272,7 +294,7 @@ window.OkenMeta=(()=>{
   function movil(){abrirModal('Marketing y ROI','<div id="meta-mobile-content"></div>','max-w-md');pintarMovil();refresh()}
   addEventListener('DOMContentLoaded',()=>{
     const base=abrirModal;abrirModal=function(t,...args){const r=base.apply(this,arguments);if(t==='Ajustes de negocios'&&businessTemplate!=='liquor'){
-      const box=$id('mg-body'),d=document.createElement('div');d.className='meta-settings-entry';d.innerHTML='<div><strong>Meta Marketing</strong><p data-meta-status></p></div><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Configurar</button>';box?.insertBefore(d,box.querySelector('.nube-cuenta')||null);paintStatus();
+      const box=$id('mg-body'),d=document.createElement('div');d.className='meta-settings-entry';d.innerHTML='<div><strong>Meta Marketing</strong><p data-meta-status></p></div><button type="button" class="secondary-action" onclick="OkenGuia.abrir()">Documentación</button><button type="button" class="secondary-action" onclick="OkenMeta.ajustes()">Configurar</button>';box?.insertBefore(d,box.querySelector('.nube-cuenta')||null);paintStatus();
     }return r};
   });
   let reportId=null;
@@ -285,5 +307,5 @@ window.OkenMeta=(()=>{
     pintarControles();protectList();timer(7000);
   });
   addEventListener('nube-lista',()=>refresh());addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  return Object.freeze({automatico,campanas,anuncios,campanasAnaliticas,anunciosAnaliticos,usaUSD,formato,switchMoneda,moneda,egresosEstadisticos,liquidacionRepresentada,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial,analisis,pintarMovil});
+  return Object.freeze({disponible:eligible,conexion,pedir,automatico,campanas,anuncios,campanasAnaliticas,anunciosAnaliticos,usaUSD,formato,switchMoneda,moneda,egresosEstadisticos,liquidacionRepresentada,gastos,datos,datosBrutos,liquidacionContexto,ventas,rango,periodo,ajustes,sync,movil,refresh,metaLinked,status,historialLimite,masHistorial,analisis,pintarMovil});
 })();

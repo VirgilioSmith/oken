@@ -150,7 +150,7 @@ window.MktMensajes=(()=>{
     bloque.innerHTML=`<div><label class="${rotulo}" for="iny-mensajes">Mensajes recibidos</label><input type="number" id="iny-mensajes" min="0" step="1" placeholder="Ej: 40" class="input-premium !py-3 !text-sm"></div><div><span class="${rotulo}">Costo por mensaje</span><output id="iny-por-mensaje">—</output></div>`;
     gasto.firstElementChild.after(bloque);
     gasto.addEventListener('input',calcular);gasto.addEventListener('change',()=>setTimeout(calcular));
-    const barra=document.createElement('div');barra.className='mkt-acciones';
+    const barra=document.createElement('div');barra.className='mkt-acciones';barra.hidden=!!window.OkenMeta?.automatico();
     barra.innerHTML='<button type="button" class="secondary-action" onclick="MktMensajes.abrir(\'mkt-nueva\')">+ Subcampaña</button><button type="button" class="rs-primary" onclick="MktMensajes.abrir(\'mkt-gasto\')">+ Registrar gasto</button>';
     modal.querySelector('h3').parentElement.querySelector('button').before(barra);
     ordenarGasto(gasto);ventanaEditar();
