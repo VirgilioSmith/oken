@@ -4,3 +4,5 @@ body:not([data-business-template="liquor"]) #view-territorio .ter-kpi{justify-co
 /* POS: «Fecha factura» y «Cliente» en la misma línea. */
 body:not([data-business-template="liquor"]) #view-ventas #form-venta>.grid>div>label,
 body:not([data-business-template="liquor"]) #view-ventas #form-venta .pos-client-head{height:32px;margin:0 0 6px!important}
+/* La cabecera va sin el icono de la página: el menú ya marca dónde estás. */
+html body:not([data-business-template="liquor"]) #header-icon{display:none!important}
