@@ -45,9 +45,12 @@ function collect(body:any,c:any){
     const v=ch.value;if(ch.field!=="messages"||!c.whatsapp_id||String(v?.metadata?.phone_number_id||"")!==c.whatsapp_id||c.waba_id&&String(e.id)!==String(c.waba_id))continue;
     for(const m of Array.isArray(v.messages)?v.messages:[]){
      if(!m.id||m.type==="system")continue;
-     const ref=m.referral?.source_type==="ad"?m.referral:null;
+     const ref=m.referral;
+     const type=String(ref?.source_type||"").toLowerCase(),source=id(ref?.source_id),explicit=id(ref?.ad_id);
+     // Only an explicit ad reference is evidence. Post references and contradictory IDs are never attributed.
+     const ad=(type==="ad"||(!type&&explicit))&&!(source&&explicit&&source!==explicit)?(type==="ad"?source||explicit:explicit):null;
      const sender=m.from||(v.messages.length===1&&v.contacts?.length===1?v.contacts[0].wa_id:null);
-     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,id(ref?.source_id)||id(ref?.ad_id),ref?.ctwa_clid,e.id);
+     push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,ad,ad?ref?.ctwa_clid:null,e.id);
     }
    }
   }else if(body.object==="page"||body.object==="instagram"){
