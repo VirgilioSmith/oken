@@ -1,0 +1,6 @@
+/* Formularios simples (js/simple.js) */
+.sm-form:not(.sm-abierto) .sm-op{display:none!important}
+.sm-mas{display:block;width:100%;min-height:40px;margin:10px 0;padding:8px 12px;border:1px dashed #cfd4de;border-radius:14px;background:transparent;font:700 12.5px/1.3 inherit;font-family:inherit;color:#475467;cursor:pointer}
+.sm-mas:hover{background:#f1f3f7;color:#13151c}
+html[data-theme=dark] .sm-mas{border-color:#3a3a3a;color:#bdbdbd}
+html[data-theme=dark] .sm-mas:hover{background:#202020;color:#f5f5f5}
