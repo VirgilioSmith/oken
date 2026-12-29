@@ -85,10 +85,10 @@ window.OkenAcq=(()=>{
  }
  function renderOrigen(d){
    const campo=(label,value)=>'<div class="acq-origin-field"><span>'+escx(label)+'</span><strong>'+escx(value)+'</strong></div>';
-   return '<div class="acq-origin-readout"><div class="acq-origin-status'+(d.verificada?' is-verified':'')+'"><span>'+(d.contactOnly?'Origen del contacto':'Identificación automática')+'</span><small>'+escx(d.status)+'</small></div><div class="acq-origin-fields">'+campo('Campaña',d.campana)+campo('Anuncio',d.anuncio)+'</div>'+(d.linkClient?'<button type="button" class="acq-link acq-link-label" data-client="'+escx(d.linkClient)+'" onclick="OkenAcq.linkLabel(this.dataset.client)">Vincular etiqueta de Meta</button>':'')+'</div>';
+   return '<div class="acq-origin-readout"><div class="acq-origin-status'+(d.verificada?' is-verified':'')+'"><span>'+(d.contactOnly?'Origen del contacto':'Identificación automática')+'</span><small>'+escx(d.status)+'</small></div><div class="acq-origin-fields">'+campo('Campaña',d.campana)+campo('Anuncio',d.anuncio)+'</div>'+(d.linkClient?'<button type="button" class="acq-link acq-link-label" data-client="'+escx(d.linkClient)+'" data-sale="'+escx(d.linkSale||'')+'" onclick="OkenAcq.linkLabel(this.dataset.client,this.dataset.sale)">Vincular etiqueta de Meta</button>':'')+'</div>';
  }
  function origenPOS(clienteId,fecha,marketing=false){return renderOrigen(datosOrigen({clienteId,fecha:fecha||hoyISO(),creadoEn:new Date().toISOString(),marketingOrigen:!!marketing,acqModo:'auto'},true))}
- function origenOrden(v){return renderOrigen(datosOrigen(v))}
+ function origenOrden(v,marketing=v?.marketingOrigen===true){const d=datosOrigen({...v,marketingOrigen:!!marketing});return renderOrigen({...d,linkSale:d.linkClient&&v?.id&&!v.campanaId&&!v.anuncioId?v.id:''})}
  function inboxAttribution(v,clients=state.clientes||[],ads=OkenMeta.anuncios()){
    // La etiqueta se consultó por nombre en Meta Business Suite y quedó vinculada al ID de cliente.
    // No equivale a una conversión verificada; solo se asigna si el usuario declara origen de marketing.
@@ -116,7 +116,8 @@ window.OkenAcq=(()=>{
    const sale=saleId?(state.ventas||[]).find(v=>String(v.id)===String(saleId)&&v.clienteId===clientId):null;
    if(saleId&&(!sale||verificada(sale)||sale.campanaId||sale.anuncioId))return showToast('Esta factura ya tiene un origen.','error');
    const prior=client.metaInbox,ids=prior?.source==='meta_business_suite_inbox'&&phone(prior.phone)===p&&Array.isArray(prior.adIds)?[...new Set(prior.adIds.map(String).filter(x=>/^\d{1,32}$/.test(x)))]:[];
-   const back=()=>sale?saleDetail(sale.id):cerrarModal();
+   const fromInvoice=!!sale&&$id('acq-sale-origin')?.dataset.sale===String(sale.id);
+   const back=()=>fromInvoice?saleDetail(sale.id):cerrarModal();
    abrirModal('Vincular etiqueta de Meta','<div class="acq-root acq-setup"><div class="acq-panel"><h4>'+escx(client.nombre||'Cliente')+'</h4><p class="acq-note">+'+escx(p)+'</p><p>Busca este contacto en WhatsApp de Meta Business Suite y copia su etiqueta <strong>ad_id.</strong> Oken encontrará la campaña y el anuncio por ese identificador.</p><form id="acq-label-form" class="acq-config"><label>Etiqueta del anuncio<input id="acq-label-id" class="input-premium" placeholder="ad_id.…" autocomplete="off" required value="'+(ids.length===1?'ad_id.'+escx(ids[0]):'')+'"></label><div id="acq-label-preview" class="acq-note" aria-live="polite"></div>'+(sale?'<label class="acq-marketing-origin"><input type="checkbox" required> Confirmo que esta etiqueta corresponde a esta venta.</label>':'<p class="acq-note">Se reutilizará cuando registres una venta de marketing de este cliente. No modifica las facturas anteriores.</p>')+'<button type="submit" class="secondary-action acq-primary">Guardar vínculo</button><button type="button" id="acq-label-cancel" class="secondary-action">Volver</button></form></div></div>','max-w-md');
    const form=$id('acq-label-form'),input=$id('acq-label-id'),preview=$id('acq-label-preview');
    const paint=()=>{const m=labelMatch(input.value);preview.textContent=m?m.campaign.nombre+' · '+m.ad.nombre:input.value.trim()?'Anuncio no encontrado en las campañas sincronizadas.':'';return m};
