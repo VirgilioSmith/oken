@@ -469,3 +469,13 @@ html.movil .mv-order .mv-messenger{color:var(--ink);font-weight:600;margin-top:3
 #movil input[data-precio][aria-invalid="true"]{outline:2px solid #dc2626;outline-offset:1px}
 #movil .mv-cant button:disabled,#movil .mv-ancho:disabled{opacity:.45;cursor:not-allowed}
 #movil .mv-inv-kpi .mv-var,#mv-hoja .mv-eg-total .mv-var{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;font-weight:700;line-height:1.35}#mv-hoja .mv-eg-total .mv-var{justify-content:center}#movil .mv-var .home-var-period{font-weight:400}
+/* Cobrar: nada asoma por debajo del botón fijo. */
+#movil #mv-hoja:has(.mv-submit),#mv-hoja:has(.mv-submit){padding-bottom:0}
+/* Agenda: la hora en una sola línea. */
+#movil .mv-time-row{grid-template-columns:68px minmax(0,1fr)}#movil .mv-time{white-space:nowrap;padding-right:0;font-size:10.5px}
+#movil .mv-time-row:not(:last-child)::before{left:71px}
+/* El mes del Resumen se toca cómodo. */
+#movil #mv-resumen-periodo{min-height:36px;padding-right:8px!important}
+/* Cierre del día: «Conté» es para escribir, no se ve apagado. */
+#mv-hoja .cd input[data-contar]{background:#fff;border:1px solid #cfd4de}
+html[data-theme=dark] #mv-hoja .cd input[data-contar]{background:#1d202a;border-color:#2e3240;color:#f4f5f7}
