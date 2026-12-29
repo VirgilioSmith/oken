@@ -2036,6 +2036,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
                                         
 
+                                        <div id="panel-envio-costo" class="hidden">
+                                            <label class="block text-[10px] font-black text-amber-500 uppercase tracking-widest mb-1.5 ml-1">Envío a cobrar (RD$)</label>
+                                            <input type="number" id="vent-costo-envio" min="0" step="0.01" placeholder="0.00" class="input-premium !py-3 !text-sm !border-amber-200 focus:!border-amber-500 bg-amber-50/30" oninput="renderCartPOS()">
+                                        </div>
                                         <!-- Costo interno de entrega inmediata (no se cobra al cliente). -->
                                         <div id="vent-costo-local-wrap" hidden><label for="vent-costo-local" class="block text-sm font-bold">Pago al mensajero (RD$)</label><input type="number" id="vent-costo-local" min="0" max="90071992547409" step="0.01" inputmode="decimal" placeholder="0.00" class="input-premium"><small>No se suma a la factura.</small></div>
                                         <!-- Logística y Agenda -->
@@ -2062,10 +2066,6 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                                     <div>
                                                         <label class="block text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1.5 ml-1">Hora Aprox.</label>
                                                         <input type="time" id="vent-agenda-hora" class="input-premium !py-3 !text-sm bg-blue-50 border-blue-100">
-                                                    </div>
-                                                    <div id="panel-envio-costo" class="col-span-2">
-                                                        <label class="block text-[10px] font-black text-amber-500 uppercase tracking-widest mb-1.5 ml-1">Costo de Envío a cobrar (RD$)</label>
-                                                        <input type="number" id="vent-costo-envio" min="0" step="0.01" placeholder="0.00" class="input-premium !py-3 !text-sm !border-amber-200 focus:!border-amber-500 bg-amber-50/30" oninput="renderCartPOS()">
                                                     </div>
                                                     <div>
                                                         <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Repartidor</label>
@@ -2941,11 +2941,10 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             // Lógica Agenda
             const isAgendada = document.getElementById('vent-has-agenda') && document.getElementById('vent-has-agenda').checked;
-            let tipoEntrega = envio ? 'Envio' : 'Local'; let lugarEnvio = ubicacion.provincia ? Territorio.label(ubicacion) : ''; let costoEnvio = 0; let fechaAgenda = ''; let horaAgenda = ''; let repartidor = ''; let prioridad = ''; let notasAgenda = ''; let estadoEntrega = 'Entregada';
+            let tipoEntrega = envio ? 'Envio' : 'Local'; let lugarEnvio = ubicacion.provincia ? Territorio.label(ubicacion) : ''; let costoEnvio = posEnvioCobrado(); let fechaAgenda = ''; let horaAgenda = ''; let repartidor = ''; let prioridad = ''; let notasAgenda = ''; let estadoEntrega = 'Entregada';
 
             if(isAgendada) {
                 tipoEntrega = document.getElementById('vent-tipo-entrega').value;
-                costoEnvio = tipoEntrega !== 'Pickup' ? (parseFloat(document.getElementById('vent-costo-envio').value) || 0) : 0;
                 fechaAgenda = document.getElementById('vent-agenda-fecha').value;
                 horaAgenda = document.getElementById('vent-agenda-hora').value;
                 repartidor = document.getElementById('vent-agenda-repartidor').value;
@@ -2958,6 +2957,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
             if(carritoPOS.some(item=>prodPorId(item.productoId)?.activo===false))return showToast('Hay productos inactivos en la orden. Retíralos antes de registrar.','error');
             const errorManos=window.Manos?.revisar(carritoPOS);if(errorManos)return showToast(errorManos,'error');
+            const errorCobroEnvio=posErrorEnvioCobrado();if(errorCobroEnvio)return showToast(errorCobroEnvio,'error');
             const errorEnvio=window.EnvioInterno?.problema();if(errorEnvio)return showToast(errorEnvio,'error');
 
             const calculo=calcularFIFOOrden(carritoPOS,fecha);
@@ -4566,9 +4566,9 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if($id('vent-has-agenda').checked){
                 const d=$id('vent-agenda-fecha').value,h=$id('vent-agenda-hora').value;
                 if(!d||!h||d<fecha)return 'Indica fecha y hora de entrega válidas.';
-                if($id('vent-tipo-entrega').value!=='Pickup'&&Number($id('vent-costo-envio').value)<0)return 'Revisa el costo de envío.';
                 const adicional=window.EnvioInterno?.problema();if(adicional)return adicional;
             }
+            const errorCobroEnvio=posErrorEnvioCobrado();if(errorCobroEnvio)return errorCobroEnvio;
             const costoLogistico=window.EnvioInterno?.problema();if(costoLogistico)return costoLogistico;
             if(origenManualVenta()&&$id('vent-has-campana').checked){
                 const c=$id('vent-campana-select').value,a=$id('vent-anuncio-select').value;
@@ -4610,8 +4610,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             }
             hint.classList.toggle('pos-checkout-ready',!issue);
         }
+        function posEnvioCobrado(){return $id('vent-envio')?.value==='Si'?(Math.round((Number($id('vent-costo-envio')?.value)||0)*100)/100):0;}
+        function posErrorEnvioCobrado(){
+            if($id('vent-envio')?.value!=='Si')return '';
+            const c=$id('vent-costo-envio'),n=Number(c?.value);
+            return c?.validity?.badInput||!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER/100?'Revisa el importe de envío a cobrar.':'';
+        }
         function posTotalOrden(){
-            const envio=$id('vent-has-agenda')?.checked&&$id('vent-tipo-entrega').value!=='Pickup'?(parseFloat($id('vent-costo-envio').value)||0):0;
+            const envio=posEnvioCobrado();
             $id('lbl-cart-total').innerText=rd(sumBy(carritoPOS,i=>i.cantidad*i.precio)+envio);
         }
         // Precio negociado: se cambia en la propia orden; solo afecta a esta venta, no al precio de lista.
@@ -4630,7 +4636,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         });
         function renderCartPOS() {
             const box = $id('cart-items-container'); if (!box) return;
-            const envio = $id('vent-has-agenda')?.checked && $id('vent-tipo-entrega').value !== 'Pickup' ? (parseFloat($id('vent-costo-envio').value) || 0) : 0;
+            const envio = posEnvioCobrado();
             if(patrimonioEscritorio()){
                 box.innerHTML=carritoPOS.length?carritoPOS.map((it,i)=>`<div class="pos-cart-line"><div class="pos-cart-description"><strong>${esc(it.nombre)}</strong>${businessTemplate==='liquor'?`<span>${rd(it.precio)} / ud.</span>`:`<span class="pos-precio">RD$ <input type="number" inputmode="decimal" min="0.01" step="0.01" value="${it.precio}" data-pos-precio="${i}" aria-label="Precio por unidad de ${esc(it.nombre)}"> / ud.</span>`}${posBotonCaja(it,i)}</div><div class="pos-cart-stepper" role="group" aria-label="Cantidad de ${esc(it.nombre)}"><button type="button" data-pos-qty="${i}" data-delta="-1" onclick="posChangeQuantity(${i},-1)" ${it.cantidad<=1?'disabled':''} aria-label="Reducir cantidad de ${esc(it.nombre)}">−</button><strong>${it.cantidad}</strong><button type="button" data-pos-qty="${i}" data-delta="1" onclick="posChangeQuantity(${i},1)" ${posRestante(it.productoId)<1?'disabled':''} aria-label="Aumentar cantidad de ${esc(it.nombre)}">+</button></div><strong class="pos-cart-amount" data-pos-importe="${i}">${rd(it.cantidad*it.precio)}</strong><button type="button" onclick="quitarDelCarrito(${i})" aria-label="Quitar ${esc(it.nombre)}" class="pos-cart-remove">×</button></div>`).join('')+(envio?`<div class="pos-cart-shipping"><span>Subtotal productos</span><strong>${rd(sumBy(carritoPOS,i=>i.cantidad*i.precio))}</strong><span>Envío</span><strong>${rd(envio)}</strong></div>`:''):'<div class="pos-cart-empty"><span class="pos-cart-empty-icon" aria-hidden="true">＋</span><strong>El carrito está vacío</strong><span>Toca un producto para añadirlo.</span></div>';
                 renderPosProductoSelect(false);
@@ -4668,7 +4674,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             posUpdateCheckout();
         }));
         function setPosEnvio(v){if(!['No','Si'].includes(v))return;$id('vent-envio').value=v;Territorio.fromEnvio();}
-        function toggleEnvio() { const t = $id('vent-tipo-entrega')?.value; if (!t) return; $id('panel-envio-costo').classList.toggle('hidden', t === 'Pickup'); document.querySelectorAll('#pos-envio-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.envio===$id('vent-envio').value))); syncPuntoEntrega(); window.EnvioInterno?.syncLocal(); renderCartPOS(); }
+        function toggleEnvio() { const t = $id('vent-tipo-entrega')?.value; if (!t) return; const conEnvio=$id('vent-envio').value==='Si'; $id('panel-envio-costo').classList.toggle('hidden',!conEnvio); $id('vent-costo-envio').disabled=!conEnvio;if($id('vent-envio-pagado'))$id('vent-envio-pagado').disabled=!conEnvio; document.querySelectorAll('#pos-envio-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.envio===$id('vent-envio').value))); syncPuntoEntrega(); window.EnvioInterno?.syncLocal(); renderCartPOS(); }
         function toggleVentCampana() { if(!$id('vent-has-campana').checked&&!modoDemo&&$id('vent-origen-modo'))$id('vent-origen-modo').value='auto'; const on = syncOrigenVenta() && $id('vent-has-campana').checked; $id('panel-vent-campana').classList.toggle('hidden', !on); if (on) renderCampanasSelects();else if($id('vent-has-campana').checked){const cliente=$id('vent-cliente')?.value;if(cliente)window.OkenAcq?.lookupClient(cliente);else window.OkenAcq?.refresh();} }
         let posHistPage=0;
         function posHistFilter(){posHistPage=0;renderVentas();}
@@ -6832,13 +6838,13 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/envio-interno.css?v=20261227-costo-local">
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
-<script src="js/envio-interno.js?v=20261227-pago-mensajero"></script>
+<script src="js/envio-interno.js?v=20261228-envio-directo"></script>
 <script src="js/ingresos.js?v=11-paleta"></script>
 <script src="js/agenda-orden.js?v=20261228-modo-venta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
-<script src="js/movil.js?v=20261228-modo-venta"></script>
+<script src="js/movil.js?v=20261228-envio-directo"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
