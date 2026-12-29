@@ -113,8 +113,8 @@ function agenda(){
         const tel=telefonoLimpio(agendaContactoTelefono(c)),wa=whatsappNumero(tel);
         return `<article class="mv-order mv-contact"><button type="button" class="mv-order-open" data-contacto="${esc(c.id)}"><span><strong>${esc(agendaContactoNombre(c))}</strong><small class="${c.fecha<hoy?'mv-tarde':''}">${esc(fechaTitulo(c.fecha))}${c.hora?' · '+esc(hora(c.hora)):''}</small></span>${icono('chevron-right')}</button>${c.nota?`<p>${esc(c.nota)}</p>`:''}<div class="mv-contact-actions">${tel?`<a href="tel:${esc(tel)}" aria-label="Llamar">${icono('phone')}</a>`:''}${wa?`<a class="mv-quick-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener" aria-label="WhatsApp">${waIcono()}</a>`:''}<button type="button" data-contacto="${esc(c.id)}">${icono('check')} Seguimiento</button></div></article>`;
     }).join('');
-    const segment=`<div class="mv-seg"><button type="button" data-agenda-modo="entregas" aria-pressed="${agendaModo==='entregas'}">Entregas <b>${entregas.length}</b></button><button type="button" data-agenda-modo="cobros" aria-pressed="${agendaModo==='cobros'}">Por cobrar <b>${cobrables.length}</b></button></div>`;
-    const cuerpo=agendaModo==='cobros'?(cobrables.length?`<div class="mv-cobro-total"><small>Pendiente de recibir</small><strong>${rd(sumBy(cobrables,v=>v.total))}</strong></div>${cobros}`:vacio('No hay cobros pendientes.')):agendaModo==='contactos'?`<button type="button" class="mv-hist-link" data-nuevo-contacto>${icono('user-plus')} Nuevo seguimiento</button>${seguimiento||vacio('No hay contactos pendientes.')}`:(solicitudes||vacio('No hay entregas pendientes.'));
+    const segment=`<div class="mv-seg"><button type="button" data-agenda-modo="entregas" aria-pressed="${agendaModo==='entregas'}">Entregas <b>${entregas.length}</b></button><button type="button" data-agenda-modo="cobros" aria-pressed="${agendaModo==='cobros'}">Por cobrar <b>${cobrables.length}</b></button>${window.OkenMeta?.automatico()&&window.OkenAcq?`<button type="button" data-agenda-modo="nuevos" aria-pressed="${agendaModo==='nuevos'}">Nuevos <b>${OkenAcq.temporales().length}</b></button>`:''}</div>`;
+    const cuerpo=agendaModo==='nuevos'?`<div class="acq-temporales">${window.OkenAcq?.temporalesHTML()||vacio('Nadie nuevo ha escrito por WhatsApp.')}</div><button type="button" class="mv-hist-link" data-agenda-modo="contactos" style="margin-top:12px">${icono('phone-call')} Pendientes por contactar · ${contactos.length}</button>`:agendaModo==='cobros'?(cobrables.length?`<div class="mv-cobro-total"><small>Pendiente de recibir</small><strong>${rd(sumBy(cobrables,v=>v.total))}</strong></div>${cobros}`:vacio('No hay cobros pendientes.')):agendaModo==='contactos'?`<button type="button" class="mv-hist-link" data-nuevo-contacto>${icono('user-plus')} Nuevo seguimiento</button>${seguimiento||vacio('No hay contactos pendientes.')}`:(solicitudes||vacio('No hay entregas pendientes.'));
     return agendaModo==='contactos'?`<button type="button" class="mv-hist-link" data-agenda-modo="entregas">${icono('arrow-left')} Volver a entregas</button>`+cuerpo:segment+cuerpo;
 }
 
@@ -362,7 +362,7 @@ function abrirHoja(){
     if(hoja||!carritoPOS.length)return;
     renderVentasSelect();Caja.pintar();window.Manos?.pintarOrigen();
     if(!ventaActiva){
-        Object.assign(venta,{nuevo:null,cliente:'',marketing:false,acqModo:modoDemo?'manual':'auto',campana:'',anuncio:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',pago:'',costoLocal:'',repartidor:origen()||'Por Asignar',cuenta:$id('pos-cuenta')?.value||'',punto:$id('vent-punto-entrega')?.value||'',ubicacion:null,guardarUbicacion:null});
+        Object.assign(venta,{nuevo:null,cliente:(state.clientes||[]).some(c=>c.id===venta.previo)?venta.previo:'',previo:'',marketing:false,acqModo:modoDemo?'manual':'auto',campana:'',anuncio:'',despues:false,modalidad:'Pickup',fecha:hoyISO(),hora:'',envio:'',pago:'',costoLocal:'',repartidor:origen()||'Por Asignar',cuenta:$id('pos-cuenta')?.value||'',punto:$id('vent-punto-entrega')?.value||'',ubicacion:null,guardarUbicacion:null});
         ventaActiva=true;
     }
     $id('vent-cliente').value=venta.cliente;posSelectClient();
@@ -558,6 +558,10 @@ function seguirAgenda(){
     const base=guardarEstadoAgenda;guardarEstadoAgenda=function(...a){const r=base.apply(this,a);if(tab==='agenda'&&!hoja)pintar();return r;};
     const refrescar=()=>{if(tab==='agenda'&&!hoja&&!historial)requestAnimationFrame(()=>{if(tab==='agenda'&&!hoja&&!historial)pintar();});};
     const contacto=guardarContactoAgenda;guardarContactoAgenda=function(...a){const r=contacto.apply(this,a);refrescar();return r;};
+    /* Contactos nuevos de WhatsApp: se repinta solo cuando cambia la lista. */
+    let vistos='';const nuevos=()=>{const v=OkenAcq.temporales().map(c=>c.p+c.ad).join();if(v!==vistos){vistos=v;refrescar();}};
+    window.addEventListener('oken-acq-origin',nuevos);window.addEventListener('oken-temporales',()=>{vistos='';nuevos();refrescar();});
+    window.addEventListener('oken-compro',e=>{venta.previo=e.detail;if(ventaActiva)venta.cliente=e.detail;ir('vender');showToast('Cliente guardado. Elige lo que compró.');});
     const cerrar= cerrarModalAgenda;cerrarModalAgenda=function(...a){const r=cerrar.apply(this,a);refrescar();return r;};
     const cerrarGeneral=cerrarModal;cerrarModal=function(...a){const r=cerrarGeneral.apply(this,a);refrescar();return r;};
 }
@@ -587,7 +591,7 @@ function restaurarMovil(g){
     if(!caja)return;
     if(g&&typeof g==='object'){
         const restaurarVista=Object.prototype.hasOwnProperty.call(VISTAS,g.tab)?g.tab:'resumen';
-        if(['entregas','cobros','contactos'].includes(g.agendaModo))agendaModo=g.agendaModo;
+        if(['entregas','cobros','contactos','nuevos'].includes(g.agendaModo))agendaModo=g.agendaModo;
         for(const t of ['vender','inventario']){busquedas[t]=String(g.busquedas?.[t]||'');scrollVistas[t]=Math.max(0,Number(g.scrollVistas?.[t])||0);}
         if(g.gasto)for(const k of Object.keys(gasto))gasto[k]=String(g.gasto[k]??'');
         invRuta=Array.isArray(g.invRuta)?g.invRuta.filter(x=>typeof x==='string').slice(0,5):[];

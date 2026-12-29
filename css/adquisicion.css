@@ -133,3 +133,17 @@
 .acq-etiqueta:not([hidden]){display:grid;gap:6px}
 .acq-etiqueta label{font-size:12px;font-weight:700;color:var(--mute)}
 .acq-etiqueta input{margin-top:6px}
+/* Agenda · contactos temporales de WhatsApp */
+.acq-temporales:not([hidden]){display:grid;gap:8px}.acq-temporales:empty{display:none}
+.acq-temp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.acq-temporales .acq-note{margin:-6px 0 0}
+.acq-temp{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface,transparent)}
+.acq-temp-quien{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.acq-temp-quien strong,.acq-temp-quien small{display:block}
+.acq-temp-quien strong{font-size:14px}
+.acq-temp-quien small{margin-top:2px;font-size:12px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
+.acq-temp-quien a{flex:none;font-size:12px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.acq-temp-acciones{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.acq-temp-acciones button{min-height:36px;padding:0 6px;border:1px solid var(--line-strong)!important;border-radius:10px;background:transparent;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
+.acq-temp-acciones .is-main{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--surface,#fff)!important}
+html.movil .acq-temp-acciones button{min-height:44px;font-size:13px}

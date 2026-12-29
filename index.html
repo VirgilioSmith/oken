@@ -3122,7 +3122,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             $id('agenda-kpi-hoy').textContent=d.ordenes;$id('agenda-kpi-pendientes').textContent=d.pendientes.length;$id('agenda-kpi-ruta').textContent=d.planificadas.length;$id('agenda-kpi-entregadas').textContent=d.entregadas.length;$id('agenda-kpi-cumplimiento').textContent=d.ordenes||businessTemplate==='liquor'?d.cumplimiento+'%':'—';
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><div class="agenda-col-actions">${cls==='contact'?'<button type="button" class="secondary-action agenda-new-inline" onclick="abrirContactoAgenda(\'\',true)">+ Nuevo cliente</button>':''}<span class="agenda-col-count">${count}</span></div></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
-            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
+            $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,'<div class="acq-temporales" data-acq-temporales>'+(window.OkenAcq?.temporalesHTML()||'')+'</div>'+(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
             if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);window.lucide?.createIcons();
         }
         function renderTimelineDesktop(fecha){
@@ -4824,7 +4824,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const obj = { ...state.clientes.find(c=>c.id===id), ...ubicacion, id: id || uid('CLI-'), nombre, telefono: telefonoLimpio($id('crm-telefono').value), ...($id('crm-email')?{email:$id('crm-email').value.trim()}:{}) };
             const etiqueta=window.OkenAcq?.etiquetaCliente($id('crm-id').form.querySelector('[data-nc-etiqueta]')?.value,obj.telefono,obj);if(etiqueta===null)return showToast('Esa etiqueta de Meta no corresponde a ninguno de tus anuncios.','error');Object.assign(obj,etiqueta);
             const i = state.clientes.findIndex(c => c.id === id); if (i >= 0) { const anterior=state.clientes[i]; state.ventas.forEach(v=>{if(v.clienteId===id || (!v.clienteId && v.cliente===anterior.nombre)){v.clienteId=id;v.cliente=nombre;}}); state.clientes[i] = obj; } else state.clientes.push({...obj,fechaRegistro:hoyISO()});
-            if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); if(desdePOS){$id('vent-cliente-buscar').value='';renderPosClienteSelect();$id('vent-cliente').value=obj.id;posSelectClient();} showToast('Cliente guardado.');
+            window.OkenAcq?.vincularSeguimiento(obj);if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} cerrarModal(); renderAll(); window.OkenAcq?.clienteGuardado(obj); if(desdePOS){$id('vent-cliente-buscar').value='';renderPosClienteSelect();$id('vent-cliente').value=obj.id;posSelectClient();} showToast('Cliente guardado.');
         }
         function eliminarCliente(id) { const respaldoOperacion=JSON.stringify(state); const c = state.clientes.find(x => x.id === id); if (!c || !confirm(`¿Eliminar a ${c.nombre}? Sus ventas se conservan.`)) return; state.clientes = state.clientes.filter(x => x.id !== id); if(!persistir()){state=JSON.parse(respaldoOperacion);return false;} renderAll(); showToast('Cliente eliminado.', 'info'); }
 
@@ -6886,7 +6886,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261229-pos-solido-var-b-c-d-e-f-g">
-<script src="js/movil.js?v=20261229-etiqueta-meta"></script>
+<script src="js/movil.js?v=20261229-temporales"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -7054,8 +7054,8 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<link rel="stylesheet" href="css/adquisicion.css?v=20261229-etiqueta-meta">
+<link rel="stylesheet" href="css/adquisicion.css?v=20261229-temporales">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261229-etiqueta-meta"></script>
+<script src="js/oken-acquisition.js?v=20261229-temporales"></script>
 </body>
 </html>
