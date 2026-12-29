@@ -148,7 +148,9 @@ function inventarioProductos(){
 function invKpis(lista){
     const {unidades,inversion,potencial}=metricasInventario(lista,quien);
     const datos=[[quien==='tu'?'Unidades contigo':quien==='men'?'Unidades mensajero':'Stock físico total',unidades.toLocaleString('es-DO')],['Inversión real',rd(inversion)],['Costo promedio (CPP)',rd(unidades?inversion/unidades:0)],['Proyección de ventas',rd(potencial)]];
-    return datos.map(([t,v])=>`<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong></div>`).join('');
+    /* La misma variación de la PC. No hay historial de lo que tenía cada persona: con ese filtro no se compara. */
+    if(!quien)variacionesInventario(lista,unidades,inversion,potencial);
+    return datos.map(([t,v],i)=>{const variacion=quien?'':$id('inv-var-'+['prods','costo','cpp','potencial'][i])?.innerHTML||'';return `<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong>${variacion?`<div class="mv-var">${variacion}</div>`:''}</div>`;}).join('');
 }
 function filtrosInventario(){
     const catalogo=state.catalogo||[];
@@ -225,6 +227,14 @@ function desplazarMesGasto(mes,direccion){
     const nuevo=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
     return nuevo>hoyISO().slice(0,7)?hoyISO().slice(0,7):nuevo;
 }
+/* Comparación híbrida de la app, igual que en Egresos de la PC. */
+function variacionEgresos(mes){
+    const cmp=dashboardComparison(mes,hoyISO());if(!cmp)return '';
+    const suma=(a,z)=>sumBy(egresosPagados().filter(e=>{const d=String(e.fecha||'').slice(0,10);return d>=a&&d<=z&&TIPOS_EGRESOS_VISUALES.some(t=>t.matches(e));}),e=>e.monto);
+    return dashboardVariation(suma(cmp.start,cmp.currentEnd),suma(cmp.priorStart,cmp.priorEnd),cmp.flowLabel,true,'vs mes anterior');
+}
+/* Un concepto que cita una venta muestra su número corto, como la factura. */
+const conceptoCorto=t=>String(t).replace(/VNT-[\w-]+/g,id=>window.numeroFactura?numeroFactura(id):id);
 function abrirDistribucionGasto(){
     if(hoja)return;
     gastoMes=hoyISO().slice(0,7);gastoDetalle='';gastoDetalleLimite=12;
@@ -239,7 +249,7 @@ function pintarDistribucionGasto(){
         const pct=total>0?100*f.m/total:0,ancho=Math.max(0,Math.min(100,pct)),nombre=f.label.replace(/^Gastos (de )?/i,'').replace(/^./,x=>x.toUpperCase()),abierta=gastoDetalle===f.key;
         const detalle=abierta?'<div class="mv-eg-detalle">'+f.registros.slice(0,gastoDetalleLimite).map(e=>{
             const concepto=String(e.concepto||e.proveedorNombre||f.label).trim(),fecha=String(e.fecha||'').slice(0,10).split('-').reverse().join('/');
-            return `<div class="mv-eg-registro"><span><strong>${esc(concepto)}</strong><small>${esc(fecha)}${e.proveedorNombre&&e.proveedorNombre!==concepto?' · '+esc(e.proveedorNombre):''}</small></span><b>${rd(e.monto)}</b></div>`;
+            return `<div class="mv-eg-registro"><span><strong>${esc(conceptoCorto(concepto))}</strong><small>${esc(fecha)}${e.proveedorNombre&&e.proveedorNombre!==concepto?' · '+esc(e.proveedorNombre):''}</small></span><b>${rd(e.monto)}</b></div>`;
         }).join('')+(f.registros.length>gastoDetalleLimite?`<button type="button" class="mv-more" data-gasto-detalle-mas>Ver más egresos ${icono('chevron-down')}</button>`:'')+'</div>':'';
         return `<div class="mv-eg-categoria">
         <button type="button" class="mv-eg-categoria-boton" data-gasto-categoria="${esc(f.key)}" aria-expanded="${abierta}" ${f.registros.length?'':'disabled'}>
@@ -249,7 +259,7 @@ function pintarDistribucionGasto(){
     }).join('');
     hoja.innerHTML=`<div class="mv-hist-head mv-eg-head"><div class="mv-linea"><h3 id="mv-egresos-titulo">Egresos del mes</h3><button type="button" class="mv-x" data-cerrar aria-label="Volver a registrar gasto">${icono('x')}</button></div></div>
       <div class="mv-eg-mes"><button type="button" data-gasto-mes="-1" aria-label="Mes anterior">${icono('chevron-left')}</button><strong aria-live="polite">${esc(mesLabel(gastoMes))}</strong><button type="button" data-gasto-mes="1" aria-label="Mes siguiente" ${gastoMes>=hoyISO().slice(0,7)?'disabled':''}>${icono('chevron-right')}</button></div>
-      <div class="mv-card mv-eg-total"><small>Egresos del mes</small><strong>${rd(total)}</strong><small>${n} ${n===1?'registro':'registros'}</small></div>
+      <div class="mv-card mv-eg-total"><small>Egresos del mes</small><strong>${rd(total)}</strong><div class="mv-var">${variacionEgresos(gastoMes)}</div><small>${n} ${n===1?'registro':'registros'}</small></div>
       ${n?`<div class="mv-card mv-eg-distribucion">${distribucion}</div>`:`<div class="mv-card mv-eg-vacio">${icono('pie-chart')}<strong>Sin egresos registrados</strong><small>No hay egresos en este mes.</small></div>`}`;
     hoja.scrollTop=scroll;iconos();
 }
