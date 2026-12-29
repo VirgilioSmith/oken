@@ -1,6 +1,7 @@
 /* Vista de teléfono (js/movil.js). Todo cuelga de html.movil: la PC no cambia. */
 html.movil,html.movil body{min-width:0!important;overflow:hidden}
 html.movil #toast-container{z-index:120;top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 74px)!important;left:14px!important;right:14px!important;width:auto!important;transform:none!important;align-items:center}
+html.movil #toast-container>div:not(:last-child){display:none}
 html.movil #toast-container>div{width:auto;padding:11px 16px;border-radius:999px;gap:10px}
 #movil{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#f4f6fb;color:#13151C;font-family:'Open Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 #movil button,#movil a,#movil input,#movil select{font:inherit;color:inherit}
@@ -533,3 +534,20 @@ html.movil #modal-agenda .input-premium{background-color:var(--surface)!importan
 #movil .ret-mov button{min-width:44px;min-height:44px;font-size:12.5px;font-weight:700;color:var(--mv-muted);text-decoration:underline;text-underline-offset:3px}
 html.movil #modal-agenda button.bg-blue-600{background:var(--ink)!important;color:var(--surface)!important;box-shadow:none!important}
 html.movil #modal-agenda .p-8>.bg-slate-50,html.movil #modal-generico .meta-mobile-kpis>div{background:var(--surface)!important}
+/* Detalles de acabado */
+#movil .mv-hist-link svg:only-of-type{margin-left:0;color:inherit;width:17px;height:17px}
+#movil .mv-hist-filters{grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto}
+#movil .mv-hist-filters button[hidden]{display:none}
+#movil .mv-grid .mv-prod span{margin-top:0}
+#movil .mv-inv-kpi{justify-content:flex-start}
+#movil .mv-inv-kpi .mv-var{margin-top:auto}
+html.movil summary{list-style:none}html.movil summary::-webkit-details-marker{display:none}
+#mv-territorio :is(.ter-mv-panel,.ter-mv-method)>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+#mv-territorio :is(.ter-mv-panel,.ter-mv-method)>summary::after{content:"";width:7px;height:7px;flex:none;margin:0 4px 3px 0;border:solid var(--mv-muted);border-width:0 1.8px 1.8px 0;transform:rotate(45deg);transition:transform .15s}
+#mv-territorio :is(.ter-mv-panel,.ter-mv-method)[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+html.movil #fe-download,html.movil .fe-invoice-tools>span{display:none}
+html.movil :is(#modal-agenda,#modal-generico) [tabindex="-1"]:focus-visible{outline:0}
+html.movil #modal-agenda button.bg-blue-600{position:sticky;bottom:-14px;z-index:2;box-shadow:0 0 0 10px var(--mv-lienzo),0 44px 0 14px var(--mv-lienzo)!important}
+html.movil #modal-agenda button.bg-blue-600~*{position:relative;z-index:3}
+#movil #mv-resumen-periodo{min-height:44px;margin-block:-4px}
+html[data-theme=dark] #movil .mv-seg button[aria-pressed=false],html[data-theme=dark] :is(#movil,#mv-hoja) .home-var-period,html[data-theme=dark] #movil .ret-mov p{color:#adadad!important}

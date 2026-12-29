@@ -273,9 +273,10 @@ function abrirHistorialMovil(){
     historial=document.createElement('section');historial.id='mv-historial';historial.setAttribute('role','dialog');historial.setAttribute('aria-modal','true');historial.setAttribute('aria-labelledby','mv-hist-titulo');caja.appendChild(historial);
     historial.innerHTML=`<div class="mv-hist-head"><div class="mv-linea"><h3 id="mv-hist-titulo">Historial de facturación</h3><button type="button" class="mv-x" data-hist-cerrar aria-label="Cerrar historial">${icono('x')}</button></div>
     <input type="search" class="mv-campo" id="mv-hist-busca" placeholder="Ticket, cliente o producto" aria-label="Buscar factura" value="${esc(histBusca)}" autocomplete="off">
-    <div class="mv-hist-filters"><label>Mes<input type="month" class="mv-campo" id="mv-hist-mes" value="${esc(histMes)}"></label><button type="button" data-hist-limpiar>${icono('x')} Limpiar</button></div></div><div id="mv-hist-lista"></div>`;
+    <div class="mv-hist-filters"><select class="mv-campo" id="mv-hist-mes" aria-label="Mes"><option value="">Todos los meses</option>${mesesHistorial().map(m=>`<option value="${m}" ${m===histMes?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select><button type="button" data-hist-limpiar ${histBusca||histMes?'':'hidden'}>${icono('x')} Limpiar</button></div></div><div id="mv-hist-lista"></div>`;
     pintarHistorialMovil();
 }
+const mesesHistorial=()=>[...new Set([...(state.ventas||[]),...(state.ventasAnuladas||[])].map(v=>String(v.fecha||'').slice(0,7)))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
 function datosHistorial(){
     const q=invNorm(histBusca.trim()).split(/\s+/).filter(Boolean),clientes=new Map((state.clientes||[]).map(c=>[c.id,c]));
     return [...(state.ventas||[]),...(state.ventasAnuladas||[]).map(v=>({...v,anulada:true}))].filter(v=>{
@@ -292,6 +293,7 @@ function historialFila(v){
 function pintarHistorialMovil(){
     if(!historial)return;
     const lista=datosHistorial(),visibles=lista.slice(0,histLimite);
+    historial.querySelector('[data-hist-limpiar]').hidden=!histBusca&&!histMes;
     historial.querySelector('#mv-hist-lista').innerHTML=`<small class="mv-hist-count">${lista.length?`Mostrando ${visibles.length} de ${lista.length} registros`:'0 resultados'}</small>`+(visibles.length?`<div class="mv-card mv-hist-card">${visibles.map(historialFila).join('')}</div>`:vacio('No hay facturas para estos filtros.'))+(lista.length>histLimite?`<button type="button" class="mv-ancho" data-hist-mas>Ver más facturas</button>`:'');
     iconos();
 }
