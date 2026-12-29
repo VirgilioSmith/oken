@@ -1,4 +1,4 @@
-/* Oken: signed WhatsApp acquisition and explicitly enabled verified purchase reporting. No message content stored; only the public username and the business-scoped user ID identify a contact without phone. */
+/* Oken: signed WhatsApp acquisition and explicitly enabled verified purchase reporting. No message or call content stored; only the public username and the business-scoped user ID identify a contact without phone. */
 const URL_DB=Deno.env.get("SUPABASE_URL")!;
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON=Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -33,7 +33,7 @@ async function status(user:string,workspace:string){
 }
 function collect(body:any,c:any){
  const out:any[]=[];
- const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown,click:unknown=null,waba:unknown=null,who:any={})=>{
+ const push=(channel:string,asset:string,contact:unknown,stamp:unknown,mid:unknown,ad:unknown,click:unknown=null,waba:unknown=null,who:any={},call:unknown=null)=>{
   const user=channel==="WhatsApp"?bsuid(who.user_id):null;
   let ref=id(contact);if(channel==="WhatsApp"&&!/^\d{8,16}$/.test(ref||""))ref=user;if(!ref)return;
   if(channel==="WhatsApp"&&/^(809|829|849)\d{7}$/.test(ref))ref="1"+ref;
@@ -41,12 +41,22 @@ function collect(body:any,c:any){
   if(!Number.isFinite(n)||n<946684800||n>Date.now()/1000+300)return;
   const occurred_at=new Date(n*1000).toISOString();
   const clickId=typeof click==="string"&&click.length>=1&&click.length<=2048&&!/[\s\x00-\x1f\x7f]/.test(click)?click:null;
-  out.push({channel,asset_id:asset,contact_ref:ref,occurred_at,ad_id:id(ad),click_id:clickId,waba_id:id(waba),contact_user_id:user,contact_username:alias(who.username),mid:typeof mid==="string"?mid.slice(0,250):""});
+  out.push({channel,asset_id:asset,contact_ref:ref,occurred_at,ad_id:id(ad),click_id:clickId,waba_id:id(waba),contact_user_id:user,contact_username:alias(who.username),mid:typeof mid==="string"?mid.slice(0,250):"",call:typeof call==="string"&&call?call.slice(0,250):null});
  };
  for(const e of Array.isArray(body?.entry)?body.entry:[]){
   if(body.object==="whatsapp_business_account"){
    for(const ch of Array.isArray(e.changes)?e.changes:[]){
-    const v=ch.value;if(ch.field!=="messages"||!c.whatsapp_id||String(v?.metadata?.phone_number_id||"")!==c.whatsapp_id||c.waba_id&&String(e.id)!==String(c.waba_id))continue;
+    const v=ch.value;if(!["messages","calls"].includes(ch.field)||!c.whatsapp_id||String(v?.metadata?.phone_number_id||"")!==c.whatsapp_id||c.waba_id&&String(e.id)!==String(c.waba_id))continue;
+    const people=Array.isArray(v.contacts)?v.contacts:[];
+    // Calls: only who called and when. Calls placed by the business are ignored.
+    if(ch.field==="calls"){
+     for(const k of Array.isArray(v.calls)?v.calls:[]){
+      if(!k?.id||/business/i.test(String(k.direction||""))||k.from&&String(k.from).replace(/\D/g,"")===String(v.metadata?.display_phone_number||"").replace(/\D/g,""))continue;
+      const person=people.find((x:any)=>k.from_user_id&&x.user_id===k.from_user_id||k.from&&x.wa_id===k.from)||(v.calls.length===1&&people.length===1?people[0]:null);
+      push("WhatsApp",c.whatsapp_id,k.from||person?.wa_id,k.timestamp,null,null,null,e.id,{user_id:k.from_user_id||person?.user_id,username:person?.profile?.username},k.id);
+     }
+     continue;
+    }
     for(const m of Array.isArray(v.messages)?v.messages:[]){
      if(!m.id||m.type==="system")continue;
      const ref=m.referral;
@@ -54,7 +64,7 @@ function collect(body:any,c:any){
      // Only an explicit ad reference is evidence. Post references and contradictory IDs are never attributed.
      const ad=(type==="ad"||(!type&&explicit))&&!(source&&explicit&&source!==explicit)?(type==="ad"?source||explicit:explicit):null;
      const sender=m.from||(v.messages.length===1&&v.contacts?.length===1?v.contacts[0].wa_id:null);
-     const people=Array.isArray(v.contacts)?v.contacts:[],person=people.find((x:any)=>m.from_user_id&&x.user_id===m.from_user_id||m.from&&x.wa_id===m.from)||(v.messages.length===1&&people.length===1?people[0]:null);
+     const person=people.find((x:any)=>m.from_user_id&&x.user_id===m.from_user_id||m.from&&x.wa_id===m.from)||(v.messages.length===1&&people.length===1?people[0]:null);
      push("WhatsApp",c.whatsapp_id,sender,m.timestamp,m.id,ad,ad?ref?.ctwa_clid:null,e.id,{user_id:m.from_user_id||person?.user_id,username:person?.profile?.username});
     }
    }
@@ -204,6 +214,7 @@ Deno.serve(async(req:Request)=>{
    for(const e of collect(body,c)){
     const base={user_id:c.user_id,workspace:c.workspace,channel:e.channel,asset_id:e.asset_id,contact_ref:e.contact_ref,occurred_at:e.occurred_at,contact_user_id:e.contact_user_id,contact_username:e.contact_username};
     const k=[e.channel,e.asset_id,e.contact_ref].join("|");
+    if(e.call){const key=await digest("call|"+k+"|"+e.call);if(!rows.has(key)||rows.get(key).occurred_at>e.occurred_at)rows.set(key,{...base,event_id:key,event_kind:"call",ad_id:null});continue;}
     const first=await digest("first|"+k);if(!rows.has(first)||rows.get(first).occurred_at>e.occurred_at)rows.set(first,{...base,event_id:first,event_kind:"first_contact",ad_id:null});
     if(e.ad_id){const key=await digest("ad|"+k+"|"+e.ad_id+"|"+e.occurred_at),previous=rows.get(key);
      const click=previous?.click_id||e.click_id, waba=previous?.waba_id||e.waba_id;
@@ -217,7 +228,7 @@ Deno.serve(async(req:Request)=>{
    }
    // Field names only, never values: shows which WhatsApp notices carry no usable contact.
    else for(const e of Array.isArray(body?.entry)?body.entry:[])for(const ch of Array.isArray(e?.changes)?e.changes:[])if(!ch?.value?.statuses){
-    const m=ch?.value?.messages?.[0];console.log("sin contacto",JSON.stringify({field:ch?.field,value:Object.keys(ch?.value||{}),message:Object.keys(m||{}),type:m?.type,contact:Object.keys(ch?.value?.contacts?.[0]||{})}).slice(0,600));
+    const m=ch?.value?.messages?.[0];console.log("sin contacto",JSON.stringify({field:ch?.field,value:Object.keys(ch?.value||{}),message:Object.keys(m||{}),type:m?.type,call:Object.keys(ch?.value?.calls?.[0]||{}),direction:ch?.value?.calls?.[0]?.direction,contact:Object.keys(ch?.value?.contacts?.[0]||{})}).slice(0,600));
    }
    return json({ok:true});
   }
