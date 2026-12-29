@@ -2912,7 +2912,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function origenMarketingDisponible(){return businessTemplate!=='liquor'&&businessModuleVisible('campanas');}
         function origenManualVenta(){return origenMarketingDisponible()&&(modoDemo||$id('vent-origen-modo')?.value==='manual');}
         function setOrigenModo(m){if(!['auto','manual'].includes(m)||!origenMarketingDisponible())return;const s=$id('vent-origen-modo');if(s)s.value=m;toggleVentCampana();if(patrimonioEscritorio())posUpdateCheckout();}
-        function pintarOrigenAutomaticoPOS(){const host=$id('pos-marketing-auto'),check=$id('vent-has-campana');if(!host||!check)return;const show=origenMarketingDisponible()&&!origenManualVenta()&&(check.checked||!!$id('vent-cliente')?.value);host.hidden=!show;if(!show)return;const html=window.OkenAcq?.origenPOS($id('vent-cliente')?.value,$id('vent-fecha')?.value)||'';if(host.innerHTML!==html)host.innerHTML=html;}
+        function pintarOrigenAutomaticoPOS(){const host=$id('pos-marketing-auto'),check=$id('vent-has-campana');if(!host||!check)return;const show=origenMarketingDisponible()&&!origenManualVenta()&&(check.checked||!!$id('vent-cliente')?.value);host.hidden=!show;if(!show)return;const html=window.OkenAcq?.origenPOS($id('vent-cliente')?.value,$id('vent-fecha')?.value,check.checked)||'';if(host.innerHTML!==html)host.innerHTML=html;}
         window.addEventListener('oken-acq-origin',pintarOrigenAutomaticoPOS);
         function syncOrigenVenta(){const wrap=$id('pos-marketing-manual'),check=$id('vent-has-campana'),panel=$id('panel-vent-campana');if(!wrap||!check||!panel)return false;const disponible=origenMarketingDisponible(),manual=origenManualVenta();wrap.hidden=!disponible;check.disabled=!disponible;if(!disponible)check.checked=false;panel.classList.toggle('hidden',!manual||!check.checked);const modes=$id('pos-origen-modo-switch');if(modes){modes.hidden=!disponible||!check.checked||modoDemo;for(const b of modes.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===(manual?'manual':'auto')));}pintarOrigenAutomaticoPOS();return manual;}
         function handleVentaSubmit(e) {
@@ -6844,7 +6844,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261227-agenda-origen">
-<script src="js/movil.js?v=20261229-territorio"></script>
+<script src="js/movil.js?v=20261229-origen-meta"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
@@ -7012,8 +7012,8 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 .meta-currency{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}.meta-currency .mk-chip{padding:5px 10px;min-height:32px}.meta-currency .mk-chip[aria-pressed="true"]{font-weight:700;border-color:currentColor}
 </style>
 <script src="js/meta-liquidaciones.js?v=1"></script>
-<link rel="stylesheet" href="css/adquisicion.css?v=20261228-modo-venta">
+<link rel="stylesheet" href="css/adquisicion.css?v=20261229-origen-meta">
 <script src="js/meta-marketing.js?v=20261228-finanzas"></script>
-<script src="js/oken-acquisition.js?v=20261228-etiquetas-cliente"></script>
+<script src="js/oken-acquisition.js?v=20261229-origen-meta"></script>
 </body>
 </html>
