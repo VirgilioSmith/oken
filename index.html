@@ -4745,7 +4745,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 const len=lista.length, per=25;posHistPage=Math.max(0,Math.min(Math.ceil(len/per)-1,posHistPage));const start=posHistPage*per;
                 $id('pos-hist-status').textContent=len?`${start+1}–${Math.min(start+per,len)} de ${len}`:'0 resultados';$id('pos-hist-prev').disabled=!posHistPage;$id('pos-hist-next').disabled=start+per>=len;lista=lista.slice(start,start+per);
             }
-            body.innerHTML = lista.length ? lista.map(v => `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4 whitespace-nowrap"><p class="font-black text-slate-800">${esc(v.id)}</p><p class="text-[11px] font-bold text-slate-400">${esc(String(v.fecha).slice(0, 10).split('-').reverse().join('/'))}</p></td><td class="px-4 py-4 font-bold text-slate-600">${esc(v.cliente || 'Consumidor Final')}${v.mensajero?'<span class="block text-[11px] font-bold text-indigo-600">Vendió '+esc(v.mensajero)+'</span>':''}<p class="text-[11px] text-slate-500">${esc(Territorio.label(Territorio.saleLocation(v)))} · ${desktop?agendaEnvioTxt(v):('Envío: '+(Territorio.shipment(v)===true?'Sí':Territorio.shipment(v)===false?'No':'—'))}${desktop&&puntoEntregaDe(v)?' · '+esc(puntoEntregaDe(v)):''}</p></td><td class="px-4 py-4"><span class="text-[11px] font-black px-2.5 py-1 rounded-lg ${v.is_agendada ? (v.estado_entrega === 'Entregada' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700') : 'bg-slate-100 text-slate-600'}">${v.anulada ? 'Anulada' : (v.is_agendada ? esc(desktop?agendaEstado(v):v.estado_entrega) : Territorio.shipment(v)===true?'Envío':'Mostrador')}</span>${v.is_agendada ? `<span class="block text-[10px] font-bold text-slate-400 mt-1">${esc({Envio:'Envío',Pickup:'Punto de entrega',Local:'En la tienda'}[v.tipoEntrega] || v.tipoEntrega || '')}</span>` : ''}</td><td class="px-4 py-4 text-xs font-bold text-slate-500 max-w-[18rem]">${(v.detalle || []).map(d => `${d.cantidad}× ${esc(d.nombre)}`).join(', ')}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(v.total)}${!v.anulada&&!ventaPendiente(v)&&window.EnvioInterno?.montoRegistrado(v)!=null?`<small class="block text-[11px] text-slate-500 font-medium">Pago al mensajero: ${rd(EnvioInterno.montoRegistrado(v))}</small>`:''}</td><td class="px-6 py-4 text-center">${v.anulada ? '<span class="text-xs text-slate-400">Anulada</span>' : `<button type="button" class="mas-sec" onclick="Territorio.editSale('${esc(v.id)}')">Editar ubicación</button><button type="button" class="mas-sec" onclick="anularVenta('${esc(v.id)}')">Anular</button>${MAS}`}</td></tr>`).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Aún no hay ventas.</td></tr>';
+            body.innerHTML = lista.length ? lista.map(v => `<tr class="hover:bg-slate-50/60"><td class="px-6 py-4 whitespace-nowrap"><p class="font-black text-slate-800">${esc(v.id)}</p><p class="text-[11px] font-bold text-slate-400">${esc(String(v.fecha).slice(0, 10).split('-').reverse().join('/'))}</p></td><td class="px-4 py-4 font-bold text-slate-600">${esc(v.cliente || 'Consumidor Final')}${v.mensajero?'<span class="block text-[11px] font-bold text-indigo-600">Vendió '+esc(v.mensajero)+'</span>':''}<p class="text-[11px] text-slate-500">${esc(Territorio.label(Territorio.saleLocation(v)))} · ${desktop?agendaEnvioTxt(v):('Envío: '+(Territorio.shipment(v)===true?'Sí':Territorio.shipment(v)===false?'No':'—'))}${desktop&&puntoEntregaDe(v)?' · '+esc(puntoEntregaDe(v)):''}</p></td><td class="px-4 py-4"><span class="text-[11px] font-black px-2.5 py-1 rounded-lg ${v.is_agendada ? (v.estado_entrega === 'Entregada' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700') : 'bg-slate-100 text-slate-600'}">${v.anulada ? 'Anulada' : (v.is_agendada ? esc(desktop?agendaEstado(v):v.estado_entrega) : Territorio.shipment(v)===true?'Envío':'Mostrador')}</span>${v.is_agendada ? `<span class="block text-[10px] font-bold text-slate-400 mt-1">${esc({Envio:'Envío',Pickup:'Punto de entrega',Local:'En la tienda'}[v.tipoEntrega] || v.tipoEntrega || '')}</span>` : ''}</td><td class="px-4 py-4 text-xs font-bold text-slate-500 max-w-[18rem]">${(v.detalle || []).map(d => `${d.cantidad}× ${esc(d.nombre)}`).join(', ')}</td><td class="px-4 py-4 text-right font-black text-slate-800 whitespace-nowrap">${rd(v.total)}${!v.anulada&&!ventaPendiente(v)&&window.EnvioInterno?.montoRegistrado(v)!=null?`<small class="block text-[11px] text-slate-500 font-medium">Pago al mensajero: ${rd(EnvioInterno.montoRegistrado(v))}</small>`:''}</td><td class="px-6 py-4 text-center">${v.anulada ? '<span class="text-xs text-slate-400">Anulada</span>' : `${window.EditarPago?`<button type="button" class="mas-sec" onclick="EditarPago.abrir('${esc(v.id)}')">Editar pago</button>`:''}<button type="button" class="mas-sec" onclick="Territorio.editSale('${esc(v.id)}')">Editar ubicación</button><button type="button" class="mas-sec" onclick="anularVenta('${esc(v.id)}')">Anular</button>${MAS}`}</td></tr>`).join('') : '<tr><td colspan="6" class="px-6 py-10 text-center font-bold text-slate-400">Aún no hay ventas.</td></tr>';
         }
         /* ── Metas ── */
         const mesActual = () => hoyISO().slice(0, 7);
@@ -6868,7 +6868,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <link rel="stylesheet" href="css/gastos-gestion.css?v=20261221-1-pc-oken">
     <script src="js/gastos-gestion.js?v=20261222-3-oken-cta"></script>
     <link rel="stylesheet" href="css/facturas-estacionales.css?v=3-pc">
-    <script src="js/facturas-estacionales.js?v=1.1.1-r1-t"></script>
+    <script src="js/facturas-estacionales.js?v=1.1.1-r1-t-p"></script>
     <script src="js/factura-whatsapp.js?v=1.1"></script>
     <script src="js/variantes.js?v=8"></script>
 <script src="js/gasto-form.js?v=1"></script>
@@ -6880,6 +6880,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/buscar.js?v=2"></script>
 <script src="js/compras.js?v=1"></script>
 <script src="js/redisenio.js?v=1"></script>
+<script src="js/pago.js?v=1"></script>
 <script src="js/retiros.js?v=20261229-movil"></script>
     <link rel="stylesheet" href="css/jerarquia-negocio.css?v=1-pc">
     <script src="js/jerarquia-negocio.js?v=20261227-meta-consumo"></script>
@@ -6896,7 +6897,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/tasa.js?v=3"></script>
 <script src="js/bancos.js?v=20261230-mas"></script>
 <script src="js/pagos.js?v=2"></script>
-<script src="js/clientes-ficha.js?v=20261229-origen-whatsapp"></script>
+<script src="js/clientes-ficha.js?v=20261229-origen-whatsapp-p"></script>
 <script src="js/proveedores-ficha.js?v=20261227-agenda-origen"></script>
 <script src="js/evolucion-extra.js?v=4"></script>
 <script src="js/productos-directorio.js?v=20261230-mas"></script>
