@@ -574,7 +574,7 @@ function seguirAgenda(){
 function menu(){
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(Negocios.activo().nombre)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
-    <button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
+    ${window.Tema?.botones()||''}<button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
     iconos();
 }
 /* El borrador de la pestaña se conserva únicamente durante una recarga de la aplicación.

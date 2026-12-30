@@ -155,6 +155,7 @@
   function ajustes(){
     const arch=Negocios.archivados();
     abrirModal('Ajustes de negocios',`<div class="ng-ajustes">
+      ${window.Tema?.botones()?`<div><p class="text-xs font-black text-slate-500" style="margin-bottom:6px">Tema</p>${Tema.botones()}</div>`:''}
       <label class="ng-switch"><input type="checkbox" ${Negocios.multi()?'checked':''} onchange="Multinegocio.modo(this.checked)"> Usar varios negocios</label>
       ${varios()?`<label class="ng-switch"><input type="checkbox" ${general()?'checked':''} onchange="Multinegocio.verTodos(this.checked)"> Ver «Todos los negocios»</label>`:''}
       ${varios()?ajusteInicio():''}
