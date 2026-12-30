@@ -21,9 +21,14 @@ function programar(ms){clearTimeout(espera);espera=setTimeout(sincronizar,ms);}
 function aviso(texto,botones){
     let a=document.getElementById('nube-aviso');
     if(!texto){a?.remove();return;}
-    if(!a){a=document.createElement('div');a.id='nube-aviso';a.setAttribute('role','status');a.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:400;display:flex;gap:12px;align-items:center;padding:10px 16px;border-radius:14px;background:#13151C;color:#fff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';document.body.appendChild(a);}
-    a.textContent=texto;
-    for(const [t,f] of botones||[]){const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='padding:6px 12px;border-radius:9px;background:#fff;color:#13151C;font-weight:800';b.onclick=f;a.appendChild(b);}
+    if(!a){a=document.createElement('div');a.id='nube-aviso';a.setAttribute('role','status');}
+    /* En el teléfono, lo informativo va bajo el título sin tapar nada; lo que pide decidir queda encima. */
+    const titulo=!botones&&document.querySelector('#movil>header');
+    if(titulo){a.style.cssText='';if(a.previousElementSibling!==titulo)titulo.after(a);a.textContent='Sin conexión · se guarda aquí y se sube solo';return;}
+    a.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);z-index:400;box-sizing:border-box;width:max-content;max-width:calc(100vw - 28px);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:12px 16px;border-radius:16px;background:#13151C;color:#fff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 0 0 1px #ffffff2e,0 10px 30px rgba(0,0,0,.3)';
+    if(a.parentNode!==document.body)document.body.appendChild(a);
+    const t=document.createElement('span');t.textContent=texto;t.style.cssText='flex:1 1 260px';a.replaceChildren(t);
+    for(const [t,f] of botones||[]){const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='flex:1 0 auto;min-height:44px;padding:6px 12px;border-radius:11px;background:#fff;color:#13151C;font-weight:800;white-space:nowrap';b.onclick=f;a.appendChild(b);}
 }
 function conflicto(){
     detenido=true;
