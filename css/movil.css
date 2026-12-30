@@ -577,3 +577,7 @@ html.movil body:not([data-business-template="liquor"]) #movil .mv-pendientes .mv
 @media (max-height:780px){
 html.movil body:not([data-business-template="liquor"]) #movil .mv-pendientes .mv-fila{min-height:40px!important;padding-top:6px!important;padding-bottom:6px!important}
 }
+/* Isla Dinámica: con zona segura el título sube junto a ella; sin isla conserva su aire. */
+html.movil #movil>header{padding-top:calc(var(--mv-safe-top) + max(2px,12px - var(--mv-safe-top)))}
+html.movil #movil :is(#mv-hoja,#mv-historial,#mv-clientes){padding-top:max(2px,12px - var(--mv-safe-top))}
+html.movil #modal-generico #mg-box>div:first-child{padding-top:calc(max(0px,var(--mv-safe-top) - var(--mv-viewport-top,0px)) + max(2px,12px - var(--mv-safe-top)))!important}
