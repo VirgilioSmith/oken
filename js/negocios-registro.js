@@ -2,11 +2,11 @@
    Se carga antes que la aplicación. Cada negocio tiene su propia clave; aquí nunca se borran datos. */
 window.Negocios=(()=>{
   const CLAVE='oken_negocios_v1';
-  const MODULOS=[['inventario','Inventario'],['ventas','Terminal POS'],['agenda','Agenda y logística'],['crm','Clientes'],['proveedores','Proveedores'],['gastos','Egresos'],['activos','Activos'],['pasivos','Pasivos'],['territorio','Inteligencia territorial'],['metas','Metas'],['campanas','Marketing y ROI'],['operaciones','Operaciones del local']];
+  const MODULOS=[['inventario','Inventario'],['ventas','Terminal POS'],['agenda','Agenda y logística'],['crm','Clientes'],['proveedores','Proveedores'],['gastos','Egresos'],['activos','Activos'],['pasivos','Pasivos'],['territorio','Inteligencia territorial'],['campanas','Marketing y ROI'],['operaciones','Operaciones del local']];
   const p=(name,icon,hidden,counter,description)=>Object.freeze({name,icon,hidden,counter,description});
   const PLANTILLAS=Object.freeze({
     principal:p('Tienda general','layout-dashboard',['operaciones'],false,'Todos los módulos.'),
-    liquor:p('Liquor store','wine',['territorio','metas','agenda','campanas'],true,'Mostrador, operaciones del local, inventario y finanzas.')
+    liquor:p('Liquor store','wine',['territorio','agenda','campanas'],true,'Mostrador, operaciones del local, inventario y finanzas.')
   });
   /* Categorías de partida para un negocio nuevo: solo nombres, se pueden ampliar desde Productos. */
   const CATEGORIAS=Object.freeze({

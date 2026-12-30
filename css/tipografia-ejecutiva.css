@@ -17,7 +17,7 @@ body .refine-table td strong,body .ops-table td strong{font-weight:600}
 body .annual-matrix .annual-sticky,body .annual-matrix .annual-link,body .annual-matrix .annual-value{font-weight:600}
 body .annual-matrix .annual-total>th,body .annual-matrix .annual-total>td,body .annual-total .annual-value{font-weight:700}
 body .ops-kpi span,body .eg-kpi-label,body .mk-kpi dt,body .mk-card-kpis dt{font-weight:600;letter-spacing:0}
-body .ops-kpi strong,body .eg-kpi-value,body .mk-kpi dd:not(.mk-note),body .mk-card-kpis dd,body [id^="inv-kpi-"],body .goal-inspect strong{font-weight:700;letter-spacing:-.025em;font-variant-numeric:lining-nums tabular-nums}
+body .ops-kpi strong,body .eg-kpi-value,body .mk-kpi dd:not(.mk-note),body .mk-card-kpis dd,body [id^="inv-kpi-"]{font-weight:700;letter-spacing:-.025em;font-variant-numeric:lining-nums tabular-nums}
 body .money,body .annual-matrix,body .eg-share-num,body .ops-kpi strong,body .ops-table{font-variant-numeric:lining-nums tabular-nums}
 /* Read the amounts comfortably at laptop widths, without widening the cards. */
 @media(min-width:1px){

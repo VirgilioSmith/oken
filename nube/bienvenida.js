@@ -2,7 +2,7 @@
    el nombre y el efectivo en caja. Después viene el recorrido. */
 (()=>{
 const OPCIONES=[
-    ['principal','store','Tienda general',['Productos, inventario y punto de venta','Entregas, clientes, metas y marketing','Egresos, activos y pasivos']],
+    ['principal','store','Tienda general',['Productos, inventario y punto de venta','Entregas, clientes y marketing','Egresos, activos y pasivos']],
     ['liquor','wine','Liquor store',['Venta rápida de mostrador','Operaciones del local, inventario y finanzas','Categorías de bebidas ya creadas']]
 ];
 const vacio=()=>['catalogo','compras','ventas','egresos','clientes'].every(k=>!(state[k]||[]).length)&&!state.balance.activos.length&&!state.balance.pasivos.length;

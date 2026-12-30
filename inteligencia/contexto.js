@@ -25,7 +25,6 @@
     if(vista==='activos'&&AP.gAct!=='TODOS')ctx.foco={tipo:'grupo-activo',nombre:AP.gAct};
     if(vista==='pasivos'&&AP.gPas!=='GRUPOS'&&AP.gPas!=='TODOS')ctx.foco={tipo:'grupo-pasivo',nombre:AP.gPas};
     if(vista==='agenda')ctx.sub=pressed([['tab-agenda-kanban','tablero'],['tab-agenda-timeline','cronologia'],['tab-agenda-calendario','calendario']])||'tablero';
-    if(vista==='metas'){ctx.sub=metaVista;if(metaVista==='dia')ctx.filtro=$('meta-fecha')?.value||'';}
     if(vista==='ventas'){const id=$('vent-producto')?.value,c=$('vent-cliente')?.value,cli=state.clientes.find(x=>x.id===c);
       if(id&&prodPorId(id))ctx.foco={tipo:'producto',id,nombre:prodPorId(id).nombre};
       if(cli)ctx.cliente={id:cli.id,nombre:cli.nombre};}
@@ -96,7 +95,6 @@
       s.activos=tryv(()=>(state.balance.activos||[]).filter(a=>a.fecha<=R.today).map(a=>({id:a.id,nombre:a.nombre,grupo:grupoActivo(a.tipo),costo:C.num(a.costo),valor:valorActivo(a,R.today),dep:depAcumulada(a,R.today),depMes:depAcumulada(a,R.today)-depAcumulada(a,shift(R.today.slice(0,7)+'-01',-1))})),[]);
       s.cuentas=tryv(()=>cuentasBal().map(c=>({id:c.id,nombre:c.nombre,saldo:saldoCuenta(c,R.today)})),[]);
       s.entregas=state.ventas.filter(v=>v.fecha_entrega).map(v=>({id:v.id,fecha:String(v.fecha_entrega).slice(0,10),estado:agendaEstado(v),total:C.num(v.total),envio:C.num(v.costoEnvio),entregada:String(v.entregadaEn||v.fecha_entregada||'').slice(0,10),cliente:v.cliente}));
-      s.meta=(state.metasGlobales||{})[R.month]||null;
       s.operaciones=businessModuleVisible('operaciones')?state.operaciones||null:null;
       s.contactos=state.agendaContactos||[];
       /* Cifras del grupo elegido, con el mismo corte y las mismas funciones que la pantalla. */
@@ -109,7 +107,6 @@
       if(ctx.foco?.tipo==='grupo-pasivo')s.grupoPasivo=tryv(()=>{const corte=corteBalance(),l=(state.balance.pasivos||[]).filter(d=>d.fecha<=corte&&grupoPasivo(d.tipo)===ctx.foco.nombre);
         return {corte,saldo:cifrasObligaciones(l,corte).saldo,deudas:l.filter(d=>saldoDeuda(d,corte)>0).map(d=>[d.nombre,saldoDeuda(d,corte)]).sort((a,b)=>b[1]-a[1]),
           vencido:C.sum(l,d=>importeVencePasivo(d,corte,corte,false)),vence30:C.sum(l,d=>importeVencePasivo(d,corte,shift(corte,30)))};},null);
-      s.metasDia=state.metasDiarias||{};
       s.proveedores=state.proveedores;s.clientes=state.clientes;
       s.ops=s.operaciones?tryv(()=>{const a=LiquorOps.analisis(),dia=ctx.vista==='operaciones'&&ctx.filtro||R.today;
         return a&&{dia,checks:a.checks,recepciones:a.recepciones,tareas:a.tareas(dia),historia:Array.from({length:28},(_,i)=>a.tareas(shift(R.today,-i-1)))};},null):null;

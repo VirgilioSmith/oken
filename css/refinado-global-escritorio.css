@@ -84,14 +84,11 @@ body:not([data-business-template="liquor"]) #view-ingresos .annual-matrix th,
 body:not([data-business-template="liquor"]) #view-ingresos .annual-matrix td{font-size:var(--fs-xs)!important}
 body:not([data-business-template="liquor"]) #view-dashboard:not(#_):not(#__) .home-kpi-value{font-size:var(--fs-cifra)!important}
 body:not([data-business-template="liquor"]) #view-campanas h3,
-body:not([data-business-template="liquor"]) #view-pasivos h3,
-body:not([data-business-template="liquor"]) #view-metas h3{font-size:var(--fs-md)!important}
+body:not([data-business-template="liquor"]) #view-pasivos h3{font-size:var(--fs-md)!important}
 
-/* Metas usa los colores oficiales: verde al cumplir, negro cerca de la meta, rojo por debajo. */
-body:not([data-business-template="liquor"]) .desk-goal-chart,
-body:not([data-business-template="liquor"]) .monthly-goal-card{--gc-ok:var(--pos);--gc-cerca:var(--ink);--gc-bajo:var(--neg)}
-body:not([data-business-template="liquor"]) :is(#view-metas,#modal-generico) :is(.text-emerald-600,.text-emerald-700){color:var(--pos)!important}
-body:not([data-business-template="liquor"]) #view-metas .bg-emerald-500{background-color:var(--pos)!important}
+
+body:not([data-business-template="liquor"]) #modal-generico :is(.text-emerald-600,.text-emerald-700){color:var(--pos)!important}
+
 body:not([data-business-template="liquor"]) #modal-generico #rm-dif.text-amber-700{color:var(--neg)!important}
 
 /* Colores oficiales en todas las páginas: verde --pos, rojo --neg, ámbar --warn y azul --info. */
@@ -147,7 +144,7 @@ html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico for
 html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .desk-inv-kpis>div{justify-content:flex-start!important;align-content:start}
 html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod){display:flex;flex-direction:column}
 html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod)>button[type=submit]{position:sticky;bottom:0;z-index:2;flex:none;box-shadow:0 0 0 12px var(--surface)}
-html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) #view-metas .bg-indigo-500{background-color:#c9cad0!important}
+
 
 /* Historial de facturación: más ventas a la vista y buscador del mismo tamaño que en el resto. */
 html:not(.movil) body:not([data-business-template="liquor"]) #modal-historial-pos :is(#pos-hist-q,#pos-hist-month){height:40px!important;padding:0 12px!important;border:1px solid var(--line);border-radius:12px!important;font-size:14px!important;background-color:var(--surface)}

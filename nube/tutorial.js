@@ -19,7 +19,6 @@ const PASOS=[
     ['gastos',rail('gastos'),'Egresos','El dinero que sale: compras de mercancía y gastos del negocio.'],
     ['activos',rail('activos'),'Activos','Lo que tienes: cuentas, inventario y bienes. Los bancos se crean con «Bancos».'],
     ['pasivos',rail('pasivos'),'Pasivos','Lo que debes: tarjetas, préstamos y otras deudas, con sus cortes y pagos.'],
-    ['metas',rail('metas'),'Metas','Pon tu meta del mes y mira el avance día por día.'],
     ['dashboard',rail('dashboard'),'Inteligencia financiera','La evolución de tu negocio, comparada con el mes anterior.'],
     ['territorio',rail('territorio'),'Inteligencia territorial','En qué zonas vendes.'],
     ['campanas',rail('campanas'),'Marketing y ROI','Tus campañas y lo que te devuelven.'],

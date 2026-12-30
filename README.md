@@ -1,6 +1,6 @@
 # öken
 
-ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos y entregas, inventario, clientes, proveedores, marketing, metas y balance. Aplicación web de una sola página para PC y teléfono.
+ERP e inteligencia financiera para un negocio pequeño: punto de venta, pedidos y entregas, inventario, clientes, proveedores, marketing y balance. Aplicación web de una sola página para PC y teléfono.
 
 - **PC:** todas las áreas del negocio.
 - **Teléfono** (solo tienda general, `js/movil.js`): Resumen, Vender, Agenda, Inventario y Gasto. Se instala desde el navegador con «Añadir a pantalla de inicio».

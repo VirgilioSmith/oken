@@ -103,12 +103,8 @@
 /* Refinamiento de contenidos y acciones en portátiles. */
 @media(min-width:1px){
   /* La barra está sobre una tarjeta oscura en ambos temas. */
-  #view-metas #metas-global-bar{
-    background:var(--paper)!important;background-image:none!important;
-  }
-  #view-metas #metas-mensuales>div:first-child div:has(>#metas-global-bar){
-    background:var(--steel)!important;border-color:var(--steel)!important;
-  }
+  
+  
 
   /* Los listados conservan sus columnas, con las cuatro acciones disponibles.
      En alturas/anchos grandes se conserva la presentación original. */
@@ -171,30 +167,9 @@
     #view-ventas #form-venta>div:first-child{align-items:end}
     #view-agenda .agenda-card-note{white-space:normal;overflow-wrap:anywhere}
   }
-  @media(max-height:820px){
-    #view-metas #metas-mensuales .monthly-goal-card{
-      padding:10px 14px!important;
-    }
-    #view-metas .monthly-goal-host{height:clamp(155px,22vh,195px)}
-    #view-metas #metas-mensuales #metas-productos-grid{
-      grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:7px!important;
-    }
-    #view-metas #metas-mensuales .meta-niche-card{
-      padding:9px 11px!important;border-radius:var(--r-md)!important;
-    }
-    #view-metas #metas-mensuales .meta-niche-card>p{
-      min-height:2.45em;margin-bottom:4px!important;font-size:.76rem;
-      line-height:1.2;
-    }
-    #view-metas #metas-mensuales .meta-niche-card .text-2xl{font-size:1.05rem}
-    #view-metas #metas-mensuales .meta-niche-card .text-sm{font-size:.72rem}
-    #view-metas #metas-mensuales .meta-niche-card .h-2{margin-top:5px;height:6px}
-  }
+  
 }
-@media(min-width:1px) and (max-height:740px){
-  #view-metas .monthly-goal-host{height:142px}
-  #view-metas #metas-mensuales .meta-niche-card{padding-block:7px!important}
-}
+
 /* Inventario: buscador, estado, conteo y «Todo · Tú · Mensajero» en una sola fila; la tabla gana una línea. */
 @media (min-width:1024px){
   .inv-quick-filters:has(#inv-quien)>label:first-child{flex:1 1 110px}

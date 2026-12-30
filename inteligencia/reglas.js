@@ -90,7 +90,7 @@
       efecto:`Equivale a ${rel.toFixed(1)}% de un mes típico.`,accion:slope<0?'Revisar qué categorías pierden volumen.':'Planificar compras acordes al crecimiento.',
       ev:[['Mes típico',f.rd(C.median(serie))],['Meses analizados',String(serie.length)]],ir:'dashboard'};
   });
-  rule('his.estacional',['finanzas','inicio','metas','comercial'],(s,f)=>{
+  rule('his.estacional',['finanzas','inicio','comercial'],(s,f)=>{
     if(s.ruta)return;
     const prox=new Date(Date.UTC(+s.today.slice(0,4),+s.today.slice(5,7),1)).toISOString().slice(0,7);
     const antes=(+prox.slice(0,4)-1)+prox.slice(4),i=s.meses.findIndex(m=>m.month===antes);
@@ -102,7 +102,7 @@
       efecto:'Puede afectar la demanda y el inventario necesario.',accion:ch>0?'Revisar la cobertura antes de que empiece.':'Ajustar compras para no acumular.',
       ev:[['Mismo mes del año pasado',f.rd(m.ing)],['Mes típico',f.rd(base)]],ir:'inventario'};
   });
-  rule('pre.cierre',['finanzas','inicio','metas'],(s,f)=>{
+  rule('pre.cierre',['finanzas','inicio'],(s,f)=>{
     if(s.ruta||!s.partial)return;
     const d=+s.to.slice(8,10);if(d<7||d>=new Date(ms(s.month+'-01')).getUTCDate()+27)return;
     const shares=s.meses.slice(-6).map(m=>{const tot=C.sum(s.allLines.filter(l=>l.fecha.startsWith(m.month)),l=>l.ingreso);
@@ -333,27 +333,6 @@
       porque:uds(x.mensajes)+' mensajes y '+pl(c.m.pedidos,'venta atribuida','ventas atribuidas')+'.',
       efecto:'Relación entre ventas atribuidas y conversaciones: '+conversion.toFixed(1)+'%. No es una conversión individual verificada.',
       accion:'Contrastar costo por mensaje y retorno antes de ajustar la inversión.',ev:[['Mensajes',String(x.mensajes)],['Costo por mensaje',f.rd(x.porMensaje)],['ROI',c.m.roi.toFixed(1)+'%']],ir:'campanas'};
-  });
-
-  /* ───── Metas ───── */
-  rule('met.ritmo',['metas','inicio','ventas'],(s,f)=>{
-    const meta=C.num(s.meta?.global);
-    if(!meta)return s.month===s.today.slice(0,7)&&s.allLines.length?{tipo:'Descriptiva',prio:'info',impacto:0,titulo:'Este mes no tiene meta de ventas',porque:'Sin meta no puede medirse el ritmo ni proyectar el cumplimiento.',efecto:'',accion:'Definir la meta mensual en unidades.',ev:[],ir:'metas'}:null;
-    const dim=new Date(Date.UTC(+s.month.slice(0,4),+s.month.slice(5,7),0)).getUTCDate(),d=s.partial?+s.today.slice(8,10):dim;
-    const hechas=C.sum(s.lines,l=>l.unidades),proy=hechas/d*dim,avance=C.share(hechas,meta),esperado=100*d/dim,falta=Math.max(0,meta-hechas);
-    const precioMedio=hechas?C.sum(s.lines,l=>l.ingreso)/hechas:0;
-    return {tipo:'Predictiva',prio:proy<meta*.9?'atencion':proy>=meta?'positivo':'info',impacto:Math.abs(meta-proy)*precioMedio,naturaleza:s.partial?'Proyección':'Observado',
-      titulo:s.partial?`Meta: ${avance.toFixed(0)}% con ${esperado.toFixed(0)}% del mes; cerraría en ${uds(proy)} de ${Math.round(meta).toLocaleString('es-DO')}`:`Meta: ${avance.toFixed(0)}% cumplida (${uds(hechas)} de ${Math.round(meta).toLocaleString('es-DO')})`,
-      porque:`Van ${uds(hechas)} en ${d} días.`,efecto:falta?`Faltan ${uds(falta)}.`:'La meta ya se alcanzó.',accion:falta&&s.partial&&dim>d?`Vender ${uds(Math.ceil(falta/(dim-d)))} por día hasta el cierre.`:'',
-      ev:[['Ritmo actual',(hechas/d).toFixed(1)+' uds./día'],['Ritmo requerido',(s.principal&&s.partial&&dim>d?falta/(dim-d):meta/dim).toFixed(1)+' uds./día']],ir:'metas'};
-  });
-  rule('met.productos',['metas'],(s,f)=>{
-    const m=s.meta?.productos;if(!m||!s.partial)return;
-    const dim=new Date(Date.UTC(+s.month.slice(0,4),+s.month.slice(5,7),0)).getUTCDate(),d=+s.today.slice(8,10),sold=C.by(s.lines,l=>l.id,l=>l.unidades);
-    const l=Object.entries(m).map(([id,t])=>({id,t:C.num(t),h:sold.get(id)||0,name:s.products.find(p=>p.id===id)?.nombre||id})).filter(x=>x.t>0&&x.h<x.t*d/dim*.75).sort((a,b)=>(a.h/a.t)-(b.h/b.t));
-    if(!l.length)return;
-    return {tipo:'Comparativa',prio:'atencion',impacto:C.sum(l,x=>(x.t*d/dim-x.h)*precio(s,x.id)),titulo:`${pl(l.length,'producto va','productos van')} por debajo del ritmo de su meta`,porque:nombres(l)+'.',
-      efecto:'Arrastran la meta general.',accion:'Revisar stock y visibilidad de cada uno.',ev:l.slice(0,4).map(x=>[x.name,`${Math.round(x.h)} de ${x.t}`]),ir:'metas'};
   });
 
   /* ───── Activos, pasivos y contabilidad ───── */
@@ -616,17 +595,6 @@
     const fin=shift(s.today,7),l=[...pend,...cont].filter(x=>x.fecha>=s.today&&x.fecha<=fin),g=[...C.by(l,x=>x.fecha)].sort((a,b)=>b[1]-a[1]);
     return {solo:'agenda:cronologia',principal:true,tipo:'Predictiva',prio:'info',impacto:l.length,naturaleza:'Observado',titulo:g[0]?`Próximos 7 días: ${l.length} compromisos; el más cargado es el ${day(g[0][0])} (${g[0][1]})`:'No hay compromisos en los próximos 7 días',
       porque:'Entregas y contactos ya agendados.',efecto:'',accion:g[0]&&g[0][1]>=4?'Repartir horarios ese día.':'',ev:g.slice(0,4).map(x=>[day(x[0]),String(x[1])]),ir:'agenda'};
-  });
-  rule('met.dia',['metas'],(s,f)=>{
-    if(!de(s,'metas')||s.ctx.sub!=='dia')return;
-    const fecha=s.ctx.filtro||s.today,meta=C.num(s.metasDia?.[fecha]?.global),dia=s.allLines.filter(l=>l.fecha===fecha),hechas=suma(dia,'unidades');
-    const previos=Array.from({length:8},(_,i)=>shift(fecha,-7*(i+1))).map(d=>C.sum(s.allLines.filter(l=>l.fecha===d),l=>l.unidades)).filter(x=>x>0),tip=previos.length>=4?C.median(previos):null;
-    const futuro=fecha>s.today,sem=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][new Date(ms(fecha)).getUTCDay()];
-    const falt=Object.entries(s.metasDia?.[fecha]?.productos||{}).filter(([id,t])=>C.num(t)>0&&!dia.some(l=>l.id===id)).map(([id])=>s.products.find(p=>p.id===id)?.nombre||id);
-    return {solo:'metas:dia',principal:true,tipo:futuro?'Predictiva':'Comparativa',naturaleza:futuro?'Proyección':'Observado',prio:!futuro&&fecha<s.today&&meta&&hechas<meta?'atencion':meta&&hechas>=meta?'positivo':'info',impacto:hechas,
-      titulo:futuro?(tip!==null?`El ${day(fecha)}: un ${sem} típico vende ${uds(tip)}${meta?` y la meta es ${Math.round(meta)}`:''}`:`El ${day(fecha)} aún no llega`):meta?`El ${day(fecha)}: ${uds(hechas)} de ${Math.round(meta)} (${C.share(hechas,meta).toFixed(0)}%)`:`El ${day(fecha)}: ${uds(hechas)}, sin meta definida`,
-      porque:tip!==null?`Un ${sem} típico vende ${uds(tip)} (mediana de ${previos.length} semanas).`:'Aún no hay suficientes semanas para saber lo típico de ese día.',efecto:meta&&tip!==null&&meta>tip*1.2?'La meta está por encima de lo habitual para ese día.':'',
-      accion:!meta?'Definir la meta del día.':'',ev:falt.slice(0,4).map(n=>[n,'sin venta']),ir:'metas'};
   });
   rule('ope.pestana',['operaciones'],(s,f)=>{
     if(!de(s,'operaciones')||!s.ops)return;const o=s.operaciones||{},tab=s.ctx.sub,base={principal:true,tab:[tab],ir:'operaciones'};

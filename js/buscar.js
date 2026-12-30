@@ -21,7 +21,7 @@
     ['Nueva cuenta o caja', 'banco ahorro corriente', () => { navigate('activos'); abrirCuenta(); }],
     ['Historial de facturación', 'facturas anteriores ventas', () => { navigate('ventas'); abrirHistorialPOS(); }]
   ];
-  const PANTALLAS = [['Resumen', 'inicio', 'resumen'], ['Vender', 'terminal pos', 'ventas'], ['Agenda', 'entregas pedidos', 'agenda'], ['Clientes', 'crm', 'crm'], ['Proveedores', 'suplidores', 'proveedores'], ['Inventario', 'existencias stock', 'inventario'], ['Ingresos', 'ventas del mes', 'ingresos'], ['Egresos', 'gastos', 'gastos'], ['Inteligencia Financiera', 'ganancia neto resultado', 'dashboard'], ['Activos', 'patrimonio cuentas', 'activos'], ['Pasivos', 'deudas', 'pasivos'], ['Metas', 'objetivos', 'metas'], ['Marketing y ROI', 'campanas anuncios', 'campanas'], ['Inteligencia territorial', 'mapa provincias', 'territorio']];
+  const PANTALLAS = [['Resumen', 'inicio', 'resumen'], ['Vender', 'terminal pos', 'ventas'], ['Agenda', 'entregas pedidos', 'agenda'], ['Clientes', 'crm', 'crm'], ['Proveedores', 'suplidores', 'proveedores'], ['Inventario', 'existencias stock', 'inventario'], ['Ingresos', 'ventas del mes', 'ingresos'], ['Egresos', 'gastos', 'gastos'], ['Inteligencia Financiera', 'ganancia neto resultado', 'dashboard'], ['Activos', 'patrimonio cuentas', 'activos'], ['Pasivos', 'deudas', 'pasivos'], ['Marketing y ROI', 'campanas anuncios', 'campanas'], ['Inteligencia territorial', 'mapa provincias', 'territorio']];
 
   function todo(q) {
     const palabras = norm(q).split(/\s+/).filter(Boolean);

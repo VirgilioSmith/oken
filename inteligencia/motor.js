@@ -7,7 +7,7 @@
     const v=ctx.vista,sub=ctx.sub;
     return ({resumen:['inicio'],dashboard:['finanzas'],general:['general'],ventas:['ventas'],inventario:['inventario'],catalogo:['comercial'],
       finanzas:sub==='compra'?['compras']:['egresos'],gastos:['egresos'],activos:['activos','contabilidad'],pasivos:['pasivos'],proveedores:['proveedores'],
-      crm:['clientes'],campanas:['marketing'],metas:['metas'],agenda:['agenda'],operaciones:['operaciones'],territorio:['territorio']})[v]||[];
+      crm:['clientes'],campanas:['marketing'],agenda:['agenda'],operaciones:['operaciones'],territorio:['territorio']})[v]||[];
   }
   function puntuar(h,ctx,doms){
     let p=(PESO[h.prio]||1)*10+Math.log10(1+Math.max(0,h.impacto||0));
