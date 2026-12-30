@@ -1,0 +1,18 @@
+/* Buscador general (solo PC, negocio principal). */
+#buscar-abrir{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--mute);font-size:12px;font-weight:700;white-space:nowrap}
+#buscar-abrir:hover{color:var(--ink);border-color:var(--line-strong)}
+#buscar-abrir kbd{font:700 10px/1 inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+@media (max-width:1400px){#buscar-abrir kbd,#buscar-abrir span{display:none}#buscar-abrir{padding:0 11px}}
+html.movil #buscar-abrir,body[data-business-template="liquor"] #buscar-abrir{display:none}
+#buscador{width:min(620px,calc(100vw - 48px));max-height:min(70vh,620px);margin:11vh auto auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 30px 70px rgba(0,0,0,.28);overflow:hidden}
+#buscador[open]{display:flex;flex-direction:column}
+#buscador::backdrop{background:rgba(10,13,20,.45);backdrop-filter:blur(3px)}
+#buscador input{flex:none;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;font-weight:600;padding:18px 20px;outline:none;box-shadow:none}
+#buscador-lista{flex:1;min-height:0;overflow:auto;padding:6px 8px 10px;scrollbar-width:thin}
+#buscador h4{margin:10px 12px 4px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#buscador [role=option]{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:13.5px;font-weight:700}
+#buscador [role=option] small{color:var(--mute);font-weight:600;white-space:nowrap}
+#buscador [role=option][aria-selected=true]{background:var(--ink);color:var(--surface)}
+#buscador [role=option][aria-selected=true] small{color:inherit;opacity:.7}
+#buscador p{flex:none;margin:0;padding:9px 20px;border-top:1px solid var(--line);font-size:11px;font-weight:600;color:var(--mute)}
+.buscador-nada{padding:28px 12px;text-align:center;color:var(--mute);font-size:13px}
