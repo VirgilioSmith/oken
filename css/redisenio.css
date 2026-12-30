@@ -26,14 +26,6 @@ html.rd #view-proveedores #prov-tools{order:0!important;margin-top:0!important}
 html.rd #view-proveedores #prov-kpis{order:-1}
 html.rd #view-proveedores #prov-grid{order:1}
 /* Inteligencia Financiera */
-html.rd .rd-cien{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding:14px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
-html.rd .rd-cien[hidden]{display:none}
-html.rd .rd-cien p{grid-column:1/-1;margin:0;font-size:14px;font-weight:700;color:var(--ink)}
-html.rd .rd-cien .bien{color:#047857}html.rd .rd-cien .mal{color:#be123c}
-html.rd .rd-cien div{grid-column:1/-1;height:12px;border-radius:12px;background:#10b981;overflow:hidden}
-html.rd .rd-cien div i{display:block;height:100%;background:var(--ink)}
-html.rd .rd-cien span{font-size:11.5px;font-weight:700;color:var(--mute)}
-html.rd .rd-cien span:last-child{text-align:right}
 /* Registrar egreso */
 @media (min-width:1100px){
 html.rd #view-finanzas #form-egreso{display:grid!important;grid-template-columns:minmax(0,1fr) 320px;grid-auto-flow:row;column-gap:22px;row-gap:14px;align-content:start;align-items:start}
@@ -58,3 +50,25 @@ html.rd #rd-ultimos b{white-space:nowrap}
 /* Filas que se abren con un clic. */
 html.rd :is(#view-inventario,#view-activos,#view-pasivos) tbody tr:has(button){cursor:pointer}
 html.rd :is(#view-inventario,#view-activos,#view-pasivos) tbody tr:has(button):hover>td{background:var(--surface-2)}
+/* Inventario */
+html.rd .rd-estados{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;position:sticky;left:0}
+html.rd .rd-estados[hidden]{display:none}
+html.rd .rd-estados button{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:700}
+html.rd .rd-estados b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+html.rd .rd-estados button.alerta b{color:var(--neg)}
+html.rd .rd-estados button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+html.rd .rd-estados button[aria-pressed="true"] b{color:inherit}
+html.rd .rd-inicial{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;border-radius:9px;background:var(--surface-2);font-size:12px;font-weight:800;vertical-align:middle}
+html.rd .rd-stock{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px;font-size:10.5px;font-weight:800}
+html.rd .rd-stock i{display:block;width:56px;height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+html.rd .rd-stock em{display:block;height:100%;border-radius:99px;background:currentColor}
+html.rd .rd-stock.bien{color:var(--pos)}
+html.rd .rd-stock.poco{color:var(--warn)}
+html.rd .rd-stock.mal,html.rd .rd-margen.mal{color:var(--neg)}
+html.rd .rd-margen{display:block;font-size:11px;font-weight:700;color:var(--mute)}
+html.rd #inventario-body td{padding-top:8px!important;padding-bottom:8px!important}
+html.rd #inventario-body td:first-child p{display:flex;align-items:center;white-space:normal;max-width:250px;line-height:1.25}
+html.rd #inventario-body .rd-inicial{flex:none}
+html.rd .rd-stock{margin-top:2px}
+html.rd .rd-stock small{font-size:10.5px;font-weight:700;color:var(--mute)}
+html.rd #inventario-body td:first-child{white-space:normal!important}

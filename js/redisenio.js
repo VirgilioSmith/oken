@@ -1,4 +1,4 @@
-// Rediseño de Resumen, Registrar egreso, Clientes, Proveedores e Inteligencia Financiera (PC, negocio principal).
+// Rediseño de Resumen, Inventario, Registrar egreso, Clientes, Proveedores (PC, negocio principal).
 // Solo reordena y añade lecturas; los botones y cálculos de siempre siguen iguales.
 (() => {
   if (document.documentElement.classList.contains('movil') || document.body.dataset.businessTemplate === 'liquor') return;
@@ -61,26 +61,57 @@
   directorio('crm-grid', /total comprado/, /última compra/);
   directorio('prov-grid', /pagado|gastado/, /último movimiento/);
 
+  /* ── Inventario: estado del stock de un vistazo y margen de cada producto ── */
+  const cuerpo = $('inventario-body');
+  if (cuerpo) {
+    const tarjeta = cuerpo.closest('table').parentElement;
+    const chips = crear('rd-estados', '');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Filtrar por estado del stock');
+    tarjeta.prepend(chips); // dentro: el selector Listado/Jerarquía usa el bloque anterior a la tabla
+    const ESTADOS = [['', 'Todos', () => true], ['low', 'Por reponer', (a, f, p) => a <= stockMinimo(p)], ['empty', 'Agotados', a => a <= 0], ['restricted', 'No vendibles', (a, f) => f > a]];
+    chips.onclick = e => {
+      const b = e.target.closest('button'), sel = $('inv-stock-status');
+      if (!b || !sel) return;
+      sel.value = sel.value === b.dataset.e ? '' : b.dataset.e;
+      renderInventario();
+    };
+    vigilar(cuerpo, () => {
+      // Los contadores respetan la categoría y la búsqueda, igual que la tabla.
+      const textos = invNorm($('inv-search')?.value.trim() || '').split(/\s+/).filter(Boolean), dueno = window.Variantes?.vistaPC();
+      const base = state.catalogo.filter(p => Comercial.prefix(Comercial.full(p), invPath) && textos.every(t => [p.nombre, p.id, p.referencia, p.sku, ruta(p)].some(v => invNorm(v).includes(t))))
+        .map(p => [stockDisponible(p.id, hoyISO()), stockDe(p.id), p]);
+      const actual = $('inv-stock-status')?.value || '';
+      chips.hidden = !!dueno || !!document.querySelector('#jn-inv-tools [data-mode="group"][aria-pressed="true"]');
+      chips.innerHTML = ESTADOS.map(([v, t, si]) => { const n = base.filter(x => si(...x)).length;
+        return `<button type="button" data-e="${v}" aria-pressed="${actual === v}" class="${v && n ? 'alerta' : ''}">${t}<b>${n}</b></button>`; }).join('');
+      for (const fila of cuerpo.rows) {
+        if (fila.classList.contains('var-grupo') || fila.cells.length < 6 || fila.dataset.rd) continue;
+        const id = /abrirKardex\('([^']+)'/.exec(fila.querySelector('[onclick*="abrirKardex"]')?.getAttribute('onclick') || '')?.[1];
+        const p = id && state.catalogo.find(x => x.id === id);
+        if (!p) continue;
+        fila.dataset.rd = 1;
+        const [prod, , stock, , precio] = fila.cells;
+        const nombre = prod.querySelector('p');
+        if (nombre && !fila.classList.contains('var-color')) nombre.insertAdjacentHTML('afterbegin', `<span class="rd-inicial" aria-hidden="true">${esc(p.nombre.trim().charAt(0).toUpperCase())}</span>`);
+        if (dueno) continue;
+        const libre = stockDisponible(p.id, hoyISO()), min = stockMinimo(p);
+        const [clase, estado] = libre <= 0 ? ['mal', 'Agotado'] : libre <= min ? ['poco', 'Reponer'] : ['bien', 'Bien'];
+        // El mínimo, la barra y el estado van en una sola línea.
+        const nota = stock.children[1];
+        if (nota) nota.remove();
+        stock.insertAdjacentHTML('beforeend', `<span class="rd-stock ${clase}"><small>Mín. ${min}</small><i><em style="width:${Math.min(100, Math.round(100 * Math.max(0, libre) / Math.max(1, min * 3)))}%"></em></i>${estado}</span>`);
+        const costo = costoPromedio(p.id), venta = Number(p.precio) || 0;
+        if (costo > 0 && venta > 0) precio.insertAdjacentHTML('beforeend', `<small class="rd-margen ${venta < costo ? 'mal' : ''}">Margen ${Math.round(100 * (venta - costo) / venta)}%</small>`);
+      }
+    });
+  }
+
   /* ── Inventario, Activos y Pasivos: el clic en la fila abre su detalle ── */
   for (const v of ['view-inventario', 'view-activos', 'view-pasivos']) $(v)?.addEventListener('click', e => {
     if (e.target.closest('button,a,input,select,label,thead,summary')) return;
     [...(e.target.closest('tbody tr')?.querySelectorAll('button') || [])].find(b => /^\s*(kardex|ver detalle)/i.test(b.textContent))?.click();
   });
-
-  /* ── Inteligencia Financiera: qué queda de cada RD$100 ── */
-  const kpis = $('dash-kpis');
-  if (kpis) {
-    const franja = crear('rd-cien', '');
-    franja.id = 'rd-cien';
-    ($('dash-posicion') || kpis).after(franja);
-    vigilar(kpis, () => {
-      const i = numero($('kpi-ingresos')?.textContent), c = numero($('kpi-egresos')?.textContent);
-      franja.hidden = !(i > 0);
-      if (!(i > 0)) return;
-      const costo = Math.round(c / i * 100), queda = 100 - costo;
-      franja.innerHTML = '<p>De cada <b>RD$ 100</b> que entran, ' + (queda >= 0 ? '<b class="bien">te quedan RD$ ' + queda + '</b>' : '<b class="mal">gastas RD$ ' + costo + ': pierdes RD$ ' + -queda + '</b>') + '</p><div><i style="width:' + Math.min(100, costo) + '%"></i></div><span>Costos y egresos RD$ ' + costo + '</span><span>' + (queda >= 0 ? 'Neto RD$ ' + queda : '') + '</span>';
-    });
-  }
 
   /* ── Registrar egreso: formulario a la izquierda, total y cuenta a la derecha ── */
   const form = $('form-egreso');

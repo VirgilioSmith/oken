@@ -37,14 +37,7 @@ function datosAgenda(m=Resumen.model()){
     return {entregas,cobrables:m.unpaid,contactos:m.contacts||[]};
 }
 function tarjetasFinancieras(f){
-    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div>${i===0?deCadaCien(f.cur):''}</div>`).join('');
-}
-// «De cada RD$100 que entran, te quedan…»: solo negocio principal y con ventas en el mes.
-function deCadaCien(c){
-    const i=c?.ing||0;
-    if(businessTemplate==='liquor'||!(i>0))return '';
-    const queda=100-Math.round((c.egr||0)/i*100);
-    return `<p class="mv-cien">${queda>=0?`De cada RD$ 100 que entran, te quedan <b>RD$ ${queda}</b>`:`Este mes gastas más de lo que entra: <b>RD$ ${-queda}</b> de cada RD$ 100`}</p>`;
+    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div></div>`).join('');
 }
 function resumen(){
     navigate('resumen');
