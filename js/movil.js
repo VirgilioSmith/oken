@@ -675,6 +675,8 @@ function montar(){
         if('invLimpiar' in d){invRuta=[];invEstado='';bajo=false;limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if('ventaMas' in d){limiteVenta+=PAGINA_PRODUCTOS;return actualizarCatalogoVenta();}
         if('invMas' in d){limiteInv+=PAGINA_PRODUCTOS;$('#mv-lista').innerHTML=listaInventario();iconos();return;}
+        // Desde la barra, Gasto abre siempre en «Egreso» para no anotar un gasto como retiro.
+        if(d.tab==='gasto')egresoModo='egreso';
         if(d.tab)return ir(d.tab==='agenda'&&agendaModo==='cobros'?'cobros':d.tab,true);
         if(d.agendaModo){agendaModo=d.agendaModo;pintar();$('main').scrollTop=0;return;}
         if(d.ir)return ir(d.ir);
