@@ -20,7 +20,7 @@
   };
   const numero = t => Number(String(t || '').replace(/[^\d.-]/g, '')) || 0;
 
-  /* ── Resumen: acciones del día arriba y lo que requiere atención primero ── */
+  /* ── Resumen: acciones del día al final y lo que requiere atención primero ── */
   const resumen = $('resumen-root');
   vigilar(resumen, () => {
     if (!resumen.querySelector('.rs-metrics') || resumen.querySelector('.rd-acciones')) return;
@@ -31,7 +31,7 @@
       else if (a === 'egreso' || a === 'compra') { navigate('finanzas'); setGastoType(a === 'compra' ? 'INVENTARIO' : 'OPERATIVO'); setTimeout(() => $(a === 'compra' ? 'compra-buscar' : 'egre-monto')?.focus(), 80); }
       else if (a === 'cierre') window.CierreDia?.abrir();
     };
-    resumen.prepend(b);
+    resumen.append(b);
   });
 
   /* ── Clientes y proveedores: fila que abre la ficha, peso de cada uno y hace cuánto ── */

@@ -1,6 +1,6 @@
 /* Rediseño PC (negocio principal). La clase html.rd solo la pone js/redisenio.js. */
 /* Resumen */
-html.rd .rd-acciones{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+html.rd .rd-acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 html.rd .rd-acciones button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:800}
 html.rd .rd-acciones button:hover{border-color:var(--ink)}
 html.rd .rd-acciones button.principal{background:var(--ink);border-color:var(--ink);color:var(--surface)}
