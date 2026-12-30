@@ -1865,7 +1865,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                     <!-- Tabla Inventario -->
                     <div class="bg-white/80 backdrop-blur-xl rounded-[3rem] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] border border-white overflow-hidden flex flex-col">
                         <div class="px-8 py-6 border-b border-slate-100 bg-white/50">
-                            <h3 class="font-black text-2xl text-slate-800 tracking-tight flex items-center gap-3"><i data-lucide="warehouse" class="text-indigo-600 w-6 h-6"></i> Listado de Existencias</h3><p class="text-xs text-slate-500 mt-1">Stock físico: todas las unidades en lotes. Disponible para vender: excluye lotes vencidos o no vendibles.</p>
+                            <h3 class="font-black text-2xl text-slate-800 tracking-tight flex items-center gap-3"><i data-lucide="warehouse" class="text-indigo-600 w-6 h-6"></i> Existencias</h3><p class="text-xs text-slate-500 mt-1">Stock físico: todas las unidades en lotes. Disponible para vender: excluye lotes vencidos o no vendibles.</p>
                         </div>
                         <div class="w-full overflow-x-auto p-4 sm:p-6 custom-scrollbar">
                             <table class="w-full text-left text-sm whitespace-nowrap min-w-[900px]">
@@ -1874,7 +1874,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <th class="px-6 py-4 font-black rounded-l-[1rem]"><button type="button" class="inv-sort" data-sort="nombre" title="Ordenar por producto / referencia">Producto / Referencia</button></th>
                                         <th class="px-4 py-4 font-black">Jerarquía de Mercado</th>
                                         <th class="px-4 py-4 font-black text-center"><button type="button" class="inv-sort" data-sort="stock" title="Ordenar por stock físico">Stock Físico</button></th>
-                                        <th class="px-4 py-4 font-black text-right text-rose-500"><button type="button" class="inv-sort" data-sort="costo" title="Ordenar por costo promedio">Costo Promedio</button></th>
+                                        <th class="px-4 py-4 font-black text-right"><button type="button" class="inv-sort" data-sort="costo" title="Ordenar por costo promedio">Costo Promedio</button></th>
                                         <th class="px-4 py-4 font-black text-right text-indigo-600"><button type="button" class="inv-sort" data-sort="precio" title="Ordenar por pvp sugerido">PVP Sugerido</button></th>
                                         <th class="px-6 py-4 font-black text-center rounded-r-[1rem]">Acción</th>
                                     </tr>
@@ -1932,7 +1932,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                         <input type="number" id="prod-costo-ref" min="0" step="0.01" placeholder="0.00" class="input-premium bg-white !py-3.5">
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-2 ml-1">Precio Venta (PVP)</label>
+                                        <label class="block text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-2 ml-1">Precio de venta (PVP)</label>
                                         <input type="number" id="prod-precio-base" min="0" step="0.01" required placeholder="0.00" class="input-premium !text-emerald-600 !text-xl !py-3 bg-white !border-emerald-200 focus:!border-emerald-500">
                                     </div>
                                     <div>
@@ -1950,7 +1950,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                 </div>
 
                                 <button type="submit" class="w-full bg-slate-900 text-white hover:bg-black py-5 rounded-2xl font-black text-lg shadow-xl shadow-slate-900/20 flex items-center justify-center gap-3 transition-transform active:scale-[0.98]">
-                                    <i data-lucide="save" class="w-6 h-6"></i> Registrar Nuevo Producto
+                                    <i data-lucide="save" class="w-6 h-6"></i> Registrar producto
                                 </button>
                             </form>
                         </div>
@@ -2267,7 +2267,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             </h3>
                             
                             <div class="flex bg-slate-100 p-1.5 rounded-[1.25rem] border border-slate-200 mb-8 mt-6 shadow-inner w-full">
-                                <button type="button" id="tab-egreso-inventario" onclick="setGastoType('INVENTARIO')" class="flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-md bg-white text-emerald-600 border border-slate-200/60 scale-[1.02]">Comprar Stock (Múltiple)</button>
+                                <button type="button" id="tab-egreso-inventario" onclick="setGastoType('INVENTARIO')" class="flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-md bg-white text-emerald-600 border border-slate-200/60 scale-[1.02]">Compra de inventario</button>
                                 <button type="button" id="tab-egreso-operativo" onclick="setGastoType('OPERATIVO')" class="flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all text-slate-400 hover:text-slate-700">Gasto Operativo Regular</button>
                             </div>
 
@@ -2276,7 +2276,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                 
                                 <div class="grid grid-cols-2 gap-6 w-full">
                                     <div class="w-full">
-                                        <label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Fecha Pago</label>
+                                        <label class="block text-[11px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Fecha de pago</label>
                                         <input type="date" id="egre-fecha" required class="input-premium !px-4 !py-4 !text-base w-full">
                                     </div>
                                     <div id="blk-egre-monto-total" class="hidden w-full">
@@ -2287,7 +2287,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                 
                                 <div id="bloque-gasto-inventario" class="space-y-5 p-6 bg-emerald-50/50 border border-emerald-100 rounded-[2rem] shadow-inner mt-4 w-full">
                                     <div class="flex justify-between items-center mb-2">
-                                        <span class="text-xs font-black text-emerald-600 uppercase tracking-widest flex items-center gap-2"><i data-lucide="package" class="w-5 h-5"></i> Factura de Proveedor</span>
+                                        <span class="text-xs font-black text-emerald-600 uppercase tracking-widest flex items-center gap-2"><i data-lucide="package" class="w-5 h-5"></i> Factura del proveedor</span>
                                         <button type="button" onclick="addCompraItem()" class="text-[10px] font-black uppercase text-emerald-600 bg-emerald-100 px-3 py-1.5 rounded-lg hover:bg-emerald-200 transition-colors shadow-sm">+ Añadir otro producto</button>
                                     </div>
                                     
@@ -2299,7 +2299,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                     <div id="compras-multiples-container" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar w-full"></div>
                                     
                                     <div class="pt-5 border-t border-emerald-200 flex justify-between items-center w-full">
-                                        <span class="text-sm font-black text-slate-600">Total Factura:</span>
+                                        <span class="text-sm font-black text-slate-600">Total de la factura</span>
                                         <span id="lbl-total-compras" class="text-3xl font-black text-rose-600">RD$ 0.00</span>
                                     </div>
                                 </div>
@@ -2330,7 +2330,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                 </div>
 
                                 <button type="submit" id="btn-submit-egreso" class="btn-premium bg-emerald-600 text-white hover:bg-emerald-500 shadow-[0_0_30px_rgba(16,185,129,0.3)] border border-emerald-400 flex justify-center items-center gap-3 mt-8 py-5 text-lg w-full">
-                                    <i data-lucide="download" class="w-6 h-6"></i> Autorizar Compra Múltiple
+                                    <i data-lucide="download" class="w-6 h-6"></i> Registrar compra
                                 </button>
                             </form>
                         </div>
@@ -2432,7 +2432,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             </div>
                         </div>
                         <div class="bg-white/5 border border-white/10 backdrop-blur-xl p-8 rounded-[2rem] text-center shadow-2xl shrink-0 min-w-[250px] relative z-10">
-                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Ritmo Diario (Pacing)</p>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Ritmo diario</p>
                             <p class="text-4xl font-black text-white" id="metas-daily-pacing">0 <span class="text-sm text-slate-500 font-bold">u/día</span></p>
                             <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-3 bg-slate-800/50 px-3 py-1.5 rounded-lg border border-slate-700/50 inline-block" id="metas-pacing-status">Calculando...</p>
                         </div>
@@ -2451,7 +2451,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                             <p class="text-slate-500 font-bold text-sm mt-2 max-w-xl">Directorio, historial de compras y total comprado.</p>
                         </div>
                         <button onclick="abrirModalCRM()" class="bg-slate-900 text-white px-8 py-4 rounded-[1.25rem] font-black shadow-xl shadow-slate-900/20 hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
-                            <i data-lucide="user-plus" class="w-5 h-5 text-indigo-400"></i> Registrar Cliente
+                            <i data-lucide="user-plus" class="w-5 h-5 text-indigo-400"></i> Registrar cliente
                         </button>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="crm-grid"></div>
@@ -4216,7 +4216,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const a = $id('tab-egreso-inventario'), b = $id('tab-egreso-operativo');
             [a, b].forEach(x => { x.className = 'flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all ' + off; });
             (inv ? a : b).className = 'flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all ' + on + (inv ? ' text-emerald-600' : ' text-rose-600');
-            $id('btn-submit-egreso').lastChild.textContent = inv ? ' Autorizar Compra Múltiple' : ' Registrar Gasto';
+            $id('btn-submit-egreso').lastChild.textContent = inv ? ' Registrar compra' : ' Registrar egreso';
             $id('egre-monto').required = !inv;
         }
         function addCompraItem() { state.formComprasItems.push({ productoId: '', cantidad: 1, costo: 0 }); renderFormComprasItems(); }
@@ -6033,7 +6033,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const dif=uniq([...lotes.map(l=>l.productoId),...all.map(m=>m.prod)]).some(pid=>{const lm=lotes.filter(l=>l.productoId===pid),mm=all.filter(m=>m.prod===pid);return Math.abs(sumBy(mm,m=>m.qty)-sumBy(lm,l=>l.cantidad_restante))>0.001||Math.abs(sumBy(mm,m=>m.valor)-sumBy(lm,l=>l.cantidad_restante*l.costo))>0.02;});
             const noLote=all.filter(m=>m.sinLote).length;
             const k=(l,v,cl='')=>`<div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[11px] font-bold text-slate-500">${l}</p><p class="font-black text-lg ${cl}">${v}</p></div>`;
-            $id('kd-kpis').innerHTML=k('Entradas',entradas,'text-emerald-700')+k('Salidas',salidas,'text-rose-700')+k('Existencia actual (física)',existencia)+k('Valor actual de existencias',rd(valor));
+            $id('kd-kpis').innerHTML=k('Entradas',entradas.toLocaleString('es-DO'),'text-emerald-700')+k('Salidas',salidas.toLocaleString('es-DO'),'text-rose-700')+k('Existencia actual (física)',existencia.toLocaleString('es-DO'))+k('Valor actual de existencias',rd(valor));
             $id('kd-alerta').innerText=(f.desde&&f.hasta&&f.desde>f.hasta?'El rango de fechas está invertido. ':'')+(noLote?noLote+' movimientos históricos sin lote verificable. ':'')+(dif?'El historial anterior no concilia con el stock físico: revisar antes de corregir. ':'')+'';
             $id('kd-alerta').className='text-xs font-bold mb-2 '+(dif||noLote?'text-amber-700':'text-emerald-700');
             $id('kd-alerta').insertAdjacentHTML('beforeend',(state.ajustesInventario||[]).filter(x=>bajaReversible(x.id)&&(!f.producto||x.productoId===f.producto)).slice(-3).reverse().map(x=>`<span class="kd-baja">Baja del ${esc(x.fecha.split('-').reverse().join('/'))}: ${x.cantidad} × ${esc(prodPorId(x.productoId)?.nombre||x.productoId)} · ${esc(x.concepto)} · ${rd(x.cantidad*x.costo)} <button type="button" class="kd-deshacer" data-id="${esc(x.id)}" onclick="deshacerBaja(this.dataset.id)">Deshacer</button></span>`).join(''));
@@ -6563,7 +6563,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
   document.addEventListener('submit', (ev) => { const m = ev.target.closest && ev.target.closest('[id^="modal-"],#modal-generico'); if (m) m.dataset.dirty = '0'; }, true);
   /* Confirmación antes de descartar un formulario modificado */
   const abrirVentana = window.abrirModal;
-  window.abrirModal = function (titulo) { const otra = document.getElementById('mg-titulo')?.textContent !== titulo, r = abrirVentana.apply(this, arguments), m = document.getElementById('modal-generico'); if (m && otra) m.dataset.dirty = '0'; return r; };
+  window.abrirModal = function (titulo) { const otra = document.getElementById('mg-titulo')?.textContent !== titulo, r = abrirVentana.apply(this, arguments), m = document.getElementById('modal-generico'); if (m && otra) m.dataset.dirty = '0'; if (m && window.lucide) lucide.createIcons({ root: m }); return r; };
   ['cerrarModal', 'cerrarModalAgenda', 'cerrarModalFormCampana', 'cerrarModalAnuncios'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { const id = n === 'cerrarModal' ? 'modal-generico' : n === 'cerrarModalAgenda' ? 'modal-agenda' : n === 'cerrarModalFormCampana' ? 'modal-form-campana' : 'modal-anuncios'; const m = document.getElementById(id); if (m && m.dataset.dirty === '1' && modalOpen(m) && !confirm('Tienes cambios sin guardar. ¿Cerrar y descartarlos?')) return; if (m) m.dataset.dirty = '0'; return f.apply(this, arguments); }; });
   /* Teclado: Esc cierra el diálogo superior; Tab queda atrapado dentro de él */
   document.addEventListener('keydown', (ev) => {
@@ -6659,7 +6659,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     if(!mounted)return oldCRM.apply(this,arguments);
     const grid=q('#crm-grid');if(!grid)return;const clients=state.clientes||[],meta=q('#desk-crm-summary');
     const total=sumBy(clients,c=>sumBy(ventasCliente(c),ventaIngreso)), orders=sumBy(clients,c=>ventasCliente(c).length);
-    if(meta)meta.innerHTML=[['Clientes registrados',clients.length,clientesRegistradosVariacion(clients)],['Compras históricas',orders],['Total comprado',rd(total)]].map(([label,val,variation])=>`<div class="mk-kpi"><dt>${label}</dt><dd>${val}</dd>${variation?`<dd class="mk-note mkt-ing-var">${variation}</dd>`:''}</div>`).join('');
+    if(meta)meta.innerHTML=[['Clientes registrados',clients.length,clientesRegistradosVariacion(clients)],['Compras históricas',orders.toLocaleString('es-DO')],['Total comprado',rd(total)]].map(([label,val,variation])=>`<div class="mk-kpi"><dt>${label}</dt><dd>${val}</dd>${variation?`<dd class="mk-note mkt-ing-var">${variation}</dd>`:''}</div>`).join('');
     const query=crmQuery.toLocaleLowerCase('es').trim();
     const list=clients.filter(c=>[c.nombre,c.telefono,c.email,c.provincia,c.ciudad,c.sector].some(x=>String(x||'').toLocaleLowerCase('es').includes(query))).map(c=>{const vs=ventasCliente(c);return {c,n:vs.length,vol:sumBy(vs,ventaIngreso),last:vs.map(v=>String(v.fecha).slice(0,10)).sort().pop()||''};});
     const porNombre=(a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es');
@@ -6885,7 +6885,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
     <script src="js/jerarquia-negocio.js?v=20261227-meta-consumo"></script>
     <link rel="stylesheet" href="css/tipografia-ejecutiva.css?v=1.0">
 <link rel="stylesheet" href="css/refinamiento-gestion.css?v=3-pc">
-<script src="js/refinamiento-gestion.js?v=20261227-ejecutivo"></script>
+<script src="js/refinamiento-gestion.js?v=20261230-campos"></script>
 <link rel="stylesheet" href="css/resumen-ejecutivo.css?v=5-cobro">
 <script src="js/obligaciones-mes.js?v=3"></script>
 <script src="js/resumen-ejecutivo.js?v=20261228-finanzas"></script>
@@ -6910,7 +6910,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
-<link rel="stylesheet" href="css/movil.css?v=20261230-rapido">
+<link rel="stylesheet" href="css/movil.css?v=20261230-campos">
 <script src="js/movil.js?v=20261230-rapido"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
@@ -6922,7 +6922,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/pos-ui.css?v=20261229-pos-solido-r1">
 <style>.pos-cart-case{display:block;margin-top:4px;width:max-content;border:1px solid #ffffff33;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;color:inherit;white-space:nowrap}.pos-cart-case:disabled{opacity:.35}</style>
 <link rel="stylesheet" href="css/negocios.css?v=7">
-<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=12-desplegables">
+<link rel="stylesheet" href="css/refinado-global-escritorio.css?v=13-campos">
 <link rel="stylesheet" href="inteligencia/inteligencia.css?v=8-negro">
 <script src="inteligencia/calculo.js?v=2"></script>
 <script src="inteligencia/contexto.js?v=20261228-territorio"></script>

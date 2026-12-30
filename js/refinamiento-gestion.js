@@ -13,7 +13,7 @@ const pagoMes=(c,f)=>c?sumBy(Object.entries(c.dueMap||{}).filter(([k])=>k<=month
 const modalBase=abrirModal;
 abrirModal=function(title,html,width){
  const result=modalBase.apply(this,arguments),view=document.body.dataset.deskView;
- if($('modal-generico'))$('modal-generico').classList.toggle('rf-full',pc()&&(['activos','pasivos'].includes(view)||html.includes('class="gg"')));
+ if($('modal-generico'))$('modal-generico').classList.toggle('rf-full',pc()&&(['activos','pasivos'].includes(view)&&!/^\s*<form/.test(html)||html.includes('class="gg"')));
  return result;
 };
 // Agenda: una sola acción crea el cliente y programa su seguimiento, sin salir de la agenda.

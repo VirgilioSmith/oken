@@ -112,3 +112,39 @@ body:not([data-business-template="liquor"]) #view-territorio .ter-delivery-row[d
 /* Desplegables: Safari dibuja los suyos y descarta el fondo (letra blanca sobre blanco en la caja). Misma flecha en todos. */
 select:not([multiple]):not([size]):not(#month-filter){-webkit-appearance:none!important;appearance:none!important;padding-right:30px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808590' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:14px!important}
 #movil #mv-resumen-periodo{width:auto!important;padding-right:22px!important;background-position:right 2px center!important}
+
+/* Campos: un campo que se puede llenar es blanco y mide lo mismo en todas las pantallas; gris significa bloqueado. */
+html:not(.movil) body:not([data-business-template="liquor"]) .input-premium:not(:disabled):not([readonly]){background-color:var(--surface)!important}
+html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) .input-premium:not(:disabled):not([readonly]){background-color:var(--surface-2)!important}
+html:not(.movil) body:not([data-business-template="liquor"]) :is(.input-premium:disabled,.input-premium[readonly]){background-color:var(--surface-3)!important}
+html:not(.movil) body:not([data-business-template="liquor"]) :is(main .view-section:not(#view-ventas),#modal-generico,#modal-agenda,#modal-form-campana) .input-premium:not(textarea):not([type=file]){min-height:40px!important;height:40px!important;padding-block:0!important;font-size:14px!important;border-radius:12px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) :is(main,#modal-generico,#modal-form-campana) .input-premium:not(:disabled):hover{border-color:var(--line-strong)!important}
+html:not(.movil) body:not([data-business-template="liquor"]) .input-premium.is-invalid{background-color:var(--neg-soft)!important}
+html:not(.movil) body:not([data-business-template="liquor"]) input[type=file]{height:auto!important;min-height:40px!important;padding:5px 8px!important;font-size:13px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) input[type=file]::file-selector-button{height:28px;margin-right:10px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-3);color:var(--ink);font:600 12px inherit;font-family:inherit;cursor:pointer}
+html:not(.movil) body:not([data-business-template="liquor"]) :is(#modal-generico,#modal-form-campana,#modal-agenda,#view-catalogo,#view-finanzas) label{text-transform:none!important;letter-spacing:0!important}
+html:not(.movil) body:not([data-business-template="liquor"]) :is(#modal-generico,#modal-form-campana,#view-catalogo,#view-finanzas) label:not(:has(input,select,textarea)){font-size:12px!important;font-weight:600!important}
+
+/* Ventanas: esquinas limpias, botón de guardar siempre completo y del mismo tamaño. */
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico #mg-box:not(.kardex-full){overflow:hidden}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico #mg-box:not(.kardex-full)>#mg-body{min-height:0;overflow-y:auto}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico .rs-primary{min-height:42px!important;font-size:14px!important;border-radius:12px!important}
+
+/* Oscuro: la acción principal es siempre clara; negro sobre negro no se distinguía. */
+html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) :is(main,#modal-generico,#modal-agenda,#modal-form-campana,#modal-anuncios) :is(button,a).bg-slate-900:not(:disabled){background-color:#f5f5f5!important;border-color:#f5f5f5!important;color:#13151c!important}
+html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) :is(main,#modal-generico,#modal-agenda,#modal-form-campana,#modal-anuncios) :is(button,a).bg-slate-900:not(:disabled) :is(svg,span){color:#13151c!important}
+html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) :is(main,#modal-generico,#modal-agenda,#modal-form-campana,#modal-anuncios) :is(button,a).bg-slate-900:not(:disabled):hover{background-color:#dcdce0!important}
+
+/* Barra superior: el mes mide lo mismo que sus vecinos. */
+html:not(.movil) body:not([data-business-template="liquor"]) header div:has(>#month-filter){height:36px!important;min-height:0!important;padding-block:0!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #month-filter{font-size:13px!important;font-weight:600!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #hist-egresos-body td:last-child{white-space:nowrap}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-finanzas :is(#tab-egreso-inventario,#tab-egreso-operativo,#form-egreso span,#form-egreso button){text-transform:none!important;letter-spacing:0!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-finanzas :is(#tab-egreso-inventario,#tab-egreso-operativo){font-size:14px!important;font-weight:600!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-finanzas button[onclick="addCompraItem()"]{min-height:32px;padding:0 12px!important;font-size:12px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico .ter-fields{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod)>.secondary-action{align-self:flex-start}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .desk-inv-kpis>div{justify-content:flex-start!important;align-content:start}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod){display:flex;flex-direction:column}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod)>button[type=submit]{position:sticky;bottom:0;z-index:2;flex:none;box-shadow:0 0 0 12px var(--surface)}
+html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) #view-metas .bg-indigo-500{background-color:#c9cad0!important}

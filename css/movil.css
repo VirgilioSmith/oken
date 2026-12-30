@@ -565,3 +565,7 @@ html.movil #rs-cobro-dialog button:focus-visible{outline:0}
 html.movil :is(#movil,#modal-generico,#modal-agenda) :is(.mv-campo,.input-premium,.mv-item input):focus-visible{outline:0!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 .5px var(--ink)!important}
 #movil>#nube-aviso{flex:none;margin:0 14px 8px;padding:8px 12px;border-radius:11px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;text-align:center}
 html[data-theme=dark] #movil>#nube-aviso{background:#2a2110;color:#fcd34d}
+/* Tarjetas del inventario: la variación va pegada a su cifra y el período siempre en su propia línea. */
+#movil .mv-inv-kpi .mv-var{margin-top:2px!important}
+#movil :is(.mv-inv-kpi,.mv-stat-grid .mv-stat:not(.mv-stat-net)) .mv-var .home-var-period{flex-basis:100%}
+
