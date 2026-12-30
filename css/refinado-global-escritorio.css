@@ -148,3 +148,27 @@ html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .d
 html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod){display:flex;flex-direction:column}
 html:not(.movil) body:not([data-business-template="liquor"]) #modal-generico form:has(.dia-prod)>button[type=submit]{position:sticky;bottom:0;z-index:2;flex:none;box-shadow:0 0 0 12px var(--surface)}
 html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) #view-metas .bg-indigo-500{background-color:#c9cad0!important}
+
+/* Historial de facturación: más ventas a la vista y buscador del mismo tamaño que en el resto. */
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-historial-pos :is(#pos-hist-q,#pos-hist-month){height:40px!important;padding:0 12px!important;border:1px solid var(--line);border-radius:12px!important;font-size:14px!important;background-color:var(--surface)}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-historial-pos #pos-hist-q{width:280px!important;max-width:none!important;flex:none}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-historial-pos tbody td{padding-block:8px!important}
+
+/* Fijas solo por si la tabla no cabe: la línea basta, la sombra ensuciaba la columna. */
+html:not(.movil) body:not([data-business-template="liquor"]) .desk-balance-table :is(th,td){box-shadow:none!important}
+html:not(.movil) body:not([data-business-template="liquor"]) .rf-report-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #modal-anuncios>.relative>div:first-of-type :is(button,.secondary-action):not([aria-label="Cerrar"]){min-height:40px!important;font-size:13px!important;font-weight:600!important;border-radius:12px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #mg-box.compras-intel table select{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:10px 34px!important}
+
+/* Laptop: las herramientas del inventario en dos filas, no en tres, y más productos a la vista. */
+@media(max-width:1365px){
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-tools .secondary-action{padding-inline:11px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-tools>.secondary-action>svg{display:none}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-quick-filters{flex-wrap:nowrap}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-quick-filters>label:first-child{flex:1 1 120px;min-width:0}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-quick-filters #inv-search{width:100%;min-width:0}
+}
+@media(max-height:760px){
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .desk-inv-kpis>div{padding:9px 14px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .desk-inv-table td{padding-block:6px!important}
+}
