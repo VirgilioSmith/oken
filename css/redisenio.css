@@ -55,3 +55,6 @@ html.rd #rd-ultimos div{display:flex;justify-content:space-between;gap:10px;padd
 html.rd #rd-ultimos span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.rd #rd-ultimos small{display:block;color:#94a3b8;font-weight:600}
 html.rd #rd-ultimos b{white-space:nowrap}
+/* Filas que se abren con un clic. */
+html.rd :is(#view-inventario,#view-activos,#view-pasivos) tbody tr:has(button){cursor:pointer}
+html.rd :is(#view-inventario,#view-activos,#view-pasivos) tbody tr:has(button):hover>td{background:var(--surface-2)}

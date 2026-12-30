@@ -9,7 +9,8 @@ window.EditarPago = (() => {
   const metodoDe = c => c && (c.tipo === 'Cuenta bancaria' || c.tipo === 'Billetera digital' || /ahorro|corriente/i.test(c.nombre)) ? 'Transferencia' : 'Efectivo';
   const actual = v => v.metodoFactura || (v.metodoPago && v.metodoPago !== 'Efectivo' ? v.metodoPago : v.caja ? metodoDe(cuentasBal().find(c => c.id === v.caja)) : 'Efectivo');
 
-  function abrir(id) {
+  // volver: se abrió desde la factura, así que al guardar se regresa a ella para enviarla.
+  function abrir(id, volver) {
     const v = venta(id);
     if (!v) return showToast('Esa venta ya no se puede editar.', 'error');
     // Una contraentrega sin cobrar todavía no tiene dinero en ninguna cuenta: se elige al cobrar.
@@ -32,10 +33,10 @@ window.EditarPago = (() => {
       if (c) $('pago-metodo').value = metodoDe(c);
       $('pago-aviso').textContent = !c || c.id === v.caja ? '' : antes ? rd(v.total) + ' pasa de ' + antes.nombre + ' a ' + c.nombre + '.' : fechaCobro(v) ? 'Se sumará ' + rd(v.total) + ' a ' + c.nombre + '.' : '';
     });
-    $('pago-form').addEventListener('submit', e => { e.preventDefault(); guardar(id); });
+    $('pago-form').addEventListener('submit', e => { e.preventDefault(); guardar(id, volver); });
   }
 
-  function guardar(id) {
+  function guardar(id, volver) {
     const v = venta(id);
     if (!v) return;
     const cid = $('pago-cuenta') ? $('pago-cuenta').value : v.caja || '';
@@ -52,6 +53,7 @@ window.EditarPago = (() => {
     cerrarModal(); renderAll();
     if ($('modal-historial-pos') && !$('modal-historial-pos').classList.contains('hidden')) renderVentas();
     showToast('Pago actualizado.');
+    if (volver) FacturasEstacionales.open(id);
   }
   return { abrir };
 })();

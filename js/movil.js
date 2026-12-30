@@ -37,12 +37,19 @@ function datosAgenda(m=Resumen.model()){
     return {entregas,cobrables:m.unpaid,contactos:m.contacts||[]};
 }
 function tarjetasFinancieras(f){
-    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div></div>`).join('');
+    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div>${i===0?deCadaCien(f.cur):''}</div>`).join('');
+}
+// «De cada RD$100 que entran, te quedan…»: solo negocio principal y con ventas en el mes.
+function deCadaCien(c){
+    const i=c?.ing||0;
+    if(businessTemplate==='liquor'||!(i>0))return '';
+    const queda=100-Math.round((c.egr||0)/i*100);
+    return `<p class="mv-cien">${queda>=0?`De cada RD$ 100 que entran, te quedan <b>RD$ ${queda}</b>`:`Este mes gastas más de lo que entra: <b>RD$ ${-queda}</b> de cada RD$ 100`}</p>`;
 }
 function resumen(){
     navigate('resumen');
     const m=Resumen.model(),{entregas,cobrables,contactos}=datosAgenda(m);
-    const fila=(t,n,ir,ic)=>`<button type="button" class="mv-fila" data-ir="${ir}"><span>${icono(ic)}<strong>${t}</strong></span><b>${n}${icono('chevron-right')}</b></button>`;
+    const fila=(t,n,ir,ic)=>`<button type="button" class="mv-fila" data-ir="${ir}"${n?'':' data-cero'}><span>${icono(ic)}<strong>${t}</strong></span><b>${n}${icono('chevron-right')}</b></button>`;
     return `<div class="mv-stat-grid">${tarjetasFinancieras(m.financial)}</div><div class="mv-card mv-pendientes"><small>Pendientes</small>${fila('Entregas',entregas.length,'agenda','calendar-clock')}${fila('Por cobrar',cobrables.length,'cobros','banknote')}${fila('Por contactar',contactos.length,'contactos','phone-call')}${fila('Stock prioritario',m.stock.length,'bajo','warehouse')}</div>${businessTemplate!=='liquor'?`<button type="button" class="mv-hist-link" data-ir="territorio">${icono('map-pin')} Inteligencia territorial ${icono('chevron-right')}</button>`:''}<button type="button" class="mv-ancho mv-cierre" data-cierre-dia>${icono('clipboard-check')}Cierre del día</button>`;
 }
 /* Un mismo acceso a la factura, incluso para ventas anteriores. */

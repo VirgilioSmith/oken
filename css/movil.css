@@ -571,3 +571,12 @@ html[data-theme=dark] #movil>#nube-aviso{background:#2a2110;color:#fcd34d}
 
 /* Botones de cerrar y mes del Resumen: área de toque de 44 px. */
 html.movil #movil #mv-resumen-periodo,html.movil #modal-generico [aria-label="Cerrar"]{min-height:44px!important;min-width:44px}
+/* Resumen: qué queda de cada RD$100 y los pendientes en cero, más suaves. */
+html.movil #movil .mv-cien{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
+html.movil #movil .mv-cien b{color:var(--ink)}
+html.movil body:not([data-business-template="liquor"]) #movil .mv-pendientes .mv-fila[data-cero]{opacity:.5}
+/* Pantallas bajas: el Resumen entero cabe sobre la barra. */
+@media (max-height:780px){
+html.movil body:not([data-business-template="liquor"]) #movil .mv-cien{margin-top:4px;font-size:11.5px}
+html.movil body:not([data-business-template="liquor"]) #movil .mv-pendientes .mv-fila{min-height:40px!important;padding-top:6px!important;padding-bottom:6px!important}
+}

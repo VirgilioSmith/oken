@@ -61,6 +61,12 @@
   directorio('crm-grid', /total comprado/, /última compra/);
   directorio('prov-grid', /pagado|gastado/, /último movimiento/);
 
+  /* ── Inventario, Activos y Pasivos: el clic en la fila abre su detalle ── */
+  for (const v of ['view-inventario', 'view-activos', 'view-pasivos']) $(v)?.addEventListener('click', e => {
+    if (e.target.closest('button,a,input,select,label,thead,summary')) return;
+    [...(e.target.closest('tbody tr')?.querySelectorAll('button') || [])].find(b => /^\s*(kardex|ver detalle)/i.test(b.textContent))?.click();
+  });
+
   /* ── Inteligencia Financiera: qué queda de cada RD$100 ── */
   const kpis = $('dash-kpis');
   if (kpis) {
