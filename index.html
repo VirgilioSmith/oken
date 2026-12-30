@@ -59,13 +59,13 @@
     <script src="nube/tutorial.js?v=6-negro-arranque"></script>
     <script src="js/negocios-registro.js?v=3"></script>
     <style>html{min-width:1024px;overflow-x:auto}body{min-width:1024px}html:has(body[data-business-template="liquor"]),body[data-business-template="liquor"]{min-width:1280px}</style>
-    <script src="vendor/lucide-1.96.0.min.js" defer></script>
+    <script src="vendor/lucide-oken.min.js?v=1" defer></script>
     <script src="js/campana-cierre.js?v=6-solo-meta" defer></script>
     <link rel="stylesheet" href="css/facturacion.css?v=1">
     <script src="js/facturacion.js?v=1" defer></script>
     <link rel="stylesheet" href="css/marketing-mensajes.css?v=20261229-movil">
     <script src="js/marketing-mensajes.js?v=20261229-guia" defer></script>
-    <script src="vendor/chart-4.6.4.umd.js" defer></script>
+    <script>/* Los gráficos solo existen en PC: el teléfono no los descarga. */if(!OkenMovil.activa)document.write('<script src="vendor/chart-4.6.4.umd.js" defer><\/script>');</script>
     <style id="design-system">
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -4197,6 +4197,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         }
         let chartLoadAttempts = 0;
         function renderCharts() {
+            if (window.OkenMovil?.activa) return;
             if (typeof Chart === 'undefined') { if (chartLoadAttempts < 10) { chartLoadAttempts++; setTimeout(renderCharts, 500); } return; }
             const meses = ultimosMeses(6), t = Object.fromEntries(meses.map(m => [m, { i: 0, e: 0 }]));
             filterVentasByHierarchy(ventasContables()).forEach(v => { const m = String(v.fecha || '').slice(0, 7); if (t[m]) { t[m].i += ventaIngreso(v); t[m].e += v.costo_fifo || 0; } });
@@ -4302,7 +4303,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         /* ── Egresos (menú nuevo) ── */
         {
             const _nav = navigate;
-            navigate = function (v) { _nav(v); const sc = document.querySelector('main .overflow-auto'); if (sc) sc.scrollTo(0, 0); if (v === 'gastos') renderEgresos(); if (v === 'metas') renderMetas(); };
+            navigate = function (v) { _nav(v); const sc = !window.OkenMovil?.activa && document.querySelector('main .overflow-auto'); if (sc) sc.scrollTo(0, 0); if (v === 'gastos') renderEgresos(); if (v === 'metas') renderMetas(); };
         }
         function renderAll() {
             ['renderDashboard','renderEgresos','renderSelectCategoriasGastos','renderSelectProveedores','renderInventario', 'renderCatalogo', 'renderVentas', 'renderMetas', 'renderCRM', 'renderCampanas', 'renderAgenda','renderActivos','renderPasivos',...($id('view-territorio').classList.contains('active')?['renderTerritorio']:[])].forEach(n => { try { window[n](); } catch (e) { console.warn(n, e); } });
@@ -6521,23 +6522,27 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     return !m.classList.contains('pointer-events-none') && !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none' && (desktopDialogs()?!m.classList.contains('opacity-0'):getComputedStyle(m).opacity !== '0');
   }
   function syncDialogs() {
-    $$q(dialogSelector()).forEach(m => {
+    const ventanas = $$q(dialogSelector()), abiertos = new Map(ventanas.map(m => [m, modalOpen(m)]));
+    ventanas.forEach(m => {
       const inner = m.querySelector('.relative,#mg-box') || m; if (desktopDialogs() && m.hasAttribute('role') && !m.hasAttribute('aria-labelledby')) { const h=inner.querySelector('h2,h3'); if(h){ if(!h.id)h.id=m.id+'-t'; m.setAttribute('aria-labelledby',h.id); } } if (!m.hasAttribute('role')) { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); const h = m.querySelector('h2,h3'); if (h) { if (!h.id) h.id = (m.id || 'dlg') + '-t'; m.setAttribute('aria-labelledby', h.id); } }
-      const open = modalOpen(m); const was = m.dataset.open === '1';
-      if (open) { m.removeAttribute('inert'); m.removeAttribute('aria-hidden'); } else { m.setAttribute('inert', ''); m.setAttribute('aria-hidden', 'true'); }
+      const open = abiertos.get(m); const was = m.dataset.open === '1';
+      if (open) { m.removeAttribute('inert'); m.removeAttribute('aria-hidden'); } else { poner(m, 'inert', ''); poner(m, 'aria-hidden', 'true'); }
       if (open && !was) { m._opener = document.activeElement; const f = inner.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button:not([aria-label="Cerrar"])') || (desktopDialogs()?inner.querySelector('button[aria-label="Cerrar"]'):null) || inner; /* Si ya estás escribiendo en otro campo de la ventana, no se te quita el cursor. */ setTimeout(() => { if(modalOpen(m)&&f.focus&&(businessTemplate==='liquor'||!inner.contains(document.activeElement)))f.focus({ preventScroll: true }); }, 60); m.dataset.dirty = '0'; }
       if (!open && was && m._opener && m._opener.focus) { try { m._opener.focus({ preventScroll: true }); } catch (e) { } }
-      m.dataset.open = open ? '1' : '0';
+      poner(m, 'data-open', open ? '1' : '0');
     });
     const sb = $q('#sidebar'); if (sb) { const closed = false && sb.classList.contains('-translate-x-full'); closed ? sb.setAttribute('inert', '') : sb.removeAttribute('inert'); }
     const mb = $q('header button[onclick="toggleSidebar()"]'); if (mb && sb) mb.setAttribute('aria-expanded', String(!sb.classList.contains('-translate-x-full')));
   }
+  /* Solo se escribe lo que cambia: reescribir atributos iguales obliga al navegador a recalcular la página. */
+  const poner = (e, k, v) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
   function fixA11y() {
+    const desplazables = $$q('.overflow-auto,.overflow-x-auto,.overflow-y-auto,.custom-scrollbar').filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
     $$q('button').forEach(nameButton); $$q('select,input,textarea').forEach(nameField);
-    $$q('svg.lucide,i[data-lucide]').forEach(s => { s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); });
-    $$q('.overflow-auto,.overflow-x-auto,.overflow-y-auto,.custom-scrollbar').forEach(e => { if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); if (!e.getAttribute('role') && !(/^(TABLE|FORM|ASIDE|MAIN)$/.test(e.tagName)||(true&&e.tagName==='NAV'))) { e.setAttribute('role', 'region'); const h = e.closest('section,div')?.querySelector('h2,h3'); e.setAttribute('aria-label', (h && h.textContent.trim().slice(0, 60)) || 'Contenido desplazable'); } } });
+    $$q('svg.lucide,i[data-lucide]').forEach(s => { poner(s, 'aria-hidden', 'true'); poner(s, 'focusable', 'false'); });
+    desplazables.forEach(e => { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); if (!e.getAttribute('role') && !(/^(TABLE|FORM|ASIDE|MAIN)$/.test(e.tagName)||(true&&e.tagName==='NAV'))) { e.setAttribute('role', 'region'); const h = e.closest('section,div')?.querySelector('h2,h3'); e.setAttribute('aria-label', (h && h.textContent.trim().slice(0, 60)) || 'Contenido desplazable'); } });
     $$q('table').forEach(t => { if (!t.getAttribute('aria-label') && !t.querySelector('caption')) { const h = t.closest('section,div[class*="rounded"]')?.querySelector('h3'); t.setAttribute('aria-label', (h && h.textContent.trim().slice(0, 60)) || 'Tabla de datos'); } });
-    $$q('nav button[id^="nav-"]').forEach(b => { b.classList.contains('text-white') ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+    $$q('nav button[id^="nav-"]').forEach(b => { b.classList.contains('text-white') ? poner(b, 'aria-current', 'page') : b.removeAttribute('aria-current'); });
     const tc = $q('#toast-container'); if (tc && !tc.hasAttribute('role')) { tc.setAttribute('role', 'status'); tc.setAttribute('aria-live', 'polite'); }
     syncDialogs();
   }
@@ -6905,8 +6910,8 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
-<link rel="stylesheet" href="css/movil.css?v=20261230-avisos">
-<script src="js/movil.js?v=20261230-unir"></script>
+<link rel="stylesheet" href="css/movil.css?v=20261230-rapido">
+<script src="js/movil.js?v=20261230-rapido"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">

@@ -330,7 +330,7 @@ function pintar(){
     const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
     $('header h3').textContent=typeof titulo==='function'?titulo():titulo;$('header small').textContent=sub();
     if(tab==='resumen'||tab==='territorio')pintarPeriodoResumen();
-    $('main').innerHTML=html;if(tab==='territorio')Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());$('main').scrollTop=scroll;
+    $('main').innerHTML=html;if(tab==='territorio')Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());if(scroll)$('main').scrollTop=scroll;
     $('#mv-barra').innerHTML=tab==='vender'?barra():'';
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab||(tab==='territorio'&&b.dataset.tab==='resumen'))));
     iconos();
