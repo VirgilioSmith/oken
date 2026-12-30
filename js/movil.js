@@ -764,5 +764,6 @@ window.addEventListener('oken-finanzas-actualizadas',pintarOrigenMovil);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescarFinanzasMovil();});
 window.addEventListener('oken-acq-origin',pintarOrigenMovil);
 window.addEventListener('oken-acq-origin',()=>{if(tab==='territorio')refrescarFinanzasMovil();});
+M.redibujar=()=>{if(caja&&!hoja&&!historial){const m=$('main'),y=m.scrollTop;pintar();if(y&&m.scrollTop!==y)m.scrollTop=y;}else pintarHistorialMovil();};
 window.addEventListener('load',()=>setTimeout(montar,80));
 })();

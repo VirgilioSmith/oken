@@ -10,6 +10,8 @@ try{usuario=JSON.parse(localStorage.getItem('sb-'+OKEN_NUBE.ref+'-auth-token'))?
 if(!usuario||Nube.leer(Nube.UID)!==usuario.id||!Nube.leer(Nube.REGISTRO))return fuera();
 
 let espera=null,detenido=false;
+/* Antes de que la app escriba: lo que ya está subido es la versión común con la cuenta. */
+{const m=Nube.meta();for(const k of Nube.claves())if(m.ver[k]&&!m.pend[k]&&!Nube.base(k))Nube.guardarBase(k,m.ver[k],Nube.leer(k));}
 const set=Storage.prototype.setItem;
 Storage.prototype.setItem=function(k,v){
     if(this!==window.localStorage)return set.call(this,k,v);
@@ -30,19 +32,48 @@ function aviso(texto,botones){
     const t=document.createElement('span');t.textContent=texto;t.style.cssText='flex:1 1 260px';a.replaceChildren(t);
     for(const [t,f] of botones||[]){const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='flex:1 0 auto;min-height:44px;padding:6px 12px;border-radius:11px;background:#fff;color:#13151C;font-weight:800;white-space:nowrap';b.onclick=f;a.appendChild(b);}
 }
-function conflicto(){
+const cargarReciente=async()=>{window.conservarCarrito?.();await Nube.bajar(true);recargando=true;location.reload();};
+function conflicto(motivo=''){
     detenido=true;
-    aviso('Estos datos cambiaron en otro equipo o pestaña. Lo último que hiciste aquí no se ha subido.',[['Descargar mi copia',descargar],['Cargar lo más reciente',async()=>{window.conservarCarrito?.();await Nube.bajar(true);location.reload();}]]);
+    aviso((motivo||'Estos datos cambiaron en otro equipo o pestaña.')+' Lo último que hiciste aquí no se ha subido.',[['Descargar mi copia',descargar],['Cargar lo más reciente',cargarReciente]]);
+    return 'conflicto';
+}
+/* Otro equipo guardó antes: se unen los dos trabajos sobre la última versión común y se vuelve a abrir. */
+async function unirCambios(prefiere=''){
+    const k=Nube.conflictoEn(),anterior=Nube.base(k);
+    if(!anterior||!window.OkenUnir)return conflicto();
+    if(!prefiere&&!puedeActualizar()){programar(4000);return 'espera';}
+    const r=await Nube.cliente().from('espacios').select('datos,version').eq('clave',k).maybeSingle();
+    if(r.error)throw r.error;if(!r.data)return conflicto();
+    if(!prefiere&&!puedeActualizar()){programar(4000);return 'espera';}
+    const registro=k===Nube.REGISTRO,abrir=t=>JSON.parse(Almacen.abrir(t));let u,texto;
+    try{
+        u=OkenUnir.unir(abrir(anterior),abrir(Nube.leer(k)),abrir(r.data.datos),{prefiere,registro});
+        texto=JSON.stringify(u.datos);if(!registro&&(JSON.parse(Nube.leer(Nube.REGISTRO)).lista||[]).find(n=>n.clave===k)?.plantilla!=='liquor')texto=Almacen.empaquetar(texto);
+    }catch(e){console.warn('[Unir]',e);return conflicto();}
+    if(u.duro)return conflicto(u.duro);
+    if(u.choques.length){
+        detenido=true;const quedar=cual=>async()=>{detenido=false;try{await unirCambios(cual);}catch(e){aviso('Sin conexión con tu cuenta.');programar(8000);}};
+        aviso('Cambiaste lo mismo en los dos equipos: '+u.choques.slice(0,3).join(', ')+(u.choques.length>3?' y '+(u.choques.length-3)+' más':'')+'. ¿Cuál se queda? Todo lo demás se une solo.',[['Lo de este equipo',quedar('local')],['Lo del otro',quedar('nube')]]);
+        return 'conflicto';
+    }
+    try{Nube.escribir(k,texto);}catch(e){return conflicto('No queda espacio en este equipo para unir los cambios.');}
+    const m=Nube.meta();m.ver[k]=r.data.version;m.pend[k]=(m.pend[k]||0)+1;Nube.guardarMeta(m);Nube.guardarBase(k,r.data.version,r.data.datos);
+    aviso('');programar(50);
+    const listo=mostrar([k]);if(listo==='ok')showToast('Se unieron los cambios de tus equipos.');
+    return listo==='ok'?'unido':listo;
 }
 function descargar(){
     const copia=Object.fromEntries(Object.keys(Nube.meta().pend).map(k=>[k,Almacen.abrir(Nube.leer(k))]));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(copia)],{type:'application/json'}));a.download='oken-sin-subir.json';a.click();
 }
 async function sincronizar(){
+    if(recargando)return 'recargando';
     if(detenido)return 'conflicto';
     try{
         const r=await Nube.subir();
-        if(r==='conflicto')conflicto();else{aviso('');if(r==='pendiente')programar(700);}
+        if(r==='conflicto')return await unirCambios();
+        aviso('');if(r==='pendiente')programar(700);
         return r;
     }catch(e){
         if(e?.code==='PGRST301'||/JWT/i.test(e?.message||'')){const {data}=await Nube.cliente().auth.getSession();if(!data.session){location.replace('entrar.html');return 'sin-sesion';}}
@@ -59,19 +90,29 @@ function puedeActualizar(){
     const el=document.activeElement;
     return !el?.matches('input:not([type=button]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable=true]');
 }
+/* Vuelve a abrir en la misma pantalla, con el carrito y lo escrito a medias. */
+function recargar(){
+    recargando=true;
+    window.conservarCarrito?.();
+    try{sessionStorage.setItem('oken_nube_vista',JSON.stringify({negocio:LS_KEY,vista:document.querySelector('.view-section.active')?.id?.slice(5),periodo:document.getElementById('month-filter')?.value,marketingMovil:!!document.querySelector('#modal-generico:not(.hidden) #meta-mobile-content'),marketingScroll:document.getElementById('mg-body')?.scrollTop||0}));}catch(e){}
+    location.reload();return 'recargando';
+}
+/* Muestra lo que llegó. Solo se recarga si cambió la lista de negocios o si no se pudo redibujar. */
+function mostrar(claves){
+    if(claves.includes(Nube.REGISTRO))return recargar();
+    if(!claves.includes(LS_KEY))return 'ok';
+    try{if(recibirCambios())return 'ok';}catch(e){console.warn('[Actualizar]',e);}
+    return recargar();
+}
 function ponerAlDia(){
     if(detenido||recargando||document.readyState==='loading')return Promise.resolve();
     if(alDia)return alDia;
     alDia=(async()=>{
-        if(await sincronizar()!=='ok')return;
+        const estado=await sincronizar();if(estado!=='ok')return estado;
         if(!puedeActualizar())return;
         try{
-            if((await Nube.bajar(false,puedeActualizar)).cambios){
-                recargando=true;
-                window.conservarCarrito?.();
-                try{sessionStorage.setItem('oken_nube_vista',JSON.stringify({negocio:LS_KEY,vista:document.querySelector('.view-section.active')?.id?.slice(5),periodo:document.getElementById('month-filter')?.value,marketingMovil:!!document.querySelector('#modal-generico:not(.hidden) #meta-mobile-content'),marketingScroll:document.getElementById('mg-body')?.scrollTop||0}));}catch(e){}
-                location.reload();return 'recargando';
-            }
+            const r=await Nube.bajar(false,puedeActualizar);
+            if(r.cambios)return mostrar(r.claves);
         }catch(e){/* La versión local se conserva; se reintenta en el siguiente ciclo. */}
     })().finally(()=>{alDia=null});
     return alDia;
@@ -88,7 +129,7 @@ window.addEventListener('online',()=>ponerAlDia());
 window.addEventListener('focus',()=>ponerAlDia());
 setInterval(()=>{if(!document.hidden&&navigator.onLine)ponerAlDia();},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ponerAlDia();else sincronizar();});
-window.addEventListener('beforeunload',e=>{if(Object.keys(Nube.meta().pend).length){sincronizar();e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(!recargando&&Object.keys(Nube.meta().pend).length){sincronizar();e.preventDefault();e.returnValue='';}});
 
 async function salir(){
     if(await sincronizar()!=='ok')return showToast('Hay cambios sin subir. Conéctate antes de cerrar sesión.','error');

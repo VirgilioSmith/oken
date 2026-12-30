@@ -29,8 +29,8 @@ window.Almacen=(()=>{
     const fin=guardado.indexOf(':',MARCA.length),largo=Number(guardado.slice(MARCA.length,fin));
     return fflate.strFromU8(fflate.unzlibSync(aBytes(guardado.slice(fin+1),largo)));
   }
-  function empaquetar(texto){
-    if(texto.length<DESDE||typeof fflate==='undefined')return texto;
+  function empaquetar(texto,desde=DESDE){
+    if(texto.length<desde||typeof fflate==='undefined')return texto;
     try{
       const b=fflate.zlibSync(fflate.strToU8(texto),{level:4});
       const listo=MARCA+b.length+':'+aTexto(b);

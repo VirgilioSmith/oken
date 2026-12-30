@@ -11,10 +11,22 @@ const claves=()=>[REGISTRO,...(json(REGISTRO,{}).lista||[]).map(n=>n.clave)];
 const esDato=k=>k===REGISTRO||claves().includes(k);
 const cliente=()=>window.__oken||(window.__oken=supabase.createClient(OKEN_NUBE.url,OKEN_NUBE.clave));
 
+/* Última versión que este equipo y la cuenta tuvieron en común: permite unir cambios hechos a la vez. */
+const BASE='oken_base:';
+function guardarBase(k,v,datos){
+    try{
+        // Lo pequeño y lo ya comprimido se copian tal cual: guardar no debe costar tiempo.
+        const d=typeof datos!=='string'||!window.Almacen?'':datos.startsWith('oken-z1:')?datos:Almacen.empaquetar(datos,3e5);
+        if(!d||d.length>1.2e6)return borrar(BASE+k);
+        escribir(BASE+k,v+'|'+d);
+    }catch(e){borrar(BASE+k);}
+}
+function base(k){const t=leer(BASE+k)||'',i=t.indexOf('|');return i>0&&Number(t.slice(0,i))===Number(meta().ver[k])?t.slice(i+1):null;}
+
 function marcar(k){const m=meta();m.pend[k]=(m.pend[k]||0)+1;guardarMeta(m);}
 
 /* Sube lo pendiente. Cada documento lleva versión: si otro equipo escribió antes, no se pisa. */
-let subiendo=null;
+let subiendo=null,enConflicto='';
 function subir(){
     return subiendo||(subiendo=(async()=>{
         const db=cliente();
@@ -23,9 +35,9 @@ function subir(){
             if(datos===null){const m=meta();delete m.pend[k];guardarMeta(m);continue;}
             const r=v?await db.from('espacios').update({datos,version:v+1,actualizado:new Date().toISOString()}).eq('clave',k).eq('version',v).select('version')
                      :await db.from('espacios').insert({clave:k,datos,version:1}).select('version');
-            if(r.error){if(r.error.code==='23505')return 'conflicto';throw r.error;}
-            if(!r.data.length)return 'conflicto';
-            const m=meta();m.ver[k]=r.data[0].version;if(m.pend[k]===marca)delete m.pend[k];guardarMeta(m);
+            if(r.error){if(r.error.code==='23505'){enConflicto=k;return 'conflicto';}throw r.error;}
+            if(!r.data.length){enConflicto=k;return 'conflicto';}
+            const m=meta();m.ver[k]=r.data[0].version;if(m.pend[k]===marca)delete m.pend[k];guardarMeta(m);guardarBase(k,r.data[0].version,datos);
         }
         return Object.keys(meta().pend).length?'pendiente':'ok';
     })().finally(()=>{subiendo=null;}));
@@ -43,14 +55,15 @@ async function bajar(todo,puedeAplicar=()=>true){
         if(!todo&&(n.pend[f.clave]||Number(n.ver[f.clave]||0)>=Number(f.version)))continue;
         escribir(f.clave,f.datos);n.ver[f.clave]=f.version;delete n.pend[f.clave];cambios=true;
     }
-    if(cambios)guardarMeta(n);
-    return {cambios,filas:v.data.length};
+    if(cambios){guardarMeta(n);for(const f of d.data)if(n.ver[f.clave]===f.version&&!n.pend[f.clave])guardarBase(f.clave,f.version,f.datos);}
+    return {cambios,claves:nuevas,filas:v.data.length};
 }
 /* Quita de este navegador la copia de la cuenta que estaba abierta. */
 function olvidar(){
     const m=meta();
     for(const k of new Set([...claves(),...Object.keys(m.ver),...Object.keys(m.pend)]))borrar(k);
+    for(const k of Object.keys(L))if(k.startsWith(BASE))borrar(k);
     borrar(META);borrar(UID);
 }
-window.Nube={REGISTRO,UID,leer,escribir,borrar,meta,guardarMeta,marcar,esDato,claves,cliente,subir,bajar,olvidar};
+window.Nube={REGISTRO,UID,leer,escribir,borrar,meta,guardarMeta,marcar,esDato,claves,cliente,subir,bajar,olvidar,base,guardarBase,conflictoEn:()=>enConflicto};
 })();

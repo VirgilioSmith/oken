@@ -51,9 +51,10 @@
     <script src="nube/config.js?v=1"></script>
     <script src="nube/supabase.js?v=2.121.0"></script>
     <script src="vendor/fflate-0.8.4.min.js"></script>
-    <script src="js/almacen.js?v=1"></script>
-    <script src="nube/comun.js?v=20261228-datos"></script>
-    <script src="nube/sesion.js?v=20261230-avisos"></script>
+    <script src="js/almacen.js?v=20261230-unir"></script>
+    <script src="nube/comun.js?v=20261230-unir"></script>
+    <script src="nube/unir.js?v=20261230-unir"></script>
+    <script src="nube/sesion.js?v=20261230-unir"></script>
     <script src="nube/bienvenida.js?v=2-negro-arranque"></script>
     <script src="nube/tutorial.js?v=6-negro-arranque"></script>
     <script src="js/negocios-registro.js?v=3"></script>
@@ -3660,6 +3661,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             avisoEspacio=true;
             setTimeout(()=>showToast('El espacio para guardar va por el '+Math.min(99,Math.round(lleno*100))+'%.','error'),600);
         }
+        let ultimoJson=null;
         const guardarLocal=()=>{
             if(storageBlocked)return false;
             let deshacer;
@@ -3670,8 +3672,9 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 deshacer=window.Caja?.sincronizar();
                 normalizarTelefonosClientes(state);
                 const json=JSON.stringify(state);
+                if(json===ultimoJson&&lastSavedRaw!==null)return true; // nada cambió: no se comprime ni se escribe otra vez
                 const next=negocioActivo.plantilla==='liquor'?json:Almacen.empaquetar(json);
-                if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;window.dispatchEvent(new Event('oken-finanzas-actualizadas'));}
+                if(next!==lastSavedRaw){localStorage.setItem(LS_KEY,next);lastSavedRaw=next;ultimoJson=json;window.dispatchEvent(new Event('oken-finanzas-actualizadas'));}
                 // El registro ya está guardado: una falla de refresco visual no debe simular que falló el guardado.
                 try{window.Caja?.pintar();}catch(e){console.warn('Actualización visual de cuentas',e);}
                 try{window.OkenIntel?.invalidar();}catch(e){console.warn('Actualización de inteligencia',e);}
@@ -3711,7 +3714,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             try{
                 const raw=localStorage.getItem(LS_KEY);lastSavedRaw=raw;
                 if(raw!==null){
-                    const saved=JSON.parse(Almacen.abrir(raw));
+                    const texto=Almacen.abrir(raw),saved=JSON.parse(texto);ultimoJson=texto;
                     const records=a=>Array.isArray(a)&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x));
                     if(!saved||typeof saved!=='object'||!['catalogo','compras','ventas','egresos','clientes','campanas','anuncios'].every(k=>records(saved[k])))throw Error('Formato inválido');
                     if(['proveedores','ventasAnuladas','ajustesInventario','egresosAnulados'].some(k=>saved[k]!=null&&!records(saved[k]))|| (saved.balance!=null&&(typeof saved.balance!=='object'||Array.isArray(saved.balance)||['activos','pasivos','cuentas'].some(k=>saved.balance[k]!=null&&!records(saved.balance[k])))))throw Error('Estructura de registros inválida');
@@ -3721,7 +3724,22 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             return false;
         }
         function restablecerDemo(){if(!modoDemo)return;if(!confirm('¿Restablecer solo esta demostración? Tus datos personales no se modificarán.'))return;try{localStorage.removeItem(LS_KEY);location.reload();}catch(e){storageWarning('No se pudo restablecer la demostración.');}}
+        let estadoVacio='';
+        /* Otro equipo guardó: se leen los datos nuevos y se redibuja en el sitio, sin recargar la página. */
+        function recibirCambios(){
+            if(storageBlocked||!estadoVacio)return false;
+            const {formComprasItems,formAtributos}=state;state=JSON.parse(estadoVacio);
+            if(!cargarEstado())return false;
+            Object.assign(state,{formComprasItems,formAtributos});
+            migrarEstado();if(storageBlocked)return false;
+            updateMonthFilterOptions();renderAll();
+            if(document.getElementById('view-ventas')?.classList.contains('active')){renderVentasSelect();renderCampanasSelects();renderCartPOS();}
+            window.Caja?.pintar();window.OkenIntel?.invalidar();
+            if(window.OkenMovil?.redibujar)OkenMovil.redibujar();else window.dispatchEvent(new Event('oken-finanzas-actualizadas'));
+            return true;
+        }
         function initWorkspace(){
+            estadoVacio=JSON.stringify(state);
             document.body.dataset.workspace=modoDemo?'demo':'personal';
             const badge=document.getElementById('demo-environment');badge.hidden=true;badge.textContent='';
             if(!cargarEstado()&&!storageBlocked&&modoDemo){try{cargarDemoIntegral(negocioActivo.id==='liquor');guardarLocal();}catch(e){storageBlocked=true;storageWarning('No se pudo preparar la demostración.');console.error(e);}}
@@ -6888,7 +6906,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/metas-reparto.js?v=3-e"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-avisos">
-<script src="js/movil.js?v=20261229-movil3"></script>
+<script src="js/movil.js?v=20261230-unir"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <link rel="stylesheet" href="css/metas-ejecutivo.css?v=5">
