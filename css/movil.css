@@ -569,3 +569,5 @@ html[data-theme=dark] #movil>#nube-aviso{background:#2a2110;color:#fcd34d}
 #movil .mv-inv-kpi .mv-var{margin-top:2px!important}
 #movil :is(.mv-inv-kpi,.mv-stat-grid .mv-stat:not(.mv-stat-net)) .mv-var .home-var-period{flex-basis:100%}
 
+/* Botones de cerrar y mes del Resumen: área de toque de 44 px. */
+html.movil #movil #mv-resumen-periodo,html.movil #modal-generico [aria-label="Cerrar"]{min-height:44px!important;min-width:44px}

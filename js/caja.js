@@ -138,6 +138,9 @@ window.Caja=(()=>{
   addEventListener('load',()=>{
     const quitar=eliminarRegistro;
     eliminarRegistro=function(tipo,id){if(tipo==='EGRESO'&&pagado(id))return;return quitar.apply(this,arguments);};
+    // Las listas de cuentas se ponen al día al entrar, aunque los datos hayan cambiado sin un guardado.
+    const ir=navigate;
+    navigate=function(){const r=ir.apply(this,arguments);try{pintar();}catch(e){console.warn('Actualización visual de cuentas',e);}return r;};
     const borrar=eliminarEgreso;
     eliminarEgreso=function(id){if(pagado(id))return;return borrar.apply(this,arguments);};
   });
