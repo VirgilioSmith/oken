@@ -1,0 +1,19 @@
+/* PC: un solo lenguaje para cifras, tablas y botones en todas las pantallas. No mueve ni quita nada. */
+@media (min-width:1px){
+/* Tarjetas de cifras: misma esquina y misma sombra suave. */
+html.rd:not(.movil) :is(.rs-metric,.home-kpi,.eg-kpi,.mk-kpi,.ter-kpi,#view-inventario .grid>.p-8,#view-agenda .grid>.p-6){border-radius:16px!important;box-shadow:0 1px 2px rgb(0 0 0/.04)!important}
+/* Etiqueta: 12px, normal, sin mayúsculas. */
+html.rd:not(.movil) :is(.rs-metric>span,.home-kpi-label,.eg-kpi-label,.mk-kpi>dt,.ter-kpi>span,#view-inventario .grid>.p-8>p:first-of-type,#view-agenda .grid>.p-6>p:first-of-type){font-size:12px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important}
+/* Cifra: un solo tamaño, con números alineados. */
+html.rd:not(.movil) :is(.rs-metric>strong,.home-kpi-value,.eg-kpi-value,.mk-kpi>dd:not(.mk-note),.ter-kpi>strong,#view-inventario [id^="inv-kpi-"],#view-agenda .grid>.p-6>p.text-3xl){font-size:24px!important;font-weight:800!important;letter-spacing:-.01em!important;line-height:1.2!important;font-variant-numeric:tabular-nums}
+/* Tablas: encabezado discreto, cifras alineadas y fila señalada al pasar. */
+html.rd:not(.movil) .view-section thead th{font-size:11px!important;font-weight:800!important;text-transform:uppercase!important;letter-spacing:.04em!important;color:var(--mute)!important}
+html.rd:not(.movil) .view-section tbody td{font-variant-numeric:tabular-nums}
+html.rd:not(.movil) .view-section tbody tr{transition:background-color .12s}
+html.rd:not(.movil) .view-section tbody tr:hover>td{background-color:var(--surface-2)}
+/* Botones: respuesta visible al puntero y al teclado. */
+html.rd:not(.movil) .view-section button{transition:background-color .15s,border-color .15s,color .15s,transform .1s,filter .15s}
+html.rd:not(.movil) .view-section button:not(:disabled):hover{filter:brightness(.96)}
+html.rd:not(.movil) .view-section button:not(:disabled):active{transform:scale(.98)}
+html.rd:not(.movil) :is(button,a,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+}
