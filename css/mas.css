@@ -1,0 +1,11 @@
+/* Una acción a la vista por fila; el resto, en el menú «⋯». */
+.mas{display:flex;flex-wrap:nowrap!important;gap:6px;align-items:center}
+.mas>:not(:first-child):not(.mas-btn),.mas-sec{display:none!important}
+.mas-btn{order:99;flex:none;width:36px;min-width:36px!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center}
+.mas-btn svg{display:block!important;width:18px;height:18px;flex:none}
+.mas-menu{position:fixed;z-index:400;min-width:180px;max-width:300px;padding:6px;display:grid;gap:2px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.mas-menu button{min-height:38px;padding:0 12px;border-radius:9px;text-align:left;font-size:14px;font-weight:600;color:inherit;background:none}
+.mas-menu button:is(:hover,:focus-visible){background:var(--surface-2);outline:none}
+.mas-menu .mas-peligro{color:var(--neg)}
+#ventas-body td:last-child{white-space:nowrap}
+#ventas-body td:last-child>button{vertical-align:middle}

@@ -657,9 +657,9 @@ function nuevo(que,banco){
 }
 /* La tasa vive junto a la tabla: arriba dejaba sin espacio el aviso bajo el título. */
 if(window.Tasa){
-    const poner=()=>{const despues=$id('rel-todos')?.nextElementSibling;if(despues&&!$id('act-tasa-boton'))despues.insertAdjacentHTML('afterend','<span id="act-tasa-boton">'+Tasa.boton()+'</span>');};
+    const poner=()=>{const despues=$id('rel-todos')?.nextElementSibling;if(despues&&!$id('act-tasa-boton')){despues.classList.add('mas-sec');despues.insertAdjacentHTML('afterend',Tasa.boton().replace('class="secondary-action','id="act-tasa-boton" class="secondary-action mas-sec')+MAS);}};
     const dibujarActivos=renderActivos;renderActivos=function(...a){const r=dibujarActivos.apply(this,a);poner();return r;};
-    $id('pasivos-todas')?.insertAdjacentHTML('beforebegin',Tasa.boton());
+    $id('pasivos-todas')?.insertAdjacentHTML('beforebegin',Tasa.boton().replace('secondary-action','secondary-action mas-sec')+MAS);
 }
 /* ── Ficha de cuenta: saldo, lo del mes, acciones y últimos movimientos. ── */
 function verCuenta(id){

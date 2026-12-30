@@ -24,7 +24,7 @@
       <td class="pd-n">${costo>0?rd(costo):'—'}</td>
       <td class="pd-n"><strong>${rd(p.precio)}</strong></td>
       <td class="pd-n${m!==null&&m<0?' pd-cero':''}">${m===null?'—':m.toFixed(1)+'%'}</td>
-      <td><div class="pd-acciones"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="ProductosDirectorio.editar(this.dataset.id)">Editar</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="editarClasificacionProducto(this.dataset.id)">Clasificación</button><button type="button" class="secondary-action pd-borrar" data-id="${esc(p.id)}" onclick="eliminarProducto(this.dataset.id)">Eliminar</button></div></td></tr>`;
+      <td><div class="pd-acciones mas"><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="ProductosDirectorio.editar(this.dataset.id)">Editar</button><button type="button" class="secondary-action" data-id="${esc(p.id)}" onclick="editarClasificacionProducto(this.dataset.id)">Clasificación</button><button type="button" class="secondary-action pd-borrar" data-id="${esc(p.id)}" onclick="eliminarProducto(this.dataset.id)">Eliminar</button>${MAS}</div></td></tr>`;
   }
 
   renderCatalogo=function(){
