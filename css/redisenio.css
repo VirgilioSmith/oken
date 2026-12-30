@@ -1,0 +1,57 @@
+/* Rediseño PC (negocio principal). La clase html.rd solo la pone js/redisenio.js. */
+/* Resumen */
+html.rd .rd-acciones{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+html.rd .rd-acciones button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:800}
+html.rd .rd-acciones button:hover{border-color:var(--ink)}
+html.rd .rd-acciones button.principal{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+html.rd #view-resumen .rs-metrics{grid-template-columns:1fr 1fr 1.35fr!important}
+html.rd #view-resumen .rs-metrics>:last-child{background:#12151d!important;border-color:#12151d!important}
+html.rd #view-resumen .rs-metrics>:last-child :is(span,p,small,h3,h4,strong,div,svg):not([class*="var"] *){color:#fff!important}
+html.rd #view-resumen .rs-panel:has(.rs-empty):not(:has(.rs-list>*:not(.rs-empty))){order:2;opacity:.72}
+html.rd #view-resumen .rs-panel:has(.rs-empty):hover{opacity:1}
+/* «Cierre del día» ya está arriba: la barra inferior que solo lo tenía sobra. */
+html.rd #view-resumen [data-cierre],html.rd body:has(#view-resumen.active) .desk-dock:has([data-cierre]):not(:has(button:not([data-cierre]))){display:none!important}
+/* Clientes y proveedores */
+html.rd :is(#view-crm,#view-proveedores) tr.rd-fila{cursor:pointer}
+html.rd :is(#view-crm,#view-proveedores) tr.rd-fila:hover>td{background:var(--surface-2)}
+html.rd :is(#view-crm,#view-proveedores) .rd-barra{display:block;height:4px;margin-top:5px;border-radius:4px;background:var(--line);overflow:hidden}
+html.rd :is(#view-crm,#view-proveedores) .rd-barra i{display:block;height:100%;margin-left:auto;border-radius:4px;background:var(--ink)}
+html.rd :is(#view-crm,#view-proveedores) .rd-hace{display:block;font-size:11px;font-weight:700;color:var(--mute)}
+html.rd :is(#view-crm,#view-proveedores) .rd-hace.lejos{color:#b45309}
+html.rd #view-crm>div{display:flex!important;flex-direction:column}
+html.rd #view-crm .desk-crm-dock{order:1}
+html.rd #view-crm #crm-grid{order:2}
+html.rd #view-crm #desk-crm-summary{order:0}
+html.rd #view-proveedores #prov-tools{order:0!important;margin-top:0!important}
+html.rd #view-proveedores #prov-kpis{order:-1}
+html.rd #view-proveedores #prov-grid{order:1}
+/* Inteligencia Financiera */
+html.rd .rd-cien{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding:14px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+html.rd .rd-cien[hidden]{display:none}
+html.rd .rd-cien p{grid-column:1/-1;margin:0;font-size:14px;font-weight:700;color:var(--ink)}
+html.rd .rd-cien .bien{color:#047857}html.rd .rd-cien .mal{color:#be123c}
+html.rd .rd-cien div{grid-column:1/-1;height:12px;border-radius:12px;background:#10b981;overflow:hidden}
+html.rd .rd-cien div i{display:block;height:100%;background:var(--ink)}
+html.rd .rd-cien span{font-size:11.5px;font-weight:700;color:var(--mute)}
+html.rd .rd-cien span:last-child{text-align:right}
+/* Registrar egreso */
+@media (min-width:1100px){
+html.rd #view-finanzas #form-egreso{display:grid!important;grid-template-columns:minmax(0,1fr) 320px;grid-auto-flow:row;column-gap:22px;row-gap:14px;align-content:start;align-items:start}
+html.rd #view-finanzas #form-egreso>*{grid-column:1}
+html.rd #view-finanzas #form-egreso>.grid:first-of-type>*{grid-column:1}
+html.rd #view-finanzas #form-egreso>.rd-lado{grid-column:2;grid-row:1/span 30;position:sticky;top:0;align-self:start}
+}
+html.rd .rd-lado{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:22px;background:#12151d;color:#fff}
+html.rd .rd-lado h4{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}
+html.rd .rd-lado>strong{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+html.rd .rd-lado .caja-campo{color:#94a3b8;margin:0}
+html.rd #view-finanzas .rd-lado #egre-cuenta{background:#1c2230!important;color:#fff!important;border-color:#3a4254!important}
+html.rd #rd-queda{margin:0;min-height:16px;font-size:12px;font-weight:700;color:#cbd5e1}
+html.rd #rd-queda.mal{color:#fda4af}
+html.rd #view-finanzas .rd-lado #btn-submit-egreso{width:100%;margin:0;background:#10b981!important;border-color:#10b981!important;color:#04130d!important}
+html.rd #rd-ultimos{margin-top:6px;border-top:1px solid #2a3142;padding-top:12px}
+html.rd #rd-ultimos:empty{display:none}
+html.rd #rd-ultimos div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:12px;font-weight:700}
+html.rd #rd-ultimos span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.rd #rd-ultimos small{display:block;color:#94a3b8;font-weight:600}
+html.rd #rd-ultimos b{white-space:nowrap}
