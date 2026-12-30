@@ -1,0 +1,15 @@
+/* Compra de inventario rápida (PC, negocio principal). */
+#compra-rapida{position:relative;display:flex;gap:8px;flex-wrap:wrap}
+#compra-rapida[hidden],#compra-repetir[hidden],#compra-sugerencias[hidden],.compra-detalle[hidden]{display:none!important}
+#compra-rapida input{flex:1;min-width:220px}
+#compra-repetir{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:700;padding:0 14px;min-height:38px}
+#compra-repetir:hover{border-color:var(--line-strong)}
+#compra-sugerencias{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;max-height:300px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.2);padding:6px}
+#compra-sugerencias button{display:flex;justify-content:space-between;gap:14px;width:100%;text-align:left;padding:9px 12px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:13px;font-weight:700}
+#compra-sugerencias button small{color:var(--mute);font-weight:600;white-space:nowrap}
+#compra-sugerencias button.activa,#compra-sugerencias button:hover{background:var(--ink);color:var(--surface)}
+#compra-sugerencias button.activa small,#compra-sugerencias button:hover small{color:inherit;opacity:.7}
+#compra-sugerencias p{margin:0;padding:12px;color:var(--mute);font-size:12px}
+.compra-detalle{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;font-weight:700;color:var(--mute)}
+.compra-detalle strong{color:var(--ink);font-size:13px}
+.compra-detalle .sube{color:#be123c}.compra-detalle .baja{color:#047857}

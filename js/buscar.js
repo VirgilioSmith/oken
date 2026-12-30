@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const ir = v => () => navigate(v);
-  const gasto = tipo => () => { navigate('finanzas'); setGastoType(tipo); setTimeout(() => $(tipo === 'INVENTARIO' ? 'egre-proveedor' : 'egre-monto')?.focus(), 80); };
+  const gasto = tipo => () => { navigate('finanzas'); setGastoType(tipo); setTimeout(() => $(tipo === 'INVENTARIO' ? 'compra-buscar' : 'egre-monto')?.focus(), 80); };
   const vender = () => { navigate('ventas'); setTimeout(() => $('vent-producto-buscar')?.focus(), 80); };
   // [nombre, palabras con las que también se encuentra, qué hace]
   const ACCIONES = [
