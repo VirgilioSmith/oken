@@ -103,3 +103,10 @@ html[data-tema="aqua"]:not([data-theme="dark"]).movil body:not([data-business-te
 html[data-tema="arena"]:not([data-theme="dark"]).movil body:not([data-business-template="liquor"]),html[data-tema="arena"]:not([data-theme="dark"]).movil body:not([data-business-template="liquor"]) #movil{--mv-bg:#f5f1ea;--mv-lienzo:#f5f1ea;--mv-text:#201a14;--mv-action:#c0451f}
 html[data-tema="arena"]:not([data-theme="dark"]).movil body:not([data-business-template="liquor"]) :is(#mv-historial,#mv-clientes,#mv-hoja,.mv-hist-head,#modal-generico #mg-box.relative){background:#f5f1ea!important}
 html[data-tema="arena"]:not([data-theme="dark"]).movil body:not([data-business-template="liquor"]) #modal-generico :is(button,a).bg-slate-900{background:linear-gradient(135deg,#c9501f,#b0361a)!important;border-color:transparent!important;color:#fff!important}
+/* PC: el mapa y las barras siguen el color del tema. */
+html[data-tema="aqua"]:not([data-theme="dark"]) body:not([data-business-template="liquor"]) #territorio-content{--obs-map-1:#cfeee4;--obs-map-2:#94d8c3;--obs-map-3:#4fbb9e;--obs-map-4:#16977a;--obs-map-5:#07604d}
+html[data-tema="arena"]:not([data-theme="dark"]) body:not([data-business-template="liquor"]) #territorio-content{--obs-map-1:#fbe0d2;--obs-map-2:#f2b496;--obs-map-3:#e3855a;--obs-map-4:#c0551f;--obs-map-5:#7f3011}
+html[data-tema="aqua"]:not([data-theme="dark"]) body:not([data-business-template="liquor"]) .rd-barra>i{background:#0d8266!important}
+html[data-tema="arena"]:not([data-theme="dark"]) body:not([data-business-template="liquor"]) .rd-barra>i{background:#c0451f!important}
+/* POS en PC: la lista rápida se desplaza sola para que cliente y entrega queden a la vista. */
+@media(min-width:1024px){html:not(.movil) body:not([data-business-template="liquor"]) #view-ventas #pos-producto-panel #pos-product-results#pos-product-results{max-height:max(232px,calc(100vh - 470px))!important;overflow-y:auto!important;overscroll-behavior:contain}}
