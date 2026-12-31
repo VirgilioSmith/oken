@@ -244,10 +244,19 @@ html.movil[data-tema=arena]{--md-velo:#f6dfd0}
 html.movil[data-tema=negro]{--md-velo:#e1e4ec}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil>header{
   background:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 40px),var(--mv-bg) 100%)!important}
-html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes){
-  background-image:linear-gradient(180deg,var(--md-velo),transparent 80px)!important}
-html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil .mv-hist-head{background:transparent!important}
-html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-historial .mv-hist-head{background:linear-gradient(180deg,var(--md-velo),var(--mv-bg) 80px)!important}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes){
+  background-image:linear-gradient(180deg,var(--md-velo),var(--mv-bg) 64px)!important}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes)::before{
+  background:linear-gradient(180deg,var(--md-velo),color-mix(in srgb,var(--md-velo) 80%,var(--mv-bg)))}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(.mv-hist-head,.mv-checkout-head){
+  background:linear-gradient(180deg,color-mix(in srgb,var(--md-velo) 80%,var(--mv-bg)),var(--mv-bg) 52px)!important}
 html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #modal-generico#modal-generico #mg-box>div:first-child{
   background:linear-gradient(180deg,var(--md-velo),transparent)!important}
 html.movil #movil#movil .mv-inv-nota{grid-column:1/-1;margin:0 4px;font-size:11px;line-height:1.45;color:var(--mv-muted)}
+html.movil #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes)::before{content:"";display:block;position:sticky;top:-12px;z-index:3;height:12px;margin:-12px -14px 0;background:var(--mv-bg)}
+html.movil #movil#movil #mv-hoja::before{margin:-12px -16px 0}
+html.movil #movil#movil :is(.mv-hist-head,.mv-checkout-head){position:sticky;top:0;z-index:3;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+html.movil #movil#movil #mv-hoja :is(.mv-hist-head,.mv-checkout-head){margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+html.movil #movil#movil .mv-checkout-head{padding-bottom:8px;margin-bottom:4px;background:var(--mv-bg)}
+html.movil #movil#movil#movil .mv-campo:focus-visible,html.movil #movil#movil#movil input:focus-visible{outline:0!important;border-color:var(--mv-action)!important;box-shadow:inset 0 0 0 1px var(--mv-action)!important}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-hoja .mv-menu{background:transparent!important}
