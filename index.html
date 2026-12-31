@@ -4479,7 +4479,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                     for(const v of state.ventas){const f=String(v.fecha||'').slice(0,10);if(f<start||f>fecha||v.anulada||v.fecha_anulacion)continue;for(const i of v.detalle||[])totals.set(i.productoId,(totals.get(i.productoId)||0)+(Number(i.cantidad)||0));}
                     const available=productos.filter(p=>posRestante(p.id,fecha)>0);
                     const ranked=available.filter(p=>(totals.get(p.id)||0)>0).sort((a,b)=>(totals.get(b.id)||0)-(totals.get(a.id)||0)||a.nombre.localeCompare(b.nombre,'es'));
-                    const ids=new Set(ranked.map(p=>p.id));posRenderProductResults([...ranked,...available.filter(p=>!ids.has(p.id))].slice(0,businessTemplate==='liquor'?8:60),'Selección rápida');
+                    const ids=new Set(ranked.map(p=>p.id));posRenderProductResults([...ranked,...available.filter(p=>!ids.has(p.id))].slice(0,businessTemplate==='liquor'?8:4),'Selección rápida');
                 }else posRenderProductResults([]);
             }
         }
