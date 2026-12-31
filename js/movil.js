@@ -37,7 +37,25 @@ function datosAgenda(m=Resumen.model()){
     return {entregas,cobrables:m.unpaid,contactos:m.contacts||[]};
 }
 function tarjetasFinancieras(f){
-    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div></div>`).join('');
+    return [['Neto','neto',false],['Ingresos','ing',false],['Costos y gastos','egr',true]].map(([label,key,reverse],i)=>`<div class="mv-card mv-stat ${i===0?'mv-stat-net':''}"><small>${label}</small><div class="mv-cifra">${rd(f.cur?.[key]||0)}</div><div class="mv-var">${dashboardVariation(f.cur?.[key],f.prev?.[key],f.cmp?.flowLabel,reverse)}</div></div>`).join('')+tarjetasBalance();
+}
+/* Activos y pasivos del mes elegido, con la misma cuenta y comparación que la PC. */
+const corteMovil=()=>[finMesBalance(Resumen.periodoActual()),hoyISO()].sort()[0];
+function tarjetasBalance(){
+    const T=balanceTotales(corteMovil()),cmp=dashboardComparison(Resumen.periodoActual(),hoyISO()),prev=cmp?.stockDate?balanceTotales(cmp.stockDate):null;
+    return [['Activos','activos',false],['Pasivos','pasivos',true]].map(([label,key,reverse])=>{const mal=key==='activos'&&T.bad;
+        return `<button type="button" class="mv-card mv-stat mv-stat-balance" data-balance="${key}"><small>${label}${icono('chevron-right')}</small><div class="mv-cifra">${mal?'—':rd(T[key])}</div><div class="mv-var">${dashboardVariation(mal?NaN:T[key],prev&&!prev.bad?prev[key]:NaN,cmp?.stockLabel,reverse)}</div></button>`;}).join('');
+}
+function hojaBalance(tipo){
+    const corte=corteMovil(),T=balanceTotales(corte),activos=tipo==='activos';
+    const linea=(t,v,extra='')=>`<div class="mv-bal-linea ${extra}"><span>${t}</span><b>${v}</b></div>`;
+    const filas=activos?[['Efectivo y cuentas',T.efectivo],['Por cobrar',T.porCobrar],['Inventario',T.bad?null:T.inv],['Bienes y propiedades',T.bienes],['Equipos tecnológicos',T.equipos],['Inversiones',T.inversiones]]
+        :(state.balance.pasivos||[]).filter(d=>d.fecha<=corte).map(d=>[d.nombre||d.acreedor||d.tipo||'Obligación',saldoDeuda(d,corte)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+    cerrarHoja();hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
+    hoja.innerHTML=`<div class="mv-linea"><h3>${activos?'Activos':'Pasivos'}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
+    <div class="mv-card mv-bal"><small>Al ${esc(fecha(corte))}</small><strong>${activos&&T.bad?'—':rd(T[tipo])}</strong>${filas.map(([t,v])=>linea(esc(t),v==null?'—':rd(v),v===0?'cero':'')).join('')||vacio(activos?'Sin activos.':'No debes nada.')}</div>
+    <div class="mv-card mv-bal">${linea('Activos',T.bad?'—':rd(T.activos))}${linea('Pasivos',rd(T.pasivos))}${linea('Patrimonio neto',T.bad?'—':rd(T.patrimonio),'total')}</div>`;
+    iconos();
 }
 function resumen(){
     navigate('resumen');
@@ -717,6 +735,7 @@ function montar(){
         if(d.cat){gasto.cat=d.cat;return pintar();}
         if(d.entregar)return entregar(d.entregar);
         if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
+        if(d.balance)return hojaBalance(d.balance);
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();
             // Instalada en el iPhone, la franja de la isla solo cambia de color al volver a cargar la app.
             if((navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&!carritoPOS.length)setTimeout(()=>location.reload(),150);

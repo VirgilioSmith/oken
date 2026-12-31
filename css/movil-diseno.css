@@ -199,3 +199,39 @@ html[data-theme=dark].movil,html[data-theme=dark].movil body{background:#000!imp
 html.movil #movil#movil>header [data-menu]{position:relative;width:44px;height:44px;flex:none;background:transparent!important;border:0;box-shadow:none}
 html.movil #movil#movil>header [data-menu] img{opacity:0;background:none;box-shadow:none}
 html.movil #movil#movil>header [data-menu]::after{content:'';pointer-events:none;position:absolute;inset:6px;background:var(--mv-action);-webkit-mask:url(../img/logo-oken-negro.svg) center/contain no-repeat;mask:url(../img/logo-oken-negro.svg) center/contain no-repeat}
+
+/* Activos y pasivos del Resumen */
+html.movil #movil button.mv-stat-balance{display:block;width:100%;text-align:left;color:inherit;font:inherit}
+html.movil #movil .mv-stat-balance>small{display:flex;justify-content:space-between;align-items:center}
+html.movil #movil .mv-stat-balance>small svg{width:14px;height:14px;opacity:.55}
+html.movil #movil .mv-bal{margin:0 0 10px;padding:14px 16px}
+html.movil #movil .mv-bal>small{display:block;color:var(--mv-muted);font-size:11px;font-weight:700}
+html.movil #movil .mv-bal>strong{display:block;margin:2px 0 8px;font-size:28px;font-weight:800;letter-spacing:-.02em}
+html.movil #movil .mv-bal-linea{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--mv-border);font-size:13.5px}
+html.movil #movil .mv-bal>.mv-bal-linea:first-child{border-top:0}
+html.movil #movil .mv-bal-linea b{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+html.movil #movil .mv-bal-linea.cero{opacity:.45}
+html.movil #movil .mv-bal-linea.total{font-size:15px}
+/* Resumen compacto: con activos y pasivos, el inicio sigue entrando en una pantalla. */
+html.movil #movil#movil .mv-stat-grid{gap:7px}
+html.movil #movil#movil .mv-stat-grid .mv-stat{padding:9px 12px}
+html.movil #movil#movil .mv-stat-grid .mv-stat:not(.mv-stat-net) .mv-cifra{font-size:17px;line-height:1.25}
+html.movil #movil#movil .mv-stat-grid .mv-var{margin-top:1px;line-height:1.3}
+html.movil #movil#movil .mv-stat-grid .mv-var *{margin-top:0;margin-bottom:0}
+html.movil #movil#movil .md-hoy{padding-top:8px;padding-bottom:8px}
+html.movil #movil#movil .md-barras{height:38px}
+html.movil #movil#movil .mv-pendientes .mv-fila{padding-top:7px!important;padding-bottom:7px!important}
+html.movil #movil#movil .md-hoy{padding-top:7px;padding-bottom:7px}
+html.movil #movil#movil .md-hoy strong{margin:0}
+html.movil #movil#movil .mv-pendientes{gap:7px}
+/* Nada por debajo de 10.5 px en el teléfono. */
+html.movil #movil#movil .md-barras span{font-size:10.5px}
+html.movil #movil#movil .mv-inv-kpi :is(.mv-var,.mv-var *){font-size:10.5px}
+html.movil #movil#movil .mv-inv-kpi:nth-child(n+1) small{font-size:10.5px}
+html.movil #movil#movil .mv-inv-kpi:nth-child(2) small{font-size:11.5px}
+html.movil #movil#movil .mv-pendientes .mv-fila{padding-top:5px!important;padding-bottom:5px!important}
+html.movil #movil#movil>main :is(.mv-stat-grid,.md-hoy,.mv-pendientes){margin-bottom:8px}
+/* Las barras conservan su proporción: la letra va en su propia fila. */
+html.movil #movil#movil .md-barras{height:42px}
+html.movil #movil#movil .md-barras span{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:stretch;align-items:end;text-align:center}
+html.movil #movil#movil .md-barras span{grid-template-columns:minmax(0,1fr);min-width:14px}
