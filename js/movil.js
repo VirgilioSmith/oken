@@ -149,9 +149,21 @@ const tarjetaGrupo=g=>{const n=sumBy(g.hijos,h=>Math.max(0,libre(h.p.id))),en=su
 /* Lo que se puede vender va primero; lo agotado queda al final. */
 /* Una tarjeta no cambia de lugar al añadir su última unidad al carrito. */
 const hay=g=>(g.p?[g.p]:g.hijos.map(h=>h.p)).some(p=>libre(p.id)+enCarrito(p.id)>0)?0:1;
+/* Como en la PC: se sugieren los 4 que más salieron en 28 días; el resto se busca o se despliega. */
+let verTodos=false;
+const sugeridos=()=>{
+    const desde=sumarDias(hoyISO(),-27),vendidas=new Map();
+    for(const v of state.ventas||[]){const f=String(v.fecha||'').slice(0,10);if(f<desde||f>hoyISO()||v.anulada||v.fecha_anulacion)continue;for(const i of v.detalle||[])vendidas.set(i.productoId,(vendidas.get(i.productoId)||0)+(Number(i.cantidad)||0));}
+    return productos().filter(p=>libre(p.id)+enCarrito(p.id)>0).sort((a,b)=>(vendidas.get(b.id)||0)-(vendidas.get(a.id)||0)||a.nombre.localeCompare(b.nombre,'es')).slice(0,4);
+};
 const listaVender=()=>{
+    const total=productos().length;
+    if(!busca.trim()&&!verTodos&&total>4){
+        const top=sugeridos();
+        if(top.length)return '<small class="mv-sugeridos">Los que más salen</small>'+top.map(tarjetaProducto).join('')+`<button class="mv-more" type="button" data-venta-todos="1">Ver todos los productos ${icono('chevron-down')}</button>`;
+    }
     const grupos=Variantes.agrupar(productos()).map(g=>({g,rank:hay(g)})).sort((a,b)=>a.rank-b.rank).map(x=>x.g),visibles=grupos.slice(0,limiteVenta);
-    return (visibles.map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.'))+(grupos.length>limiteVenta?`<button class="mv-more" type="button" data-venta-mas>Ver más productos ${icono('chevron-down')}</button>`:'');
+    return (visibles.map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.'))+(grupos.length>limiteVenta?`<button class="mv-more" type="button" data-venta-mas>Ver más productos ${icono('chevron-down')}</button>`:'')+(verTodos&&!busca.trim()?`<button class="mv-more" type="button" data-venta-todos="">Ver solo los sugeridos ${icono('chevron-up')}</button>`:'');
 };
 function actualizarCatalogoVenta(){const lista=$('#mv-lista');if(lista)lista.innerHTML=listaVender();$('#mv-barra').innerHTML=barra();if(tab==='vender')$('header small').textContent=VISTAS.vender[1]();iconos();}
 const claseStock=p=>disponible(p)<=0?'neg':disponible(p)<=stockMinimo(p)?'warn':'';
@@ -523,7 +535,7 @@ function registrar(){
         renderCartPOS();
         const antes=state.ventas.length;
         handleVentaSubmit({preventDefault(){}});
-        if(state.ventas.length>antes){reiniciarVenta();hoja.remove();hoja=null;busca='';busquedas.vender='';limiteVenta=PAGINA_PRODUCTOS;histBusca='';histMes='';histLimite=25;ir('vender');scrollVistas.vender=0;}
+        if(state.ventas.length>antes){reiniciarVenta();hoja.remove();hoja=null;busca='';busquedas.vender='';limiteVenta=PAGINA_PRODUCTOS;verTodos=false;histBusca='';histMes='';histLimite=25;ir('vender');scrollVistas.vender=0;}
     }finally{if(submit.isConnected)submit.disabled=false;}
 }
 function registrarGasto(){
@@ -691,6 +703,7 @@ function montar(){
         if(d.histFactura)return abrirFacturaMovil(d.histFactura);
         if('invFiltros' in d){invAbierto=!invAbierto;return pintar();}
         if('invLimpiar' in d){invRuta=[];invEstado='';bajo=false;limiteInv=PAGINA_PRODUCTOS;return pintar();}
+        if('ventaTodos' in d){verTodos=!!d.ventaTodos;return actualizarCatalogoVenta();}
         if('ventaMas' in d){limiteVenta+=PAGINA_PRODUCTOS;return actualizarCatalogoVenta();}
         if('invMas' in d){limiteInv+=PAGINA_PRODUCTOS;$('#mv-lista').innerHTML=listaInventario();iconos();return;}
         // Desde la barra, Gasto abre siempre en «Egreso» para no anotar un gasto como retiro.

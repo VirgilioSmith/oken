@@ -235,3 +235,6 @@ html.movil #movil#movil>main :is(.mv-stat-grid,.md-hoy,.mv-pendientes){margin-bo
 html.movil #movil#movil .md-barras{height:42px}
 html.movil #movil#movil .md-barras span{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:stretch;align-items:end;text-align:center}
 html.movil #movil#movil .md-barras span{grid-template-columns:minmax(0,1fr);min-width:14px}
+
+html.movil #movil .mv-sugeridos{grid-column:1/-1;margin:0 4px -2px;font-size:11px;font-weight:800;color:var(--mv-muted)}
+html.movil #movil #mv-lista>.mv-more{grid-column:1/-1}
