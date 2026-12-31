@@ -195,3 +195,7 @@ html.movil #movil .mv-inv-kpi:nth-child(2) .mv-var *{color:rgb(255 255 255/.92)!
 html.movil #movil .mv-inv-kpi:nth-child(2) .mv-var *{margin-right:5px}
 /* En negro, también el fondo que queda detrás de la isla. */
 html[data-theme=dark].movil,html[data-theme=dark].movil body{background:#000!important}
+/* La ö va sin fondo y en el color de acento del tema. */
+html.movil #movil#movil>header [data-menu]{position:relative;width:44px;height:44px;flex:none;background:transparent!important;border:0;box-shadow:none}
+html.movil #movil#movil>header [data-menu] img{opacity:0;background:none;box-shadow:none}
+html.movil #movil#movil>header [data-menu]::after{content:'';pointer-events:none;position:absolute;inset:6px;background:var(--mv-action);-webkit-mask:url(../img/logo-oken-negro.svg) center/contain no-repeat;mask:url(../img/logo-oken-negro.svg) center/contain no-repeat}
