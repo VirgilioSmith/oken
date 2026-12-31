@@ -50,6 +50,97 @@
     });
   }
 
+  const dibujo = n => `<i data-lucide="${n}" aria-hidden="true"></i>`;
+  // Muestra las opciones de una lista como tarjetas; la lista sigue siendo la que guarda el valor.
+  function tarjetas(select, pinta) {
+    if (!select || select.dataset.md) return;
+    const opciones = [...select.options].filter(o => o.value);
+    if (!opciones.length || opciones.length > 12) return;
+    select.dataset.md = 1;
+    const etiqueta = select.closest('label') || select, caja = document.createElement('div');
+    caja.className = 'md-opciones';
+    caja.setAttribute('role', 'group');
+    caja.setAttribute('aria-label', (etiqueta.firstChild?.textContent || '').trim() || 'Opciones');
+    opciones.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.opcion = o.value;
+      b.setAttribute('aria-pressed', String(select.value === o.value));
+      b.innerHTML = pinta(o);
+      b.onclick = () => {
+        select.value = o.value;
+        caja.classList.remove('falta');
+        caja.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      caja.appendChild(b);
+    });
+    select.addEventListener('invalid', () => { caja.classList.add('falta'); caja.scrollIntoView({ block: 'center' }); });
+    select.classList.add('md-oculto');
+    etiqueta.classList.add('md-rotulo');
+    etiqueta.after(caja);
+  }
+  function cuenta(o) {
+    const c = cuentasBal().find(x => x.id === o.value);
+    if (!c) {
+      const partes = o.textContent.split(' · ');
+      return `${dibujo('credit-card')}<span><strong>${esc(partes[0])}</strong>${partes.length > 1 ? `<small>${esc(partes[partes.length - 1].replace(/^./, x => x.toUpperCase()))}</small>` : ''}</span>`;
+    }
+    const usd = typeof esUSD === 'function' && esUSD(c), saldo = saldoCuenta(c);
+    return `${dibujo(/caja|efectivo/i.test(c.nombre) ? 'banknote' : 'landmark')}<span><strong>${esc(c.nombre)}</strong><small>${usd ? 'US$ ' + saldo.toLocaleString('en-US', { minimumFractionDigits: 2 }) : rd(saldo)}</small></span>`;
+  }
+
+  function egreso(main) {
+    main.querySelectorAll('.mv-monto:not([data-md])').forEach(monto => {
+      monto.dataset.md = 1;
+      const tarjeta = monto.closest('label');
+      tarjeta.classList.add('md-monto');
+      if (monto.id === 'mv-monto' && typeof datosEgresosPeriodo === 'function') {
+        const mes = datosEgresosPeriodo(hoyISO().slice(0, 7));
+        tarjeta.insertAdjacentHTML('beforeend', `<small>Este mes llevas ${rd(mes.total || 0)} en egresos</small>`);
+        const boton = main.querySelector('#mv-gasto button[type=submit]');
+        const rotular = () => { boton.textContent = Number(monto.value) > 0 ? 'Guardar egreso · ' + rd(Number(monto.value)) : 'Guardar egreso'; };
+        monto.addEventListener('input', rotular); rotular();
+      }
+    });
+    main.querySelectorAll('#mv-gasto [data-cat]:not([data-md])').forEach(b => {
+      b.dataset.md = 1;
+      const t = b.dataset.cat.toLowerCase();
+      b.insertAdjacentHTML('afterbegin', dibujo(/market/.test(t) ? 'megaphone' : /log/.test(t) ? 'truck' : 'building-2'));
+      b.parentElement.classList.add('md-tipos');
+    });
+    tarjetas(main.querySelector('#mv-cuenta'), cuenta);
+    tarjetas(main.querySelector('#ret-cuenta'), cuenta);
+    tarjetas(main.querySelector('#mv-concepto'), o => `<strong>${esc(o.textContent)}</strong>`);
+    main.querySelector('#mv-concepto')?.closest('label').nextElementSibling?.classList.add('md-conceptos');
+  }
+
+  function cobro(raiz) {
+    const forma = raiz.querySelector('#mv-venta');
+    if (!forma) return;
+    forma.querySelectorAll('.mv-checkout-card .mv-item:not([data-md])').forEach(f => {
+      f.dataset.md = 1;
+      const nombre = f.querySelector('strong'), precio = f.querySelector('[data-precio]');
+      f.insertAdjacentHTML('afterbegin', inicial(nombre.textContent));
+      const marco = document.createElement('span');
+      marco.className = 'md-precio'; marco.textContent = 'RD$';
+      precio.before(marco); marco.appendChild(precio);
+    });
+    const iconos = { '[data-despues=""]': 'zap', '[data-despues="1"]': 'calendar-clock', '[data-envio-inmediato="Pickup"]': 'store', '[data-envio-inmediato="Envio"]': 'truck' };
+    for (const [sel, icono] of Object.entries(iconos)) {
+      const b = forma.querySelector(sel + ':not([data-md])');
+      if (b) { b.dataset.md = 1; b.insertAdjacentHTML('afterbegin', dibujo(icono)); }
+    }
+    forma.querySelectorAll('[data-despues],[data-envio-inmediato],[data-origen]').forEach(b => b.parentElement.classList.add('md-segmento'));
+    const cliente = forma.querySelector('.mv-cliente-toggle:not([data-md])');
+    if (cliente) {
+      cliente.dataset.md = 1;
+      const nombre = cliente.querySelector('span').textContent;
+      cliente.insertAdjacentHTML('afterbegin', inicial(nombre));
+    }
+    tarjetas(forma.querySelector('select[data-v="cuenta"]'), cuenta);
+  }
+
   function montar() {
     const caja = document.getElementById('movil');
     if (!caja) return false;
@@ -61,7 +152,7 @@
       o.disconnect();
       try {
         const main = caja.querySelector('main'), t = caja.querySelector('header h3')?.textContent || '';
-        if (main) { hoy(main); productos(caja); agenda(caja); }
+        if (main) { hoy(main); productos(caja); agenda(caja); egreso(main); cobro(caja); window.lucide?.createIcons(); }
         // La entrada suave solo al cambiar de pantalla, no en cada repintado.
         if (main && t !== titulo) { titulo = t; main.classList.remove('md-entra'); void main.offsetWidth; main.classList.add('md-entra'); }
       } catch (e) { console.warn('Diseño móvil', e); }
