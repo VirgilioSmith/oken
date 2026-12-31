@@ -42,3 +42,49 @@ html.movil #movil .mv-pendientes .mv-fila>b{position:absolute;right:13px;top:50%
 html.movil #movil .md-hoy{padding-top:10px;padding-bottom:10px}
 html.movil #movil .md-barras{height:46px}
 html[data-theme=dark].movil #movil header img{background:none;box-shadow:none;padding:2px}
+
+/* Inteligencia territorial */
+html.movil #movil .ter-mv-volver{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-bottom:6px;padding:0 14px 0 10px;border-radius:999px;border:1px solid var(--mv-border);background:var(--mv-surface);font-size:12.5px;font-weight:800}
+html.movil #movil .ter-mv-volver svg{width:16px;height:16px}
+html.movil #movil .ter-mv-hero{padding:14px 16px;border-radius:22px;background:var(--mv-surface);border:1px solid var(--mv-border);margin-bottom:10px}
+html.movil #movil .ter-mv-hero .ter-mv-scope{margin:0 0 8px}
+html.movil #movil .ter-mv-hero>small{display:block;font-size:11px;font-weight:700;color:var(--mv-muted)}
+html.movil #movil .ter-mv-hero>b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+html.movil #movil .ter-mv-hero .ter-mv-finance{display:grid;grid-template-columns:1.5fr 1fr .8fr;gap:8px;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--mv-border)}
+html.movil #movil .ter-mv-hero .ter-mv-finance>div{display:block;padding:0;border:0;background:none;min-width:0}
+html.movil #movil .ter-mv-hero .ter-mv-finance span{display:block;font-size:10.5px;color:var(--mv-muted)}
+html.movil #movil .ter-mv-hero .ter-mv-finance strong{display:block;margin:2px 0 0;font-size:14px;white-space:nowrap}
+html.movil #movil .ter-mv-hero .ter-mv-counts{margin:8px 0 0;justify-content:flex-start;gap:14px}
+html.movil #movil .ter-mv-chips{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
+html.movil #movil .ter-mv-chips button{flex:1 0 auto;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--mv-border);background:var(--mv-surface);font-size:12px;font-weight:800;color:var(--mv-muted)}
+html.movil #movil .ter-mv-chips button[aria-pressed=true]{background:var(--mv-action);border-color:var(--mv-action);color:var(--mv-on-action)}
+html.movil #movil .ter-mv-map{margin:0 0 10px;padding:10px;border-radius:22px;background:var(--mv-surface);border:1px solid var(--mv-border)}
+html.movil #movil .ter-mv-map svg{display:block;width:100%;height:auto}
+html.movil #movil .ter-mv-map path{fill:color-mix(in srgb,var(--mv-action) var(--f),color-mix(in srgb,var(--mv-muted) 16%,var(--mv-surface)));stroke:var(--mv-surface);stroke-width:1.4;cursor:pointer}
+html.movil #movil .ter-mv-map path.neg{fill:color-mix(in srgb,#e11d48 var(--f),var(--mv-surface))}
+html.movil #movil .ter-mv-map path.on{stroke:var(--mv-text);stroke-width:4}
+html.movil #movil .ter-mv-map figcaption{margin-top:4px;text-align:center;font-size:10.5px;color:var(--mv-muted)}
+html.movil #movil .ter-mv-insight{margin:-2px 2px 8px;font-size:12px;color:var(--mv-muted)}
+html.movil #movil .ter-mv-area-head{display:grid;grid-template-columns:24px minmax(0,1fr) auto 10px;column-gap:10px;row-gap:8px;align-items:center}
+html.movil #movil .ter-mv-n{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;font-size:11px;font-weight:800;font-style:normal;background:color-mix(in srgb,var(--mv-action) 12%,transparent);color:var(--mv-action)}
+html.movil #movil .ter-mv-bar{grid-column:2/3;height:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--mv-muted) 16%,transparent)}
+html.movil #movil .ter-mv-bar i{display:block;height:100%;border-radius:99px;background:var(--mv-action)}
+html.movil #movil .ter-mv-area-head em{grid-column:3/4;justify-self:end;font-size:10.5px;font-style:normal;font-weight:800;color:var(--mv-muted)}
+html.movil #movil .ter-mv-area-head>span:not(.ter-mv-bar){text-align:left;justify-self:start;min-width:0}
+html.movil #movil .ter-mv-area-head>span:nth-of-type(2){text-align:right;justify-self:end}
+/* Indicador del gesto de atrás. */
+#md-atras{position:fixed;left:0;top:50%;z-index:2000;width:34px;height:64px;margin-top:-32px;display:grid;place-items:center;border-radius:0 32px 32px 0;background:rgb(17 24 39/.72);color:#fff;font-size:22px;font-weight:700;pointer-events:none;translate:-100% 0;opacity:0}
+
+/* Agenda, cobro y egreso */
+html.movil #movil .md-orden{display:flex;align-items:center;gap:10px}
+html.movil #movil .md-orden>.md-ini{width:32px;height:32px;border-radius:50%;font-size:13px}
+html.movil #movil .md-orden>span:not(.mv-order-price){flex:1;min-width:0}
+html.movil #movil .mv-order{border-radius:20px}
+html.movil #movil .mv-seg{border-radius:16px}
+html.movil #movil .mv-seg button[aria-pressed=true]{color:var(--mv-action)}
+html.movil #movil #mv-gasto .mv-monto{min-height:92px;font-size:40px;border-radius:22px;letter-spacing:-.02em}
+html.movil #movil #mv-hoja .mv-card{border-radius:20px}
+html.movil #movil #mv-venta .mv-cobro-confirmar{min-height:54px;border-radius:18px;font-size:15px}
+html.movil #movil .mv-order .md-orden{gap:8px}
+html.movil #movil .mv-order .md-orden>.md-ini{width:28px;height:28px;font-size:12px}
+html.movil #movil .mv-order .md-orden .mv-order-price svg{display:none}

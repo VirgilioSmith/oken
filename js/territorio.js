@@ -338,22 +338,33 @@ const Territorio = (() => {
     const modes=deliveryGroups(city?city.records:scoped,costs).filter(m=>m.r.ventas);
     const outsideTotal=cents(outside.entrega)+cents(outside.marketing);
     const nationalGain=(cents(national.ganancia)-outsideTotal)/100;
-    host.innerHTML='<div class="ter-mv-scope"><strong>'+esc(scopeName)+'</strong>'+(mv.province?'<button type="button" data-ter-back>‹ '+(city?'Ciudades':'Provincias')+'</button>':'')+'</div>'+
-      '<div class="ter-mv-filters"><label>Envío<select data-ter-shipping><option value="ALL">Todos</option><option value="Si">Con envío</option><option value="No">Sin envío</option><option value="unknown">Sin informar</option></select></label><label>Ordenar por<select data-ter-sort><option value="ingresos">Ingresos</option><option value="ganancia">Ganancia</option><option value="ventas">Ventas</option><option value="cantidad">Unidades</option></select></label></div>'+
-      '<div class="ter-mv-finance">'+monetary('Ganancia territorial',focus.ganancia,profitClass(focus.ganancia))+monetary('Ingresos',focus.ingresos)+'<div><span>Margen</span><strong>'+pct(focus.ganancia,focus.ingresos)+'</strong></div><div><span>Ventas</span><strong>'+focus.ventas+'</strong></div></div>'+
-      '<div class="ter-mv-counts"><span>'+focus.cantidad+' unidades</span><span>'+focus.clientes+' clientes</span></div>'+
+    const MEDIDAS=[['ingresos','Ingresos'],['ganancia','Ganancia'],['ventas','Ventas'],['cantidad','Unidades']];
+    const porProvincia=names.map(n=>({n,r:agregar(groups.get(n)||[])})),escala=concentration(porProvincia,mv.sort);
+    const mapa='<svg viewBox="0 0 924 '+territoryMapHeight+'" role="group" aria-label="Mapa de ventas por provincia">'+territoryShapes.map(f=>{const x=porProvincia.find(y=>y.n===f.name),r=x?x.r:agregar([]),v=r[mv.sort],fuerza=r.ventas?Math.round(22+.78*intensity(v,escala)):0;
+      return '<path d="'+f.path+'" fill-rule="evenodd" data-mapa="'+esc(f.name)+'" class="'+(mv.province===f.name?'on':'')+(v<0?' neg':'')+'" style="--f:'+fuerza+'%" aria-label="'+esc(f.name+': '+format(mv.sort,v))+'"/>';}).join('')+'</svg>';
+    const total=areaRows.reduce((t,x)=>t+Math.max(0,x.r[mv.sort]),0),mayor=Math.max(1,...areaRows.map(x=>x.r[mv.sort]));
+    const top=!mv.province?areaRows.filter(x=>x.n!=='Sin ubicación').slice(0,3).reduce((t,x)=>t+Math.max(0,x.r[mv.sort]),0):0;
+    const fila=(x,i)=>{const parte=total?Math.max(0,x.r[mv.sort])/total:0;return areaRow(x).replace('<span><strong>','<i class="ter-mv-n">'+(i+1)+'</i><span><strong>').replace('</button>','<span class="ter-mv-bar" aria-hidden="true"><i style="width:'+Math.round(100*Math.max(0,x.r[mv.sort])/mayor)+'%"></i></span><em>'+pct(parte,1)+'</em></button>');};
+    const chips=(nombre,lista,actual)=>'<div class="ter-mv-chips" role="group" aria-label="'+nombre+'">'+lista.map(([v,t])=>'<button type="button" data-ter-'+(nombre==='Medida'?'medida':'envio')+'="'+v+'" aria-pressed="'+(actual===v)+'">'+t+'</button>').join('')+'</div>';
+    host.innerHTML='<section class="ter-mv-hero"><div class="ter-mv-scope"><strong>'+esc(scopeName)+'</strong>'+(mv.province?'<button type="button" data-ter-back>‹ '+(city?'Ciudades':'Provincias')+'</button>':'')+'</div>'+
+        '<small>Ganancia territorial</small><b class="'+profitClass(focus.ganancia)+'">'+rd(focus.ganancia)+'</b>'+
+        '<div class="ter-mv-finance"><div><span>Ingresos</span><strong>'+rd(focus.ingresos)+'</strong></div><div><span>Margen</span><strong>'+pct(focus.ganancia,focus.ingresos)+'</strong></div><div><span>Ventas</span><strong>'+focus.ventas+'</strong></div></div>'+
+        '<div class="ter-mv-counts"><span>'+focus.cantidad+' unidades</span><span>'+focus.clientes+' clientes</span></div></section>'+
+      chips('Medida',MEDIDAS,mv.sort)+
+      '<figure class="ter-mv-map">'+mapa+'<figcaption>Toca una provincia</figcaption></figure>'+
+      chips('Envío',[['ALL','Todos'],['Si','Con envío'],['No','Sin envío'],['unknown','Sin informar']],mv.shipping)+
+      (areaRows.length?'<section class="ter-mv-zones"><h3>'+(city?'Sectores':mv.province?(mv.province==='La Altagracia'?'Destinos':'Ciudades'):'Provincias con ventas')+'</h3>'+(top&&total&&areaRows.length>3?'<p class="ter-mv-insight">Las 3 primeras suman <strong>'+pct(top,total)+'</strong> de '+MEDIDAS.find(m=>m[0]===mv.sort)[1].toLowerCase()+'.</p>':'')+areaRows.map(fila).join('')+'</section>':(!focus.ventas?'<p class="ter-muted">Sin ventas confirmadas para esta selección.</p>':''))+
       '<details class="ter-mv-panel"><summary>Desglose de costos</summary>'+costDetail(focus)+'</details>'+
-      (!mv.province&&mv.shipping==='ALL'&&outsideTotal!==0?'<details class="ter-mv-panel" open><summary>Costos sin asignar</summary>'+monetary('Entrega',outside.entrega)+monetary('Marketing',outside.marketing)+monetary('Ganancia comercial nacional',nationalGain,profitClass(nationalGain))+'</details>':'')+
+      (!mv.province&&mv.shipping==='ALL'&&outsideTotal!==0?'<details class="ter-mv-panel"><summary>Costos sin asignar</summary>'+monetary('Entrega',outside.entrega)+monetary('Marketing',outside.marketing)+monetary('Ganancia comercial nacional',nationalGain,profitClass(nationalGain))+'</details>':'')+
       '<details class="ter-mv-panel"><summary>Resultados por modalidad</summary>'+(modes.length?modes.map(m=>'<div class="ter-mv-mode"><strong>'+m.label+' · '+m.r.ventas+' ventas</strong>'+monetary('Ingresos',m.r.ingresos)+monetary('Ganancia',m.r.ganancia,profitClass(m.r.ganancia))+'</div>').join(''):'<p class="ter-muted">Sin ventas.</p>')+'</details>'+
-      (areaRows.length?'<section class="ter-mv-zones"><h3>'+(city?'Sectores':mv.province?(mv.province==='La Altagracia'?'Destinos':'Ciudades'):'Provincias con ventas')+'</h3>'+areaRows.map(areaRow).join('')+'</section>':(!focus.ventas?'<p class="ter-muted">Sin ventas confirmadas para esta selección.</p>':''))+
       '<details class="ter-mv-method"><summary>Metodología</summary><p class="ter-muted">Ingresos menos FIFO, entrega y marketing asignado. El marketing se distribuye entre las ventas confirmadas de la misma campaña y mes, sin cambiar al filtrar. No incluye otros gastos operativos.</p></details>';
-    const redraw=()=>renderMovil(host,period),shipping=host.querySelector('[data-ter-shipping]'),sort=host.querySelector('[data-ter-sort]');
-    shipping.value=mv.shipping;sort.value=mv.sort;
-    shipping.onchange=()=>{mv.shipping=shipping.value;redraw();};
-    sort.onchange=()=>{mv.sort=sort.value;redraw();};
+    const redraw=()=>{const m=host.closest('main'),y=m?.scrollTop;renderMovil(host,period);if(m)m.scrollTop=y;},arriba=()=>{const m=host.closest('main');if(m)m.scrollTop=0;};
+    host.querySelectorAll('[data-ter-medida]').forEach(e=>e.onclick=()=>{mv.sort=e.dataset.terMedida;redraw();});
+    host.querySelectorAll('[data-ter-envio]').forEach(e=>e.onclick=()=>{mv.shipping=e.dataset.terEnvio;redraw();});
     host.querySelector('[data-ter-back]')?.addEventListener('click',()=>{if(mv.city)mv.city='';else mv.province='';redraw();});
-    host.querySelectorAll('[data-ter-province]').forEach(e=>e.onclick=()=>{mv.province=e.dataset.terProvince;mv.city='';redraw();host.scrollIntoView({block:'start'});});
-    host.querySelectorAll('[data-ter-city]').forEach(e=>e.onclick=()=>{mv.city=e.dataset.terCity;redraw();host.scrollIntoView({block:'start'});});
+    host.querySelectorAll('[data-mapa]').forEach(e=>e.onclick=()=>{const n=e.dataset.mapa;mv.province=mv.province===n?'':n;mv.city='';redraw();});
+    host.querySelectorAll('[data-ter-province]').forEach(e=>e.onclick=()=>{mv.province=e.dataset.terProvince;mv.city='';redraw();arriba();});
+    host.querySelectorAll('[data-ter-city]').forEach(e=>e.onclick=()=>{mv.city=e.dataset.terCity;redraw();arriba();});
     host.querySelectorAll('[data-ter-expand]').forEach(e=>e.onclick=()=>{const detail=e.nextElementSibling;detail.hidden=!detail.hidden;e.setAttribute('aria-expanded',String(!detail.hidden));});
   }
   function listMissing(rows){

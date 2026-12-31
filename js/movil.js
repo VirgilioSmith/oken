@@ -300,7 +300,7 @@ function pintarHistorialMovil(){
 function cerrarHistorialMovil(){historial?.remove();historial=null;}
 const VISTAS={
     resumen:['Resumen',()=>mesLabel(Resumen.periodoActual()),resumen],
-    territorio:['Inteligencia territorial',()=>mesLabel(Resumen.periodoActual()),()=>`<button type="button" class="mv-hist-link" data-ir="resumen">${icono('arrow-left')} Volver al resumen</button><div id="mv-territorio"></div>`],
+    territorio:['Inteligencia territorial',()=>mesLabel(Resumen.periodoActual()),()=>`<button type="button" class="ter-mv-volver" data-ir="resumen">${icono('arrow-left')} Resumen</button><div id="mv-territorio"></div>`],
     agenda:['Agenda',()=>'Entregas, cobros y seguimientos',agenda],
     vender:['Vender',()=>carritoPOS.length?unidades()+' en la orden':'Selecciona los productos',()=>`<button type="button" class="mv-hist-link" data-historial>${icono('history')} Historial de facturación ${icono('chevron-right')}</button>`+saleDe()+buscador()+`<div class="mv-grid" id="mv-lista">${listaVender()}</div>`],
     inventario:['Inventario',()=>'Consulta de existencias',inventarioVista],

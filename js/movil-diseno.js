@@ -39,6 +39,17 @@
     });
   }
 
+  function agenda(raiz) {
+    // Inicial del cliente en cada orden y en el selector de clientes.
+    raiz.querySelectorAll('.mv-order-open:not([data-md]), #mv-clientes-lista button:not([data-md])').forEach(b => {
+      b.dataset.md = 1;
+      const nombre = b.querySelector('strong');
+      if (!nombre) return;
+      b.classList.add('md-orden');
+      b.insertAdjacentHTML('afterbegin', inicial(nombre.textContent));
+    });
+  }
+
   function montar() {
     const caja = document.getElementById('movil');
     if (!caja) return false;
@@ -50,7 +61,7 @@
       o.disconnect();
       try {
         const main = caja.querySelector('main'), t = caja.querySelector('header h3')?.textContent || '';
-        if (main) { hoy(main); productos(caja); }
+        if (main) { hoy(main); productos(caja); agenda(caja); }
         // La entrada suave solo al cambiar de pantalla, no en cada repintado.
         if (main && t !== titulo) { titulo = t; main.classList.remove('md-entra'); void main.offsetWidth; main.classList.add('md-entra'); }
       } catch (e) { console.warn('Diseño móvil', e); }
