@@ -193,35 +193,5 @@ html.movil #movil .mv-time::before,html.movil #movil .mv-time::after{display:non
 html.movil #movil .mv-inv-kpi:nth-child(2) .mv-var,html[data-theme=dark].movil #movil .mv-inv-kpi:nth-child(2) .mv-var{display:block;margin-top:3px;padding:0;background:none}
 html.movil #movil .mv-inv-kpi:nth-child(2) .mv-var *{color:rgb(255 255 255/.92)!important;background:none!important;padding-left:0}
 html.movil #movil .mv-inv-kpi:nth-child(2) .mv-var *{margin-right:5px}
-
-/* ───── Isla Dinámica y cabeceras en el color de acento (modo claro) ───── */
-html.movil{--md-acento:#0d8266}
-html.movil[data-tema=arena]{--md-acento:#b9431d}
-html.movil[data-tema=negro]{--md-acento:#13151c}
-/* La franja de la isla mantiene el color en cualquier ventana. */
-html.movil:not([data-theme=dark])::before{content:'';position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--md-acento);z-index:3000;pointer-events:none}
-html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil>header{background:linear-gradient(180deg,var(--md-acento) calc(env(safe-area-inset-top,0px) + 4px),color-mix(in srgb,var(--md-acento) 80%,#000))!important;color:#fff;border-radius:0 0 28px 28px;padding-bottom:16px;box-shadow:0 8px 22px color-mix(in srgb,var(--md-acento) 26%,transparent);position:relative;z-index:1}
-html.movil:not([data-theme=dark]) #movil>header :is(h3,small,label,select,svg){color:#fff!important}
-html.movil:not([data-theme=dark]) #movil>header small{opacity:.86}
-html.movil:not([data-theme=dark]) #movil>header select{background-color:transparent}
-html.movil:not([data-theme=dark]) #movil>header option{color:#13151c}
-html.movil #movil>main{padding-top:12px}
-/* La ö toma el color del tema. */
-html.movil #movil>header [data-menu]{position:relative;width:44px;height:44px;flex:none}
-html.movil:not([data-theme=dark]) #movil>header [data-menu] img{opacity:0}
-html.movil:not([data-theme=dark]) #movil>header [data-menu]::before{content:'';pointer-events:none;position:absolute;inset:0;border-radius:15px;background:#fff;box-shadow:0 4px 12px rgb(0 0 0/.18)}
-html.movil:not([data-theme=dark]) #movil>header [data-menu]::after{content:'';pointer-events:none;position:absolute;inset:8px;background:var(--md-acento);-webkit-mask:url(../img/logo-oken-negro.svg) center/contain no-repeat;mask:url(../img/logo-oken-negro.svg) center/contain no-repeat}
-/* Las ventanas usan la misma cabecera. */
-html.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(.mv-hist-head.mv-hist-head,#mv-hoja .mv-checkout-head.mv-checkout-head,#mv-hoja>.mv-linea.mv-linea:first-child){
-  margin:calc(-1*max(2px,12px - var(--mv-safe-top))) -16px 12px;padding:10px 16px 14px;background:var(--md-acento)!important;color:#fff;border-radius:0 0 24px 24px}
-html.movil:not([data-theme=dark]) #movil#movil :is(.mv-hist-head,.mv-checkout-head,#mv-hoja>.mv-linea:first-child) :is(h3,.mv-x,.mv-hist-checkout,.mv-x svg,.mv-hist-checkout svg){color:#fff!important}
-html.movil:not([data-theme=dark]) #movil#movil :is(.mv-hist-head,.mv-checkout-head,#mv-hoja>.mv-linea:first-child) :is(.mv-x,.mv-hist-checkout){background:rgb(255 255 255/.18)!important;border-color:transparent!important;border-radius:14px}
-html.movil:not([data-theme=dark]) #movil .mv-hist-head :is(input,select){background:#fff;border-color:transparent;color:#13151c}
-html.movil:not([data-theme=dark]) #modal-generico#modal-generico #mg-box>div:first-child{background:var(--md-acento)!important;color:#fff;border-radius:0 0 24px 24px;padding-bottom:12px!important}
-html.movil:not([data-theme=dark]) #modal-generico#modal-generico #mg-box>div:first-child :is(#mg-titulo,button,svg){color:#fff!important}
-html.movil #movil :is(.mv-hist-head,.mv-checkout-head,#mv-hoja>.mv-linea:first-child) .mv-x{width:40px;height:40px;flex:none;align-self:center;margin:0!important;padding:0!important;display:grid!important;place-items:center!important}
-html.movil:not([data-theme=dark]) #movil#movil .mv-hist-head{top:calc(-1*max(2px,12px - var(--mv-safe-top)))}
-html.movil #movil#movil>header{margin-bottom:10px}
-html.movil #movil#movil>main{padding-top:4px}
-html.movil #movil#movil :is(.mv-hist-head,.mv-checkout-head,#mv-hoja>.mv-linea:first-child) .mv-x{justify-content:center!important;text-align:center}
-html.movil #movil#movil :is(.mv-hist-head,.mv-checkout-head,#mv-hoja>.mv-linea:first-child) .mv-x svg{margin:0!important}
+/* En negro, también el fondo que queda detrás de la isla. */
+html[data-theme=dark].movil,html[data-theme=dark].movil body{background:#000!important}

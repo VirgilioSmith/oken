@@ -7,10 +7,7 @@ window.Tema = (() => {
   const fondo = () => disponible() && TEMAS.find(t => t[0] === actual())?.[3] || '';
   const barra = () => {
     const m = document.querySelector('meta[name="theme-color"]');
-    if (!m || document.documentElement.dataset.theme === 'dark') return;
-    // En el teléfono la barra del sistema lleva el acento, igual que la cabecera.
-    const acento = disponible() && document.documentElement.classList.contains('movil') && { aqua: '#0d8266', arena: '#b9431d', negro: '#13151c' }[actual()];
-    m.content = acento || fondo() || (window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5');
+    if (m && document.documentElement.dataset.theme !== 'dark') m.content = fondo() || (window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5');
   };
   const botones = () => !disponible() ? '' : '<div class="tema-opciones" role="group" aria-label="Tema de color">' + TEMAS.map(([k, n, c]) =>
     `<button type="button" data-tema-opcion="${k}" aria-pressed="${actual() === k}" onclick="Tema.poner('${k}')"><i style="background:${c}"></i>${n}</button>`).join('') + '</div>';
