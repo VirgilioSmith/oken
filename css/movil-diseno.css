@@ -1,0 +1,44 @@
+/* Teléfono: acabado. Usa los colores del tema activo. */
+html.movil #movil header h3{font-size:27px;letter-spacing:-.02em}
+html.movil #movil header img{width:40px;height:40px;padding:7px;border-radius:13px;background:var(--mv-surface);box-sizing:border-box;box-shadow:0 3px 12px rgb(0 0 0/.07)}
+html.movil #movil .md-hoy{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:end}
+html.movil #movil .md-hoy strong{display:block;margin:2px 0;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.movil #movil .md-barras{display:flex;align-items:flex-end;justify-content:flex-end;gap:7px;height:58px}
+html.movil #movil .md-barras span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;flex:1;max-width:18px;height:100%;font-size:9.5px;font-weight:700;color:var(--mv-muted)}
+html.movil #movil .md-barras i{display:block;width:100%;border-radius:5px;background:var(--mv-action);opacity:.28}
+html.movil #movil .md-barras .hoy{color:var(--mv-text)}
+html.movil #movil .md-barras .hoy i{opacity:1}
+/* Pendientes: cuatro fichas. */
+html.movil #movil .mv-pendientes{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;background:none!important;border:0!important;box-shadow:none!important}
+html.movil #movil .mv-pendientes>small{grid-column:1/-1;margin:2px 4px 0}
+html.movil #movil .mv-pendientes .mv-fila{display:grid;grid-template-columns:1fr auto;align-items:start;gap:4px;min-height:78px;padding:12px 14px!important;border:1px solid var(--mv-border);border-radius:18px;background:var(--mv-surface)}
+html.movil #movil .mv-pendientes .mv-fila>span{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+html.movil #movil .mv-pendientes .mv-fila>span svg{width:30px;height:30px;padding:6px;border-radius:10px;box-sizing:border-box;background:color-mix(in srgb,var(--mv-action) 12%,transparent);color:var(--mv-action)}
+html.movil #movil .mv-pendientes .mv-fila>b{font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+html.movil #movil .mv-pendientes .mv-fila>b svg{display:none}
+/* Productos con su inicial. */
+html.movil #movil .md-ini{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;font-size:15px;font-weight:800;font-style:normal}
+html.movil #movil .md-t0{background:#dcf5ec;color:#0b6e57}html.movil #movil .md-t1{background:#e3ecfd;color:#2348a8}
+html.movil #movil .md-t2{background:#fdeadd;color:#a14312}html.movil #movil .md-t3{background:#efe6fb;color:#6231a8}
+html.movil #movil .md-t4{background:#fbf0cf;color:#805b00}
+html.movil #movil .mv-prod{min-height:142px;border-radius:20px}
+html.movil #movil .mv-prod .md-ini{margin-bottom:4px}
+html.movil #movil .mv-prod.mv-selected{border-color:var(--mv-action);box-shadow:0 0 0 1.5px var(--mv-action)}
+html.movil #movil .mv-prod:has(em) strong{padding-right:0}
+html.movil #movil small.md-poco{color:var(--warn)!important;font-weight:800}
+html.movil #movil .md-fila{display:flex;gap:12px;align-items:center}
+html.movil #movil .md-fila>span:not(.mv-stock-qty){flex:1;min-width:0}
+html.movil #movil details>summary.md-fila{list-style:none}
+@media (prefers-reduced-motion:no-preference){
+html.movil #movil main.md-entra{animation:md-entra .22s ease-out}
+html.movil #movil button:active{transform:scale(.97)}
+}
+@keyframes md-entra{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+/* Fichas compactas: icono y cifra arriba, nombre debajo, todo alineado. */
+html.movil #movil .mv-pendientes .mv-fila{position:relative;display:block;min-height:0;padding:10px 12px!important;text-align:left;border-radius:16px}
+html.movil #movil .mv-pendientes .mv-fila>span{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;justify-content:start;text-align:left}
+html.movil #movil .mv-pendientes .mv-fila>span strong{font-size:12px;line-height:1.2;padding-right:22px}
+html.movil #movil .mv-pendientes .mv-fila>b{position:absolute;right:13px;top:50%;translate:0 -50%;font-size:21px}
+html.movil #movil .md-hoy{padding-top:10px;padding-bottom:10px}
+html.movil #movil .md-barras{height:46px}
+html[data-theme=dark].movil #movil header img{background:none;box-shadow:none;padding:2px}
