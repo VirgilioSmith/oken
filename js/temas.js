@@ -7,7 +7,10 @@ window.Tema = (() => {
   const fondo = () => disponible() && TEMAS.find(t => t[0] === actual())?.[3] || '';
   const barra = () => {
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m && document.documentElement.dataset.theme !== 'dark') m.content = fondo() || (window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5');
+    if (!m || document.documentElement.dataset.theme === 'dark') return;
+    // En el teléfono la barra del sistema continúa el velo de la cabecera.
+    const velo = disponible() && document.documentElement.classList.contains('movil') && { aqua: '#d5eee6', arena: '#f6dfd0', negro: '#e1e4ec' }[actual()];
+    m.content = velo || fondo() || (window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5');
   };
   const botones = () => !disponible() ? '' : '<div class="tema-opciones" role="group" aria-label="Tema de color">' + TEMAS.map(([k, n, c]) =>
     `<button type="button" data-tema-opcion="${k}" aria-pressed="${actual() === k}" onclick="Tema.poner('${k}')"><i style="background:${c}"></i>${n}</button>`).join('') + '</div>';

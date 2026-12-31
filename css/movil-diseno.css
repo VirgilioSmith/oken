@@ -238,3 +238,16 @@ html.movil #movil#movil .md-barras span{grid-template-columns:minmax(0,1fr);min-
 
 html.movil #movil .mv-sugeridos{grid-column:1/-1;margin:0 4px -2px;font-size:11px;font-weight:800;color:var(--mv-muted)}
 html.movil #movil #mv-lista>.mv-more{grid-column:1/-1}
+/* Detrás de la isla: un velo suave del color del tema que se funde con la pantalla (modo claro). */
+html.movil{--md-velo:#d5eee6}
+html.movil[data-tema=arena]{--md-velo:#f6dfd0}
+html.movil[data-tema=negro]{--md-velo:#e1e4ec}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil>header{
+  background:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 40px),var(--mv-bg) 100%)!important}
+html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes){
+  background-image:linear-gradient(180deg,var(--md-velo),transparent 80px)!important}
+html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil .mv-hist-head{background:transparent!important}
+html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-historial .mv-hist-head{background:linear-gradient(180deg,var(--md-velo),var(--mv-bg) 80px)!important}
+html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #modal-generico#modal-generico #mg-box>div:first-child{
+  background:linear-gradient(180deg,var(--md-velo),transparent)!important}
+html.movil #movil#movil .mv-inv-nota{grid-column:1/-1;margin:0 4px;font-size:11px;line-height:1.45;color:var(--mv-muted)}

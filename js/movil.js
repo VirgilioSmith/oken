@@ -180,7 +180,13 @@ function invKpis(lista){
     const datos=[[quien==='tu'?'Unidades contigo':quien==='men'?'Unidades mensajero':'Stock físico total',unidades.toLocaleString('es-DO')],['Inversión real',rd(inversion)],['Costo promedio (CPP)',rd(unidades?inversion/unidades:0)],['Proyección de ventas',rd(potencial)]];
     /* La misma variación de la PC. No hay historial de lo que tenía cada persona: con ese filtro no se compara. */
     if(!quien)variacionesInventario(lista,unidades,inversion,potencial);
-    return datos.map(([t,v],i)=>{const variacion=quien?'':$id('inv-var-'+['prods','costo','cpp','potencial'][i])?.innerHTML||'';return `<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong>${variacion?`<div class="mv-var">${variacion}</div>`:''}</div>`;}).join('');
+    return datos.map(([t,v],i)=>{const variacion=quien?'':$id('inv-var-'+['prods','costo','cpp','potencial'][i])?.innerHTML||'';return `<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong>${variacion?`<div class="mv-var">${variacion}</div>`:''}</div>`;}).join('')+(quien?'':notaApartado());
+}
+/* Lo agendado sin entregar ya no está disponible, pero sigue siendo tuyo: por eso Activos lo suma. */
+function notaApartado(){
+    if(businessTemplate==='liquor')return '';
+    const lineas=(state.ventas||[]).filter(v=>ventaPendiente(v)&&agendaEstado(v)!=='Cancelada').flatMap(v=>v.detalle||[]),u=sumBy(lineas,d=>d.cantidad);
+    return u?`<p class="mv-inv-nota"><b>${u} uds. en órdenes agendadas</b> · ${rd(sumBy(lineas,d=>d.costo_fifo))} al costo. Activos las cuenta hasta entregarlas.</p>`:'';
 }
 function filtrosInventario(){
     const catalogo=state.catalogo||[];
