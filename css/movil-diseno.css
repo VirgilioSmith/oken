@@ -302,3 +302,9 @@ html.movil #modal-generico .mm-form [hidden]{display:none!important}
 html.movil #modal-generico .mm-form .mm-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 html.movil #modal-generico .mm-total{font-size:13px;text-align:right}
 html.movil #modal-generico .mm-form button[type=submit]{min-height:50px}
+/* Ficha de un producto en el teléfono. */
+html.movil #movil [data-producto]{cursor:pointer}
+html.movil #modal-generico .mm-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+html.movil #modal-generico .mm-datos p{display:flex;flex-direction:column;gap:3px;min-width:0}
+html.movil #modal-generico .mm-datos b{font-size:15px}
+html.movil #modal-generico .mm-comprar{min-height:48px;width:100%}

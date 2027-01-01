@@ -168,7 +168,7 @@ const listaVender=()=>{
 function actualizarCatalogoVenta(){const lista=$('#mv-lista');if(lista)lista.innerHTML=listaVender();$('#mv-barra').innerHTML=barra();if(tab==='vender')$('header small').textContent=VISTAS.vender[1]();iconos();}
 const claseStock=p=>disponible(p)<=0?'neg':disponible(p)<=stockMinimo(p)?'warn':'';
 const quienTiene=ids=>{const t=quien?'':Variantes.reparto(ids);return t?`<small class="mv-mano">${esc(t)}</small>`:'';};
-const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}${p.activo===false?' · Inactivo':''}</small>${quienTiene([p.id])}</span><span class="mv-stock-qty"><b class="${claseStock(p)}">${existencia(p)} uds.</b>${disponible(p)!==existencia(p)?`<small>${disponible(p)} disponibles</small>`:''}${!quien&&disponible(p)<=stockMinimo(p)?`<small class="${claseStock(p)}">Mín. ${stockMinimo(p)}</small>`:''}</span></div>`;
+const filaStock=(p,nombre,extra='')=>`<div class="mv-linea mv-item ${extra}"${businessTemplate==='liquor'?'':` data-producto="${esc(p.id)}" role="button" tabindex="0" aria-label="Ver ${esc(p.nombre)}"`}><span><strong>${esc(nombre)}</strong><small>${rd(p.precio)}${p.activo===false?' · Inactivo':''}</small>${quienTiene([p.id])}</span><span class="mv-stock-qty"><b class="${claseStock(p)}">${existencia(p)} uds.</b>${disponible(p)!==existencia(p)?`<small>${disponible(p)} disponibles</small>`:''}${!quien&&disponible(p)<=stockMinimo(p)?`<small class="${claseStock(p)}">Mín. ${stockMinimo(p)}</small>`:''}</span></div>`;
 /* «Stock bajo» desde el Resumen: solo lo que hay que reponer, con la misma cuenta que allí. */
 const porReponer=()=>new Set(bajo?Resumen.model().stock.map(r=>r.id):[]);
 function inventarioProductos(){
@@ -706,6 +706,7 @@ function montar(){
     const sincronizarLogo=()=>{const img=caja.querySelector('header img');if(img)img.src='img/logo-oken-negro.svg';};
     new MutationObserver(sincronizarLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     caja.addEventListener('click',e=>{
+        const fila=e.target.closest('[data-producto]');if(fila&&caja.contains(fila)&&!e.target.closest('button'))return Mercancia.ficha(fila.dataset.producto);
         const b=e.target.closest('button');if(!b||!caja.contains(b))return;const d=b.dataset;
         if(d.modoOrigen){venta.acqModo=d.modoOrigen;const mode=$id('vent-origen-modo');if(mode)mode.value=venta.acqModo;pintarOrigenMovil();if(venta.acqModo==='auto'&&venta.cliente)window.OkenAcq?.lookupClient(venta.cliente);return;}
         if('clientesAbrir' in d)return abrirSelectorClientes();
@@ -721,7 +722,7 @@ function montar(){
         if(d.gastoCategoria){gastoDetalle=gastoDetalle===d.gastoCategoria?'':d.gastoCategoria;gastoDetalleLimite=12;return pintarDistribucionGasto();}
         if('gastoDetalleMas' in d){gastoDetalleLimite+=12;return pintarDistribucionGasto();}
         if('historial' in d){capturarBorrador();return abrirHistorialMovil();}
-        if('mercancia' in d)return Mercancia.abrir();
+        if('mercancia' in d)return Mercancia.abrir('');
         if('mensajeros' in d)return Manos.personas().length?Manos.ver():Manos.entregar('');
         if('histCerrar' in d)return cerrarHistorialMovil();
         if('histLimpiar' in d){histBusca='';histMes='';histLimite=25;$('#mv-hist-busca').value='';$('#mv-hist-mes').value='';return pintarHistorialMovil();}

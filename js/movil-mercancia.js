@@ -13,7 +13,7 @@ window.Mercancia=(()=>{
     setGastoType('OPERATIVO');
     return opciones;
   }
-  function abrir(){
+  function abrir(elegido){
     if(!activo())return;
     const pagos=cuentas(),productos=[...state.catalogo].filter(p=>p.activo!==false).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
     abrirModal('Agregar mercancía',`<form id="mm-form" novalidate class="mm-form">
@@ -35,7 +35,22 @@ window.Mercancia=(()=>{
       if(!es){const p=prodPorId(valor('mm-producto'));if(p&&!valor('mm-costo')&&Number(p.costo)>0){$id('mm-costo').value=p.costo;pintar();}}
     };
     form.addEventListener('input',pintar);form.addEventListener('change',pintar);
-    form.addEventListener('submit',guardar);pintar();
+    form.addEventListener('submit',guardar);
+    if(elegido&&$id('mm-producto'))$id('mm-producto').value=elegido;
+    pintar();
+  }
+
+  /* Al tocar un producto: lo que hay, lo que cuesta y lo que deja, y sus datos para cambiarlos.
+     El formulario es el mismo de Productos en la PC, con sus mismas validaciones. */
+  function ficha(id){
+    const p=prodPorId(id);if(!activo()||!p)return;
+    ProductosDirectorio.editar(id);
+    const form=$id('pd-editar');if(!form)return;
+    const lotes=state.compras.filter(l=>l.productoId===id&&l.cantidad_restante>0),hay=sumBy(lotes,l=>l.cantidad_restante),costo=hay?sumBy(lotes,l=>l.cantidad_restante*l.costo)/hay:0;
+    form.insertAdjacentHTML('afterbegin',`<div class="mm-datos"><p><small>Quedan</small><b>${stockDe(id)}</b></p><p><small>Te costó</small><b>${hay?rd(costo):'—'}</b></p><p><small>Ganas por unidad</small><b>${hay?rd(p.precio-costo):'—'}</b></p></div>
+      <button type="button" class="secondary-action mm-comprar">Agregar mercancía de este producto</button>`);
+    form.querySelector('.mm-comprar').addEventListener('click',()=>abrir(id));
+    form.addEventListener('submit',()=>window.OkenMovil?.redibujar?.());
   }
 
   /* El producto se crea con el formulario de Productos; lo que no se clasifica queda en «Varios». */
@@ -75,5 +90,5 @@ window.Mercancia=(()=>{
     cerrarModal();renderAll();window.OkenMovil?.redibujar?.();
     showToast(cantidad+(cantidad===1?' unidad agregada.':' unidades agregadas.'));
   }
-  return Object.freeze({abrir});
+  return Object.freeze({abrir,ficha});
 })();
