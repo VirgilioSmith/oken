@@ -59,18 +59,19 @@ window.Ingresos=(function(){
     if(!$id('ingresos-resumen'))return;
     const lista=filas(),hoy=hoyISO(),year=periodo!=='ALL'?String(periodo).slice(0,4):hoy.slice(0,4),months=annualMonths(year,hoy);
     if(sel.periodo!==periodo)Object.assign(sel,{periodo,key:'ALL',rango:months.includes(periodo)?periodo:year});
-    if(sel.rango!==year&&!months.includes(sel.rango))sel.rango=year;
+    if(sel.rango!==year&&!months.includes(sel.rango)&&!ventanaMeses(hoy).includes(sel.rango))sel.rango=year;
+    const ventana=ventanaMeses(hoy);
     const {key,rango}=sel,total=suma(lista,rango),envio=envioNeto(rango);
     const pendientes=(state.ventas||[]).filter(v=>ventaPendiente(v)&&agendaEstado(v)!=='Cancelada'),porEntregar={n:pendientes.length,monto:cents(sumBy(pendientes,v=>v.total))};
     $id('ingresos-periodo').textContent=etiqueta(rango);
     $id('ingresos-periodo').nextElementSibling.textContent=porEntregar.n?`Por entregar ${rd(porEntregar.monto)} · ${porEntregar.n} ${porEntregar.n===1?'pedido':'pedidos'}`:'Ingresos registrados';
     $id('ingresos-kpis').innerHTML=[{key:'ALL',label:'Total ingresos'},...TIPOS].map(t=>`<button type="button" class="eg-kpi" aria-pressed="${t.key===key}" data-key="${t.key}"><span class="eg-kpi-label">${t.label}</span><strong class="eg-kpi-value">${rd(suma(lista,rango,t.key))}</strong>${variacion(lista,rango,t.key)}${t.key==='envios'&&envio?`<small class="in-envio ${envio.neto<0?'pone':''}">Pagado ${rd(envio.pagado)} · ${envio.neto<0?'pusiste':'ganaste'} ${rd(Math.abs(envio.neto))}</small>`:''}</button>`).join('');
 
-    const tipo=TIPOS.find(t=>t.key===key),serie=months.map(m=>({m,v:suma(lista,m,key)})),tot=cents(sumBy(serie,x=>x.v)),max=Math.max(0,...serie.map(x=>x.v)),paso=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,tope=Math.max(1,Math.ceil(max/paso)*paso),elegido=serie.find(x=>x.m===rango);
+    const tipo=TIPOS.find(t=>t.key===key),serie=ventana.map(m=>({m,v:suma(lista,m,key)})),tot=cents(sumBy(serie,x=>x.v)),max=Math.max(0,...serie.map(x=>x.v)),paso=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,tope=Math.max(1,Math.ceil(max/paso)*paso),elegido=serie.find(x=>x.m===rango);
     $id('ingresos-evolucion-title').textContent=(tipo?.label||'Ingresos')+' por mes';
-    $id('ingresos-evolucion-sub').textContent=(tipo?.label||'Ingresos registrados')+' · '+year;
-    $id('ingresos-evolucion-stats').innerHTML=`<strong>${rd(elegido?elegido.v:tot)}</strong><span>${elegido?mesLabel(elegido.m):'Total del año'}</span><span>Promedio mensual: <b>${serie.length?rd(tot/serie.length):'—'}</b></span>`;
-    $id('ingresos-evolucion').innerHTML=serie.length?`<div class="eg-trend-axis" aria-hidden="true"><span>${compacto(tope)}</span><span>${compacto(tope/2)}</span><span>0</span></div><div class="eg-trend-bars">${serie.map(x=>{const info=mesLabel(x.m)+': '+rd(x.v);return `<button type="button" aria-pressed="${rango===x.m}" aria-label="${esc(info)}" title="${esc(info)}" data-period="${x.m}"><span class="eg-trend-track" aria-hidden="true"><span class="eg-trend-bar" style="height:${Math.max(0,x.v/tope*100)}%"></span></span><span class="eg-trend-tick">${corto(x.m)}</span></button>`;}).join('')}</div>`:'<p class="eg-empty">Sin meses disponibles.</p>';
+    $id('ingresos-evolucion-sub').textContent=(tipo?.label||'Ingresos registrados')+' · '+rotuloVentana(ventana);
+    $id('ingresos-evolucion-stats').innerHTML=`<strong>${rd(elegido?elegido.v:tot)}</strong><span>${elegido?mesLabel(elegido.m):'Total 12 meses'}</span><span>Promedio mensual: <b>${mesesConHistoria(serie)?rd(tot/mesesConHistoria(serie)):'—'}</b></span>`;
+    $id('ingresos-evolucion').innerHTML=serie.length?`<div class="eg-trend-axis" aria-hidden="true"><span>${compacto(tope)}</span><span>${compacto(tope/2)}</span><span>0</span></div><div class="eg-trend-bars">${serie.map((x,i)=>{const info=mesLabel(x.m)+': '+rd(x.v);return `<button type="button" aria-pressed="${rango===x.m}" aria-label="${esc(info)}" title="${esc(info)}" data-period="${x.m}"><span class="eg-trend-track" aria-hidden="true"><span class="eg-trend-bar" style="height:${Math.max(0,x.v/tope*100)}%"></span></span><span class="eg-trend-tick">${marcaMes(x.m,i)}</span></button>`;}).join('')}</div>`:'<p class="eg-empty">Sin meses disponibles.</p>';
 
     $id('ingresos-share-period').textContent=etiqueta(rango);
     $id('ingresos-share-title').textContent=tipo?{productos:'Productos que más ingresan',envios:'Envíos por repartidor',otros:'Origen de otros ingresos'}[key]:'Distribución por categoría';

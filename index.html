@@ -5680,7 +5680,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             const {year,months}=distribucionEgresos();syncEgresosSeleccion(year,months);
             if(key!=='ALL'&&!TIPOS_EGRESOS_VISUALES.some(t=>t.key===key))return;
             if(!rango)rango=periodo!=='ALL'&&months.includes(periodo)?periodo:year;
-            if(rango!==year&&!months.includes(rango))return;
+            if(rango!==year&&!months.includes(rango)&&!(typeof businessTemplate!=='undefined'&&businessTemplate!=='liquor'&&ventanaMeses().includes(rango)))return;
             Object.assign(egresosSeleccion,{key,rango,dia:null,metric:'egresos'});renderEgresos();
         }
         function egresosEnRango(rango,key='ALL',today=hoyISO()){
@@ -5700,8 +5700,20 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
             if(rango>today.slice(0,7))return [];
             return Array.from({length:n},(_,i)=>rango+'-'+String(i+1).padStart(2,'0'));
         }
-        function serieEgreso(rango,key,metric,today=hoyISO()){
-            const monthly=rango.length===4,periods=monthly?annualMonths(rango,today):diasEgreso(rango,today),ing=metric==='ingresos',list=ing?ingresosEnRangoEgreso(rango,today):egresosEnRango(rango,key,today),by=new Map(periods.map(p=>[p,0]));
+        /* Los gráficos muestran los 12 meses que terminan en el período elegido, cruzando de año. */
+        function ventanaMeses(today=hoyISO()){
+            let fin=periodo==='ALL'?today.slice(0,7):periodo.length===7?periodo:periodo+'-12';if(fin>today.slice(0,7))fin=today.slice(0,7);
+            const [y,m]=fin.split('-').map(Number);
+            return Array.from({length:12},(_,i)=>new Date(Date.UTC(y,m-12+i,1)).toISOString().slice(0,7));
+        }
+        const mesAbrev=p=>MESES[Number(p.slice(5,7))-1].slice(0,3);
+        const rotuloVentana=ms=>mesAbrev(ms[0])+' '+ms[0].slice(0,4)+' – '+mesAbrev(ms.at(-1))+' '+ms.at(-1).slice(0,4);
+        const marcaMes=(p,i)=>mesAbrev(p)+(i===0||p.endsWith('-01')?' '+p.slice(2,4):'');
+        /* El promedio cuenta desde el primer mes con movimiento: los meses de antes de empezar no lo bajan. */
+        const mesesConHistoria=(...series)=>{const i=series[0].findIndex((_,k)=>series.some(s=>s[k].v));return i<0?0:series[0].length-i;};
+        function serieEgreso(rango,key,metric,today=hoyISO(),meses=null){
+            if(meses)rango='';
+            const monthly=!!meses||rango.length===4,periods=meses||(monthly?annualMonths(rango,today):diasEgreso(rango,today)),ing=metric==='ingresos',list=ing?ingresosEnRangoEgreso(rango,today):egresosEnRango(rango,key,today),by=new Map(periods.map(p=>[p,0]));
             for(const x of list){const p=String(x.fecha).slice(0,monthly?7:10);if(by.has(p))by.set(p,by.get(p)+(Number(ing?ventaIngreso(x):x.monto)||0));}
             return periods.map(p=>({p,v:cents(by.get(p))}));
         }
@@ -5711,7 +5723,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         const egCompact=n=>Intl.NumberFormat('es-DO',{notation:'compact',maximumFractionDigits:1}).format(n);
         function seleccionarPuntoEgreso(p){
             const {rango}=egresosSeleccion;
-            if(!serieEgreso(rango.slice(0,4),egresosSeleccion.key,egresosSeleccion.metric).some(x=>x.p===p))return;
+            if(!(typeof businessTemplate!=='undefined'&&businessTemplate==='liquor'?serieEgreso(rango.slice(0,4),egresosSeleccion.key,egresosSeleccion.metric).map(x=>x.p):ventanaMeses()).includes(p))return;
             egresosSeleccion.rango=p;egresosSeleccion.dia=null;renderEgresos();
             $id('gastos-evolucion').querySelector(`[data-period="${p}"]`)?.focus({preventScroll:true});
         }
@@ -5723,16 +5735,17 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function renderEvolucionEgresos(){
             const {key,rango,dia,metric}=egresosSeleccion,ing=metric==='ingresos',tipo=TIPOS_EGRESOS_VISUALES.find(t=>t.key===key);
             // Mes a mes del año; con «Total egresos» se muestran también los ingresos de cada mes.
-            const year=rango.slice(0,4),serie=serieEgreso(year,key,metric),par=!ing&&key==='ALL'?serieEgreso(year,'ALL','ingresos'):null;
+            const year=rango.slice(0,4),licor=typeof businessTemplate!=='undefined'&&businessTemplate==='liquor',ventana=licor||typeof ventanaMeses!=='function'?null:ventanaMeses(),serie=serieEgreso(year,key,metric,undefined,ventana),par=!ing&&key==='ALL'?serieEgreso(year,'ALL','ingresos',undefined,ventana):null;
+            const alcance=ventana?rotuloVentana(ventana):year,promedioDe=ventana?mesesConHistoria(serie,...(par?[par]:[])):serie.length;
             const tot=cents(sumBy(serie,x=>x.v)),max=Math.max(0,...serie.map(x=>x.v),...(par||[]).map(x=>x.v)),step=max>0?Math.pow(10,Math.floor(Math.log10(max))):1,top=Math.max(1,Math.ceil(max/step)*step);
             const selected=serie.find(x=>x.p===rango),ingSel=par&&(selected?par.find(x=>x.p===rango).v:cents(sumBy(par,x=>x.v))),que=ing?'Ingresos':(tipo?.label||'Egresos');
             $id('gastos-evolucion-title').textContent=par?'Ingresos y egresos por mes':que+' por mes';
-            $id('gastos-evolucion-sub').textContent=(ing?'Ingresos por ventas vigentes':(tipo?.label||'Egresos registrados'))+' · '+year;
-            $id('gastos-evolucion-stats').innerHTML=`<strong>${rd(selected?selected.v:tot)}</strong><span>${par?'Egresos · ':''}${selected?egFechaLabel(selected.p):'Total del año'}</span>${par?`<span class="eg-leyenda"><i class="eg-l-ing"></i>Ingresos <b>${rd(ingSel)}</b><i class="eg-l-egr"></i>Egresos</span>`:''}<span>Promedio mensual: <b>${serie.length?rd(tot/serie.length):'—'}</b></span>`;
-            const chart=$id('gastos-evolucion');chart.dataset.metric=metric;chart.setAttribute('aria-label',que+' · '+year+' · por mes');
+            $id('gastos-evolucion-sub').textContent=(ing?'Ingresos por ventas vigentes':(tipo?.label||'Egresos registrados'))+' · '+alcance;
+            $id('gastos-evolucion-stats').innerHTML=`<strong>${rd(selected?selected.v:tot)}</strong><span>${par?'Egresos · ':''}${selected?egFechaLabel(selected.p):ventana?'Total 12 meses':'Total del año'}</span>${par?`<span class="eg-leyenda"><i class="eg-l-ing"></i>Ingresos <b>${rd(ingSel)}</b><i class="eg-l-egr"></i>Egresos</span>`:''}<span>Promedio mensual: <b>${promedioDe?rd(tot/promedioDe):'—'}</b></span>`;
+            const chart=$id('gastos-evolucion');chart.dataset.metric=metric;chart.setAttribute('aria-label',que+' · '+alcance+' · por mes');
             const barra=(v,clase='')=>`<span class="eg-trend-bar ${clase}" style="height:${Math.max(0,v/top*100)}%"></span>`;
             const ticks=serie.map((x,i)=>{
-                const label=MESES[Number(x.p.slice(5,7))-1].slice(0,3),info=egFechaLabel(x.p)+': '+(par?'ingresos '+rd(par[i].v)+', egresos ':'')+rd(x.v);
+                const label=ventana?marcaMes(x.p,i):mesCorto(x.p),info=egFechaLabel(x.p)+': '+(par?'ingresos '+rd(par[i].v)+', egresos ':'')+rd(x.v);
                 return `<button type="button" aria-pressed="${rango===x.p}" aria-label="${esc(info)}" title="${esc(info)}" data-period="${x.p}" onclick="seleccionarPuntoEgreso(this.dataset.period)"><span class="eg-trend-track${par?' eg-par':''}" aria-hidden="true">${par?barra(par[i].v,'eg-ing'):''}${barra(x.v)}</span><span class="eg-trend-tick">${label}</span></button>`;
             }).join('');
             chart.innerHTML=serie.length?`<div class="eg-trend-axis" aria-hidden="true"><span>${egCompact(top)}</span><span>${egCompact(top/2)}</span><span>0</span></div><div class="eg-trend-bars">${ticks}</div>`:'<p class="eg-empty">Sin meses disponibles.</p>';
@@ -6570,7 +6583,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261228-envio-directo"></script>
-<script src="js/ingresos.js?v=11-paleta"></script>
+<script src="js/ingresos.js?v=11-paleta-x"></script>
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico-t"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-toque-qr-y-i">
