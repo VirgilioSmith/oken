@@ -238,18 +238,18 @@ html.movil #movil#movil .md-barras span{grid-template-columns:minmax(0,1fr);min-
 
 html.movil #movil .mv-sugeridos{grid-column:1/-1;margin:0 4px -2px;font-size:11px;font-weight:800;color:var(--mv-muted)}
 html.movil #movil #mv-lista>.mv-more{grid-column:1/-1}
-/* Detrás de la isla: un velo suave del color del tema que se funde con la pantalla (modo claro). */
-html.movil{--md-velo:#d5eee6}
-html.movil[data-tema=arena]{--md-velo:#f6dfd0}
-html.movil[data-tema=negro]{--md-velo:#e1e4ec}
+/* Alrededor de la isla: el color del tema, visible y fundido con la pantalla (modo claro). */
+html.movil{--md-velo:#9ed9c9}
+html.movil[data-tema=arena]{--md-velo:#f1bc9e}
+html.movil[data-tema=negro]{--md-velo:#c3c9d7}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil{
-  background-image:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 60px),transparent calc(env(safe-area-inset-top,0px) + 130px))!important}
+  background-image:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),color-mix(in srgb,var(--md-velo) 55%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 60px),color-mix(in srgb,var(--md-velo) 22%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 115px),transparent calc(env(safe-area-inset-top,0px) + 190px))!important}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes){
-  background-image:linear-gradient(180deg,var(--md-velo),var(--mv-bg) 64px)!important}
+  background-image:linear-gradient(180deg,color-mix(in srgb,var(--md-velo) 55%,var(--mv-bg)),var(--mv-bg) 80px)!important}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes)::before{
-  background:linear-gradient(180deg,var(--md-velo),color-mix(in srgb,var(--md-velo) 80%,var(--mv-bg)))}
+  background:linear-gradient(180deg,color-mix(in srgb,var(--md-velo) 55%,var(--mv-bg)),color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)))}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(.mv-hist-head,.mv-checkout-head){
-  background:linear-gradient(180deg,color-mix(in srgb,var(--md-velo) 80%,var(--mv-bg)),var(--mv-bg) 52px)!important}
+  background:linear-gradient(180deg,color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)),var(--mv-bg) 52px)!important}
 html.movil.movil[data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #modal-generico#modal-generico #mg-box>div:first-child{
   background:linear-gradient(180deg,var(--md-velo),transparent)!important}
 html.movil #movil#movil .mv-inv-nota{grid-column:1/-1;margin:0 4px;font-size:11px;line-height:1.45;color:var(--mv-muted)}
@@ -269,3 +269,5 @@ html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-divider
 html.movil.movil.movil body #movil#movil.mv-rueda .mv-cab{flex:none;margin:0 -14px!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;padding:calc(var(--mv-safe-top) + 12px) max(18px,var(--mv-safe-right,0px)) 10px max(18px,var(--mv-safe-left,0px));background:transparent!important;border:0!important;box-shadow:none!important}
 /* Con una hoja abierta, la franja de la isla es fondo liso: no asoma la pantalla de atrás. */
 html.movil #movil#movil.mv-rueda:has(>#mv-hoja,>#mv-historial,>#mv-clientes)::after{content:'';position:absolute;inset:0 0 auto;height:var(--mv-safe-top);background:var(--mv-bg);z-index:4}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil.mv-rueda:has(>#mv-hoja,>#mv-historial,>#mv-clientes)::after{
+  background:linear-gradient(180deg,var(--md-velo) 40%,color-mix(in srgb,var(--md-velo) 55%,var(--mv-bg)))}
