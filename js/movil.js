@@ -347,6 +347,13 @@ function pintarPeriodoResumen(){
     const options=Resumen.periodOptions(Resumen.periodoActual()),actual=$('#mv-resumen-periodo');
     if(!actual){host.innerHTML='<select id="mv-resumen-periodo" aria-label="Mes de los resultados financieros" style="font:inherit;color:inherit;border:0;background:transparent;max-width:100%;padding:0;cursor:pointer">'+options+'</select>';}
     else if(actual.innerHTML!==options){actual.innerHTML=options;actual.value=Resumen.periodoActual();}
+    ajustarMes($('#mv-resumen-periodo'));
+}
+/* El selector mide por la opción más larga: se ajusta al mes elegido para que la flecha quede a su lado. */
+function ajustarMes(s){
+    const texto=s?.selectedOptions[0]?.textContent;if(!texto)return;
+    const c=document.createElement('canvas').getContext('2d'),e=getComputedStyle(s);c.font=`${e.fontWeight} ${e.fontSize} ${e.fontFamily}`;
+    s.style.setProperty('width',Math.ceil(c.measureText(texto).width)+30+'px','important');
 }
 let finFrame=0;
 function refrescarFinanzasMovil(){

@@ -260,3 +260,7 @@ html.movil #movil#movil #mv-hoja :is(.mv-hist-head,.mv-checkout-head){margin-lef
 html.movil #movil#movil .mv-checkout-head{padding-bottom:8px;margin-bottom:4px;background:var(--mv-bg)}
 html.movil #movil#movil#movil .mv-campo:focus-visible,html.movil #movil#movil#movil input:focus-visible{outline:0!important;border-color:var(--mv-action)!important;box-shadow:inset 0 0 0 1px var(--mv-action)!important}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-hoja .mv-menu{background:transparent!important}
+/* Cifras grandes: en las tarjetas pequeñas el porcentaje y el monto van uno bajo el otro, sin partirse. */
+html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-value{display:flex;flex-direction:column;align-items:flex-start}
+html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-value span{white-space:nowrap}
+html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-divider{display:none}

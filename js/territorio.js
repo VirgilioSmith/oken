@@ -290,7 +290,7 @@ const Territorio = (() => {
     const totalComercial=(cents(national.ganancia)-cents(outside.entrega)-cents(outside.marketing))/100;
     const reconciliation=`<div class="ter-reconciliation"><div><span>Costo FIFO</span><strong>${rd(balanceScope.costo)}</strong></div><div><span>Gastos de entrega</span><strong>${rd(balanceScope.entrega)}</strong></div><div><span>Marketing asignado</span><strong>${rd(balanceScope.marketing)}</strong></div></div>
     ${nacionalCompleto&&(outside.entrega||outside.marketing)?`<div class="ter-reconciliation-extra"><span>Entrega sin asignar <b>${rd(outside.entrega)}</b></span><span>Marketing sin asignar <b>${rd(outside.marketing)}</b></span><span>Ganancia comercial nacional <b>${rd(totalComercial)}</b></span></div>`:''}`;
-    host.innerHTML=`<div class="ter-top ter-scope"><div><h2>${esc(scopeName)}</h2><p>${esc(periodo==='ALL'?'Histórico global':mesLabel(periodo))} · ${mapped} de ${rows.length} ventas ubicadas</p></div><div class="ter-controls">${filtroEnvio}${selected?vistaNacional:''}</div></div>
+    host.innerHTML=`<div class="ter-top ter-scope"><div><h2>${esc(scopeName)}</h2><p>${esc(periodo==='ALL'?'Histórico global':mesLabel(periodo))} · ${mapped} de ${rows.length} ${rows.length===1?'venta ubicada':'ventas ubicadas'}</p></div><div class="ter-controls">${filtroEnvio}${selected?vistaNacional:''}</div></div>
       <div class="ter-kpis">${leaders}</div>${reconciliation}
       <section class="ter-main"><div class="ter-map-panel"><div class="ter-panel-head"><h3>Distribución provincial</h3><div class="ter-metrics" aria-label="Métrica del mapa">${Object.entries(metrics).map(([k,l])=>'<button type="button" data-metric="'+k+'" aria-pressed="'+(metric===k)+'">'+l+'</button>').join('')}</div></div>
       <div class="ter-map" aria-label="Mapa interactivo de las 31 provincias y el Distrito Nacional"><svg viewBox="0 0 924 ${territoryMapHeight}" role="group" aria-label="Selecciona una provincia para ver sus resultados">${map}</svg></div>
@@ -349,7 +349,7 @@ const Territorio = (() => {
     host.innerHTML='<section class="ter-mv-hero"><div class="ter-mv-scope"><strong>'+esc(scopeName)+'</strong>'+(mv.province?'<button type="button" data-ter-back>‹ '+(city?'Ciudades':'Provincias')+'</button>':'')+'</div>'+
         '<small>Ganancia territorial</small><b class="'+profitClass(focus.ganancia)+'">'+rd(focus.ganancia)+'</b>'+
         '<div class="ter-mv-finance"><div><span>Ingresos</span><strong>'+rd(focus.ingresos)+'</strong></div><div><span>Margen</span><strong>'+pct(focus.ganancia,focus.ingresos)+'</strong></div><div><span>Ventas</span><strong>'+focus.ventas+'</strong></div></div>'+
-        '<div class="ter-mv-counts"><span>'+focus.cantidad+' unidades</span><span>'+focus.clientes+' clientes</span></div></section>'+
+        '<div class="ter-mv-counts"><span>'+focus.cantidad+(focus.cantidad===1?' unidad':' unidades')+'</span><span>'+focus.clientes+(focus.clientes===1?' cliente':' clientes')+'</span></div></section>'+
       chips('Medida',MEDIDAS,mv.sort)+
       '<figure class="ter-mv-map">'+mapa+'<figcaption>Toca una provincia</figcaption></figure>'+
       chips('Envío',[['ALL','Todos'],['Si','Con envío'],['No','Sin envío'],['unknown','Sin informar']],mv.shipping)+
