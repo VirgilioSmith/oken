@@ -9,7 +9,7 @@ window.Tema = (() => {
     const m = document.querySelector('meta[name="theme-color"]');
     if (!m || document.documentElement.dataset.theme === 'dark') return;
     // En el teléfono la barra del sistema continúa el velo de la cabecera.
-    const velo = disponible() && document.documentElement.classList.contains('movil') && { aqua: '#9ed9c9', arena: '#f1bc9e', negro: '#000000' }[actual()];
+    const velo = disponible() && document.documentElement.classList.contains('movil') && { aqua: '#9ed9c9', arena: '#f1bc9e', negro: '#c3c9d7' }[actual()];
     m.content = velo || fondo() || (window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5');
   };
   const botones = () => !disponible() ? '' : '<div class="tema-opciones" role="group" aria-label="Tema de color">' + TEMAS.map(([k, n, c]) =>
