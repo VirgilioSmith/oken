@@ -687,6 +687,8 @@ function montar(){
     caja.innerHTML=`<header class="mv-cab"><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}" title="${t}">${icono(i)}</button>`).join('')}</nav>`;
     document.body.appendChild(caja);
     caja.classList.toggle('mv-rueda',businessTemplate!=='liquor');
+    /* Franja fija detrás de la isla con color liso: el iPhone toma de aquí el color, no de los degradados. */
+    if(businessTemplate!=='liquor')caja.insertAdjacentHTML('beforeend','<div id="mv-isla" aria-hidden="true"></div>');
     const sincronizarCapas=()=>{
         const capas=[...caja.querySelectorAll(':scope > #mv-hoja,:scope > #mv-historial,:scope > #mv-clientes')];
         const encima=capas.at(-1);
