@@ -35,7 +35,8 @@
             let plantilla="principal";const r=JSON.parse(localStorage.getItem("oken_negocios_v1")||"null");
             if(r?.lista?.length)plantilla=(r.lista.find(n=>n.id===r.activo)||r.lista[0]).plantilla;
             const movil=Math.min(screen.width,screen.height)<=500&&matchMedia("(pointer:coarse)").matches&&plantilla!=="liquor"&&!localStorage.getItem("oken_vista_pc");
-            if(movil){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content=oscuro?"black-translucent":"default";}
+            if(movil){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";/* Barra superior transparente también en claro: así la app pinta detrás de la isla. */
+                document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="black-translucent";}
         }catch(e){}
         window.listoArranque=()=>root.classList.remove("arrancando");
         setTimeout(window.listoArranque,20000);
@@ -6118,7 +6119,7 @@ abrirProveedores = function () { cerrarModal(); navigate('proveedores'); };
     root.dataset.theme = t; if (persist) store.set('elbien_theme', t);
     const m = $q('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#000000' : window.OkenMovil?.activa ? '#f4f6fb' : '#F5F5F5'; window.Tema?.barra();
     const manifest=$q('link[rel=manifest]');if(manifest){const ruta=t==='dark'?'manifest.webmanifest':'manifest-claro.webmanifest';if(manifest.getAttribute('href')!==ruta)manifest.setAttribute('href',ruta);}
-    const status = $q('meta[name=apple-mobile-web-app-status-bar-style]'); if (status && window.OkenMovil?.activa) status.content = t === 'dark' ? 'black-translucent' : 'default';
+    const status = $q('meta[name=apple-mobile-web-app-status-bar-style]'); if (status && window.OkenMovil?.activa) status.content = 'black-translucent';
     const b = $q('#theme-toggle'); if (b) { b.setAttribute('aria-pressed', String(t === 'dark')); b.setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); b.title = b.getAttribute('aria-label'); b.innerHTML = `<i data-lucide="${t === 'dark' ? 'sun' : 'moon'}" class="w-[18px] h-[18px]"></i>`; if (window.lucide) lucide.createIcons({ root: b }); }
     try { if (typeof renderDashboard === 'function' && $q('#view-dashboard.active')) renderDashboard(); } catch (e) { }
   }
@@ -6538,7 +6539,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/ventanas.js?v=1"></script>
 <script src="js/buscar.js?v=2-s"></script>
 <script src="js/compras.js?v=1"></script>
-<script src="js/redisenio.js?v=1-q-t-x-y"></script>
+<script src="js/redisenio.js?v=1-q-t-x-y-u"></script>
 <script src="js/temas.js?v=1-e-v"></script>
 <script src="js/movil-diseno.js?v=1-a-b-c"></script>
 <script src="js/movil-atras.js?v=1"></script>
@@ -6573,7 +6574,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico-t"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-toque-qr-y-i">
-<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n"></script>
+<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
 <style>#view-crm .desk-crm-table td:nth-child(2){white-space:nowrap}#view-crm .desk-crm-table td:last-child>div{flex-wrap:nowrap}@media (max-width:1500px){#view-crm .desk-crm-table th,#view-crm .desk-crm-table td{padding-left:8px;padding-right:8px}#view-crm .desk-crm-table td:last-child .secondary-action{padding-left:9px;padding-right:9px}}</style>

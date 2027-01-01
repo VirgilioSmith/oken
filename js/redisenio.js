@@ -133,7 +133,7 @@
       $('rd-queda').className = c && queda < 0 ? 'mal' : '';
       $('rd-queda').textContent = credito ? 'A crédito: quedará por pagar en Pasivos.' : id?.startsWith('TJ:') ? 'Se carga a la tarjeta.' : c ? (queda < 0 ? 'No alcanza: faltan ' + rd(-queda) : 'La cuenta quedará en ' + rd(queda)) : '';
       const orden = e => String(e.fecha).slice(0, 10) + String(e.creadoEn || '');
-      const ultimos = (state.egresos || []).filter(e => String(e.fecha).slice(0, 10) <= hoyISO()).sort((a, b) => orden(b).localeCompare(orden(a))).slice(0, 5);
+      const ultimos = (state.egresos || []).filter(e => String(e.fecha).slice(0, 10) <= hoyISO()).reverse().sort((a, b) => orden(b).localeCompare(orden(a))).slice(0, 5);
       $('rd-ultimos').innerHTML = ultimos.length ? '<h4>Últimos registros</h4>' + ultimos.map(e => '<div><span data-literal>' + esc(e.concepto || e.categoria_gasto || 'Egreso') + '<small>' + String(e.fecha).slice(0, 10).split('-').reverse().join('/') + '</small></span><b>' + rd(e.monto) + '</b></div>').join('') : '';
     };
     const luego = () => requestAnimationFrame(() => { try { pintar(); } catch (e) { console.warn('Rediseño', e); } });

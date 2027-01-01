@@ -756,8 +756,6 @@ function montar(){
         if(d.cobrar)return Resumen.cobrar(d.cobrar,()=>{if(tab==='agenda'||tab==='resumen')pintar();});
         if(d.balance)return hojaBalance(d.balance);
         if(d.m==='tema'){hoja.remove();hoja=null;document.getElementById('theme-toggle')?.click();
-            // Instalada en el iPhone, la franja de la isla solo cambia de color al volver a cargar la app.
-            if((navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&!carritoPOS.length)setTimeout(()=>location.reload(),150);
             return;}
         if(d.m==='pc')return M.verPC();
         if(d.m==='salir')return window.NubeSesion.salir();

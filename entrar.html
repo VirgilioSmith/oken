@@ -22,7 +22,7 @@
     const oscuro=t==="dark";
     document.querySelector('meta[name="theme-color"]').content=oscuro?"#000000":"#F5F5F5";
     document.querySelector('link[rel="manifest"]').setAttribute("href",oscuro?"manifest.webmanifest":"manifest-claro.webmanifest");
-    if(Math.min(screen.width,screen.height)<=500){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content=oscuro?"black-translucent":"default";}
+    if(Math.min(screen.width,screen.height)<=500){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="black-translucent";}
 })();
 </script>
 <style>
