@@ -308,3 +308,18 @@ html.movil #modal-generico .mm-datos{display:grid;grid-template-columns:repeat(3
 html.movil #modal-generico .mm-datos p{display:flex;flex-direction:column;gap:3px;min-width:0}
 html.movil #modal-generico .mm-datos b{font-size:15px}
 html.movil #modal-generico .mm-comprar{min-height:48px;width:100%}
+/* Acento Negro: arriba es negro de verdad, para que la isla se funda. El resto sigue claro. */
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]),
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]){background-color:#000!important}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]){background-image:linear-gradient(180deg,#000 env(safe-area-inset-top,0px),var(--md-fondo) env(safe-area-inset-top,0px))!important}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil{background-color:#000!important;background-image:linear-gradient(180deg,#000 env(safe-area-inset-top,0px),var(--mv-bg) env(safe-area-inset-top,0px))!important}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes){background-image:none!important}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes)::before,
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(.mv-hist-head,.mv-checkout-head){background:var(--mv-bg)!important}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil.mv-rueda:has(>#mv-hoja,>#mv-historial,>#mv-clientes)::after{background:#000}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-isla{height:env(safe-area-inset-top,0px);background-color:#000;z-index:6;-webkit-mask-image:none;mask-image:none}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-isla::before,
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-isla::after{content:'';position:absolute;top:100%;width:min(20px,env(safe-area-inset-top,0px));height:min(20px,env(safe-area-inset-top,0px))}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-isla::before{left:0;background:radial-gradient(100% 100% at 100% 100%,transparent 98%,#000 100%)}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-isla::after{right:0;background:radial-gradient(100% 100% at 0 100%,transparent 98%,#000 100%)}
+html.movil.movil[data-tema=negro][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #modal-generico#modal-generico #mg-box>div:first-child{background:radial-gradient(100% 100% at 100% 100%,transparent 98%,#000 100%) left 0 top env(safe-area-inset-top,0px)/min(20px,env(safe-area-inset-top,0px)) min(20px,env(safe-area-inset-top,0px)) no-repeat,radial-gradient(100% 100% at 0 100%,transparent 98%,#000 100%) right 0 top env(safe-area-inset-top,0px)/min(20px,env(safe-area-inset-top,0px)) min(20px,env(safe-area-inset-top,0px)) no-repeat,linear-gradient(180deg,#000 env(safe-area-inset-top,0px),transparent env(safe-area-inset-top,0px))!important}
