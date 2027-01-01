@@ -373,7 +373,8 @@ function pintar(){
     const [titulo,sub,cuerpo]=VISTAS[tab],html=cuerpo();
     $('header h3').textContent=typeof titulo==='function'?titulo():titulo;$('header small').textContent=sub();
     if(tab==='resumen'||tab==='territorio')pintarPeriodoResumen();
-    $('main').innerHTML=html;if(tab==='territorio')Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());if(scroll)$('main').scrollTop=scroll;
+    /* La cabecera va dentro de lo que se desplaza: el contenido pasa por detrás de la isla, sin franja fija. */
+    const cab=caja.querySelector('.mv-cab');$('main').innerHTML=html;if(caja.classList.contains('mv-rueda'))$('main').prepend(cab);if(tab==='territorio')Territorio.renderMovil($('#mv-territorio'),Resumen.periodoActual());if(scroll)$('main').scrollTop=scroll;
     $('#mv-barra').innerHTML=tab==='vender'?barra():'';
     caja.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===tab||(tab==='territorio'&&b.dataset.tab==='resumen'))));
     iconos();
@@ -683,8 +684,9 @@ function ajustarTeclado(){
 }
 function montar(){
     caja=document.createElement('div');caja.id='movil';
-    caja.innerHTML=`<header><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}" title="${t}">${icono(i)}</button>`).join('')}</nav>`;
+    caja.innerHTML=`<header class="mv-cab"><div><h3></h3><small></small></div><button type="button" data-menu aria-label="Menú"><img src="img/logo-oken${document.documentElement.dataset.theme==='dark'?'':'-negro'}.svg" alt=""></button></header><main></main><div id="mv-barra"></div><nav>${PESTANAS.map(([k,i,t])=>`<button type="button" data-tab="${k}" aria-label="${t}" title="${t}">${icono(i)}</button>`).join('')}</nav>`;
     document.body.appendChild(caja);
+    caja.classList.toggle('mv-rueda',businessTemplate!=='liquor');
     const sincronizarCapas=()=>{
         const capas=[...caja.querySelectorAll(':scope > #mv-hoja,:scope > #mv-historial,:scope > #mv-clientes')];
         const encima=capas.at(-1);

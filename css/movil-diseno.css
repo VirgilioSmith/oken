@@ -196,9 +196,9 @@ html.movil #movil .mv-inv-kpi:nth-child(2) .mv-var *{margin-right:5px}
 /* En negro, también el fondo que queda detrás de la isla. */
 html[data-theme=dark].movil,html[data-theme=dark].movil body{background:#000!important}
 /* La ö va sin fondo y en el color de acento del tema. */
-html.movil #movil#movil>header [data-menu]{position:relative;width:44px;height:44px;flex:none;background:transparent!important;border:0;box-shadow:none}
-html.movil #movil#movil>header [data-menu] img{opacity:0;background:none;box-shadow:none}
-html.movil #movil#movil>header [data-menu]::after{content:'';pointer-events:none;position:absolute;inset:6px;background:var(--mv-action);-webkit-mask:url(../img/logo-oken-negro.svg) center/contain no-repeat;mask:url(../img/logo-oken-negro.svg) center/contain no-repeat}
+html.movil #movil#movil .mv-cab [data-menu]{position:relative;width:44px;height:44px;flex:none;background:transparent!important;border:0;box-shadow:none}
+html.movil #movil#movil .mv-cab [data-menu] img{opacity:0;background:none;box-shadow:none}
+html.movil #movil#movil .mv-cab [data-menu]::after{content:'';pointer-events:none;position:absolute;inset:6px;background:var(--mv-action);-webkit-mask:url(../img/logo-oken-negro.svg) center/contain no-repeat;mask:url(../img/logo-oken-negro.svg) center/contain no-repeat}
 
 /* Activos y pasivos del Resumen */
 html.movil #movil button.mv-stat-balance{display:block;width:100%;text-align:left;color:inherit;font:inherit}
@@ -242,8 +242,8 @@ html.movil #movil #mv-lista>.mv-more{grid-column:1/-1}
 html.movil{--md-velo:#d5eee6}
 html.movil[data-tema=arena]{--md-velo:#f6dfd0}
 html.movil[data-tema=negro]{--md-velo:#e1e4ec}
-html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil>header{
-  background:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 40px),var(--mv-bg) 100%)!important}
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil{
+  background-image:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),color-mix(in srgb,var(--md-velo) 45%,var(--mv-bg)) calc(env(safe-area-inset-top,0px) + 60px),transparent calc(env(safe-area-inset-top,0px) + 130px))!important}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes){
   background-image:linear-gradient(180deg,var(--md-velo),var(--mv-bg) 64px)!important}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil :is(#mv-hoja,#mv-historial,#mv-clientes)::before{
@@ -264,3 +264,8 @@ html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-bus
 html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-value{display:flex;flex-direction:column;align-items:flex-start}
 html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-value span{white-space:nowrap}
 html.movil #movil#movil .mv-inv-kpi:not(:nth-child(2)) .mv-var .home-var-divider{display:none}
+
+/* Cabecera que se va con el contenido (como Vive): nada fijo arriba, todo rodea la isla. */
+html.movil.movil.movil body #movil#movil.mv-rueda .mv-cab{flex:none;margin:0 -14px!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;padding:calc(var(--mv-safe-top) + 12px) max(18px,var(--mv-safe-right,0px)) 10px max(18px,var(--mv-safe-left,0px));background:transparent!important;border:0!important;box-shadow:none!important}
+/* Con una hoja abierta, la franja de la isla es fondo liso: no asoma la pantalla de atrás. */
+html.movil #movil#movil.mv-rueda:has(>#mv-hoja,>#mv-historial,>#mv-clientes)::after{content:'';position:absolute;inset:0 0 auto;height:var(--mv-safe-top);background:var(--mv-bg);z-index:4}
