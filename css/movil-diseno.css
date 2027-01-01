@@ -292,3 +292,13 @@ html.movil #modal-generico .mn-acciones button:last-child{grid-column:1/-1;order
 html.movil #modal-generico .mn-resumen th{font-size:10px!important;white-space:nowrap;padding-left:7px}
 html.movil #modal-generico .mn-resumen th:first-child{padding-left:0}
 html.movil #modal-generico .mn-resumen td{padding-left:7px}html.movil #modal-generico .mn-resumen td:first-child{padding-left:0}
+/* Agregar mercancía desde el teléfono. */
+html.movil #movil .mv-primero{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+html.movil #modal-generico .mm-form{display:flex;flex-direction:column;gap:12px}
+html.movil #modal-generico .mm-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;min-width:0}
+html.movil #modal-generico .mm-form .input-premium{width:100%;min-height:48px;font-size:16px}
+html.movil #modal-generico .mm-form .mm-nuevo{display:flex;flex-direction:column;gap:12px}
+html.movil #modal-generico .mm-form [hidden]{display:none!important}
+html.movil #modal-generico .mm-form .mm-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html.movil #modal-generico .mm-total{font-size:13px;text-align:right}
+html.movil #modal-generico .mm-form button[type=submit]{min-height:50px}

@@ -163,7 +163,7 @@ const listaVender=()=>{
         if(top.length)return '<small class="mv-sugeridos">Los que más salen</small>'+top.map(tarjetaProducto).join('')+`<button class="mv-more" type="button" data-venta-todos="1">Ver todos los productos ${icono('chevron-down')}</button>`;
     }
     const grupos=Variantes.agrupar(productos()).map(g=>({g,rank:hay(g)})).sort((a,b)=>a.rank-b.rank).map(x=>x.g),visibles=grupos.slice(0,limiteVenta);
-    return (visibles.map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||vacio('No hay productos.'))+(grupos.length>limiteVenta?`<button class="mv-more" type="button" data-venta-mas>Ver más productos ${icono('chevron-down')}</button>`:'')+(verTodos&&!busca.trim()?`<button class="mv-more" type="button" data-venta-todos="">Ver solo los sugeridos ${icono('chevron-up')}</button>`:'');
+    return (visibles.map(g=>g.p?tarjetaProducto(g.p):tarjetaGrupo(g)).join('')||sinProductos())+(grupos.length>limiteVenta?`<button class="mv-more" type="button" data-venta-mas>Ver más productos ${icono('chevron-down')}</button>`:'')+(verTodos&&!busca.trim()?`<button class="mv-more" type="button" data-venta-todos="">Ver solo los sugeridos ${icono('chevron-up')}</button>`:'');
 };
 function actualizarCatalogoVenta(){const lista=$('#mv-lista');if(lista)lista.innerHTML=listaVender();$('#mv-barra').innerHTML=barra();if(tab==='vender')$('header small').textContent=VISTAS.vender[1]();iconos();}
 const claseStock=p=>disponible(p)<=0?'neg':disponible(p)<=stockMinimo(p)?'warn':'';
@@ -199,13 +199,19 @@ function filtrosInventario(){
     }).join('');
     return `<div class="mv-inv-filters" ${invAbierto?'':'hidden'}><label>Estado de inventario<select class="mv-campo" data-inv-estado>${[['','Todos'],['available','Disponible'],['low','Stock bajo'],['empty','Agotado'],['restricted','Con stock no disponible']].map(([v,t])=>`<option value="${v}" ${v===invEstado?'selected':''}>${t}</option>`).join('')}</select></label>${campos}<button type="button" class="mv-inv-clear" data-inv-limpiar>${icono('x')} Limpiar filtros</button></div>`;
 }
+/* Negocio sin catálogo: en vez de un aviso sin salida, el botón para agregar el primero. */
+function sinProductos(){
+    if(businessTemplate==='liquor'||state.catalogo.length)return vacio('No hay productos.');
+    return `<div class="mv-primero">${vacio('Aún no tienes productos.')}<button type="button" class="mv-ancho" data-mercancia>Agregar mi primer producto</button></div>`;
+}
 function inventarioVista(){
     if(!Variantes.hayMensajeros())quien='';
     const filtros=filtrosInventario(),lista=inventarioProductos();
     return `<div class="mv-inv-kpis" id="mv-inv-kpis">${invKpis(lista)}</div>`+
     (bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock prioritario ${icono('x')}</button>`:'')+
     (Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:'')+
-    (businessTemplate==='liquor'?'':`<button type="button" class="mv-hist-link" data-mensajeros>${icono('bike')} Entregar mercancía al mensajero ${icono('chevron-right')}</button>`)+
+    (businessTemplate==='liquor'?'':`<button type="button" class="mv-hist-link" data-mercancia>${icono('plus')} Agregar mercancía ${icono('chevron-right')}</button>`)+
+    (businessTemplate==='liquor'||!state.catalogo.length?'':`<button type="button" class="mv-hist-link" data-mensajeros>${icono('bike')} Entregar mercancía al mensajero ${icono('chevron-right')}</button>`)+
     `<div class="mv-inv-toolbar">${buscador()}<button type="button" class="mv-filter-toggle" data-inv-filtros aria-expanded="${invAbierto}">${icono('sliders-horizontal')} Filtros${invRuta.length||invEstado?' · '+(invRuta.length+Number(!!invEstado)):''}</button></div>`+
     filtros+(invRuta.length?`<small class="mv-inv-path">${esc(invRuta.join(' › '))}</small>`:'')+
     `<small id="mv-inv-count" class="mv-inv-count">${lista.length} ${lista.length===1?'producto':'productos'} · Stock físico</small><div class="mv-card" id="mv-lista">${listaInventario(lista)}</div>`;
@@ -223,7 +229,7 @@ function listaInventario(lista=inventarioProductos()){
         if(g.p)return filaStock(g.p,g.p.nombre);
         const n=sumBy(g.hijos,h=>existencia(h.p)),disp=sumBy(g.hijos,h=>disponible(h.p)),ids=g.hijos.map(h=>h.p.id);
         return `<details class="mv-stock-group" data-stock-grupo="${esc(g.base)}" ${expandidosInv.has(g.base)?'open':''}><summary class="mv-linea mv-item"><span><strong>${esc(g.base)}</strong><small>${g.hijos.length} variantes</small>${quienTiene(ids)}</span><span class="mv-stock-qty"><b class="mv-stock-count ${disp<=0?'neg':''}">${n} uds. ${icono('chevron-down')}</b>${disp!==n?`<small>${disp} disponibles</small>`:''}</span></summary><div class="mv-stock-children">${g.hijos.map(h=>filaStock(h.p,h.color,'mv-color')).join('')}</div></details>`;
-    }).join('')||vacio('No hay productos.'))+(grupos.length>limiteInv?`<button class="mv-more" type="button" data-inv-mas>Ver más productos ${icono('chevron-down')}</button>`:'');
+    }).join('')||(state.catalogo.length?vacio('No hay productos.'):sinProductos()))+(grupos.length>limiteInv?`<button class="mv-more" type="button" data-inv-mas>Ver más productos ${icono('chevron-down')}</button>`:'');
 }
 /* Los colores de un producto: se tocan y se van sumando sin salir de la hoja. */
 function abrirColores(base){grupo=base;hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);pintarColores();}
@@ -715,6 +721,7 @@ function montar(){
         if(d.gastoCategoria){gastoDetalle=gastoDetalle===d.gastoCategoria?'':d.gastoCategoria;gastoDetalleLimite=12;return pintarDistribucionGasto();}
         if('gastoDetalleMas' in d){gastoDetalleLimite+=12;return pintarDistribucionGasto();}
         if('historial' in d){capturarBorrador();return abrirHistorialMovil();}
+        if('mercancia' in d)return Mercancia.abrir();
         if('mensajeros' in d)return Manos.personas().length?Manos.ver():Manos.entregar('');
         if('histCerrar' in d)return cerrarHistorialMovil();
         if('histLimpiar' in d){histBusca='';histMes='';histLimite=25;$('#mv-hist-busca').value='';$('#mv-hist-mes').value='';return pintarHistorialMovil();}
