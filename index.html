@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=1280">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#000000">
     <meta name="color-scheme" content="light dark">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="öken">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.webmanifest">
     <style id="oken-arranque">
         html{background:#f4f6fb;color-scheme:light}
@@ -37,6 +37,8 @@
             const movil=Math.min(screen.width,screen.height)<=500&&matchMedia("(pointer:coarse)").matches&&plantilla!=="liquor"&&!localStorage.getItem("oken_vista_pc");
             if(movil){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";/* Barra superior transparente también en claro: así la app pinta detrás de la isla. */
                 document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="black-translucent";}
+            /* El HTML trae los valores de teléfono (el iPhone se queda con lo primero que lee); PC y licor vuelven a los suyos. */
+            else{document.querySelector('meta[name="viewport"]').content="width=1280";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="default";}
         }catch(e){}
         window.listoArranque=()=>root.classList.remove("arrancando");
         setTimeout(window.listoArranque,20000);

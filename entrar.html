@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=1280">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#000000">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="öken"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>öken · Entrar</title>
 <link rel="icon" type="image/svg+xml" href="img/logo-oken.svg">
 <link rel="apple-touch-icon" href="img/icono-180.png">
@@ -22,7 +22,7 @@
     const oscuro=t==="dark";
     document.querySelector('meta[name="theme-color"]').content=oscuro?"#000000":"#F5F5F5";
     document.querySelector('link[rel="manifest"]').setAttribute("href",oscuro?"manifest.webmanifest":"manifest-claro.webmanifest");
-    if(Math.min(screen.width,screen.height)<=500){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="black-translucent";}
+    if(Math.min(screen.width,screen.height)<=500){document.querySelector('meta[name="viewport"]').content="width=device-width,initial-scale=1,viewport-fit=cover";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="black-translucent";}else{document.querySelector('meta[name="viewport"]').content="width=1280";document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content="default";}
 })();
 </script>
 <style>
