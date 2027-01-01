@@ -205,6 +205,7 @@ function inventarioVista(){
     return `<div class="mv-inv-kpis" id="mv-inv-kpis">${invKpis(lista)}</div>`+
     (bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock prioritario ${icono('x')}</button>`:'')+
     (Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:'')+
+    (businessTemplate==='liquor'?'':`<button type="button" class="mv-hist-link" data-mensajeros>${icono('bike')} Entregar mercancía al mensajero ${icono('chevron-right')}</button>`)+
     `<div class="mv-inv-toolbar">${buscador()}<button type="button" class="mv-filter-toggle" data-inv-filtros aria-expanded="${invAbierto}">${icono('sliders-horizontal')} Filtros${invRuta.length||invEstado?' · '+(invRuta.length+Number(!!invEstado)):''}</button></div>`+
     filtros+(invRuta.length?`<small class="mv-inv-path">${esc(invRuta.join(' › '))}</small>`:'')+
     `<small id="mv-inv-count" class="mv-inv-count">${lista.length} ${lista.length===1?'producto':'productos'} · Stock físico</small><div class="mv-card" id="mv-lista">${listaInventario(lista)}</div>`;
@@ -714,6 +715,7 @@ function montar(){
         if(d.gastoCategoria){gastoDetalle=gastoDetalle===d.gastoCategoria?'':d.gastoCategoria;gastoDetalleLimite=12;return pintarDistribucionGasto();}
         if('gastoDetalleMas' in d){gastoDetalleLimite+=12;return pintarDistribucionGasto();}
         if('historial' in d){capturarBorrador();return abrirHistorialMovil();}
+        if('mensajeros' in d)return Manos.personas().length?Manos.ver():Manos.entregar('');
         if('histCerrar' in d)return cerrarHistorialMovil();
         if('histLimpiar' in d){histBusca='';histMes='';histLimite=25;$('#mv-hist-busca').value='';$('#mv-hist-mes').value='';return pintarHistorialMovil();}
         if('histMas' in d){histLimite+=25;return pintarHistorialMovil();}

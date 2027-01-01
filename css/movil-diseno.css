@@ -285,3 +285,10 @@ html.movil{--md-fondo:#eef5f3}html.movil[data-tema=arena]{--md-fondo:#f5f1ea}htm
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]){min-height:100%;background-repeat:no-repeat!important;
   background-image:linear-gradient(180deg,var(--md-velo) calc(env(safe-area-inset-top,0px) + 2px),var(--md-fondo) calc(env(safe-area-inset-top,0px) + 190px))!important}
 html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]){background-image:none!important}
+/* Ficha del mensajero en el teléfono: botones y columnas sin partirse. */
+html.movil #modal-generico .mn-acciones{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+html.movil #modal-generico .mn-acciones button{min-height:44px!important;white-space:nowrap;padding-inline:8px;font-size:12px}
+html.movil #modal-generico .mn-acciones button:last-child{grid-column:1/-1;order:-1}
+html.movil #modal-generico .mn-resumen th{font-size:10px!important;white-space:nowrap;padding-left:7px}
+html.movil #modal-generico .mn-resumen th:first-child{padding-left:0}
+html.movil #modal-generico .mn-resumen td{padding-left:7px}html.movil #modal-generico .mn-resumen td:first-child{padding-left:0}
