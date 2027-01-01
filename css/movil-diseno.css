@@ -308,3 +308,7 @@ html.movil #modal-generico .mm-datos{display:grid;grid-template-columns:repeat(3
 html.movil #modal-generico .mm-datos p{display:flex;flex-direction:column;gap:3px;min-width:0}
 html.movil #modal-generico .mm-datos b{font-size:15px}
 html.movil #modal-generico .mm-comprar{min-height:48px;width:100%}
+/* Al bajar, nada asoma junto a la isla: la franja es lisa hasta debajo de ella y luego se desvanece. */
+html.movil.movil[data-tema][data-tema]:not([data-theme=dark]) body:not([data-business-template=liquor]) #movil#movil #mv-isla{-webkit-mask-image:linear-gradient(180deg,#000 env(safe-area-inset-top,0px),transparent);mask-image:linear-gradient(180deg,#000 env(safe-area-inset-top,0px),transparent)}
+/* En las hojas, lo que sube se funde bajo el título en vez de cortarse en seco. */
+html.movil #movil#movil :is(.mv-hist-head,.mv-checkout-head)::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;background:linear-gradient(180deg,var(--mv-bg),transparent);pointer-events:none}
