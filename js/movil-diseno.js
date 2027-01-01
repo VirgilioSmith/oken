@@ -97,7 +97,9 @@
       tarjeta.classList.add('md-monto');
       if (monto.id === 'mv-monto' && typeof datosEgresosPeriodo === 'function') {
         const mes = datosEgresosPeriodo(hoyISO().slice(0, 7));
-        tarjeta.insertAdjacentHTML('beforeend', `<small>Este mes llevas ${rd(mes.total || 0)} en egresos</small>`);
+        const mercancia = mes.filas?.find(f => f.key === 'STOCK')?.m || 0;
+        const parte = businessTemplate !== 'liquor' && mercancia > 0 ? ` · ${rd(mercancia)} en mercancía` : '';
+        tarjeta.insertAdjacentHTML('beforeend', `<small>Este mes llevas ${rd(mes.total || 0)} en egresos${parte}</small>`);
         const boton = main.querySelector('#mv-gasto button[type=submit]');
         const rotular = () => { boton.textContent = Number(monto.value) > 0 ? 'Guardar egreso · ' + rd(Number(monto.value)) : 'Guardar egreso'; };
         monto.addEventListener('input', rotular); rotular();

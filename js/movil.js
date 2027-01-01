@@ -330,7 +330,7 @@ function datosHistorial(){
 function historialFila(v){
     const n=sumBy(v.detalle||[],d=>Number(d.cantidad)||0),num=window.numeroFactura?.(v.id)||v.id,fecha=String(v.fecha||'').slice(0,10).split('-').reverse().join('/');
     const estado=v.anulada?'Anulada':v.is_agendada?agendaEstado(v):'Venta directa',clase=v.anulada?'neg':estado==='Planificada'?'warn':'';
-    const interior=`<span class="mv-hist-info"><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(num)} · ${esc(fecha)}</small><small>${n} ${n===1?'artículo':'artículos'} · <span class="${clase}">${esc(estado)}</span>${v.facturaDiseno===null?' · Sin factura digital':''}</small>${!v.anulada&&!ventaPendiente(v)&&window.EnvioInterno?.montoRegistrado(v)!=null?`<small>Pago al mensajero: ${rd(EnvioInterno.montoRegistrado(v))}</small>`:''}</span><span class="mv-hist-price"><b>${rd(v.total)}</b>${icono('chevron-right')}</span>`;
+    const interior=`<span class="mv-hist-info"><strong>${esc(v.cliente||'Consumidor final')}</strong><small>${esc(num)} · ${esc(fecha)}</small><small>${n} ${n===1?'artículo':'artículos'} · <span class="${clase}">${esc(estado)}</span>${v.facturaDiseno===null?' · Sin factura digital':''}</small>${!v.anulada&&!ventaPendiente(v)&&window.EnvioInterno?.montoRegistrado(v)>0?`<small>Pago al mensajero: ${rd(EnvioInterno.montoRegistrado(v))}</small>`:''}</span><span class="mv-hist-price"><b>${rd(v.total)}</b>${icono('chevron-right')}</span>`;
     return `<button type="button" class="mv-hist-row" data-hist-factura="${esc(v.id)}" aria-label="Ver detalle de ${esc(num)}">${interior}</button>`;
 }
 function pintarHistorialMovil(){
