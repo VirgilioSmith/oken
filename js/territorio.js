@@ -5,13 +5,16 @@ const Territorio = (() => {
   const province = s => names.find(n=>norm(n)===norm(s)) || (norm(s)==='baoruco'?'Bahoruco':'');
   const cities = ['Santo Domingo Este','Santo Domingo Norte','Santo Domingo Oeste','Boca Chica','Los Alcarrizos','Pedro Brand','San Antonio de Guerra'];
   const detailed = p => ['Santo Domingo','Distrito Nacional'].includes(p);
+  // Municipios por provincia (La Altagracia incluye además sus destinos comerciales).
+  const municipios={'Azua':'Azua de Compostela,Estebanía,Guayabal,Las Charcas,Las Yayas de Viajama,Padre Las Casas,Peralta,Pueblo Viejo,Sabana Yegua,Tábara Arriba','Bahoruco':'Neiba,Galván,Los Ríos,Tamayo,Villa Jaragua','Barahona':'Barahona,Cabral,El Peñón,Enriquillo,Fundación,Jaquimeyes,La Ciénaga,Las Salinas,Paraíso,Polo,Vicente Noble','Dajabón':'Dajabón,El Pino,Loma de Cabrera,Partido,Restauración','Duarte':'San Francisco de Macorís,Arenoso,Castillo,Eugenio María de Hostos,Las Guáranas,Pimentel,Villa Riva','Elías Piña':'Comendador,Bánica,El Llano,Hondo Valle,Juan Santiago,Pedro Santana','El Seibo':'Santa Cruz del Seibo,Miches','Espaillat':'Moca,Cayetano Germosén,Gaspar Hernández,Jamao al Norte,San Víctor','Hato Mayor':'Hato Mayor del Rey,El Valle,Sabana de la Mar','Hermanas Mirabal':'Salcedo,Tenares,Villa Tapia','Independencia':'Jimaní,Cristóbal,Duvergé,La Descubierta,Mella,Postrer Río','La Altagracia':'Higüey,San Rafael del Yuma,Punta Cana,Bávaro,Verón,Cap Cana,Bayahíbe','La Romana':'La Romana,Guaymate,Villa Hermosa','La Vega':'La Vega,Constanza,Jarabacoa,Jima Abajo','María Trinidad Sánchez':'Nagua,Cabrera,El Factor,Río San Juan','Monseñor Nouel':'Bonao,Maimón,Piedra Blanca','Monte Cristi':'Monte Cristi,Castañuelas,Guayubín,Las Matas de Santa Cruz,Pepillo Salcedo,Villa Vásquez','Monte Plata':'Monte Plata,Bayaguana,Peralvillo,Sabana Grande de Boyá,Yamasá','Pedernales':'Pedernales,Oviedo','Peravia':'Baní,Matanzas,Nizao','Puerto Plata':'Puerto Plata,Altamira,Guananico,Imbert,Los Hidalgos,Luperón,Sosúa,Villa Isabela,Villa Montellano','Samaná':'Samaná,Las Terrenas,Sánchez','San Cristóbal':'San Cristóbal,Bajos de Haina,Cambita Garabitos,Los Cacaos,Sabana Grande de Palenque,San Gregorio de Nigua,Villa Altagracia,Yaguate','San José de Ocoa':'San José de Ocoa,Rancho Arriba,Sabana Larga','San Juan':'San Juan de la Maguana,Bohechío,El Cercado,Juan de Herrera,Las Matas de Farfán,Vallejuelo','San Pedro de Macorís':'San Pedro de Macorís,Consuelo,Guayacanes,Quisqueya,Ramón Santana,San José de Los Llanos','Sánchez Ramírez':'Cotuí,Cevicos,Fantino,La Mata','Santiago':'Santiago de los Caballeros,Baitoa,Bisonó (Navarrete),Jánico,Licey al Medio,Puñal,Sabana Iglesia,San José de las Matas,Tamboril,Villa González','Santiago Rodríguez':'San Ignacio de Sabaneta,Los Almácigos,Monción','Valverde':'Mao,Esperanza,Laguna Salada'};
+  const municipiosDe = p => p==='Santo Domingo'?cities:p==='Distrito Nacional'?['Distrito Nacional']:(municipios[p]?.split(',')||[]);
   const clean = s => String(s ?? '').trim().replace(/\s+/g,' ').slice(0,100);
   function location(o={}){
     let p=province(o.provincia), c=clean(o.ciudad), s=clean(o.sector);
     if(p==='Santo Domingo' && norm(c)==='distrito nacional')p='Distrito Nacional';
     if(p==='Distrito Nacional')c='Distrito Nacional';
     if(p==='Santo Domingo') c=cities.find(x=>norm(x)===norm(c))||'';
-    if(!detailed(p)){s='';c=p==='La Altagracia'?clean(c):'';}
+    if(!detailed(p)){s='';c=p?municipiosDe(p).find(x=>norm(x)===norm(c))||c:'';}
     return {provincia:p,ciudad:c,sector:s};
   }
   // Puntos físicos de entrega. La ubicación se registra en la orden, nunca en el perfil.
@@ -72,26 +75,28 @@ const Territorio = (() => {
   }
   function fields(prefix, data={}){
     const l=location(data), opts=names.map(n=>'<option '+(n===l.provincia?'selected ':'')+'value="'+esc(n)+'">'+esc(n)+'</option>').join('');
-    return '<div class="ter-fields" data-ter-fields="'+prefix+'"><label>Provincia<select id="'+prefix+'-provincia" class="input-premium" onchange="Territorio.change(\''+prefix+'\')"><option value="">Sin informar</option>'+opts+'</select></label><label id="'+prefix+'-city-wrap">Ciudad<select id="'+prefix+'-ciudad-select" class="input-premium" onchange="Territorio.edited(\''+prefix+'\')"></select><input id="'+prefix+'-ciudad" maxlength="100" class="input-premium" placeholder="Ej. Punta Cana" oninput="Territorio.edited(\''+prefix+'\')"></label><label id="'+prefix+'-sector-wrap">Sector<input id="'+prefix+'-sector" maxlength="100" class="input-premium" placeholder="Ej. San Isidro" value="'+esc(l.sector)+'" oninput="Territorio.edited(\''+prefix+'\')"></label></div>';
+    return '<div class="ter-fields" data-ter-fields="'+prefix+'"><label>Provincia<select id="'+prefix+'-provincia" class="input-premium" onchange="Territorio.change(\''+prefix+'\')"><option value="">Sin informar</option>'+opts+'</select></label><label id="'+prefix+'-city-wrap">Municipio<select id="'+prefix+'-ciudad-select" class="input-premium" onchange="Territorio.edited(\''+prefix+'\')"></select><input id="'+prefix+'-ciudad" maxlength="100" class="input-premium" placeholder="Ej. Punta Cana" oninput="Territorio.edited(\''+prefix+'\')"></label><label id="'+prefix+'-sector-wrap">Sector<input id="'+prefix+'-sector" maxlength="100" class="input-premium" placeholder="Ej. San Isidro" value="'+esc(l.sector)+'" oninput="Territorio.edited(\''+prefix+'\')"></label></div>';
   }
   function read(prefix){
     const p=$id(prefix+'-provincia')?.value||'';
-    return location({provincia:p,ciudad:detailed(p)?$id(prefix+'-ciudad-select')?.value:$id(prefix+'-ciudad')?.value,sector:$id(prefix+'-sector')?.value});
+    return location({provincia:p,ciudad:$id(prefix+'-ciudad-select')?.value,sector:$id(prefix+'-sector')?.value});
   }
   function configure(prefix, l={}){
     const p=$id(prefix+'-provincia');if(!p)return;
     const v=location(l), sel=$id(prefix+'-ciudad-select'), inp=$id(prefix+'-ciudad'), sector=$id(prefix+'-sector');
     p.value=v.provincia;
-    $id(prefix+'-city-wrap').hidden=!(detailed(v.provincia)||v.provincia==='La Altagracia');
+    $id(prefix+'-city-wrap').hidden=!v.provincia;
     $id(prefix+'-sector-wrap').hidden=!detailed(v.provincia);
-    sel.hidden=!detailed(v.provincia);inp.hidden=v.provincia!=='La Altagracia';
-    const options=v.provincia==='Distrito Nacional'?['Distrito Nacional']:cities;
-    sel.innerHTML='<option value="">Selecciona ciudad</option>'+options.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
-    sel.value=v.ciudad; inp.value=v.provincia==='La Altagracia'?v.ciudad:'';sector.value=v.sector;
+    sel.hidden=false;inp.hidden=true;
+    const base=municipiosDe(v.provincia),options=v.ciudad&&!base.includes(v.ciudad)?[...base,v.ciudad]:base;
+    sel.innerHTML='<option value="">Selecciona municipio</option>'+options.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+    sel.value=v.ciudad; inp.value='';sector.value=v.sector;
     sel.disabled=v.provincia==='Distrito Nacional';
   }
   function change(prefix){configure(prefix,{provincia:$id(prefix+'-provincia').value});edited(prefix);}
-  function edited(prefix){if(prefix==='vent')updatePosStatus();}
+  // Lo que se eligió a mano en la venta se respeta si el cliente no tiene ubicación guardada.
+  let aMano=false;
+  function edited(prefix){if(prefix==='vent'){aMano=true;updatePosStatus();}}
   function selectedClient(){const id=$id('vent-cliente')?.value;return state.clientes.find(c=>c.id===id);}
   function updatePosStatus(){
     const c=selectedClient(), l=read('vent'), profile=location(c||{}), saved=complete(profile), same=JSON.stringify(l)===JSON.stringify(profile);
@@ -106,7 +111,9 @@ const Territorio = (() => {
     if(wrap){wrap.hidden=!c||same; if(!wrap.hidden&&saved)$id('vent-save-location').checked=false;}
   }
   function posClient(){
-    const c=selectedClient();pickupPrevious.vent=null;configure('vent',c||{});
+    const c=selectedClient();pickupPrevious.vent=null;
+    const conserva=aMano&&businessTemplate!=='liquor'&&!location(c||{}).provincia&&read('vent').provincia;
+    if(!conserva){configure('vent',c||{});aMano=false;}
     const chk=$id('vent-save-location');if(chk)chk.checked=!!c&&!complete(location(c));
     pickupChanged('vent');
   }
@@ -119,7 +126,7 @@ const Territorio = (() => {
     $id('vent-envio').value=$id('vent-tipo-entrega').value==='Pickup'?'No':'Si';
     toggleEnvio();
   }
-  function resetPos(){if($id('vent-envio'))$id('vent-envio').value='No';fromEnvio();posClient();}
+  function resetPos(){aMano=false;if($id('vent-provincia'))$id('vent-provincia').value='';if($id('vent-envio'))$id('vent-envio').value='No';fromEnvio();posClient();}
   function validate(l, required){
     if(required&&!l.provincia)return 'Selecciona la provincia.';
     if(l.provincia==='Santo Domingo'&&!l.ciudad)return 'Selecciona la ciudad de Santo Domingo.';
@@ -279,7 +286,7 @@ const Territorio = (() => {
     const itemRow=(n,r)=>detailRows('<button type="button" class="ter-link" data-prov="'+esc(n)+'">'+esc(n==='__unknown'?'Sin ubicación':n)+'</button>',n==='__unknown'?unknown:buckets.get(n),r);
     const localRows=cityRows.filter(x=>showEmpty||x.r.ventas).map(x=>detailRows(selectedCity?esc(x.n):'<button type="button" class="ter-link" data-city="'+esc(x.key)+'">'+esc(x.n)+' ›</button>',x.records,x.r)).join('')||'<tr><td colspan="'+(splitDelivery?13:11)+'">Sin ventas para esta selección.</td></tr>';
     const detailGroups=new Map();
-    if(selected==='La Altagracia')scoped.forEach(v=>{const l=saleLocation(v), key=l.ciudad||'Destino sin informar';if(!detailGroups.has(key))detailGroups.set(key,[]);detailGroups.get(key).push(v);});
+    if(selected&&selected!=='__unknown'&&!detailed(selected)&&scoped.some(v=>saleLocation(v).ciudad))scoped.forEach(v=>{const l=saleLocation(v), key=l.ciudad||'Destino sin informar';if(!detailGroups.has(key))detailGroups.set(key,[]);detailGroups.get(key).push(v);});
     const filtroEnvio=`<label>Envío <select id="ter-delivery" class="input-premium"><option value="ALL">Todos</option><option value="Si">Sí</option><option value="No">No</option><option value="unknown">Sin informar</option></select></label>`,vistaNacional=`<button type="button" class="secondary-action" id="ter-clear" ${selected?'':'disabled'}>Vista nacional</button>`,corregirUbicacion=`<button type="button" id="ter-fix" class="secondary-action" ${missing.ventas?'':'disabled'}>Corregir ubicación (${missing.ventas})</button>`;
     const scopeName=selected?(selected==='__unknown'?'Sin ubicación':selected)+(selectedCity?' › '+selectedCity.n:''):'República Dominicana';
     const hasInactive=local?cityRows.some(x=>!x.r.ventas):!selected&&allProvinces.some(x=>!x.r.ventas);
@@ -296,7 +303,7 @@ const Territorio = (() => {
       <div class="ter-map" aria-label="Mapa interactivo de las 31 provincias y el Distrito Nacional"><svg viewBox="0 0 924 ${territoryMapHeight}" role="group" aria-label="Selecciona una provincia para ver sus resultados">${map}</svg></div>
       <div class="ter-map-foot"><span id="ter-map-hint" aria-live="polite">${selected&&selected!=='__unknown'?esc(selected)+(selectedCity?' › '+esc(selectedCity.n):'')+' · '+format(metric,focus[metric]):desktop&&selected==='__unknown'?'Sin ubicación · '+format(metric,focus[metric]):'Selecciona una provincia'}</span><span class="ter-scale" title="Cinco bandas de 20% del máximo de la métrica."><i></i> Menor a mayor · Máx. ${format(metric,scale.max)} · <b>Sin ventas</b>${scale.lossMax?'<span class="ter-loss-key">Pérdidas</span>':''}</span></div><a class="ter-credit" href="https://www.amcharts.com/svg-maps/dominican-republic/" target="_blank" rel="noopener noreferrer">Cartografía: amCharts</a></div>
       <aside class="ter-delivery-panel"><div class="ter-panel-head"><h3>Resultados por modalidad</h3></div><div class="ter-delivery-summary">${summaryRows}</div>${missing.ventas?`<button type="button" class="ter-unassigned" data-prov="__unknown"><span>Sin ubicación · ${missing.ventas} ventas</span><b>${format('ingresos',missing.ingresos)}</b></button>${corregirUbicacion}`:''}</aside></section>
-      ${detailGroups.size?'<section class="ter-table-panel"><h3>'+ (selected==='La Altagracia'?'Destino comercial':'Ciudad y sector')+'</h3><div class="ter-table-scroll"><table><thead><tr><th>Ubicación</th><th>Ingresos</th><th>Costo FIFO</th><th>Entrega</th><th>Marketing</th><th>Ganancia</th><th>'+metrics.cantidad+'</th><th>Clientes</th><th>Envíos</th></tr></thead><tbody>'+[...detailGroups].sort((a,b)=>agregar(b[1]).ingresos-agregar(a[1]).ingresos).map(([k,arr])=>{const r=agregar(arr);return '<tr><td>'+esc(k)+'</td>'+financialCells(r)+'<td>'+r.cantidad+'</td><td>'+r.clientes+'</td><td>'+r.envios+'</td></tr>'}).join('')+'</tbody></table></div></section>':''}
+      ${detailGroups.size?'<section class="ter-table-panel"><h3>'+ (detailed(selected)?'Ciudad y sector':selected==='La Altagracia'?'Destino comercial':'Municipio')+'</h3><div class="ter-table-scroll"><table><thead><tr><th>Ubicación</th><th>Ingresos</th><th>Costo FIFO</th><th>Entrega</th><th>Marketing</th><th>Ganancia</th><th>'+metrics.cantidad+'</th><th>Clientes</th><th>Envíos</th></tr></thead><tbody>'+[...detailGroups].sort((a,b)=>agregar(b[1]).ingresos-agregar(a[1]).ingresos).map(([k,arr])=>{const r=agregar(arr);return '<tr><td>'+esc(k)+'</td>'+financialCells(r)+'<td>'+r.cantidad+'</td><td>'+r.clientes+'</td><td>'+r.envios+'</td></tr>'}).join('')+'</tbody></table></div></section>':''}
       <section id="ter-prov-detail" class="ter-table-panel"><div class="ter-panel-head"><h3>${local?(selectedCity?'Sectores':'Ciudades'):selected?'Detalle de '+esc(scopeName):'Resultados por provincia'}</h3><div class="ter-detail-actions">${hasInactive?`<button type="button" class="secondary-action" id="ter-empty" aria-pressed="${showEmpty}">${showEmpty?'Ocultar sin ventas':'Mostrar sin ventas'}</button>`:''}<button type="button" class="secondary-action" id="ter-split" aria-pressed="${splitDelivery}">Desglosar por envío</button>${local?'<button type="button" class="secondary-action" id="ter-back-zone">'+(selectedCity?'Volver a ciudades':'Ver provincias')+'</button>':''}</div></div><div class="ter-table-scroll"><table><thead><tr><th>${local?(selectedCity?'Sector / barrio':'Ciudad'):'Provincia'}</th>${splitDelivery?'<th>Envío</th>':''}<th>Ingresos</th><th>Costo FIFO</th><th title="Pago al mensajero vinculado a la venta">Entrega</th><th title="Inversión de campaña distribuida entre ventas confirmadas del mes">Marketing</th><th>Ganancia</th><th>${metrics.cantidad}</th><th>Clientes</th><th>Margen</th>${splitDelivery?'<th title="Parte de los ingresos de este lugar que fue con envío o sin envío">% de ingresos del lugar</th><th>'+(desktop?'Ventas':'Pedidos')+'</th><th title="Parte de las ventas de este lugar que fue con envío o sin envío">% de '+(desktop?'ventas':'pedidos')+' del lugar</th>':(desktop?'<th>Ventas</th><th>Envíos</th>':'<th>Participación</th><th>Envíos / pedidos</th>')}</tr></thead><tbody>${local?localRows:provinceRows||'<tr><td colspan="'+(splitDelivery?13:11)+'">Sin ventas para esta selección.</td></tr>'}</tbody></table></div><details class="ter-method"><summary>Metodología de rentabilidad</summary><p class="ter-muted">Ganancia territorial = ingresos (incluye envío cobrado) − FIFO − gastos de entrega − marketing asignado. Marketing se reparte por igual entre ventas confirmadas de su campaña y mes; no se redistribuye al filtrar. Sin ventas vinculadas, queda sin asignar en el resumen nacional. Margen sobre ingresos. No incluye otros gastos operativos. ${splitDelivery?'Los porcentajes reparten cada lugar entre con envío (Sí) y sin envío (No): juntos suman 100%. Una raya indica que el lugar no tiene ventas.':desktop?'':'Participación sobre ingresos totales del filtro.'} ${desktop?'Clientes identificados, sin duplicados; pueden comprar en varias provincias.':'Clientes únicos identificados; pueden comprar en varias provincias.'}</p></details></section>`;
     const empty=$id('ter-empty');if(empty)empty.onclick=()=>{showEmpty=!showEmpty;render();$id('ter-empty')?.focus({preventScroll:true});};
     const fix=$id('ter-fix');if(fix)fix.onclick=()=>listMissing(unknown);
@@ -332,7 +339,7 @@ const Territorio = (() => {
     const monetary=(label,n,cls='')=>'<div><span>'+label+'</span><strong class="'+cls+'">'+rd(n)+'</strong></div>';
     const counts=r=>r.ventas+' '+(r.ventas===1?'venta':'ventas')+' · '+r.cantidad+' '+(r.cantidad===1?'unidad':'unidades')+' · '+r.clientes+' '+(r.clientes===1?'cliente':'clientes');
     const costDetail=r=>'<div class="ter-mv-costs">'+monetary('Costo FIFO',r.costo)+monetary('Entrega',r.entrega)+monetary('Marketing asignado',r.marketing)+'</div>';
-    const areaRows=city?city.sectors.map(c=>({...c,action:''})):mv.province?(cities.length?cities.map(c=>({...c,action:'data-ter-city="'+esc(c.key)+'"'})):mv.province==='La Altagracia'?Array.from(scoped.reduce((m,v)=>{const k=saleLocation(v).ciudad||'Destino sin informar';if(!m.has(k))m.set(k,[]);m.get(k).push(v);return m;},new Map()),([n,rs])=>({n,r:agregar(rs),action:''})):[]):[...groups].map(([p,rs])=>({n:p==='__unknown'?'Sin ubicación':p,r:agregar(rs),action:'data-ter-province="'+esc(p)+'"'}));
+    const areaRows=city?city.sectors.map(c=>({...c,action:''})):mv.province?(cities.length?cities.map(c=>({...c,action:'data-ter-city="'+esc(c.key)+'"'})):mv.province!=='__unknown'&&scoped.some(v=>saleLocation(v).ciudad)?Array.from(scoped.reduce((m,v)=>{const k=saleLocation(v).ciudad||'Destino sin informar';if(!m.has(k))m.set(k,[]);m.get(k).push(v);return m;},new Map()),([n,rs])=>({n,r:agregar(rs),action:''})):[]):[...groups].map(([p,rs])=>({n:p==='__unknown'?'Sin ubicación':p,r:agregar(rs),action:'data-ter-province="'+esc(p)+'"'}));
     areaRows.sort((a,b)=>b.r[mv.sort]-a.r[mv.sort]||a.n.localeCompare(b.n,'es'));
     const areaRow=({n,r,action})=>'<article class="ter-mv-area"><button type="button" class="ter-mv-area-head" '+(action||'data-ter-expand aria-expanded="false"')+'><span><strong>'+esc(n)+'</strong><small>'+counts(r)+'</small></span><span><strong class="'+(mv.sort==='ganancia'?profitClass(r.ganancia):'')+'">'+format(mv.sort,r[mv.sort])+'</strong><small>Margen '+pct(r.ganancia,r.ingresos)+'</small></span><span aria-hidden="true" class="ter-mv-chevron">›</span></button><div class="ter-mv-area-detail" hidden>'+monetary('Ingresos',r.ingresos)+costDetail(r)+monetary('Ganancia',r.ganancia,profitClass(r.ganancia))+'</div></article>';
     const modes=deliveryGroups(city?city.records:scoped,costs).filter(m=>m.r.ventas);
@@ -353,7 +360,7 @@ const Territorio = (() => {
       chips('Medida',MEDIDAS,mv.sort)+
       '<figure class="ter-mv-map">'+mapa+'<figcaption>Toca una provincia</figcaption></figure>'+
       chips('Envío',[['ALL','Todos'],['Si','Con envío'],['No','Sin envío'],['unknown','Sin informar']],mv.shipping)+
-      (areaRows.length?'<section class="ter-mv-zones"><h3>'+(city?'Sectores':mv.province?(mv.province==='La Altagracia'?'Destinos':'Ciudades'):'Provincias con ventas')+'</h3>'+(top&&total&&areaRows.length>3?'<p class="ter-mv-insight">Las 3 primeras suman <strong>'+pct(top,total)+'</strong> de '+MEDIDAS.find(m=>m[0]===mv.sort)[1].toLowerCase()+'.</p>':'')+areaRows.map(fila).join('')+'</section>':(!focus.ventas?'<p class="ter-muted">Sin ventas confirmadas para esta selección.</p>':''))+
+      (areaRows.length?'<section class="ter-mv-zones"><h3>'+(city?'Sectores':mv.province?(mv.province==='La Altagracia'?'Destinos':detailed(mv.province)?'Ciudades':'Municipios'):'Provincias con ventas')+'</h3>'+(top&&total&&areaRows.length>3?'<p class="ter-mv-insight">Las 3 primeras suman <strong>'+pct(top,total)+'</strong> de '+MEDIDAS.find(m=>m[0]===mv.sort)[1].toLowerCase()+'.</p>':'')+areaRows.map(fila).join('')+'</section>':(!focus.ventas?'<p class="ter-muted">Sin ventas confirmadas para esta selección.</p>':''))+
       '<details class="ter-mv-panel"><summary>Desglose de costos</summary>'+costDetail(focus)+'</details>'+
       (!mv.province&&mv.shipping==='ALL'&&outsideTotal!==0?'<details class="ter-mv-panel"><summary>Costos sin asignar</summary>'+monetary('Entrega',outside.entrega)+monetary('Marketing',outside.marketing)+monetary('Ganancia comercial nacional',nationalGain,profitClass(nationalGain))+'</details>':'')+
       '<details class="ter-mv-panel"><summary>Resultados por modalidad</summary>'+(modes.length?modes.map(m=>'<div class="ter-mv-mode"><strong>'+m.label+' · '+m.r.ventas+' ventas</strong>'+monetary('Ingresos',m.r.ingresos)+monetary('Ganancia',m.r.ganancia,profitClass(m.r.ganancia))+'</div>').join(''):'<p class="ter-muted">Sin ventas.</p>')+'</details>'+

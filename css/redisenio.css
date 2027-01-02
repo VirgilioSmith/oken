@@ -108,3 +108,7 @@ html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .i
 html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>.rd-estados{margin:0;padding:0!important;flex:none;overflow:visible}
 html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>.rd-estados[hidden]{display:none!important}
 html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>#jn-inv-tools{margin-left:auto}
+/* Punto de venta: lo que ya está en la orden se ve marcado; otro toque lo quita. */
+body:not([data-business-template="liquor"]) #pos-product-results button.pos-elegido{border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)}
+#dash-kpis [data-kpi-ir]{cursor:pointer}
+#dash-kpis [data-kpi-ir]:is(:hover,:focus-visible){border-color:var(--ink)!important}

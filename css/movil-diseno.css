@@ -201,9 +201,9 @@ html.movil #movil#movil .mv-cab [data-menu] img{opacity:0;background:none;box-sh
 html.movil #movil#movil .mv-cab [data-menu]::after{content:'';pointer-events:none;position:absolute;inset:6px;background:var(--mv-action);-webkit-mask:url(../img/logo-oken-negro.svg) center/contain no-repeat;mask:url(../img/logo-oken-negro.svg) center/contain no-repeat}
 
 /* Activos y pasivos del Resumen */
-html.movil #movil button.mv-stat-balance{display:block;width:100%;text-align:left;color:inherit;font:inherit}
-html.movil #movil .mv-stat-balance>small{display:flex;justify-content:space-between;align-items:center}
-html.movil #movil .mv-stat-balance>small svg{width:14px;height:14px;opacity:.55}
+html.movil #movil button.mv-stat-balance,html.movil #movil button.mv-stat-flujo{display:block;width:100%;text-align:left;color:inherit;font:inherit}
+html.movil #movil :is(.mv-stat-balance,.mv-stat-flujo)>small{display:flex;justify-content:space-between;align-items:center}
+html.movil #movil :is(.mv-stat-balance,.mv-stat-flujo)>small svg{width:14px;height:14px;opacity:.55}
 html.movil #movil .mv-bal{margin:0 0 10px;padding:14px 16px}
 html.movil #movil .mv-bal>small{display:block;color:var(--mv-muted);font-size:11px;font-weight:700}
 html.movil #movil .mv-bal>strong{display:block;margin:2px 0 8px;font-size:28px;font-weight:800;letter-spacing:-.02em}
