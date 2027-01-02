@@ -159,3 +159,8 @@ html:not(.movil) .agenda-desk-col.nuevos .acq-simple .acq-temp-acciones :is(butt
 .seg-fila{display:flex;align-items:center;gap:6px;min-width:0}
 .seg-fila>.agenda-contact-card{flex:1;min-width:0}
 html.movil #movil .mv-contact-actions .seg-borrar{width:44px;height:44px;flex:0 0 44px}
+
+.seg-grupo{margin:6px 2px 2px;font-size:11px;font-weight:800;opacity:.65}
+.seg-grupo.tarde{color:#c81e1e;opacity:1}
+.seg-fila.sin-resultado .agenda-contact-outcome{display:none}
+html.movil #movil .mv-day-title.mv-tarde strong{color:#c81e1e}
