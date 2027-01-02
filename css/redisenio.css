@@ -74,3 +74,13 @@ html.rd .rd-stock small{font-size:10.5px;font-weight:700;color:var(--mute)}
 html.rd #inventario-body td:first-child{white-space:normal!important}
 /* Las tres cifras de arriba miden lo mismo y quedan alineadas con las columnas de abajo. */
 html.rd body:not([data-business-template="liquor"]) #view-resumen .rs-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+/* Modo oscuro, negocio principal: las barras se ven sobre su fondo y la tarjeta Neto es igual en Resumen y en Inteligencia Financiera. */
+html[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) :is(.cf-bar i,.ar-bar i,.mk-share-track i){background:var(--ink)!important;opacity:.85}
+html[data-theme="dark"].movil body:not([data-business-template="liquor"]) :is(.cf-bar i,.ar-bar i){background:var(--ink)!important;opacity:.85}
+html.movil[data-theme="dark"] body:not([data-business-template="liquor"]) #movil#movil .md-barras span:not(.hoy) i{opacity:.45}
+html.rd[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) :is(#view-resumen .rs-metrics>:last-child,.home-kpi.home-net){background:var(--surface-3)!important;border-color:var(--line-strong,var(--line))!important}
+html.rd[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) .rd-lado{background:var(--surface-2)}
+html.rd[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) #view-dashboard #kpi-neto-card[data-resultado]{background:var(--surface-3)!important;color:var(--ink);border-color:var(--line-strong)!important}
+html.rd[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) #view-dashboard #kpi-neto-card[data-resultado] :is(.home-kpi-label,.home-kpi-label svg,dt,.home-variation){color:var(--ink)}
+/* Sin campañas: una sola caja, a todo el ancho. */
+html.rd body:not([data-business-template="liquor"]) #campanas-grid#campanas-grid:has(>.mk-empty){display:block!important;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
