@@ -152,3 +152,10 @@ html:not(.movil) .agenda-desk-col.nuevos .acq-simple .acq-temp-acciones :is(butt
 .acq-simple .acq-temp-acciones [data-acq-decidir="descartar"],.acq-limpiar{color:#c81e1e!important}
 .acq-simple .acq-temp-acciones [data-acq-decidir="descartar"]{background:#fdecec!important;border-color:#f5b5b5!important}
 .acq-limpiar{opacity:1}
+
+/* Borrar de Por contactar. */
+.seg-borrar{display:grid!important;place-items:center;flex:none;width:34px;height:34px;min-height:0;padding:0;border:1px solid #f5b5b5!important;border-radius:10px;background:#fdecec!important;color:#c81e1e!important;cursor:pointer}
+.seg-borrar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.seg-fila{display:flex;align-items:center;gap:6px;min-width:0}
+.seg-fila>.agenda-contact-card{flex:1;min-width:0}
+html.movil #movil .mv-contact-actions .seg-borrar{width:44px;height:44px;flex:0 0 44px}

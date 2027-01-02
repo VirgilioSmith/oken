@@ -297,6 +297,7 @@ window.OkenAcq=(()=>{
    cerrarModal();avisarTemporales();window.dispatchEvent(new CustomEvent('oken-ver-seguimiento',{detail:id}));
    showToast('Quedó en Por contactar para '+(datos.fecha===hoyISO()?'hoy':datos.fecha===sumarDias(hoyISO(),1)?'mañana':'el '+datos.fecha.split('-').reverse().join('/'))+'.');
  }
+ function olvidar(c){const t=Date.now();state.waDescartados={...(state.waDescartados||{}),...Object.fromEntries(claveCliente(c).map(k=>[k,t]))};}
  function decidir(accion,p){
    if(!eligible())return;
    if(accion==='pendiente'&&businessTemplate!=='liquor')return programar(p);
@@ -737,5 +738,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({conexiones,consultar,diagnosticar,abrir,refresh,contactos,temporales,temporalesHTML,datosWhatsapp,vincularSeguimiento,clienteGuardado,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({olvidar,conexiones,consultar,diagnosticar,abrir,refresh,contactos,temporales,temporalesHTML,datosWhatsapp,vincularSeguimiento,clienteGuardado,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();

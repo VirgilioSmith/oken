@@ -1616,7 +1616,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <link rel="stylesheet" href="css/retiros.css?v=20261229-movil">
 <link rel="stylesheet" href="css/buscar.css?v=1">
 <link rel="stylesheet" href="css/compras.css?v=1">
-<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t-e-f-g-m-n-o-p-q">
+<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t-e-f-g-m-n-o-p-q-r">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -3098,7 +3098,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                 const llegan=!!(window.OkenMeta?.automatico()&&window.OkenAcq),tablero=$id('agenda-desktop-board'),col=tablero.querySelector('.agenda-desk-col.contact');
                 $id('agenda-kpi-pendientes').textContent=todos.length;
                 col.querySelector('.agenda-col-count').textContent=todos.length;
-                col.querySelector('.agenda-col-items').innerHTML=(todos.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:'');
+                col.querySelector('.agenda-col-items').innerHTML=(todos.map(c=>`<div class="seg-fila">${agendaContactoCard(c,fecha)}${botonBorrarContacto(c.id)}</div>`).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:'');
                 if(llegan)col.insertAdjacentHTML('beforebegin',column('Nuevos','nuevos',OkenAcq.temporales().length,'<div class="acq-temporales" data-acq-temporales>'+OkenAcq.temporalesHTML()+'</div>'+(OkenAcq.temporales().length?'':empty('Quien te escriba y aún no sea cliente aparece aquí.'))));
             }
             if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);window.lucide?.createIcons();
@@ -3108,6 +3108,16 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             if(businessTemplate==='liquor')return;
             setTimeout(()=>{const t=[...document.querySelectorAll('.agenda-contact-card,.mv-contact [data-contacto]')].find(x=>(x.dataset.id||x.dataset.contacto)===e.detail&&x.offsetParent);if(!t)return;const caja=t.closest('.mv-contact')||t;caja.scrollIntoView({block:'center'});caja.classList.add('recien-programado');setTimeout(()=>caja.classList.remove('recien-programado'),2600);},350);
         });
+        const trazoBorrar='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v5"></path><path d="M14 11v5"></path></svg>';
+        const botonBorrarContacto=id=>`<button type="button" class="seg-borrar" data-borrar-contacto="${esc(id)}" aria-label="Borrar" title="Borrar">${trazoBorrar}</button>`;
+        function borrarContactoAgenda(id){
+            const c=agendaContactos().find(x=>x.id===id);if(!c||!confirm('¿Borrar a '+agendaContactoNombre(c)+' de Por contactar?'))return;
+            const antes=state.agendaContactos,antesD=state.waDescartados;
+            state.agendaContactos=antes.filter(x=>x.id!==id);window.OkenAcq?.olvidar(c);
+            if(!persistir()){state.agendaContactos=antes;state.waDescartados=antesD;return showToast('No se pudo borrar. Inténtalo de nuevo.','error');}
+            renderAll();renderAgenda();window.dispatchEvent(new Event('oken-temporales'));showToast('Borrado.');
+        }
+        document.addEventListener('click',e=>{const b=e.target.closest?.('[data-borrar-contacto]');if(b){e.preventDefault();e.stopPropagation();borrarContactoAgenda(b.dataset.borrarContacto);}},true);
         function renderTimelineDesktop(fecha){
             if(!fecha)return;
             const d=agendaDatosDia(fecha),items=[
@@ -6659,7 +6669,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico-t-v-w"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-toque-qr-y-i">
-<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t-w-r-b-m-g-h-i-v-s-m-n-o-p"></script>
+<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t-w-r-b-m-g-h-i-v-s-m-n-o-p-r"></script>
 <script src="js/movil-mercancia.js?v=1-i"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
@@ -6823,7 +6833,7 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261229-movil">
 <script src="js/meta-marketing.js?v=20261229-movil"></script>
-<script src="js/oken-acquisition.js?v=20261229-movil-p-q"></script>
+<script src="js/oken-acquisition.js?v=20261229-movil-p-q-r"></script>
 <script src="js/oken-conexiones.js?v=20261229-movil"></script>
 <link rel="stylesheet" href="css/diseno.css?v=1">
 <link rel="stylesheet" href="css/temas.css?v=1-i-pc">
