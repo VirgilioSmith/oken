@@ -170,3 +170,10 @@ html.movil .acq-buscar{min-height:46px;font-size:16px}
 .acq-temp[hidden],.acq-sin[hidden]{display:none!important}
 .acq-sin{margin:8px 0;text-align:center;font-size:13px;opacity:.65}
 html:not(.movil) .agenda-desk-col.nuevos .acq-buscar{margin:3px 3px 8px;width:calc(100% - 6px);outline-offset:-1px}
+/* Buscar y Limpiar en la misma fila. */
+.acq-barra{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-width:0;flex:none}
+html .acq-barra .acq-buscar{flex:1;width:auto;min-width:0;margin:0;min-height:34px;height:34px;padding:4px 12px;font-size:13px}
+html.movil .acq-barra .acq-buscar{min-height:40px;height:40px;font-size:16px}
+.acq-barra .acq-limpiar{flex:none;margin:0;height:34px;padding:0 10px;border:1px solid #f5b5b5;border-radius:12px;background:#fdecec;white-space:nowrap}
+html.movil .acq-barra .acq-limpiar{height:40px}
+html:not(.movil) .agenda-desk-col.nuevos .acq-barra{margin:3px 3px 8px}
