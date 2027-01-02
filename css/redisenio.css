@@ -84,3 +84,10 @@ html.rd[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"
 html.rd[data-theme="dark"]:not(.movil) body:not([data-business-template="liquor"]) #view-dashboard #kpi-neto-card[data-resultado] :is(.home-kpi-label,.home-kpi-label svg,dt,.home-variation){color:var(--ink)}
 /* Sin campañas: una sola caja, a todo el ancho. */
 html.rd body:not([data-business-template="liquor"]) #campanas-grid#campanas-grid:has(>.mk-empty){display:block!important;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
+/* Resultado Financiero: una sola tarjeta que alterna entre 12 meses y macrocategorías. */
+.tarjeta-cambio{display:flex;gap:6px}
+body[data-business-template="liquor"] .tarjeta-cambio{display:none}
+body:not([data-business-template="liquor"]) #financial-views [data-financial-tab="anual"]{display:none}
+body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #financial-result-panel{display:none!important}
+body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #annual-panel{display:flex!important;flex-direction:column}
+body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="categoria"] #annual-panel{display:none!important}

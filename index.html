@@ -1616,7 +1616,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <link rel="stylesheet" href="css/retiros.css?v=20261229-movil">
 <link rel="stylesheet" href="css/buscar.css?v=1">
 <link rel="stylesheet" href="css/compras.css?v=1">
-<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z">
+<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -1745,7 +1745,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         <div id="stage" tabindex="-1" role="region" aria-labelledby="page-title" class="flex-1 overflow-auto custom-scrollbar w-full relative z-0 outline-none">
 
             <div id="view-resumen" class="view-section"><div id="resumen-root"></div></div>
-            <div id="view-dashboard" class="view-section active" data-financial-view="resultado">
+            <div id="view-dashboard" class="view-section active" data-financial-view="resultado" data-card="evolucion">
                 <div class="max-w-7xl mx-auto space-y-6">
 
 
@@ -1776,13 +1776,14 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
                                 <h3 id="tn-titulo" class="font-black text-xl text-slate-800">Resultado por Macrocategoría</h3>
                                 <nav id="tn-migas" class="text-[12px] font-bold text-slate-500 mt-1 flex flex-wrap items-center gap-1" aria-label="Nivel"></nav>
                             </div>
+                            <div class="tarjeta-cambio" role="group" aria-label="Qué mostrar en la tarjeta"><button type="button" class="secondary-action" data-card-btn="evolucion" aria-pressed="true" onclick="setDashCard('evolucion')">12 meses</button><button type="button" class="secondary-action" data-card-btn="categoria" aria-pressed="false" onclick="setDashCard('categoria')">Por macrocategoría</button></div>
                         </div>
                         <div id="tn-wrap" class="overflow-x-auto custom-scrollbar -mx-2 px-2"></div>
                         
                     </div>
 
                     <section class="bg-white/90 rounded-[2.5rem] shadow-sm border border-white p-7 md:p-8" id="annual-panel">
-                        <div class="flex items-center justify-between flex-wrap gap-3 mb-5"><h3 id="annual-title" class="font-black text-xl text-slate-800">Evolución financiera</h3><span id="annual-year" class="text-sm font-bold text-slate-500"></span></div>
+                        <div class="flex items-center justify-between flex-wrap gap-3 mb-5"><h3 id="annual-title" class="font-black text-xl text-slate-800">Evolución financiera</h3><span id="annual-year" class="text-sm font-bold text-slate-500 ml-auto"></span><div class="tarjeta-cambio" role="group" aria-label="Qué mostrar en la tarjeta"><button type="button" class="secondary-action" data-card-btn="evolucion" aria-pressed="true" onclick="setDashCard('evolucion')">12 meses</button><button type="button" class="secondary-action" data-card-btn="categoria" aria-pressed="false" onclick="setDashCard('categoria')">Por macrocategoría</button></div></div>
                         <nav id="annual-nav" aria-label="Nivel del resultado financiero" class="hidden flex flex-wrap items-center gap-2 text-sm mb-4"></nav><div class="overflow-x-auto custom-scrollbar"><table class="refine-table annual-matrix w-full text-left whitespace-nowrap"><thead id="annual-head"></thead><tbody id="annual-body"></tbody></table></div>
                         <p class="text-xs text-slate-500 mt-4">Activos: inventario y equipos a valor neto al cierre. Pasivos: capital pendiente de tarjetas y préstamos. Los saldos no se suman entre meses. — = historial de inventario no verificable.</p>
                     </section>
@@ -3964,9 +3965,23 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         /* Navegación de escritorio: las dos vistas conservan sus cálculos y filtros. */
         function setFinancialView(view){
             if(!['resultado','anual','comparativos'].includes(view))return;
+            if(view==='anual'&&businessTemplate!=='liquor'){setDashCard('evolucion');view='resultado';}
             const panel=$id('view-dashboard');panel.dataset.financialView=view;
             panel.querySelectorAll('[data-financial-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.financialTab===view)));
             if(view!=='resultado')renderAnnual();
+        }
+
+        // Negocio principal: la tarjeta de Resultado alterna entre los 12 meses y las macrocategorías.
+        function setDashCard(card){
+            const panel=$id('view-dashboard');panel.dataset.card=card==='categoria'?'categoria':'evolucion';
+            panel.querySelectorAll('[data-card-btn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cardBtn===panel.dataset.card)));
+            renderAnnual();
+        }
+        // Los 12 meses que terminan en el mes elegido (nunca después de hoy).
+        function annualDoce(today){
+            const elegido=periodo==='ALL'?today.slice(0,7):periodo.length===4?periodo+'-12':periodo.slice(0,7);
+            const [a,m]=(elegido<today.slice(0,7)?elegido:today.slice(0,7)).split('-').map(Number);
+            return Array.from({length:12},(_,n)=>{const t=a*12+m-1-11+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');});
         }
 
         /* Matriz anual: navegación dentro de la misma tabla, sin modales. */
@@ -4033,7 +4048,8 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
         function annualNext(j,month){if(annualKeys[j]===undefined)return;annualNav.path.push(annualKeys[j]);if(month)annualNav.focus=month;renderAnnual();}
         function detalleAnual(k,period){annualEnter(k,period.length===7?period:null);}
         function renderAnnual(){
-            const today=hoyISO(),year=periodo==='ALL'?today.slice(0,4):periodo.slice(0,4),months=annualMonths(year,today);
+            const today=hoyISO(),doce=businessTemplate!=='liquor',months=doce?annualDoce(today):annualMonths(periodo==='ALL'?today.slice(0,4):periodo.slice(0,4),today),year=doce?months[0]+':'+months[11]:periodo==='ALL'?today.slice(0,4):periodo.slice(0,4);
+            const mesCorto=m=>MESES[+m.slice(5,7)-1].slice(0,3).toUpperCase()+(doce?' '+m.slice(2,4):'');
             if(annualNav.year!==year){annualNav={year,k:null,path:[],focus:null};}
             const {k,path,focus}=annualNav;
             const events=annualEntries(today).filter(x=>months.includes(x.date.slice(0,7))), inv=annualActivos(months,today),pas=annualPasivos(months,today);
@@ -4043,12 +4059,12 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             // The current branch may have been moved during product reclassification.
             while(path.length&&!source.some(x=>path.every((v,j)=>v===keyOf(x)[j])))path.pop();
             $id('annual-title').textContent=detail?'Evolución financiera · '+annualLabels[k]:'Evolución financiera';
-            $id('annual-year').textContent=year+(patrimonioEscritorio()?' · Cifras en RD$':'')+' · '+(detail?(focus?'Mes seleccionado: '+MESES[Number(focus.slice(5,7))-1]:'Acumulado al cierre'):'Acumulado al cierre');
+            $id('annual-year').textContent=(doce?mesCorto(months[0])+' – '+mesCorto(months[11]):year)+(patrimonioEscritorio()?' · Cifras en RD$':'')+' · '+(detail?(focus?'Mes seleccionado: '+MESES[Number(focus.slice(5,7))-1]:'Acumulado al cierre'):'Acumulado al cierre');
             $id('annual-nav').innerHTML=detail?'<button type="button" class="annual-back" onclick="annualBack(-1)">← Evolución financiera</button><span class="text-slate-300">›</span>'+[annualLabels[k],...path].map((label,j)=>j===path.length?'<span class="font-black text-slate-800">'+esc(label)+'</span>':'<button type="button" class="annual-link" onclick="annualBack('+j+')">'+esc(label)+'</button><span class="text-slate-300">›</span>').join(''):'';
             $id('annual-nav').classList.toggle('hidden',!detail);
             const levels=k===1?['Categoría de gasto','Concepto','Referencia']:k===3?(!path.length||path[0]==='Inventario'?['Tipo de activo',...Comercial.labels,'Producto']:['Tipo de activo','Categoría','Equipo']):k===4?['Tipo de deuda','Obligación']:[...Comercial.labels,'Producto / concepto','Referencia'];
             const heading=!detail?'Indicador':levels[path.length]||'Detalle';
-            $id('annual-head').innerHTML='<tr><th scope="col" class="annual-sticky">'+heading+'</th>'+months.map(m=>'<th scope="col" class="money '+(focus===m?'annual-focus':'')+'">'+MESES[+m.slice(5,7)-1].slice(0,3).toUpperCase()+'</th>').join('')+'<th scope="col" class="money annual-acum">'+(k===3||k===4?'Al cierre':'Acumulado')+'</th></tr>';
+            $id('annual-head').innerHTML='<tr><th scope="col" class="annual-sticky">'+heading+'</th>'+months.map(m=>'<th scope="col" class="money '+(focus===m?'annual-focus':'')+'">'+mesCorto(m)+'</th>').join('')+'<th scope="col" class="money annual-acum">'+(k===3||k===4?'Al cierre':doce?'12 meses':'Acumulado')+'</th></tr>';
             const cells=(idx,values,fn,total=false)=>values.map((v,j)=>{const month=months[j]||'', cls='money '+(j===months.length?'annual-acum font-black':focus&&month===focus?'annual-focus':'');return '<td class="'+cls+'">'+(fn?'<button type="button" class="annual-value" onclick="'+fn(idx,month)+'">'+annualDisplay(total?k:idx,v)+'</button>':annualDisplay(total?k:idx,v))+'</td>';}).join('');
             if(!detail){
                 annualKeys=[];
