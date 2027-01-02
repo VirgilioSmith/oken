@@ -268,11 +268,18 @@ window.OkenAcq=(()=>{
    const enAgenda=new Map();for(const c of state.agendaContactos||[])for(const p of claveCliente(c)){enAgenda.set(p,c.estado!=='Contactado'?Infinity:Math.max(enAgenda.get(p)||0,Date.parse(c.contactadoEn||c.creadoEn)||0))}
    return contactosNuevos('',Infinity,true).filter(c=>{const ev=byPhone.get(c.p);return !claves(c.p,ev).some(k=>enAgenda.get(k)>=ultimo(ev))}).sort((a,b)=>b.t-a.t);
  }
+ /* Buscador de Nuevos: filtra por número, nombre o anuncio sin volver a dibujar, para no perder el teclado. */
+ let buscado='';
+ const llano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const coincide=c=>{const q=llano(buscado).trim();if(!q)return true;const digitos=q.replace(/\D/g,'');return llano(nombreContacto(c)+' '+(c.usuario||'')+' '+origenContacto(c)).includes(q)||(!!digitos&&!/[a-z]/.test(q)&&c.p.includes(digitos));};
+ const buscador=()=>temporales().length?'<input type="search" class="acq-buscar" data-acq-buscar value="'+escx(buscado)+'" placeholder="Buscar número o anuncio" aria-label="Buscar en Nuevos" autocomplete="off">':(buscado='','');
+ document.addEventListener('input',e=>{if(!e.target.matches?.('[data-acq-buscar]'))return;buscado=e.target.value;const lista=temporales();
+   document.querySelectorAll('[data-acq-temporales],.acq-temporales').forEach(h=>{let n=0;h.querySelectorAll('.acq-temp').forEach(a=>{const c=lista.find(x=>x.p===a.dataset.tel),ok=!!c&&coincide(c);a.hidden=!ok;if(ok)n++;});const vacio=h.querySelector('.acq-sin');if(vacio)vacio.hidden=n>0;});});
  /* Negocio principal: una línea por contacto, con iconos. */
  const trazo=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d.map(x=>'<path d="'+x+'"></path>').join('')+'</svg>';
  const ICONO={compro:['M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 1.9-1.6L22 7H5.1','M8 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z','M19 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'],pendiente:['M21 11.500a8.500 8.500 0 0 1-12.600 7.400L3 21l2.100-5.400A8.500 8.500 0 1 1 21 11.500Z'],descartar:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6','M10 11v5','M14 11v5']};
  const boton=(accion,texto)=>'<button type="button" data-acq-decidir="'+accion+'" aria-label="'+texto+'" title="'+texto+'">'+trazo(ICONO[accion])+'</button>';
- const temporalesSimples=list=>(list.length>1?'<button type="button" class="acq-limpiar" data-acq-decidir="todos">'+trazo(ICONO.descartar)+'Limpiar todos</button>':'')+list.map(c=>'<article class="acq-temp acq-simple" data-tel="'+c.p+'"><div class="acq-temp-quien">'+(/^\d+$/.test(c.p)?'<a href="https://wa.me/'+c.p+'" target="_blank" rel="noopener" title="Abrir chat de WhatsApp"><strong>'+escx(nombreContacto(c))+'</strong></a>':'<strong>'+escx(nombreContacto(c))+'</strong>')+'<small title="'+escx(origenContacto(c))+'">'+escx(cuando(c.t))+' · '+escx(origenContacto(c))+'</small></div><div class="acq-temp-acciones">'+boton('compro','Compró')+boton('pendiente','Dejar pendiente')+boton('descartar','Descartar')+'</div></article>').join('');
+ const temporalesSimples=list=>(list.length>1?'<button type="button" class="acq-limpiar" data-acq-decidir="todos">'+trazo(ICONO.descartar)+'Limpiar todos</button>':'')+list.map(c=>'<article class="acq-temp acq-simple" data-tel="'+c.p+'"'+(coincide(c)?'':' hidden=""')+'><div class="acq-temp-quien">'+(/^\d+$/.test(c.p)?'<a href="https://wa.me/'+c.p+'" target="_blank" rel="noopener" title="Abrir chat de WhatsApp"><strong>'+escx(nombreContacto(c))+'</strong></a>':'<strong>'+escx(nombreContacto(c))+'</strong>')+'<small title="'+escx(origenContacto(c))+'">'+escx(cuando(c.t))+' · '+escx(origenContacto(c))+'</small></div><div class="acq-temp-acciones">'+boton('compro','Compró')+boton('pendiente','Dejar pendiente')+boton('descartar','Descartar')+'</div></article>').join('')+'<p class="acq-sin"'+(list.some(coincide)?' hidden=""':'')+'>Sin coincidencias.</p>';
  function temporalesHTML(){
    const list=temporales();if(!list.length)return '';
    if(businessTemplate!=='liquor')return temporalesSimples(list);
@@ -738,5 +745,5 @@ window.OkenAcq=(()=>{
  }
  
  addEventListener('oken-finanzas-actualizadas',()=>window.dispatchEvent(new Event('oken-acq-origin')));addEventListener('nube-lista',()=>refresh());addEventListener('load',()=>setTimeout(()=>refresh(),4000));addEventListener('online',()=>refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},120000);
- return Object.freeze({olvidar,conexiones,consultar,diagnosticar,abrir,refresh,contactos,temporales,temporalesHTML,datosWhatsapp,vincularSeguimiento,clienteGuardado,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
+ return Object.freeze({buscador,olvidar,conexiones,consultar,diagnosticar,abrir,refresh,contactos,temporales,temporalesHTML,datosWhatsapp,vincularSeguimiento,clienteGuardado,coinciden,etiquetaCliente,lookupClient,linkLabel,reload,change,period:setPeriod,campaign:setCampaign,ad:setAd,settings,back,waSelect,saleDetail,saleMode,saleCampaign,saveSaleOrigin,marcarVenta,marcar,declarada,verificada,origenPOS,origenOrden,capturar,atribuirVista,insight});
 })();
