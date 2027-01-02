@@ -91,3 +91,20 @@ body:not([data-business-template="liquor"]) #financial-views [data-financial-tab
 body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #financial-result-panel{display:none!important}
 body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #annual-panel{display:flex!important;flex-direction:column;flex:1 0 auto!important}
 body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="categoria"] #annual-panel{display:none!important}
+/* Inventario (PC, negocio principal): barra de abajo en una sola línea y la jerarquía dentro de «Filtros». */
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario :is(#inv-macrocategoria-filters,#inv-categoria-filters-container,#inv-macronicho-filters-container,#inv-nivel3-filters-container,#inv-nivel4-filters-container){display:none!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-bar{align-items:center}
+.inv-filtro{position:relative;flex:none}
+.inv-filtro>button{min-height:34px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-filtro>button.activo{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+#inv-filtro-panel{position:absolute;bottom:calc(100% + 10px);left:0;z-index:40;width:280px;max-height:min(60vh,430px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.2)}
+#inv-filtro-panel[hidden]{display:none}
+#inv-niveles{display:contents}
+.inv-quick-filters #inv-filtro-panel .inv-campo{display:flex;flex-direction:column;gap:4px;flex:none;max-width:none;width:100%;font-size:var(--fs-xs);font-weight:800;color:var(--mute)}
+#inv-filtro-panel .inv-campo .input-premium{width:100%}
+/* La línea de arriba de la tabla: solo los estados y Listado/Jerarquía. */
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera{display:flex!important;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px 16px!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>:not(.rd-estados):not(#jn-inv-tools){display:none!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>.rd-estados{margin:0;padding:0!important;flex:none;overflow:visible}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>.rd-estados[hidden]{display:none!important}
+html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .inv-cabecera>#jn-inv-tools{margin-left:auto}
