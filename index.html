@@ -5782,10 +5782,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
                 const share=scope.total>0?100*f.m/scope.total:0;
                 return `<button type="button" class="eg-share-row" data-key="${esc(f.key)}" aria-pressed="${key===f.key}" onclick="seleccionarEgreso(this.dataset.key,egresosSeleccion.rango)"><span>${esc(f.label)}</span><span class="eg-share-num"><b>${rd(f.m)}</b> ${pctTxt(share)}</span><span class="eg-share-track" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,share))}%;background:${f.color}"></span></span></button>`;
             }).join('');
-            $id('gastos-year').textContent=year+' · Cifras en RD$';
-            $id('gastos-head').innerHTML='<tr><th scope="col" class="annual-sticky">Categoría</th>'+months.map(m=>`<th scope="col" class="money ${rango===m?'annual-focus':''}"><button type="button" class="annual-value" data-period="${m}" onclick="seleccionarEgreso('ALL',this.dataset.period)">${MESES[Number(m.slice(5,7))-1].slice(0,3).toUpperCase()}</button></th>`).join('')+`<th scope="col" class="money annual-acum"><button type="button" class="annual-value" onclick="seleccionarEgreso('ALL','${year}')">Acumulado</button></th></tr>`;
-            const cells=(values,k)=>values.map((v,i)=>{const month=months[i]||year;return `<td class="money ${(i===months.length?'annual-acum font-black':'')+' '+(key===k&&rango===month?'annual-focus':'')}"><button type="button" class="annual-value" data-key="${esc(k)}" data-period="${month}" title="${rd(v)}" onclick="seleccionarEgreso(this.dataset.key,this.dataset.period)">${formatMoney(v)}</button></td>`;}).join('');
-            $id('gastos-resumen').innerHTML=filas.map(r=>`<tr><th scope="row" class="annual-sticky ${key===r.key?'annual-focus':''}"><button type="button" class="annual-link" data-key="${esc(r.key)}" data-period="${rango}" onclick="seleccionarEgreso(this.dataset.key,this.dataset.period)">${r.label} <span aria-hidden="true">›</span></button></th>${cells([...r.values,r.m],r.key)}</tr>`).join('')+`<tr class="annual-total"><th scope="row" class="annual-sticky">Total egresos</th>${cells([...totales,total],'ALL')}</tr>`;
+            // Negocio principal: la tabla muestra los 12 meses que terminan en el mes elegido.
+            const doce=typeof businessTemplate!=='undefined'&&businessTemplate!=='liquor',meses=doce?ventanaMeses():months,suman=doce?filas.map(f=>{const values=meses.map(m=>sumBy(egresosEnRango(m,f.key),e=>e.monto));return {...f,values,m:sumBy(values)};}):filas;
+            const porMes=doce?meses.map((_,i)=>sumBy(suman,r=>r.values[i])):totales,suma=doce?sumBy(suman,r=>r.m):total,aa=m=>doce?' '+m.slice(2,4):'';
+            if(doce)$id('gastos-year').previousElementSibling.textContent='Egresos de 12 meses';
+            $id('gastos-year').textContent=(doce?rotuloVentana(meses):year)+' · Cifras en RD$';
+            $id('gastos-head').innerHTML='<tr><th scope="col" class="annual-sticky">Categoría</th>'+meses.map(m=>`<th scope="col" class="money ${rango===m?'annual-focus':''}"><button type="button" class="annual-value" data-period="${m}" onclick="seleccionarEgreso('ALL',this.dataset.period)">${MESES[Number(m.slice(5,7))-1].slice(0,3).toUpperCase()+aa(m)}</button></th>`).join('')+(doce?'<th scope="col" class="money annual-acum">12 meses</th></tr>':`<th scope="col" class="money annual-acum"><button type="button" class="annual-value" onclick="seleccionarEgreso('ALL','${year}')">Acumulado</button></th></tr>`);
+            const cells=(values,k)=>values.map((v,i)=>{const month=meses[i]||year;if(doce&&i===meses.length)return `<td class="money annual-acum font-black" title="${rd(v)}">${formatMoney(v)}</td>`;return `<td class="money ${(i===meses.length?'annual-acum font-black':'')+' '+(key===k&&rango===month?'annual-focus':'')}"><button type="button" class="annual-value" data-key="${esc(k)}" data-period="${month}" title="${rd(v)}" onclick="seleccionarEgreso(this.dataset.key,this.dataset.period)">${formatMoney(v)}</button></td>`;}).join('');
+            $id('gastos-resumen').innerHTML=suman.map(r=>`<tr><th scope="row" class="annual-sticky ${key===r.key?'annual-focus':''}"><button type="button" class="annual-link" data-key="${esc(r.key)}" data-period="${rango}" onclick="seleccionarEgreso(this.dataset.key,this.dataset.period)">${r.label} <span aria-hidden="true">›</span></button></th>${cells([...r.values,r.m],r.key)}</tr>`).join('')+`<tr class="annual-total"><th scope="row" class="annual-sticky">Total egresos</th>${cells([...porMes,suma],'ALL')}</tr>`;
             renderEvolucionEgresos();
             if($id('hist-egresos-body'))renderHistorialEgresos();
         }
@@ -6603,7 +6607,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261228-envio-directo"></script>
-<script src="js/ingresos.js?v=11-paleta-x"></script>
+<script src="js/ingresos.js?v=11-paleta-x-d"></script>
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico-t-v-w"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-toque-qr-y-i">
