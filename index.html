@@ -1616,7 +1616,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <link rel="stylesheet" href="css/retiros.css?v=20261229-movil">
 <link rel="stylesheet" href="css/buscar.css?v=1">
 <link rel="stylesheet" href="css/compras.css?v=1">
-<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t-e-f-g-m-n-o">
+<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t-e-f-g-m-n-o-p-q">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -3072,7 +3072,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 
         function agendaContactoCard(c,fecha,withStatus=false){
             const tel=agendaContactoTelefono(c),atraso=c.estado!=='Contactado'&&c.fecha<(agendaPorMes()?hoyISO():fecha),nombre=agendaContactoNombre(c);
-            const time=c.estado==='Contactado'&&c.contactadoEn?new Date(c.contactadoEn).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):atraso?c.fecha.split('-').reverse().join('/'):(agendaPorMes()?agendaDiaCorto(c.fecha)+' · ':'')+(c.hora||'Sin hora');
+            const time=c.estado==='Contactado'&&c.contactadoEn?new Date(c.contactadoEn).toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'}):atraso?c.fecha.split('-').reverse().join('/'):typeof businessTemplate!=='undefined'&&businessTemplate!=='liquor'?(c.fecha===hoyISO()?'Hoy':agendaDiaCorto(c.fecha))+(c.hora?' · '+c.hora:''):(agendaPorMes()?agendaDiaCorto(c.fecha)+' · ':'')+(c.hora||'Sin hora');
             return `<button type="button" class="agenda-desk-card agenda-contact-card" data-id="${esc(c.id)}" onclick="abrirContactoAgenda(this.dataset.id)"><div class="agenda-contact-head"><strong>${esc(nombre)}</strong><span class="agenda-card-time ${atraso?'overdue':''}" ${atraso?'title="Pendiente anterior"':''}>${esc(time)}</span></div><div class="agenda-contact-outcome">${agendaResultadoBadge(c)}${withStatus?`<span class="agenda-card-tag">${esc(c.estado)}</span>`:''}</div>${c.nota||tel?`<div class="agenda-contact-foot">${c.nota?`<span class="agenda-card-meta agenda-card-note" title="${esc(c.nota)}">${esc(c.nota)}</span>`:'<span></span>'}${tel?`<span class="agenda-card-meta agenda-contact-tel">${esc(tel)}</span>`:''}</div>`:''}</button>`;
         }
         function agendaMensajeroNombre(v){return [v?.mensajero,v?.repartidor].map(x=>String(x||'').trim()).find(x=>x&&!/^por asignar$|^sin asignar$/i.test(x))||'Sin asignar';}
@@ -3092,8 +3092,22 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             const empty=txt=>`<p class="agenda-desk-empty">${txt}</p>`;
             const column=(name,cls,count,body,attrs='')=>`<section class="kanban-col agenda-desk-col ${cls}" ${attrs}><header><h4><span class="agenda-dot" aria-hidden="true"></span>${name}</h4><div class="agenda-col-actions">${cls==='contact'?'<button type="button" class="secondary-action agenda-new-inline" onclick="abrirContactoAgenda(\'\',true)">+ Nuevo cliente</button>':''}<span class="agenda-col-count">${count}</span></div></header><div class="agenda-col-items custom-scrollbar">${body}</div></section>`;
             $id('agenda-desktop-board').innerHTML=column('Por contactar','contact',d.pendientes.length,'<div class="acq-temporales" data-acq-temporales>'+(window.OkenAcq?.temporalesHTML()||'')+'</div>'+(d.pendientes.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:''))+column('Planificados','plan',d.planificadas.length,(d.planificadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes planificadas.'))+(d.canceladas.length?`<details class="agenda-desk-fold"><summary>Canceladas (${d.canceladas.length})</summary>${d.canceladas.map(v=>agendaOrdenCard(v)).join('')}</details>`:''),`ondragover="allowDrop(event)" ondrop="drop(event,'Planificada')"`) +column('Entregados','done',d.entregadas.length,d.entregadas.map(v=>agendaOrdenCard(v)).join('')||empty('Sin órdenes entregadas.'),`ondragover="allowDrop(event)" ondrop="drop(event,'Entregada')"`);
+            if(typeof businessTemplate!=='undefined'&&businessTemplate!=='liquor'){
+                // «Por contactar» muestra todos los pendientes, también los de otro mes; los que van llegando tienen su propia columna.
+                const todos=agendaContactos().filter(c=>c.estado!=='Contactado').sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.hora||'23:59').localeCompare(String(b.hora||'23:59')));
+                const llegan=!!(window.OkenMeta?.automatico()&&window.OkenAcq),tablero=$id('agenda-desktop-board'),col=tablero.querySelector('.agenda-desk-col.contact');
+                $id('agenda-kpi-pendientes').textContent=todos.length;
+                col.querySelector('.agenda-col-count').textContent=todos.length;
+                col.querySelector('.agenda-col-items').innerHTML=(todos.map(c=>agendaContactoCard(c,fecha)).join('')||empty('Sin contactos pendientes.'))+(d.contactados.length?`<details class="agenda-desk-fold agenda-contact-completed"><summary>Contactados (${d.contactados.length})</summary>${d.contactados.map(c=>agendaContactoCard(c,fecha)).join('')}</details>`:'');
+                if(llegan)col.insertAdjacentHTML('beforebegin',column('Nuevos','nuevos',OkenAcq.temporales().length,'<div class="acq-temporales" data-acq-temporales>'+OkenAcq.temporalesHTML()+'</div>'+(OkenAcq.temporales().length?'':empty('Quien te escriba y aún no sea cliente aparece aquí.'))));
+            }
             if(!$id('agenda-view-timeline').classList.contains('hidden'))renderTimelineDesktop(fecha);window.lucide?.createIcons();
         }
+        /* Después de programar a alguien, se muestra dónde quedó. */
+        window.addEventListener('oken-ver-seguimiento',e=>{
+            if(businessTemplate==='liquor')return;
+            setTimeout(()=>{const t=[...document.querySelectorAll('.agenda-contact-card,.mv-contact [data-contacto]')].find(x=>(x.dataset.id||x.dataset.contacto)===e.detail&&x.offsetParent);if(!t)return;const caja=t.closest('.mv-contact')||t;caja.scrollIntoView({block:'center'});caja.classList.add('recien-programado');setTimeout(()=>caja.classList.remove('recien-programado'),2600);},350);
+        });
         function renderTimelineDesktop(fecha){
             if(!fecha)return;
             const d=agendaDatosDia(fecha),items=[
@@ -6645,7 +6659,7 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico-t-v-w"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-toque-qr-y-i">
-<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t-w-r-b-m-g-h-i-v-s-m-n-o"></script>
+<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t-w-r-b-m-g-h-i-v-s-m-n-o-p"></script>
 <script src="js/movil-mercancia.js?v=1-i"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
@@ -6809,10 +6823,10 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/meta-liquidaciones.js?v=1"></script>
 <link rel="stylesheet" href="css/adquisicion.css?v=20261229-movil">
 <script src="js/meta-marketing.js?v=20261229-movil"></script>
-<script src="js/oken-acquisition.js?v=20261229-movil"></script>
+<script src="js/oken-acquisition.js?v=20261229-movil-p-q"></script>
 <script src="js/oken-conexiones.js?v=20261229-movil"></script>
 <link rel="stylesheet" href="css/diseno.css?v=1">
 <link rel="stylesheet" href="css/temas.css?v=1-i-pc">
-<link rel="stylesheet" href="css/movil-diseno.css?v=1-t-a-b-c-e-o-p-s-v-h-w-r-a-b-m-g-i-r-s-s-m-n">
+<link rel="stylesheet" href="css/movil-diseno.css?v=1-t-a-b-c-e-o-p-s-v-h-w-r-a-b-m-g-i-r-s-s-m-n-p">
 </body>
 </html>

@@ -119,3 +119,36 @@ body:not([data-business-template="liquor"]):not(#_) :is(.uppercase,th,th *,label
 body:not([data-business-template="liquor"]):not(#_) #view-catalogo .pd-sec>div:not(#_){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
 body:not([data-business-template="liquor"]) :is(button,a[href],[role="link"],[role="button"],summary,input,select,textarea):focus-visible{outline:2px solid var(--ink,#0f766e);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){body:not([data-business-template="liquor"]) *,body:not([data-business-template="liquor"]) *::before,body:not([data-business-template="liquor"]) *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Programar a quien escribe. */
+.acq-dias{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.acq-dias button{min-height:40px;border:1px solid var(--line,#e2e8f0);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.acq-dias button[aria-pressed="true"]{border-color:var(--ink,#0f766e);box-shadow:inset 0 0 0 1px var(--ink,#0f766e);color:var(--ink,#0f766e)}
+.recien-programado{outline:3px solid var(--ink,#0f766e)!important;outline-offset:1px}
+@media (min-width:1024px){body:not([data-business-template="liquor"]) #agenda-view-kanban:not(.hidden):has(.agenda-desk-col.nuevos){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px}}
+.agenda-desk-col.nuevos .agenda-dot{background:#0d9488}
+.agenda-desk-col.nuevos .acq-temp-head strong,.agenda-desk-col.nuevos h4{white-space:nowrap}
+.agenda-desk-col.nuevos .acq-temp-acciones{flex-wrap:wrap}
+
+/* Nuevos: tarjeta compacta. */
+.acq-temp.acq-simple{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;margin-bottom:6px}
+.acq-simple .acq-temp-quien{flex:1;min-width:0;display:block;margin:0}
+.acq-simple .acq-temp-quien :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acq-simple .acq-temp-acciones{display:flex;flex-wrap:nowrap!important;gap:4px;margin:0;width:auto}
+.acq-simple .acq-temp-acciones :is(button,a){display:grid;place-items:center;flex:none;width:32px;height:32px;min-height:0;padding:0;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.acq-simple .acq-temp-acciones [data-acq-decidir="compro"]{color:var(--ink,#0f766e)}
+.acq-simple .acq-temp-acciones [data-acq-decidir="descartar"]{color:#b42318}
+:is(.acq-simple,.acq-limpiar) svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acq-limpiar{display:flex;align-items:center;gap:6px;margin:0 0 6px auto;padding:4px 6px;border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;opacity:.7;cursor:pointer}
+html.movil .acq-simple .acq-temp-acciones :is(button,a){width:40px;height:40px}
+/* En la columna de la PC cabe entera: nombre arriba e iconos debajo. */
+html:not(.movil) :is(.acq-temporales,.acq-temporales>*){min-width:0;max-width:100%;box-sizing:border-box}
+html:not(.movil) .agenda-desk-col.nuevos .agenda-col-items{grid-template-columns:minmax(0,1fr);min-width:0;overflow-x:hidden}
+html:not(.movil) .agenda-desk-col.nuevos .acq-temporales{width:100%;grid-template-columns:minmax(0,1fr)}
+html:not(.movil) .agenda-desk-col.nuevos .acq-simple{flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px;width:100%}
+html:not(.movil) .agenda-desk-col.nuevos .acq-simple .acq-temp-acciones{justify-content:flex-end;width:100%}
+html:not(.movil) .agenda-desk-col.nuevos .acq-simple .acq-temp-acciones :is(button,a){width:30px;height:28px}
+.acq-simple .acq-temp-quien a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.acq-simple .acq-temp-acciones [data-acq-decidir="descartar"],.acq-limpiar{color:#c81e1e!important}
+.acq-simple .acq-temp-acciones [data-acq-decidir="descartar"]{background:#fdecec!important;border-color:#f5b5b5!important}
+.acq-limpiar{opacity:1}

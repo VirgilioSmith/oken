@@ -327,3 +327,5 @@ html.movil #movil .mv-bal-grupo{font-weight:700}
 html.movil #movil .mv-bal-sub{padding-block:6px;padding-left:14px;font-size:13px;opacity:.75;gap:12px}
 html.movil #movil .mv-bal-sub>span{min-width:0;overflow-wrap:anywhere}
 html.movil #movil .mv-bal-sub>b{white-space:nowrap;font-weight:600}
+html.movil #movil .mv-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-size:12px}
+html.movil #movil .mv-seg button b{margin:0}

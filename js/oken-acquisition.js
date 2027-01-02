@@ -268,14 +268,38 @@ window.OkenAcq=(()=>{
    const enAgenda=new Map();for(const c of state.agendaContactos||[])for(const p of claveCliente(c)){enAgenda.set(p,c.estado!=='Contactado'?Infinity:Math.max(enAgenda.get(p)||0,Date.parse(c.contactadoEn||c.creadoEn)||0))}
    return contactosNuevos('',Infinity,true).filter(c=>{const ev=byPhone.get(c.p);return !claves(c.p,ev).some(k=>enAgenda.get(k)>=ultimo(ev))}).sort((a,b)=>b.t-a.t);
  }
+ /* Negocio principal: una línea por contacto, con iconos. */
+ const trazo=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d.map(x=>'<path d="'+x+'"></path>').join('')+'</svg>';
+ const ICONO={compro:['M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 1.9-1.6L22 7H5.1','M8 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z','M19 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'],pendiente:['M21 11.500a8.500 8.500 0 0 1-12.600 7.400L3 21l2.100-5.400A8.500 8.500 0 1 1 21 11.500Z'],descartar:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6','M10 11v5','M14 11v5']};
+ const boton=(accion,texto)=>'<button type="button" data-acq-decidir="'+accion+'" aria-label="'+texto+'" title="'+texto+'">'+trazo(ICONO[accion])+'</button>';
+ const temporalesSimples=list=>(list.length>1?'<button type="button" class="acq-limpiar" data-acq-decidir="todos">'+trazo(ICONO.descartar)+'Limpiar todos</button>':'')+list.map(c=>'<article class="acq-temp acq-simple" data-tel="'+c.p+'"><div class="acq-temp-quien">'+(/^\d+$/.test(c.p)?'<a href="https://wa.me/'+c.p+'" target="_blank" rel="noopener" title="Abrir chat de WhatsApp"><strong>'+escx(nombreContacto(c))+'</strong></a>':'<strong>'+escx(nombreContacto(c))+'</strong>')+'<small title="'+escx(origenContacto(c))+'">'+escx(cuando(c.t))+' · '+escx(origenContacto(c))+'</small></div><div class="acq-temp-acciones">'+boton('compro','Compró')+boton('pendiente','Dejar pendiente')+boton('descartar','Descartar')+'</div></article>').join('');
  function temporalesHTML(){
    const list=temporales();if(!list.length)return '';
+   if(businessTemplate!=='liquor')return temporalesSimples(list);
    return '<div class="acq-temp-head"><strong>Nuevos de WhatsApp · '+list.length+'</strong>'+(list.length>1?'<button type="button" class="acq-link" data-acq-decidir="todos">Descartar todos</button>':'')+'</div><p class="acq-note">Se quitan solos a los 7 días.</p>'+list.map(c=>'<article class="acq-temp" data-tel="'+c.p+'"><div class="acq-temp-quien"><div><strong>'+escx(nombreContacto(c))+'</strong><small>'+escx(cuando(c.t))+' · '+escx(origenContacto(c))+(/^\d+$/.test(c.p)?'':' · Sin teléfono: respóndele desde WhatsApp')+'</small></div>'+(/^\d+$/.test(c.p)?'<a href="https://wa.me/'+c.p+'" target="_blank" rel="noopener">Abrir chat</a>':'')+'</div><div class="acq-temp-acciones"><button type="button" class="is-main" data-acq-decidir="compro">Compró</button><button type="button" data-acq-decidir="pendiente">Pendiente</button><button type="button" data-acq-decidir="descartar">Descartar</button></div></article>').join('');
  }
  let compra='';
  function avisarTemporales(){pintarContactos();renderAgenda();window.dispatchEvent(new Event('oken-temporales'))}
+ /* Negocio principal: antes de pasarlo a «Por contactar» se elige el día en que se le va a escribir. */
+ function programar(p){
+   const c=temporales().find(x=>x.p===p);if(!c)return avisarTemporales();
+   const tel=/^\d+$/.test(p),hoy=hoyISO(),manana=sumarDias(hoy,1),dias=[['Hoy',hoy],['Mañana',manana],['En 3 días',sumarDias(hoy,3)],['En 1 semana',sumarDias(hoy,7)]];
+   abrirModal('¿Cuándo le escribes?',`<form id="acq-programar" class="space-y-3"><label class="block text-xs font-bold text-slate-500">Nombre<input id="acq-p-nombre" class="input-premium" maxlength="150" required value="${escx(tel?'WhatsApp '+telefonoTexto(p):nombreContacto(c))}"></label><div class="acq-dias" role="group" aria-label="Día">${dias.map(([t,f])=>`<button type="button" data-acq-dia="${f}" aria-pressed="${f===manana}">${t}</button>`).join('')}</div><div class="grid grid-cols-2 gap-3"><label class="text-xs font-bold text-slate-500">Día<input id="acq-p-fecha" type="date" class="input-premium" required min="${hoy}" value="${manana}"></label><label class="text-xs font-bold text-slate-500">Hora (opcional)<input id="acq-p-hora" type="time" class="input-premium"></label></div><label class="block text-xs font-bold text-slate-500">Nota<input id="acq-p-nota" class="input-premium" maxlength="300" value="${escx(c.ad?'Anuncio: '+c.ad:c.llamo?'Llamó por WhatsApp':'Escribió por WhatsApp')}"></label><button type="submit" class="w-full bg-slate-900 text-white py-3 rounded-2xl font-black">Guardar en Por contactar</button></form>`);
+   const form=$id('acq-programar'),fecha=$id('acq-p-fecha'),marcar=()=>form.querySelectorAll('[data-acq-dia]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.acqDia===fecha.value));
+   form.addEventListener('click',e=>{const b=e.target.closest('[data-acq-dia]');if(b){fecha.value=b.dataset.acqDia;marcar();}});fecha.addEventListener('input',marcar);
+   form.addEventListener('submit',e=>{e.preventDefault();pasarAPendientes(p,c,{nombre:$id('acq-p-nombre').value.trim(),fecha:fecha.value,hora:$id('acq-p-hora').value,nota:$id('acq-p-nota').value.trim()});});
+ }
+ function pasarAPendientes(p,c,datos){
+   if(!datos.nombre||!datos.fecha)return showToast('Falta el nombre o el día.','error');
+   const antes=state.agendaContactos,ahora=new Date().toISOString(),tel=/^\d+$/.test(p),id=uid('SEG-');
+   state.agendaContactos=[...agendaContactos(),{id,clienteId:null,...datos,telefono:tel?telefonoTexto(p):'',...(tel?{}:{waUserId:p}),estado:'Por contactar',resultado:'En seguimiento',creadoEn:ahora,contactadoEn:null,contactadoFecha:null,historial:[{estado:'Por contactar',fecha:ahora}]}];
+   if(!persistir()){state.agendaContactos=antes;return showToast('No se pudo guardar. Inténtalo de nuevo.','error')}
+   cerrarModal();avisarTemporales();window.dispatchEvent(new CustomEvent('oken-ver-seguimiento',{detail:id}));
+   showToast('Quedó en Por contactar para '+(datos.fecha===hoyISO()?'hoy':datos.fecha===sumarDias(hoyISO(),1)?'mañana':'el '+datos.fecha.split('-').reverse().join('/'))+'.');
+ }
  function decidir(accion,p){
    if(!eligible())return;
+   if(accion==='pendiente'&&businessTemplate!=='liquor')return programar(p);
    if(accion==='compro'){const c=temporales().find(x=>x.p===p),tel=/^\d+$/.test(p);compra=p;abrirModalCRM();if(tel)$id('crm-telefono').value=telefonoTexto(p);else $id('crm-telefono').dataset.waUserId=p;if(c?.usuario)$id('crm-telefono').dataset.waUsername=c.usuario;contactos();$id('crm-nombre').focus();return}
    const actual=temporales(),c=actual.find(x=>x.p===p);if(accion!=='todos'&&!c)return avisarTemporales();
    if(accion==='todos'&&!confirm('¿Descartar los '+actual.length+' contactos nuevos? Los pendientes y los clientes no se tocan.'))return;
