@@ -145,8 +145,7 @@
     return `<details class="ng-negocio" data-id="${esc(n.id)}" ${abiertos.has(n.id)||!varios()?'open':''} ontoggle="Multinegocio.plegar(this)">
       <summary><i data-lucide="${t.icon}"></i><span class="ng-titulo">${esc(n.nombre)}<small>${esc(t.name)}</small></span>
       ${activo?'<span class="ng-activo">Abierto</span>':`<button type="button" class="secondary-action" onclick="event.preventDefault();Multinegocio.entrar('${esc(n.id)}')">Entrar</button>`}<span class="ng-editar">Editar</span></summary>
-      <div class="ng-fila"><label>Nombre<input class="input-premium" maxlength="40" value="${esc(n.nombre)}" onchange="Multinegocio.renombrar('${esc(n.id)}',this.value)"></label>
-      <label>Plantilla<select class="input-premium" onchange="Multinegocio.plantilla('${esc(n.id)}',this.value)">${opciones(n.plantilla)}</select></label></div>
+      <div class="ng-fila"><label>Nombre<input class="input-premium" maxlength="40" value="${esc(n.nombre)}" onchange="Multinegocio.renombrar('${esc(n.id)}',this.value)"></label></div>
       <p class="ng-subtitulo">Módulos <span class="ng-cuenta">${cuenta(n).join(' de ')}</span></p>
       <div class="ng-modulos">${mods.map(([k,m])=>`<label><input type="checkbox" ${ocultos.includes(k)?'':'checked'} onchange="Multinegocio.modulo('${esc(n.id)}','${k}',this.checked)"> ${m}</label>`).join('')}</div>
       ${n.plantilla==='liquor'?`<div class="ng-acciones"><button type="button" class="secondary-action" onclick="Multinegocio.copia('${esc(n.id)}')">Descargar copia</button>
@@ -160,7 +159,8 @@
       ${varios()?`<label class="ng-switch"><input type="checkbox" ${general()?'checked':''} onchange="Multinegocio.verTodos(this.checked)"> Ver «Todos los negocios»</label>`:''}
       ${varios()?ajusteInicio():''}
       ${(Negocios.multi()?Negocios.vivos():[Negocios.activo()]).map(tarjeta).join('')}
-      ${Negocios.multi()?`<details class="ng-alta"><summary>+ Añadir negocio</summary><form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
+      ${window.OkenSimulacion&&!OkenSimulacion.activa&&businessTemplate!=='liquor'?`<div><p class="text-xs font-black text-slate-500" style="margin-bottom:6px">Ver una plantilla con datos de ejemplo</p><div class="ng-acciones">${Object.entries(OkenSimulacion.NOMBRES).map(([k,n])=>`<button type="button" class="secondary-action" onclick="OkenSimulacion.ver('${k}')">Ver ${n}</button>`).join('')}</div></div>`:''}
+      ${Negocios.multi()?`<details class="ng-alta"><summary>+ Añadir negocio</summary><form class="ng-nuevo" onsubmit="Multinegocio.crear(event)"><label>Nuevo negocio<input id="ng-nombre" class="input-premium" maxlength="40" required placeholder="Nombre"></label><label>Plantilla (no se cambia después)<select id="ng-plantilla" class="input-premium">${opciones('principal')}</select></label><label>Efectivo en caja hoy (RD$)<input id="ng-caja" type="number" min="0" step="0.01" class="input-premium" value="0"></label>
       <div class="ng-acciones">${Negocios.activo().plantilla==='liquor'?'<label class="secondary-action ng-archivo">Restaurar desde copia<input type="file" accept=".json,application/json" onchange="Multinegocio.restaurar(this)"></label>':''}<button class="secondary-action">Crear</button></div></form></details>`:''}
       ${Negocios.multi()&&arch.length?`<details><summary>Archivados (${arch.length})</summary>${arch.map(n=>`<div class="ng-archivado">${esc(n.nombre)}<button type="button" class="secondary-action" onclick="Multinegocio.archivar('${esc(n.id)}',false)">Recuperar</button></div>`).join('')}</details>`:''}
     </div>`,'max-w-2xl');
@@ -174,12 +174,6 @@
     const nombre=valor.trim();
     if(!nombre||Negocios.vivos().some(n=>n.id!==id&&n.nombre.toLowerCase()===nombre.toLowerCase())){showToast('Escribe un nombre que no esté en uso.','error');return ajustes();}
     aplicar(r=>Negocios.buscar(r,id).nombre=nombre);
-  }
-  function plantilla(id,key){
-    const abierto=id===Negocios.activo().id;
-    if(abierto&&ordenPendiente()){showToast('Termina o limpia la orden actual antes de cambiar la plantilla.','error');return ajustes();}
-    if(!aplicar(r=>{const n=Negocios.buscar(r,id);n.plantilla=key;delete n.ocultos;}))return;
-    if(abierto&&guardarLocal()){sesion.set('oken_vista','negocio');sesion.set('oken_salto','1');sesion.set('oken_ajustes','1');location.reload();}else ajustes();
   }
   function modulo(id,key,visible){
     if(!aplicar(r=>{const n=Negocios.buscar(r,id),o=new Set(Negocios.ocultos(n));visible?o.delete(key):o.add(key);n.ocultos=[...o];}))return;
@@ -278,6 +272,6 @@
     if(sesion.get('oken_ajustes')){sesion.set('oken_ajustes',null);ajustes();}
     if(window.lucide)lucide.createIcons();
   }
-  window.Multinegocio={datos:filas,paso,plegar,restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,plantilla,modulo,modo,crear,archivar,copia,pintarGeneral};
+  window.Multinegocio={datos:filas,paso,plegar,restaurar,fijar,inicioNegocio,inicioVista,verTodos,entrar,ajustes,renombrar,modulo,modo,crear,archivar,copia,pintarGeneral};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 })();

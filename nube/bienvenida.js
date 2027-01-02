@@ -19,9 +19,10 @@ function estilos(){
 #bienvenida .bv-op svg{width:30px;height:30px}#bienvenida .bv-op strong{display:block;font-size:19px;font-weight:800;margin:12px 0 8px}#bienvenida ul{list-style:none;padding:0;font-size:13px;line-height:2;opacity:.75}
 #bienvenida .bv-campos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}#bienvenida .bv-campos label{font-size:12px;font-weight:700;opacity:.8}
 #bienvenida .bv-campos input{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:13px;border:1px solid #e3e4e8;background:#fff;color:inherit;font:400 14px 'Open Sans',system-ui,sans-serif}
-#bienvenida button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:14px;background:#13151C;color:#fff;font:800 14px 'Open Sans',system-ui,sans-serif;cursor:pointer}#bienvenida button:disabled{opacity:.55}
+#bienvenida button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:14px;background:#13151C;color:#fff;font:800 14px 'Open Sans',system-ui,sans-serif;cursor:pointer}#bienvenida button:disabled{opacity:.55}#bienvenida .bv-op .bv-ver{margin-top:14px;padding:11px;background:transparent;color:inherit;border:1px solid currentColor;font-size:13px}
+@media(max-width:600px){#bienvenida form{width:100%;padding:calc(env(safe-area-inset-top) + 24px) 16px 32px}#bienvenida fieldset,#bienvenida .bv-campos{grid-template-columns:1fr}}
 html[data-theme=dark] #bienvenida{background:#000000;color:#f5f5f5}html[data-theme=dark] #bienvenida .bv-op,html[data-theme=dark] #bienvenida .bv-campos input{background:#151515;border-color:#303030}
-html[data-theme=dark] #bienvenida .bv-op:has(input:checked){border-color:#f5f5f5}html[data-theme=dark] #bienvenida button{background:#f5f5f5;color:#000000}`;
+html[data-theme=dark] #bienvenida .bv-op:has(input:checked){border-color:#f5f5f5}html[data-theme=dark] #bienvenida button{background:#f5f5f5;color:#000000}html[data-theme=dark] #bienvenida .bv-op .bv-ver{background:transparent;color:inherit}`;
     document.head.appendChild(s);
 }
 /* Devuelve true si mostró la bienvenida. */
@@ -30,10 +31,11 @@ function abrir(){
     estilos();
     const n=Negocios.activo(),d=document.createElement('div');
     d.id='bienvenida';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','bv-titulo');
-    d.innerHTML='<form><h2 id="bv-titulo">Te damos la bienvenida a öken</h2><p>¿Qué tipo de negocio tienes? Podrás cambiarlo en Ajustes.</p><fieldset aria-label="Plantilla">'
-        +OPCIONES.map(([k,icono,titulo,lineas])=>`<label class="bv-op"><input type="radio" name="bv-plantilla" value="${k}" ${k===n.plantilla?'checked':''}><i data-lucide="${icono}" aria-hidden="true"></i><strong>${titulo}</strong><ul>${lineas.map(l=>'<li>'+l+'</li>').join('')}</ul></label>`).join('')
+    d.innerHTML='<form><h2 id="bv-titulo">Te damos la bienvenida a öken</h2><p>¿Qué tipo de negocio tienes? Se elige una sola vez; para otro tipo, creas otro negocio.</p><fieldset aria-label="Plantilla">'
+        +OPCIONES.map(([k,icono,titulo,lineas])=>`<label class="bv-op"><input type="radio" name="bv-plantilla" value="${k}" ${k===n.plantilla?'checked':''}><i data-lucide="${icono}" aria-hidden="true"></i><strong>${titulo}</strong><ul>${lineas.map(l=>'<li>'+l+'</li>').join('')}</ul>${window.OkenSimulacion?`<button type="button" class="bv-ver" data-ver="${k}">Ver con un ejemplo</button>`:''}</label>`).join('')
         +'</fieldset><div class="bv-campos"><label>Nombre de tu negocio<input id="bv-nombre" maxlength="34" required></label><label>Efectivo en caja hoy (RD$)<input id="bv-caja" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label></div><button>Continuar</button></form>';
     document.body.appendChild(d);
+    d.querySelectorAll('[data-ver]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();window.OkenSimulacion.ver(b.dataset.ver);}));
     if(window.lucide)lucide.createIcons();
     d.querySelector('#bv-nombre').value=n.nombre;
     d.querySelector('input:checked').focus();

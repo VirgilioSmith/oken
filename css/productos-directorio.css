@@ -40,3 +40,6 @@
 #view-catalogo .pd-sec>.grid{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 #view-catalogo .pd-sec>.rounded-\[2rem\]:not(.grid){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 #view-catalogo .pd-sec>.border-t{border:0!important;padding:0!important}
+/* Alta de producto: las dos columnas terminan a la misma altura. */
+body:not([data-business-template="liquor"]) #view-catalogo #form-producto>.pd-alta{align-items:stretch}
+body:not([data-business-template="liquor"]) #view-catalogo .pd-col>:last-child,body:not([data-business-template="liquor"]) #view-catalogo .pd-col:last-child>:first-child{flex:1}

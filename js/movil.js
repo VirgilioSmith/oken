@@ -625,7 +625,7 @@ function seguirAgenda(){
 function menu(){
     hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-menu"><div class="mv-linea"><h3>${esc(Negocios.activo().nombre)}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
-    ${window.Tema?.botones()||''}<button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
+    ${window.Tema?.botones()||''}<button type="button" data-m="tema">${icono('moon')}Claro u oscuro</button><button type="button" data-m="pc">${icono('monitor')}Ver la versión completa</button>${window.OkenSimulacion&&!OkenSimulacion.activa&&businessTemplate!=='liquor'?Object.entries(OkenSimulacion.NOMBRES).map(([k,n])=>`<button type="button" data-ver-plantilla="${k}">${icono('eye')}Ver ejemplo: ${n}</button>`).join(''):''}${window.NubeSesion?`<button type="button" data-m="salir">${icono('log-out')}Cerrar sesión</button>`:''}</div>`;
     iconos();
 }
 /* El borrador de la pestaña se conserva únicamente durante una recarga de la aplicación.
@@ -739,6 +739,7 @@ function montar(){
         if(d.agendaModo){agendaModo=d.agendaModo;pintar();$('main').scrollTop=0;return;}
         if(d.ir)return ir(d.ir);
         if('menu' in d)return menu();
+        if(d.verPlantilla)return OkenSimulacion.ver(d.verPlantilla);
         if('cerrar' in d)return cerrarHoja();
         if(d.grupo)return abrirColores(d.grupo);
         if(d.wsp)return hojaWhatsApp(d.wsp);
