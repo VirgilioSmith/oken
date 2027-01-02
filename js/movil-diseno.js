@@ -157,21 +157,6 @@
     }
   }
 
-  function existencias(main) {
-    const lista = main.querySelector('#mv-lista'), estado = main.querySelector('[data-inv-estado]');
-    if (!lista || !estado || main.querySelector('.md-estados')) return;
-    const chips = document.createElement('div');
-    chips.className = 'md-estados'; chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Estado de inventario');
-    [['', 'Todos'], ['low', 'Stock bajo'], ['empty', 'Agotados']].forEach(([v, t]) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.dataset.estado = v; b.textContent = t;
-      b.setAttribute('aria-pressed', String(estado.value === v));
-      b.onclick = () => { estado.value = v; estado.dispatchEvent(new Event('change', { bubbles: true })); };
-      chips.appendChild(b);
-    });
-    main.querySelector('#mv-inv-count').before(chips);
-  }
-
   function montar() {
     const caja = document.getElementById('movil');
     if (!caja) return false;
@@ -183,7 +168,7 @@
       o.disconnect();
       try {
         const main = caja.querySelector('main'), t = caja.querySelector('header h3')?.textContent || '';
-        if (main) { hoy(main); productos(caja); agenda(caja); egreso(main); cobro(caja); entregas(main); existencias(main); window.lucide?.createIcons(); }
+        if (main) { hoy(main); productos(caja); agenda(caja); egreso(main); cobro(caja); entregas(main); window.lucide?.createIcons(); }
         // La entrada suave solo al cambiar de pantalla, no en cada repintado.
         if (main && t !== titulo) { titulo = t; main.classList.remove('md-entra'); void main.offsetWidth; main.classList.add('md-entra'); }
       } catch (e) { console.warn('Diseño móvil', e); }

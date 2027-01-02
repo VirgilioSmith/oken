@@ -11,7 +11,7 @@ const PAGINA_PRODUCTOS=36;let limiteVenta=PAGINA_PRODUCTOS,limiteInv=PAGINA_PROD
 const expandidosInv=new Set();let ventaActiva=false,ventaScroll=0,selectorClientes=null,clienteBusca='',clienteLimite=25,clientesRecientes=new Map();
 const gasto={monto:'',cat:'',cuenta:'',concepto:''},venta={};
 let grupo='',quien='',bajo=false;
-let invRuta=[],invAbierto=false,invEstado='',historial=null,histBusca='',histMes='',histLimite=25;
+let invRuta=[],invAbierto=false,invDetalle=false,invEstado='',historial=null,histBusca='',histMes='',histLimite=25;
 const $=s=>caja.querySelector(s);
 const waIcono=()=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.1a9.9 9.9 0 0 0-8.6 14.8L2 22l5.2-1.4A9.9 9.9 0 1 0 12 2.1zm0 2a7.9 7.9 0 1 1-4.1 14.7l-.4-.2-2.8.7.7-2.7-.2-.4A7.9 7.9 0 0 1 12 4.1zm-3.6 3.6c-.3 0-.6.1-.9.4-.4.4-.8 1.1-.8 2.1 0 1.7 1.2 3.4 2.6 4.7 1.6 1.4 3.9 2.4 5.4 2 .9-.2 1.7-.9 1.9-1.5.2-.5.1-.8-.2-1l-2.1-1c-.3-.2-.6-.1-.8.2l-.7.9c-.2.2-.4.2-.7.1a7.3 7.3 0 0 1-3.1-2.8c-.2-.3-.2-.5 0-.7l.6-.7c.2-.2.2-.5.1-.7l-.9-2.2c-.1-.3-.3-.4-.7-.4z"/></svg>`;
 const icono=n=>`<i data-lucide="${n}"></i>`;
@@ -180,7 +180,7 @@ function invKpis(lista){
     const datos=[[quien==='tu'?'Unidades contigo':quien==='men'?'Unidades mensajero':'Stock físico total',unidades.toLocaleString('es-DO')],['Inversión real',rd(inversion)],['Costo promedio (CPP)',rd(unidades?inversion/unidades:0)],['Proyección de ventas',rd(potencial)]];
     /* La misma variación de la PC. No hay historial de lo que tenía cada persona: con ese filtro no se compara. */
     if(!quien)variacionesInventario(lista,unidades,inversion,potencial);
-    return datos.map(([t,v],i)=>{const variacion=quien?'':$id('inv-var-'+['prods','costo','cpp','potencial'][i])?.innerHTML||'';return `<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong>${variacion?`<div class="mv-var">${variacion}</div>`:''}</div>`;}).join('')+(quien?'':notaApartado());
+    return datos.map(([t,v],i)=>{const variacion=quien?'':$id('inv-var-'+['prods','costo','cpp','potencial'][i])?.innerHTML||'';return `<div class="mv-inv-kpi"><small>${t}</small><strong>${v}</strong>${variacion?`<div class="mv-var">${variacion}</div>`:''}</div>`;}).join('')+(quien?'':notaApartado())+`<button type="button" class="mv-inv-mas" data-inv-detalle aria-expanded="${invDetalle}"><span>${unidades.toLocaleString('es-DO')} ${unidades===1?'unidad':'unidades'}${quien==='tu'?' contigo':quien==='men'?' con mensajero':' en stock'}</span><span>${invDetalle?'Ocultar':'Ver detalle'} ${icono(invDetalle?'chevron-up':'chevron-down')}</span></button>`;
 }
 /* Lo agendado sin entregar ya no está disponible, pero sigue siendo tuyo: por eso Activos lo suma. */
 function notaApartado(){
@@ -197,7 +197,7 @@ function filtrosInventario(){
         if(!opciones.length)return '';
         return `<label>${esc(nombre)}<select class="mv-campo" data-inv-nivel="${i}"><option value="">Todas</option>${opciones.map(o=>`<option value="${esc(o)}" ${invRuta[i]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
     }).join('');
-    return `<div class="mv-inv-filters" ${invAbierto?'':'hidden'}><label>Estado de inventario<select class="mv-campo" data-inv-estado>${[['','Todos'],['available','Disponible'],['low','Stock bajo'],['empty','Agotado'],['restricted','Con stock no disponible']].map(([v,t])=>`<option value="${v}" ${v===invEstado?'selected':''}>${t}</option>`).join('')}</select></label>${campos}<button type="button" class="mv-inv-clear" data-inv-limpiar>${icono('x')} Limpiar filtros</button></div>`;
+    return `<div class="mv-inv-filters" ${invAbierto?'':'hidden'}>${Variantes.hayMensajeros()?`<div class="mv-inv-quien"><small>Quién la tiene</small><div class="mv-chips">${Variantes.botones(quien)}</div></div>`:''}<label>Estado de inventario<select class="mv-campo" data-inv-estado>${[['','Todos'],['available','Disponible'],['low','Stock bajo'],['empty','Agotado'],['restricted','Con stock no disponible']].map(([v,t])=>`<option value="${v}" ${v===invEstado?'selected':''}>${t}</option>`).join('')}</select></label>${campos}<button type="button" class="mv-inv-clear" data-inv-limpiar>${icono('x')} Limpiar filtros</button></div>`;
 }
 /* Negocio sin catálogo: en vez de un aviso sin salida, el botón para agregar el primero. */
 function sinProductos(){
@@ -206,21 +206,21 @@ function sinProductos(){
 }
 function inventarioVista(){
     if(!Variantes.hayMensajeros())quien='';
-    const filtros=filtrosInventario(),lista=inventarioProductos();
-    return `<div class="mv-inv-kpis" id="mv-inv-kpis">${invKpis(lista)}</div>`+
+    const filtros=filtrosInventario(),lista=inventarioProductos(),puestos=invRuta.length+Number(!!invEstado)+Number(!!quien);
+    const agregar=businessTemplate==='liquor'?'':`<button type="button" class="mv-inv-accion" data-mercancia>${icono('plus')} Agregar mercancía</button>`;
+    const entregar=businessTemplate==='liquor'||!state.catalogo.length?'':`<button type="button" class="mv-inv-accion" data-mensajeros>${icono('bike')} Al mensajero</button>`;
+    return `<div class="mv-inv-kpis${invDetalle?' abierto':''}" id="mv-inv-kpis">${invKpis(lista)}</div>`+
     (bajo?`<button type="button" class="mv-quitar" data-ir="inventario">Solo stock prioritario ${icono('x')}</button>`:'')+
-    (Variantes.hayMensajeros()?`<div class="mv-chips">${Variantes.botones(quien)}</div>`:'')+
-    (businessTemplate==='liquor'?'':`<button type="button" class="mv-hist-link" data-mercancia>${icono('plus')} Agregar mercancía ${icono('chevron-right')}</button>`)+
-    (businessTemplate==='liquor'||!state.catalogo.length?'':`<button type="button" class="mv-hist-link" data-mensajeros>${icono('bike')} Entregar mercancía al mensajero ${icono('chevron-right')}</button>`)+
-    `<div class="mv-inv-toolbar">${buscador()}<button type="button" class="mv-filter-toggle" data-inv-filtros aria-expanded="${invAbierto}">${icono('sliders-horizontal')} Filtros${invRuta.length||invEstado?' · '+(invRuta.length+Number(!!invEstado)):''}</button></div>`+
+    (agregar||entregar?`<div class="mv-inv-acciones">${agregar}${entregar}</div>`:'')+
+    `<div class="mv-inv-toolbar">${buscador()}<button type="button" class="mv-filter-toggle" data-inv-filtros aria-expanded="${invAbierto}">${icono('sliders-horizontal')} Filtros${puestos?' · '+puestos:''}</button></div>`+
     filtros+(invRuta.length?`<small class="mv-inv-path">${esc(invRuta.join(' › '))}</small>`:'')+
-    `<small id="mv-inv-count" class="mv-inv-count">${lista.length} ${lista.length===1?'producto':'productos'} · Stock físico</small><div class="mv-card" id="mv-lista">${listaInventario(lista)}</div>`;
+    `<small id="mv-inv-count" class="mv-inv-count">${lista.length} ${lista.length===1?'producto':'productos'}</small><div class="mv-card" id="mv-lista">${listaInventario(lista)}</div>`;
 }
 function actualizarInventario(){
     const lista=inventarioProductos();
     $('#mv-lista').innerHTML=listaInventario(lista);
     $('#mv-inv-kpis').innerHTML=invKpis(lista);
-    $('#mv-inv-count').textContent=`${lista.length} ${lista.length===1?'producto':'productos'} · Stock físico`;
+    $('#mv-inv-count').textContent=`${lista.length} ${lista.length===1?'producto':'productos'}`;
     iconos();
 }
 function listaInventario(lista=inventarioProductos()){
@@ -729,7 +729,8 @@ function montar(){
         if('histMas' in d){histLimite+=25;return pintarHistorialMovil();}
         if(d.histFactura)return abrirFacturaMovil(d.histFactura);
         if('invFiltros' in d){invAbierto=!invAbierto;return pintar();}
-        if('invLimpiar' in d){invRuta=[];invEstado='';bajo=false;limiteInv=PAGINA_PRODUCTOS;return pintar();}
+        if('invDetalle' in d){invDetalle=!invDetalle;return pintar();}
+        if('invLimpiar' in d){invRuta=[];invEstado='';quien='';bajo=false;limiteInv=PAGINA_PRODUCTOS;return pintar();}
         if('ventaTodos' in d){verTodos=!!d.ventaTodos;return actualizarCatalogoVenta();}
         if('ventaMas' in d){limiteVenta+=PAGINA_PRODUCTOS;return actualizarCatalogoVenta();}
         if('invMas' in d){limiteInv+=PAGINA_PRODUCTOS;$('#mv-lista').innerHTML=listaInventario();iconos();return;}
