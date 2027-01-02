@@ -112,3 +112,10 @@ html:not(.movil) body:not([data-business-template="liquor"]) #view-inventario .i
 body:not([data-business-template="liquor"]) #pos-product-results button.pos-elegido{border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)}
 #dash-kpis [data-kpi-ir]{cursor:pointer}
 #dash-kpis [data-kpi-ir]:is(:hover,:focus-visible){border-color:var(--ink)!important}
+
+/* Acabado (negocio principal): rótulos en minúscula como las tarjetas, sin caja dentro de caja,
+   foco visible con teclado y sin movimiento para quien lo pide reducido. */
+body:not([data-business-template="liquor"]):not(#_) :is(.uppercase,th,th *,label,dt,h1,h2,h3,h4,h5,.input-premium,.eg-muted){text-transform:none!important;letter-spacing:normal!important}
+body:not([data-business-template="liquor"]):not(#_) #view-catalogo .pd-sec>div:not(#_){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+body:not([data-business-template="liquor"]) :is(button,a[href],[role="link"],[role="button"],summary,input,select,textarea):focus-visible{outline:2px solid var(--ink,#0f766e);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){body:not([data-business-template="liquor"]) *,body:not([data-business-template="liquor"]) *::before,body:not([data-business-template="liquor"]) *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
