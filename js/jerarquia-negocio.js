@@ -44,7 +44,7 @@ renderEgresos=function(){
  if(!$('gastos-resumen'))return r;
  const {key,rango,year}=egresosSeleccion, panel=$('gastos-panel'), header=panel.querySelector('.eg-panel-head'), share=$('gastos-share'), sh=share.parentElement.querySelector('h3');
  $('view-gastos').classList.toggle('jn-exp-drill',key!=='ALL');
- $('jn-exp-back')?.remove();header.querySelector('h3').textContent='Egresos anuales';sh.textContent='Distribución por categoría';
+ $('jn-exp-back')?.remove();header.querySelector('h3').textContent=typeof businessTemplate!=='undefined'&&businessTemplate!=='liquor'?'Egresos de 12 meses':'Egresos anuales';sh.textContent='Distribución por categoría';
  if(key==='ALL')return r;
  const type=TIPOS_EGRESOS_VISUALES.find(t=>t.key===key);if(!type)return r;
  const {months}=distribucionEgresos(), gs=expenseGroups(key,year);currentExpenses=gs;

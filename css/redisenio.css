@@ -89,5 +89,5 @@ html.rd body:not([data-business-template="liquor"]) #campanas-grid#campanas-grid
 body[data-business-template="liquor"] .tarjeta-cambio{display:none}
 body:not([data-business-template="liquor"]) #financial-views [data-financial-tab="anual"]{display:none}
 body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #financial-result-panel{display:none!important}
-body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #annual-panel{display:flex!important;flex-direction:column}
+body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="evolucion"] #annual-panel{display:flex!important;flex-direction:column;flex:1 0 auto!important}
 body:not([data-business-template="liquor"]) #view-dashboard#view-dashboard[data-financial-view="resultado"][data-card="categoria"] #annual-panel{display:none!important}
