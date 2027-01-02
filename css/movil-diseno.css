@@ -323,3 +323,7 @@ html.movil #movil .mv-inv-accion{display:flex;align-items:center;justify-content
 html.movil #movil .mv-inv-accion svg{width:16px;height:16px;flex:none}
 html.movil #movil .mv-inv-quien small{display:block;margin-bottom:4px;font-size:11px;font-weight:700}
 html.movil #movil .mv-inv-quien .mv-chips{margin:0}
+html.movil #movil .mv-bal-grupo{font-weight:700}
+html.movil #movil .mv-bal-sub{padding-block:6px;padding-left:14px;font-size:13px;opacity:.75;gap:12px}
+html.movil #movil .mv-bal-sub>span{min-width:0;overflow-wrap:anywhere}
+html.movil #movil .mv-bal-sub>b{white-space:nowrap;font-weight:600}

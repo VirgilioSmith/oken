@@ -50,13 +50,14 @@ function tarjetasBalance(){
 function hojaFlujo(key){
     const ing=key==='ing',mes=Resumen.periodoActual(),todas=ing?Ingresos.filas():null;
     const total=m=>ing?Ingresos.suma(todas,m):datosEgresosPeriodo(m).total;
-    const partes=ing?[['Productos','productos'],['Envíos','envios'],['Otros ingresos','otros']].map(([t,k])=>[t,Ingresos.suma(todas,mes,k)]):datosEgresosPeriodo(mes).filas.map((f,i)=>[['Inventario','Marketing','Logística','Operativos'][i]||f.label,f.m]);
+    const egresos=ing?null:datosEgresosPeriodo(mes);
+    const partes=ing?[['Productos','productos'],['Envíos','envios'],['Otros ingresos','otros']].map(([t,k])=>[t,Ingresos.suma(todas,mes,k),Ingresos.grupos(k,mes)]):egresos.filas.map((f,i)=>[['Inventario','Marketing','Logística','Operativos'][i]||f.label,f.m,desgloseEgresos(egresos.lista.filter(f.matches))]);
     const linea=(t,v,extra='')=>`<div class="mv-bal-linea ${extra}"><span>${t}</span><b>${v}</b></div>`;
     const fin=[mes,hoyISO().slice(0,7)].sort()[0].split('-').map(Number);
     const meses=Array.from({length:12},(_,i)=>new Date(Date.UTC(fin[0],fin[1]-1-i,1)).toISOString().slice(0,7));
     cerrarHoja();hoja=document.createElement('div');hoja.id='mv-hoja';caja.appendChild(hoja);
     hoja.innerHTML=`<div class="mv-linea"><h3>${ing?'Ingresos':'Egresos'}</h3><button type="button" class="mv-x" data-cerrar aria-label="Cerrar">${icono('x')}</button></div>
-    <div class="mv-card">${linea(mesLabel(mes),rd(total(mes)),'mv-bal-total')}${partes.map(([t,v])=>linea(esc(t),rd(v))).join('')}</div>
+    <div class="mv-card">${linea(mesLabel(mes),rd(total(mes)),'mv-bal-total')}${partes.map(([t,v,sub])=>linea(esc(t),rd(v),'mv-bal-grupo')+(v?sub.map(g=>linea(esc(g.nombre),rd(g.monto),'mv-bal-sub')).join(''):'')).join('')}</div>
     <small class="mv-rot">Últimos 12 meses</small><div class="mv-card">${meses.map(m=>linea(mesLabel(m),rd(total(m)))).join('')}</div>`;
     iconos();
 }
@@ -325,6 +326,7 @@ function pintarDistribucionGasto(){
     hoja.scrollTop=scroll;iconos();
 }
 function abrirHistorialMovil(){
+    if(businessTemplate!=='liquor'){histMes=hoyISO().slice(0,7);histLimite=25;}
     if(historial)return;
     histLimite=25;
     historial=document.createElement('section');historial.id='mv-historial';historial.setAttribute('role','dialog');historial.setAttribute('aria-modal','true');historial.setAttribute('aria-labelledby','mv-hist-titulo');caja.appendChild(historial);
@@ -333,7 +335,7 @@ function abrirHistorialMovil(){
     <div class="mv-hist-filters"><select class="mv-campo" id="mv-hist-mes" aria-label="Mes"><option value="">Todos los meses</option>${mesesHistorial().map(m=>`<option value="${m}" ${m===histMes?'selected':''}>${esc(mesLabel(m))}</option>`).join('')}</select><button type="button" data-hist-limpiar ${histBusca||histMes?'':'hidden'}>${icono('x')} Limpiar</button></div></div><div id="mv-hist-lista"></div>`;
     pintarHistorialMovil();
 }
-const mesesHistorial=()=>[...new Set([...(state.ventas||[]),...(state.ventasAnuladas||[])].map(v=>String(v.fecha||'').slice(0,7)))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
+const mesesHistorial=()=>[...new Set([hoyISO().slice(0,7),...(state.ventas||[]),...(state.ventasAnuladas||[])].map(v=>String(v.fecha||'').slice(0,7)))].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
 function datosHistorial(){
     const q=invNorm(histBusca.trim()).split(/\s+/).filter(Boolean),clientes=new Map((state.clientes||[]).map(c=>[c.id,c]));
     return [...(state.ventas||[]),...(state.ventasAnuladas||[]).map(v=>({...v,anulada:true}))].filter(v=>{

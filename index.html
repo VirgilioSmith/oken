@@ -1616,7 +1616,7 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
 <link rel="stylesheet" href="css/retiros.css?v=20261229-movil">
 <link rel="stylesheet" href="css/buscar.css?v=1">
 <link rel="stylesheet" href="css/compras.css?v=1">
-<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t-e-f-g-m">
+<link rel="stylesheet" href="css/redisenio.css?v=1-q-t-x-y-x-z-t-e-f-g-m-n">
 </head>
 <body class="h-screen w-screen relative selection:bg-indigo-200 antialiased flex text-slate-800">
     <a class="skip-link" href="#stage" onclick="document.getElementById('stage').focus()">Saltar al contenido</a>
@@ -3851,6 +3851,15 @@ html[data-theme=dark] .desk-filterbar,html[data-theme=dark] .desk-filterbar inpu
             sel.value = meses.includes(periodo) ? periodo : 'ALL'; periodo = sel.value;
         }
         function handleMonthChange() { periodo = $id('month-filter').value; renderAll(); }
+        /* Negocio principal: al entrar a una sección desde el menú, el mes es el actual.
+           Abrir una tarjeta conserva el mes que se estaba viendo, para que las cifras coincidan. */
+        function volverAlMesActual(){
+            const hoy=hoyISO().slice(0,7);
+            egresosSeleccion.periodo=null;window.Ingresos?.reiniciar();
+            if(window.Resumen&&Resumen.periodoActual()!==hoy)Resumen.setPeriod(hoy);
+            if(periodo!==hoy){periodo=hoy;updateMonthFilterOptions();renderAll();}
+        }
+        document.addEventListener('click',e=>{if(businessTemplate!=='liquor'&&e.target.closest?.('aside [id^="nav-"],#movil nav [data-tab]'))volverAlMesActual();},true);
         function getFilteredData(arr, key) { return periodo === 'ALL' ? arr : arr.filter(x => x[key] && String(x[key]).startsWith(periodo)); }
 
         /* ── Segmentación comercial de cinco niveles (se baja de nivel desde el cuadro) ── */
@@ -5655,7 +5664,7 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function loteTieneHistorial(lid){return [...state.ventas,...state.ventasAnuladas].some(v=>(v.detalle||[]).some(d=>(d.asignaciones||[]).some(a=>a.loteId===lid)))||state.ajustesInventario.some(a=>a.loteId===lid);}
         // Nombres de los módulos secundarios y navegación activa.
         {const navOriginal=navigate;navigate=function(v){navOriginal(v);if(v==='catalogo')$id('nav-inventario')?.classList.add('bg-indigo-50');else $id('nav-inventario')?.classList.remove('bg-indigo-50');if(v==='finanzas')$id('nav-gastos')?.classList.add('bg-indigo-50');else $id('nav-gastos')?.classList.remove('bg-indigo-50');if(v==='ventas')renderVentasSelect();};}
-        function abrirHistorialPOS(){const m=$id('modal-historial-pos');m.classList.remove('hidden');m.classList.add('flex');renderVentas();}
+        function abrirHistorialPOS(){if(businessTemplate!=='liquor'){$id('pos-hist-month').value=hoyISO().slice(0,7);posHistPage=0;}const m=$id('modal-historial-pos');m.classList.remove('hidden');m.classList.add('flex');renderVentas();}
         function cerrarHistorialPOS(){const m=$id('modal-historial-pos');m.classList.add('hidden');m.classList.remove('flex');}
         document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarHistorialPOS();});
         // Agenda mensual sin reemplazar Kanban ni Timeline.
@@ -5729,6 +5738,14 @@ const rutaCorta=p=>Comercial.label(Comercial.full(p).filter(x=>x&&!Comercial.isP
         function datosEgresosPeriodo(rango){
             const lista=egresosEnRango(rango),filas=TIPOS_EGRESOS_VISUALES.map(t=>({...t,m:sumBy(lista.filter(t.matches),x=>x.monto)}));
             return {lista,filas,total:sumBy(filas,r=>r.m)};
+        }
+        /* En qué se fue: los cinco conceptos mayores y lo que queda junto. */
+        function desgloseEgresos(lista){
+            const grupos=new Map();
+            for(const e of lista){const nombre=String(e.concepto||e.categoria_gasto||'Sin concepto').replace(/\s*·?\s*(FAC|VTA)-[\w-]+/gi,'').trim(),g=grupos.get(nombre)||{nombre,monto:0,n:0};g.monto+=Number(e.monto)||0;g.n++;grupos.set(nombre,g);}
+            const orden=[...grupos.values()].sort((a,b)=>b.monto-a.monto),top=orden.slice(0,5),resto=orden.slice(5);
+            if(resto.length)top.push({nombre:'Los demás ('+resto.length+')',monto:sumBy(resto,x=>x.monto),n:sumBy(resto,x=>x.n)});
+            return top;
         }
         function diasEgreso(rango,today){
             if(rango.length!==7)return [];
@@ -6624,11 +6641,11 @@ body[data-business-template="liquor"] #liquor-pack button:disabled{opacity:.45;c
 <link rel="stylesheet" href="css/ingresos.css?v=4">
 <link rel="stylesheet" href="css/agenda-orden.css?v=20261227-agenda-origen">
 <script src="js/envio-interno.js?v=20261228-envio-directo"></script>
-<script src="js/ingresos.js?v=11-paleta-x-d"></script>
+<script src="js/ingresos.js?v=11-paleta-x-d-n"></script>
 <script src="js/agenda-orden.js?v=20261229-origen-meta"></script>
 <script src="js/negocios.js?v=20261228-telefono-unico-t-v-w"></script>
 <link rel="stylesheet" href="css/movil.css?v=20261230-toque-qr-y-i">
-<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t-w-r-b-m-g-h-i-v-s-m"></script>
+<script src="js/movil.js?v=20261230-rapido-eg-q-y-t-t-e-p-s-n-t-w-r-b-m-g-h-i-v-s-m-n"></script>
 <script src="js/movil-mercancia.js?v=1-i"></script>
 <link rel="stylesheet" href="css/evolucion-extra.css?v=4">
 <style>.inv-var{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:var(--fs-xs);font-weight:700;color:var(--mute)}.inv-var .home-var-value{display:inline-flex;align-items:center;gap:6px;background:var(--surface-3);color:var(--ink-2);border-radius:6px;padding:2px 7px;font-weight:800;font-variant-numeric:tabular-nums}.inv-var .home-var-value.up{background:var(--pos-soft);color:var(--pos)}.inv-var .home-var-value.down{background:var(--neg-soft);color:var(--neg)}</style>
@@ -6796,6 +6813,6 @@ html.movil .meta-settings{padding-bottom:env(safe-area-inset-bottom,0px)}
 <script src="js/oken-conexiones.js?v=20261229-movil"></script>
 <link rel="stylesheet" href="css/diseno.css?v=1">
 <link rel="stylesheet" href="css/temas.css?v=1-i-pc">
-<link rel="stylesheet" href="css/movil-diseno.css?v=1-t-a-b-c-e-o-p-s-v-h-w-r-a-b-m-g-i-r-s-s-m">
+<link rel="stylesheet" href="css/movil-diseno.css?v=1-t-a-b-c-e-o-p-s-v-h-w-r-a-b-m-g-i-r-s-s-m-n">
 </body>
 </html>
